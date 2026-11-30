@@ -5696,6 +5696,20 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
           '<g fill="#DCE5F2" opacity=".75"><rect x="18" y="33" width="15" height="2" rx="1"/><rect x="18" y="37.5" width="10" height="2" rx="1"/></g>'
         );
       }
+      /* KİTAPÇIK (30.11.2026) — öğretmenin hazırladığı kitapçığın ikonu (öğretmende «Kitapçık» kartı, öğrencinin
+         kitaplığında her kitapçık): defter ikonlarının biçimi, mor; etikette satırlar ve sarı ayraç. */
+      function a4IkonKitapcik() {
+        return (
+          '<path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#EDE4FE" stroke="#5B21B6" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>' +
+          '<path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#7C3AED" stroke="#5B21B6" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<path d="M9 5 h5.5 v38 H9 Z" fill="#5B21B6"/>' +
+          '<g fill="#EDE4FE" opacity=".9"><circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/><circle cx="11.7" cy="35" r="1.25"/></g>' +
+          '<rect x="18" y="12" width="15" height="19" rx="2" fill="#FFFFFF" stroke="#5B21B6" stroke-width="1.4"/>' +
+          '<g fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-linecap="round"><path d="M21 17 h4.5"/><path d="M21 21.5 h9"/><path d="M21 26 h9"/></g>' +
+          '<path d="M27.5 12 v7.5 l2 -1.7 l2 1.7 V12 Z" fill="#FBBF24" stroke="#5B21B6" stroke-width="1" stroke-linejoin="round"/>' +
+          '<g fill="#EDE4FE" opacity=".75"><rect x="18" y="35" width="15" height="2" rx="1"/><rect x="18" y="39" width="10" height="2" rx="1"/></g>'
+        );
+      }
       function a4IkonOzel(ad, cls) {
         var p = String(ad || '').split(':');
         var ic = (p[0] === 'kitap') ? a4IkonKitap()
@@ -5703,6 +5717,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
                : (p[0] === 'metin') ? a4IkonMetin()
                : (p[0] === 'defterim') ? a4IkonDefterim()
                : (p[0] === 'ogtdefter') ? a4IkonOgtDefter()
+               : (p[0] === 'kitapcik') ? a4IkonKitapcik()
                : (p[0] === 'defter') ? a4IkonDefter(p[1]) : '';
         /* Kidef ve Metinlerle Arapça kitaplarının kapağındaki yazı okunsun: ikon biraz büyük
            (a4-ikon-kidef / a4-ikon-metin) */
@@ -6184,7 +6199,9 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         /* Ders kitabının hemen yanında Kidef Arapça kitabı (26.10.2026), onun yanında Metinlerle
            Arapça kitabı (18.11.2026), sonra sınıf defteri. */
         var mk = metinKarti(sinif);
-        var liste = (kk ? [kk] : []).concat([kidefKarti()], mk ? [mk] : [], [defterKarti(sinif)], turler);
+        /* KİTAPÇIK (30.11.2026): öğretmen ve yöneticide Sınıf Defteri'nin yanında «Kitapçık» (hazırlama) */
+        var liste = (kk ? [kk] : []).concat([kidefKarti()], mk ? [mk] : [], [defterKarti(sinif)],
+                                            kitapcikOgretmenMi() ? [kitapcikHazirlaKarti(sinif)] : [], turler);
         a4IzgaraKur(mount, sinif + '. SINIF · BELGE', 'sinif', liste, function (t) {
           if (sec && SEC10_PDF[t.ad]) return SEC10_PDF[t.ad];
           /* "kitap" alanı taşıyan satır yalnız o kitap seçiliyken görünür
@@ -6494,13 +6511,50 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         if (!w) { location.href = url; return; }
         try { w.focus(); } catch (e) { }
       };
+      /* KİTAPÇIK (30.11.2026) — yönetici: "sınav yaklaştı öğretmen kitap ve defter, hatta kendi hazırladığı bi sınav vs
+         bi kitap gibi hazırlayıp öğrencinin kitaplar ve belgeler kısmına ekleyebilsin, hatta çıktı da alabilsin".
+           · Öğretmen / yönetici: sınıf belgelerinde Sınıf Defteri'nin yanında «Kitapçık» — kitapcik.html?n=<sınıf>
+             (kitapçıklarım + hazırlama; adlı sekme). Girişsiz ziyaretçide ve öğrencide bu kart yok.
+           · Öğrenci: öğretmeninin şubesine açtığı her kitapçık Sınıfım'daki kitaplıkta bir kitap (sistem/sinifim.js şubenin
+             rafını okuyup ihKitapKur'un üçüncü değerinde kitapciklar: [{id, ad, n}] ile bildirir) — kitapcik.html?izle=<kimlik>,
+             salt okunur. Hepsi sistem/kitapcik.js. */
+      function kitapcikKarti(o) {
+        var id = String((o && o.id) || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 160);
+        if (!id) return null;
+        var ad = String((o && o.ad) || '').replace(/[<>&"'\\]/g, '').slice(0, 40) || 'Kitapçık';
+        var n = parseInt(o && o.n, 10) || 0;
+        return { ad: ad, renk: '#7C3AED', ikon: 'kitapcik', etiket: n ? n + ' SAYFA' : 'KİTAPÇIK', dosyasiz: true, antet: 'KİTAPÇIK',
+                 tikla: 'kitapcikAc(\'' + id + '\')',
+                 ipucu: 'Öğretmeninin hazırladığı kitapçık — yalnız okursun, sayfalar arasında gezersin; ayrı sekmede açılır' };
+      }
+      window.kitapcikAc = function (id) {
+        var url = 'kitapcik.html?izle=' + encodeURIComponent(String(id || '')), w = null;
+        try { w = window.open(url, 'kidefKitapcikIzle'); } catch (e) { w = null; }
+        if (!w) { location.href = url; return; }
+        try { w.focus(); } catch (e) { }
+      };
+      function kitapcikOgretmenMi() {
+        try { return typeof appState !== 'undefined' && !!appState && (appState.userRole === 'teacher' || appState.userRole === 'admin'); } catch (e) { return false; }
+      }
+      function kitapcikHazirlaKarti(sinif) {
+        return { ad: 'Kitapçık', renk: '#7C3AED', ikon: 'kitapcik', etiket: 'HAZIRLA', dosyasiz: true, antet: sinif + '. SINIF · KİTAPÇIK',
+                 tikla: 'kitapcikHazirla(' + (parseInt(sinif, 10) || 0) + ')',
+                 ipucu: 'Kitap sayfaları, defter sayfaları, sınav ve kendi belgenden kitapçık hazırla; öğrencilerinin kitaplığına ekle, çıktısını al' };
+      }
+      window.kitapcikHazirla = function (n) {
+        var url = 'kitapcik.html' + (n ? '?n=' + n : ''), w = null;
+        try { w = window.open(url, 'kidefKitapcik'); } catch (e) { w = null; }
+        if (!w) { location.href = url; return; }
+        try { w.focus(); } catch (e) { }
+      };
       window.ihKitapKur = function (mount, sinif, ek) {
         if (!mount) return false;
         var s = String(sinif);
         var kk = (s === '10' && seciliKitap('10') === 'secmeli') ? null : kitapKarti(s);
         var mk = metinKarti(s);
         var od = (ek && ek.ogretmen) ? ogtDefterKarti(ek.ogretmen) : null;
-        a4IzgaraKur(mount, s + '. SINIF · KİTAP', 'sinif', (kk ? [kk] : []).concat([kidefKarti()], mk ? [mk] : [], od ? [od] : [], [ogrDefterKarti(s)]),
+        var kc = (ek && Array.isArray(ek.kitapciklar)) ? ek.kitapciklar.slice(-40).map(kitapcikKarti).filter(Boolean) : [];
+        a4IzgaraKur(mount, s + '. SINIF · KİTAP', 'sinif', (kk ? [kk] : []).concat([kidefKarti()], mk ? [mk] : [], od ? [od] : [], kc, [ogrDefterKarti(s)]),
           function () { return []; });
         return true;
       };
@@ -8427,7 +8481,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          açıklamaları sitenin solunda açılan sosyal hesaplar kısmına ekleyelim, … defter özelliklerini de site
          özelliklerine ekleyelim". Sosyal penceresindeki «Site özellikleri» satırı ve kartı; görseller yukarıdaki
          siniftayeni.js'ten, defter görselleri ve kalıcı liste bu dosyada. «Sınıfta Yeni» yerinde durur. -->
-    <script src="sistem/ozellikler.js?v=22b6c9af"></script>
+    <script src="sistem/ozellikler.js?v=17f71a29"></script>
     <!-- AYLIK YARIŞMA (24.10.2026) — ana sayfanın başındaki geri sayım kartı (#aylikYarisma);
          görev ayarı ayarlar/aylikYarisma, sayfa aylikyarisma.html -->
     <script defer src="sistem/aylikkart.js?v=f7bf99a7"></script>
@@ -8459,7 +8513,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- ÖĞRENCİ · SINIFIM (26.10.2026): giriş yapmış öğrenciye kendi sınıfının
          ders kitabı ve etkinlik kartları (öğretmen belgeleri yok). Öğretmen bağı
          hesap/ogrencihesap.js'ten (OH) gelir; ondan SONRA yüklenmeli. -->
-    <script src="sistem/sinifim.js?v=c2833304"></script>
+    <script src="sistem/sinifim.js?v=7710c68f"></script>
     <script src="sistem/gorev.js?v=de55d996"></script>
     <!-- SINAV GÖNDER + SINIF BAŞKANI (14.11.2026): Görev Gönder › Sınav / Sınıf Başkanı, öğrencinin Sınıfım kartı -->
     <script src="sistem/klavyealt.js?v=e956e00c"></script>

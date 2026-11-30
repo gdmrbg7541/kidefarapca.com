@@ -1220,3 +1220,6 @@ html.ds-acik .calar.ks-ses:not(.zs-var) > .kapat { order: 4; }
 .ds-bar .ds-x, .ds-bar .ds-x:hover { background: #D32F2F; color: #fff; opacity: 1; }
 .ds-bar .ds-x:hover { background: #B71C1C; }
 .ds-bar.ds-bitti .ds-x { background: #B71C1C; color: #fff; box-shadow: 0 0 0 2px #fff; }
+/* SARI KUTU İÇİ BOŞ (30.11.2026): yalnız çerçeve sarı, içi boyanmaz */
+.ksv-perde > .ks-vurgu { background: transparent; }
+.yuz > .ds-gecyer { background: transparent; }

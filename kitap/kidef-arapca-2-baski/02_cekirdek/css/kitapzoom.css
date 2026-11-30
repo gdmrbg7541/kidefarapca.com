@@ -1211,3 +1211,6 @@ html.ds-acik .calar.ks-ses:not(.zs-var) > .kapat { order: 4; }
 /* İPLİ SAYFAYA GİT (25.11.2026) */
 #tIpGit.kip-yok { opacity: .55; }
 #tIpGit.kip-yok svg path { fill: none; stroke: currentColor; }
+/* SARI KUTU İÇİ BOŞ (30.11.2026): yalnız çerçeve sarı, içi boyanmaz */
+.ksv-perde > .ks-vurgu { background: transparent; }
+.yuz > .ds-gecyer { background: transparent; }

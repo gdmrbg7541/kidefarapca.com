@@ -8431,11 +8431,13 @@
         try { dsKcBitti(src, K.tekI); } catch (e) { }                     /* KISIM CEVAP (11.11.2026) */
         }
       }
-      if (!el._zbD) { el._zbD = 1; ['play', 'pause', 'seeked'].forEach(function (zn) { el.addEventListener(zn, function () { el._zbB = +el.currentTime || 0; }); }); }   /* EL BASILIYSA GEÇMEZ (30.11.2026): çalma nereden başladı */
+      if (!el._zbD) { el._zbD = 1; ['play', 'pause', 'seeked'].forEach(function (zn) { el.addEventListener(zn, function () { el._zbB = +el.currentTime || 0; if (zn === 'seeked') dsKcYine(el); }); });   /* KISIM YİNE BEKLER (30.11.2026) */ }   /* EL BASILIYSA GEÇMEZ (30.11.2026): çalma nereden başladı */
       if (K.tekSon == null && !el.paused && !el.ended && !K.konum) {   /* EL BASILIYSA GEÇMEZ (30.11.2026): kesintisiz çalarken de «cevap bekle»li kısmın sonunda dur */
         var zb = dsKcDurak(K, +el.currentTime || 0);
         if (zb && DS_KC && DS_KC.bek === zb.k && zb.t - (el._zbB != null ? el._zbB : 0) < 0.6 && (dsKcGecBekler(true) === zb.k || !dsKcKilitli(zb.k))) {   /* DOKUNUP GEÇ (30.11.2026): beklerken ▶ — cevabı olmayan / kilitsiz kısım sürer */
           if (!dsKcAkis(K, src, zb.k, true)) { DS_KC.ok = DS_KC.ok || {}; DS_KC.ok[zb.k] = 1; DS_KC.bek = -1; }
+        } else if (zb && DS_KC && DS_KC.bek !== zb.k && (el._zbB != null ? el._zbB : 0) >= zb.t - 0.03 && !dsKcKilitli(zb.k)) {
+          /* KISIM YİNE BEKLER (30.11.2026): doğrudan sıradaki kısmın başına gelindi — önceki (kilitsiz) kısım bitmiş sayılmaz, dokunulan kısım çalar */
         } else if (zb) {
           var zOnce = !!DS_KC && DS_KC.bek === zb.k && zb.t - (el._zbB != null ? el._zbB : 0) < 0.6;   /* beklerken ▶'ye basıldı (kısım yeniden dinlenmedi) */
           try { el.pause(); } catch (e) { }
@@ -8650,6 +8652,7 @@
       var z0 = dsKcElSinir(K);                                          /* KISIM ATLANMAZ (30.11.2026): bekleyen kısmın sonundan öteye gidilmez */
       if (z0 && t > z0.t + 0.05) { dsKcUyari(z0.k); try { dkSes(false); } catch (x) { } t = Math.max(z0.b, Math.min(el.currentTime || 0, z0.t - 0.08)); cal = false; }
       K.tekSon = null;                                                  /* elle konum: «yalnız o kısım» biter */
+      try { el._zbB = t; } catch (e) { }                                /* KISIM YİNE BEKLER (30.11.2026): çalma buradan başlıyor (olay gecikmeden) */
       if (ZS.el === el) zsGit(t, !!cal);                             /* dinleme etkinliği: kendi durma / konum hesabıyla */
       else { try { el.currentTime = t; } catch (e) { } if (cal && (el.paused || el.ended)) ksCal(el); }
       ksGuncelle(K);
@@ -8744,11 +8747,26 @@
       try {
         if (!dsKcGecerli() || (src && ksAnah(src) !== ksAnah(DS_KC.src))) return null;
         var P = ksKisimlar(DS_KC.src);
-        for (var k = 0; k < P.length; k++) if (P[k].cb && !dsKcGecti(k) && dsKcKilitli(k)) return { k: k, b: +P[k].b, t: +P[k].s };   /* EL BASILIYSA GEÇMEZ (30.11.2026) */
+        for (var k = 0; k < P.length; k++) if (P[k].cb && !dsKcGecti(k) && !(DS_KC.gc && DS_KC.gc[k]) && dsKcKilitli(k)) return { k: k, b: +P[k].b, t: +P[k].s };   /* EL BASILIYSA GEÇMEZ (30.11.2026) */
       } catch (e) { }
       return null;
     }
     /* EL BASILIYSA GEÇMEZ (30.11.2026): kısım geçildi mi (cevapları açık ya da ders sonrakine kendisi geçti) · sürekli çalmada durak */
+    /* KISIM YİNE BEKLER (30.11.2026) — öğretmen: "bekleme olan ses kısmında bi kaç kere kısımlar içinde gezince … sonraki ses kısmına
+       beklemeden geçiliyor": kısmın sonundan önceye gidildi (yeniden dinleme) — cevabı olmayan «cevap bekle»li kısım yine bekler.
+       Cevabı olan (ya da cevapları kısma bağlanmamış etkinlikteki) kısım cevabı verildiği için eskisi gibi akar. */
+    function dsKcYine(el) {
+      try {
+        if (!el || !dsKcGecerli() || !DS_KC.ok) return;
+        var kay = el.currentSrc || el.getAttribute('src') || ''; if (ksAnah(kay) !== ksAnah(DS_KC.src)) return;
+        var P = ksKisimlar(DS_KC.src), t = +el.currentTime || 0, har = DS_KC.j >= 0 ? dsKcHaritali() : false;
+        for (var k = 0; k < P.length; k++) {
+          if (!P[k].cb || !DS_KC.ok[k] || t >= +P[k].s - 0.3) continue;
+          if (DS_KC.j >= 0 && (!har || dsKcBirimler(k).length)) continue;
+          delete DS_KC.ok[k]; (DS_KC.gc = DS_KC.gc || {})[k] = 1;       /* gc: bir kez geçildi (elle kilit yeniden kilitlemez) */
+        }
+      } catch (e) { }
+    }
     function dsKcGecti(k) { try { return !!((DS_KC.ok && DS_KC.ok[k]) || (dsKcBirimler(k).length && dsKcTamam(k))); } catch (e) { return false; } }
     function dsKcDurak(K, t) {
       try {

@@ -2019,3 +2019,6 @@ html.ds-gecbek .ks-oyn { animation: dsGecYan .9s ease-in-out infinite alternate;
 }
 .yuz > .ds-gecyer svg { width: min(46%, 44px); height: min(70%, 44px); fill: #F59E0B; stroke: #F59E0B; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
 @media (prefers-reduced-motion: reduce) { html.ds-gecbek .calar.ks-kisimli, html.ds-gecbek .ks-oyn, .yuz > .ds-gecyer { animation: none; box-shadow: 0 0 0 4px rgba(245, 158, 11, .6); } }
+/* SARI KUTU İÇİ BOŞ (30.11.2026): yalnız çerçeve sarı, içi boyanmaz */
+.ksv-perde > .ks-vurgu { background: transparent; }
+.yuz > .ds-gecyer { background: transparent; }

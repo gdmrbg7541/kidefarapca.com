@@ -137,6 +137,7 @@
         return {
             durum: b.durum || '', ogretmenUid: b.ogretmenUid || '',
             ogretmen: b.ogretmenAd || '', sinif: b.sinifAd || '', seviyeAd: b.seviyeAd || '',
+            lId: b.lId || '', cId: b.cId || '',
             no: (b.durum === 'onayli') ? (seviyeNo(b.seviyeAd) || seviyeNo(b.sinifAd)) : 0
         };
     }
@@ -420,6 +421,33 @@
             '<div class="ih-kartlar" data-sinif="' + n + '"></div>' +
             '</div></div></div></div>';
     }
+    /* KİTAPÇIK (30.11.2026) — yönetici: "[öğretmen] … bi kitap gibi hazırlayıp öğrencinin kitaplar ve belgeler kısmına
+       ekleyebilsin". Şubenin rafı: sinifKitapcik/{ogretmen__lId__cId}.liste = [{id, ad, n, t}] (öğretmenin tarayıcısı
+       yazar: sistem/kitapcik.js). Bilinen liste hemen döner; 60 sn'den eskiyse yeniden okunur, değiştiyse en son
+       verilen geldi(L) çağrılır. Kural yayınlanmadıysa ya da okunamadıysa raf boş sayılır. */
+    var RAF = { id: '', L: [], t: 0, bekleyen: false, geldi: null };
+    function rafOku(bg, geldi) {
+        if (!bg || !bg.lId || !bg.cId || !bg.ogretmenUid) return [];
+        var id = bg.ogretmenUid + '__' + bg.lId + '__' + bg.cId;
+        if (RAF.id !== id) RAF = { id: id, L: [], t: 0, bekleyen: false, geldi: null };
+        var R = RAF;
+        R.geldi = geldi;
+        if (!R.bekleyen && Date.now() - R.t > 60000) {
+            R.bekleyen = true;
+            try {
+                firebase.firestore().collection('sinifKitapcik').doc(id).get().then(function (s) {
+                    var v = (s && s.exists) ? (s.data() || {}) : {};
+                    var L = (Array.isArray(v.liste) ? v.liste : []).filter(function (x) {
+                        return x && typeof x.id === 'string' && x.id.split('__')[0] === bg.ogretmenUid;
+                    }).slice(-40);
+                    var degisti = JSON.stringify(L) !== JSON.stringify(R.L);
+                    R.L = L; R.t = Date.now(); R.bekleyen = false;
+                    if (degisti && RAF === R && R.geldi) { try { R.geldi(L); } catch (e) { } }
+                }, function () { R.t = Date.now(); R.bekleyen = false; });
+            } catch (e) { R.bekleyen = false; }
+        }
+        return R.L;
+    }
     function materyalKur(b, n, bg) {
         var kap = b.querySelector('#' + KAP_ID);
         if (!kap) return;
@@ -428,6 +456,14 @@
             var k = kap.querySelector('.snm-kitap');
             /* ÖĞRETMEN DEFTERİ (30.11.2026): bağ onaylıysa kitaplıkta «Öğretmen Defteri» de olur */
             var ek = (bg && bg.durum === 'onayli' && bg.ogretmenUid) ? { ogretmen: { uid: bg.ogretmenUid, ad: bg.ogretmen, sinif: bg.sinif } } : null;
+            /* KİTAPÇIK (30.11.2026): öğretmenin bu şubeye açtığı kitapçıklar da kitaplıkta */
+            if (ek) {
+                var raf = rafOku(bg, function (L) {
+                    if (!document.body.contains(k) || !window.ihKitapKur) return;
+                    ek.kitapciklar = L; window.ihKitapKur(k, n, ek);
+                });
+                if (raf.length) ek.kitapciklar = raf;
+            }
             if (window.ihKitapKur) { if (!window.ihKitapKur(k, n, ek)) k.innerHTML = ''; }
         } catch (e) { }
         try { if (window.ihIcKur) window.ihIcKur(kap); } catch (e) {
