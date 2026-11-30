@@ -5831,7 +5831,8 @@
         hed = { s: s, e: A[0] };
       });
       if (!hed) return false;
-      if (hed.e.cur && hed.e.d >= 0) return false;                     /* o anki etkinliğin içi: dokunuş her zamanki gibi */
+      if (hed.e.cur && hed.e.d >= 0) return false;
+      if (hed.e.d >= 0) { try { if (typeof dsKcGec === 'function') dsKcGec(); } catch (x) { } return true; }   /* SUNUMDA KALIR (30.11.2026): başka etkinliğin alanı — sunumdan çıkılmaz; geçiş yalnız o etkinliğin yönergesinden */                     /* o anki etkinliğin içi: dokunuş her zamanki gibi */
       dsSorKapat(); dsEbBasla(hed.s, hed.e.g);
       return true;
     }

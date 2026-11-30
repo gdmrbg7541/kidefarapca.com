@@ -53,6 +53,21 @@
        kitabına gider (yoksa ana sayfadaki Sınıfım'a) ve orada kısa bir bildirim çıkar.
        Sınıfı henüz bilinmeyen öğrenciye yönlendirme yok. Flipbook motoruna dokunulmadı.
 
+   ÖĞRENCİ SUNUMU (30.11.2026)
+     Yönetici: "öğrenciler sunumları göremesin". Kim öğrenci: ÖĞRENCİ KİTABI'ndaki gibi (ogrOku) ve
+     bu tarayıcıdaki oturum o hesabın olmalı; değilse hiçbir şey yapılmaz. Öğrencinin tarayıcısında:
+     · SUNU SAYFASI — Ders Sunumları (sunum html/…), sunum.html, Kidef Arapça kitabının sunum.html
+       ve sunu-pdf.html'i — görünmeden durur ve sistem/sunukapali.html'e gider («Sunular öğretmenler
+       içindir»). Çerçevede de (kitabın içinde açılan sunu penceresi) aynı yazı.
+     · Öbür sayfalarda <html class="kp-sunu">: sunu sayfalarına giden bağlantılar (katalog…); Kidef
+       Arapça kitabında «Sunular» düğmesi, sunu kütüphanesi sekmesi ve satırları, sayfalardaki sunu
+       çerçeveleri, ders panelindeki sunu kartları ve «u» kısayolu; kaynak listesinde sunusu olan
+       kitapta (Mektep 7, 2024-2025: «Ünite Sunusu») o satırlar görünmez, basılınca açılmaz.
+     · CANLI DERS: tahta.html?…canli=… içindeki sayfalarda hiçbir şey yapılmaz — dersi öğretmen
+       yönetir, gösterdiği sunu öğrencinin ekranında da görünür.
+     Ana sayfadaki «Ders Sunumları» şeridi ve Sınıfım'daki sunu kartları index.html'de gizlenir
+     (html.kd-ogrenci). Flipbook motoruna dokunulmadı.
+
    DÜRÜSTLÜK NOTU: site statik barındırıldığı için bu da bir kapı
    perdesidir; normal ziyaretçiyi durdurur, tarayıcı ayarıyla aşılabilir.
    Asıl veri koruması Firestore kurallarındadır.
@@ -208,6 +223,141 @@
             if (!_ogr) return;
             if (uid !== _ogr.uid) { ogrIsaret(false); _ogr = null; return; }      /* oturum yok ya da başka hesabın */
             ogrNot();
+        });
+    }
+
+    /* ------------------------------------------------- ÖĞRENCİ SUNUMU (30.11.2026)
+       Bkz. baştaki not. Aşağıdaki çerçeve denetiminden ÖNCE: kitabın içinde çerçevede açılan sunuda da işler;
+       canlı dersin tahtasında (öğretmenin gösterdiği sayfa) işlemez. */
+    var SUNU_SAYFA = /(^|\/)(sunum html\/[^\/]+|sunum\.html|sunu-pdf\.html)$/i;
+    var SUNU_BAG = /sunum( |%20)html\/|sunum\.html|sunu-pdf\.html/i;
+    var SUNU_KIDEF = /(^|\/)kitap\/kidef-arapca-2-baski\//;
+    var SUNU_KIDEF_S = '#tSunular,#ktpSekmeSunu,.ktp-sat.sunu,.nokta[data-tur="sunum"],#kaynakListe .kaynak-pdf';
+    var _syol = location.pathname;
+    try { _syol = decodeURIComponent(location.pathname); } catch (e) { }
+    var _skidef = SUNU_KIDEF.test(_syol);
+    function canliDers() {                                       /* öğretmenin canlı dersindeki tahta çerçevesi */
+        try {
+            if (window.top === window.self) return false;
+            var t = window.top.location;
+            return /(^|\/)tahta\.html$/i.test(t.pathname) && /[?&]canli=/.test(t.search);
+        } catch (e) { return false; }
+    }
+    var _su = null;                                              /* öğrencinin uid'i; oturum başkasınınsa null olur */
+    try { if (!canliDers()) { var _so = ogrOku(); _su = _so ? _so.uid : null; } } catch (e) { _su = null; }
+    Z.sunuKapali = function () { return !!_su; };
+    function sunuIsaret(ac) {
+        var kok = document.documentElement, st = document.getElementById('kidefKapiSunu');
+        if (!ac) { kok.classList.remove('kp-sunu'); if (st && st.parentNode) st.parentNode.removeChild(st); return; }
+        kok.classList.add('kp-sunu');
+        if (st) return;
+        st = document.createElement('style');
+        st.id = 'kidefKapiSunu';
+        st.textContent =
+            'html.kp-sunu a[href*="sunum html/"],html.kp-sunu a[href*="sunum%20html/"],html.kp-sunu a[href*="sunum.html"],' +
+            'html.kp-sunu a[href*="sunu-pdf.html"]{display:none!important}' +
+            (_skidef ? SUNU_KIDEF_S.split(',').map(function (s) { return 'html.kp-sunu ' + s; }).join(',') + '{display:none!important}' +
+                       'html.kp-sunu #kaynakListe .kaynak:has(.ik.i-teal){display:none!important}' : '');
+        (document.head || kok).appendChild(st);
+    }
+    /* kitabın kaynak listesinde sunu olanlar (window.KITAP_VERI.kaynak: «Ünite Sunusu», …/sunu/… adresi) — sıra no */
+    var SUNU_K = null;
+    function sunuKaynaklari() {
+        if (SUNU_K) return SUNU_K;
+        var K = window.KITAP_VERI, L = (K && K.kaynak && K.kaynak.forEach) ? K.kaynak : null;
+        if (!L) return {};
+        SUNU_K = {};
+        L.forEach(function (k, i) {
+            if (k && (/\/sunu\//i.test(String(k.yol || '')) || /\bsunusu\b/i.test(String(k.ad || '')))) SUNU_K[i] = 1;
+        });
+        return SUNU_K;
+    }
+    function sunuKaynakStil() {
+        if (!_su || document.getElementById('kidefKapiSunuK')) return;
+        var S = sunuKaynaklari(), c = '';
+        for (var i in S) c += 'html.kp-sunu .nokta[data-k="' + i + '"]{display:none!important}' +
+                              'html.kp-sunu .ksatir:has(button[data-ac="' + i + '"]){display:none!important}';
+        if (!c) return;
+        var st = document.createElement('style');
+        st.id = 'kidefKapiSunuK';
+        st.textContent = c;
+        (document.head || document.documentElement).appendChild(st);
+    }
+    function sunuHedef(t) {
+        if (!t || !t.closest) return null;
+        var b;
+        if (_skidef) {
+            b = t.closest(SUNU_KIDEF_S);
+            if (b) return b;
+            b = t.closest('#kaynakListe .kaynak');
+            if (b && b.querySelector('.ik.i-teal')) return b;
+        }
+        b = t.closest('a[href]');
+        if (b && SUNU_BAG.test(b.getAttribute('href') || '')) return b;
+        b = t.closest('#kaynakListe [data-ac], .nokta[data-k]');
+        if (b) {
+            var i = b.getAttribute('data-ac');
+            if (i == null) i = b.getAttribute('data-k');
+            if (sunuKaynaklari()[i]) return b;
+        }
+        return null;
+    }
+    function sunuNot() {
+        try {
+            var b = document.getElementById('kidefKapiSunuNot');
+            if (!b) {
+                b = document.createElement('div');
+                b.id = 'kidefKapiSunuNot';
+                b.setAttribute('role', 'status');
+                b.style.cssText = 'position:fixed;left:50%;top:88px;transform:translateX(-50%);z-index:2147483000;' +
+                    'max-width:min(92vw,560px);padding:12px 18px;border-radius:14px;background:#1F2A37;color:#fff;' +
+                    'font:inherit;font-size:15px;font-weight:400;line-height:1.45;text-align:center;' +
+                    'box-shadow:0 10px 30px rgba(0,0,0,.28);pointer-events:none';
+                b.textContent = 'Sunular öğretmenler içindir; öğrenci hesabıyla açılmaz.';
+                (document.body || document.documentElement).appendChild(b);
+            }
+            clearTimeout(b._t);
+            b._t = setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 3500);
+        } catch (e) { }
+    }
+    function sunuEngel(e) {
+        if (!_su) return;
+        if (e.type === 'keydown') {                              /* Kidef Arapça: «u» sunu kütüphanesini açar */
+            if (!_skidef || (e.key !== 'u' && e.key !== 'U') || e.ctrlKey || e.metaKey || e.altKey) return;
+            var t = e.target, ad = t && t.tagName ? String(t.tagName).toLowerCase() : '';
+            if (ad === 'input' || ad === 'textarea' || ad === 'select' || (t && t.isContentEditable)) return;
+        } else if (!sunuHedef(e.target)) return;
+        e.preventDefault(); e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        sunuNot();
+    }
+    function sunuSayfaKapat() {
+        var k = (_ms && /sistem\/kapi\.js/.test(_ms)) ? _ms.replace(/sistem\/kapi\.js[\s\S]*$/, '') : '/';
+        try { location.replace(k + 'sistem/sunukapali.html'); }
+        catch (e) { try { document.documentElement.innerHTML = '<body>Sunular öğretmenler içindir.</body>'; } catch (x) { } }
+    }
+    if (_su) {
+        var _sunuSayfa = SUNU_SAYFA.test(_syol);
+        sunuIsaret(true);
+        if (_sunuSayfa) {                                        /* karar verilene dek sunu görünmez */
+            var _sg = document.createElement('style');
+            _sg.id = 'kidefKapiSunuGizle';
+            _sg.textContent = 'html{visibility:hidden!important}';
+            (document.head || document.documentElement).appendChild(_sg);
+        }
+        document.addEventListener('click', sunuEngel, true);
+        document.addEventListener('keydown', sunuEngel, true);
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sunuKaynakStil); else sunuKaynakStil();
+        oturumUidTek(function (uid) {
+            if (!_su) return;
+            if (uid !== _su) {                                   /* oturum yok ya da başka hesabın: geri alınır */
+                _su = null; sunuIsaret(false);
+                var g = document.getElementById('kidefKapiSunuGizle'), k = document.getElementById('kidefKapiSunuK');
+                if (g && g.parentNode) g.parentNode.removeChild(g);
+                if (k && k.parentNode) k.parentNode.removeChild(k);
+                return;
+            }
+            if (_sunuSayfa) sunuSayfaKapat();
         });
     }
 

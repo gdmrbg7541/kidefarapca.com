@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Sunular öğretmenler içindir — Kidef Arapça</title>
+<!-- ÖĞRENCİ SUNUMU (30.11.2026) — yönetici: "öğrenciler sunumları göremesin". Öğrenci hesabıyla açılan sunu sayfası
+     (sunum html/…, sunum.html, Kidef Arapça kitabının sunum.html ve sunu-pdf.html'i) buraya gelir: sistem/kapi.js.
+     Bu sayfada kapı yok (döngü olmasın). Çerçevede (kitabın içindeki sunu penceresi) yalnız yazı görünür.
+     Çizim: SVG kütüphanesindeki «sunum» (veri/veri_svg.js, olduğu gibi) + küçük kilit. -->
+<style>
+  html, body { margin: 0; min-height: 100%; background: #FFF8EE; }
+  body {
+    display: flex; align-items: center; justify-content: center; min-height: 100vh;
+    padding: 24px; box-sizing: border-box; color: #5B4636; text-align: center;
+    font-family: 'Arakom', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .kutu { max-width: 520px; }
+  .gorsel { position: relative; width: min(260px, 72vw); margin: 0 auto 20px; }
+  .gorsel > svg:first-child { width: 100%; height: auto; display: block; }
+  .gorsel .kilit { position: absolute; right: -4px; top: -12px; width: 54px; height: auto; display: block; }
+  h1 { font-size: 1.5rem; font-weight: 400; margin: 0 0 10px; color: #8B4A1C; }
+  p { font-size: 1.06rem; line-height: 1.65; margin: 0 0 24px; }
+  a.don {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 28px;
+    border-radius: 16px; background: #D35400; color: #fff; text-decoration: none; font-size: 1.06rem;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  a.don:active { transform: scale(.97); }
+  a.don svg { width: 22px; height: 22px; display: block; }
+  html.cerceve a.don { display: none; }
+  html.cerceve, html.cerceve body { background: #fff; }
+  @media (prefers-reduced-motion: reduce) { .gorsel * { animation: none !important; } }
+</style>
+<link rel="stylesheet" href="../arakom.css?v=896e5892">
+</head>
+<body>
+<div class="kutu" role="status">
+  <div class="gorsel" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" style="font-family:Arakom, Marhey, Harmattan, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';overflow:visible;"><style>@keyframes ks-sunum-k1{0%,42%{opacity:1;transform:translateX(0px);}50%,92%{opacity:0;transform:translateX(-16px);}100%{opacity:1;transform:translateX(0px);}}@keyframes ks-sunum-k2{0%,42%{opacity:0;transform:translateX(16px);}50%,92%{opacity:1;transform:translateX(0px);}100%{opacity:0;transform:translateX(16px);}}@keyframes ks-sunum-k3{0%,38%{transform:translate(0px,0px);opacity:0.9;}44%{transform:translate(-4px,-3px);opacity:1;}48%,88%{transform:translate(-42px,-16px);opacity:0.9;}94%,100%{transform:translate(0px,0px);opacity:0.9;}}@keyframes ks-sunum-k4{0%,100%{opacity:0.1;}50%{opacity:0.2;}}</style><rect x="18" y="10" width="164" height="86" rx="8" style="fill:rgba(31, 36, 48, 0.1);transform:matrix(1, 0, 0, 1, 0, 4);"/><rect x="18" y="10" width="164" height="86" rx="8" style="fill:rgb(255, 255, 255);stroke:rgb(217, 225, 234);stroke-width:2px;"/><g style="animation-name:ks-sunum-k1;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"><rect x="30" y="22" width="60" height="7" rx="3.5" fill="#E30613"/><rect x="30" y="36" width="120" height="5" rx="2.5" fill="#DCE3EB"/><rect x="30" y="48" width="96" height="5" rx="2.5" fill="#DCE3EB"/><text x="150" y="80" fill="#E30613" style="font-size:26px;text-anchor:end;direction:rtl;">اَلْـ</text></g><g style="animation-name:ks-sunum-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"><rect x="30" y="22" width="60" height="7" rx="3.5" fill="#00A651"/><rect x="30" y="36" width="120" height="5" rx="2.5" fill="#DCE3EB"/><rect x="30" y="48" width="96" height="5" rx="2.5" fill="#DCE3EB"/><text x="150" y="80" fill="#00A651" style="font-size:26px;text-anchor:end;direction:rtl;">ـُونَ</text></g><g><circle cx="150" cy="88" r="4.5" style="animation-name:ks-sunum-k3;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;fill:rgb(243, 156, 18);"/></g><path d="M92 96 h16 v10 h-16 Z" style="fill:rgb(201, 211, 222);"/><rect x="62" y="106" width="76" height="6" rx="3" style="fill:rgb(201, 211, 222);"/><g><path d="M100 96 L54 118 h92 Z" style="animation-name:ks-sunum-k4;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;fill:rgb(243, 156, 18);"/></g></svg>
+    <svg class="kilit" viewBox="0 0 40 44" aria-hidden="true">
+      <path d="M11 20v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#B34700" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="4" y="19" width="32" height="23" rx="6" fill="#D35400"/>
+      <circle cx="20" cy="29" r="3.5" fill="#fff"/>
+      <path d="M20 31v5" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <h1>Sunular öğretmenler içindir</h1>
+  <p>Bu sunuyu öğretmenin derste tahtada açar. Öğrenci hesabıyla sunular açılmaz.</p>
+  <a class="don" href="../index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
+    Ana sayfaya dön
+  </a>
+</div>
+<script>
+  try { if (window.top !== window.self) document.documentElement.classList.add('cerceve'); }
+  catch (e) { document.documentElement.classList.add('cerceve'); }
+</script>
+</body>
+</html>

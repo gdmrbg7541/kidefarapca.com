@@ -1655,6 +1655,14 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         </div>
       </div>
     </section>
+    <style>
+    /* ÖĞRENCİ SUNUMU (30.11.2026) — yönetici: "öğrenciler sunumları göremesin". Öğrenci hesabında (html.kd-ogrenci,
+       aşağıdaki küçük betik koyar) «Öğretmen Özel»deki «Ders Sunumları» şeridi ve sunuya giden her bağlantı — Sınıfım'daki
+       Niçin Arapça? ve Harf-i Ta'rîf sunu kartları dahil — görünmez. Sunu sayfalarının kendisi sistem/kapi.js'te kapalı. */
+    html.kd-ogrenci #sunumSatir,
+    html.kd-ogrenci a[href*="sunum html/"], html.kd-ogrenci a[href*="sunum%20html/"],
+    html.kd-ogrenci a[href*="sunum.html"], html.kd-ogrenci a[href*="sunu-pdf.html"]{ display:none !important; }
+    </style>
     <script>
     /* SINIFTA YENİ + GALERİ YALNIZ GİRİŞ YAPANA (17.10.2026): hesapla giriş
        yapılınca <html>'e kd-girisli konur, çıkışta kalkar. Misafir (anonim)
@@ -1674,11 +1682,25 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         } catch (e) { }
         return false;
       }
+      /* ÖĞRENCİ SUNUMU (30.11.2026): öğrenci hesabı → kd-ogrenci (sunular gizli). Rol kesinleşmeden (sistem/state.js'in
+         'guest'i, misafir kabuğunun 'student'ı) bu tarayıcıdaki son çözüm (sistem/rol.js önbelleği, uid'ye bağlı) sayılır. */
+      function ogrenciMi(u) {
+        if (!u || u.isAnonymous) return false;
+        var r = '', cu = '';
+        try { r = (typeof appState !== 'undefined' && appState && appState.userRole) || ''; cu = (appState && appState.currentUser) || ''; } catch (e) { }
+        if (r && r !== 'guest' && cu && cu !== 'Misafir Öğrenci') return r === 'student';
+        try {
+          var o = window.KidefRol && KidefRol.onbellekOku ? KidefRol.onbellekOku(u.uid) : null;
+          if (o && o.rol) return o.rol === 'student';
+        } catch (e) { }
+        return false;
+      }
       function yaz(u) {
         _u = u || null;
         document.documentElement.classList.toggle('kd-girisli', !!(u && !u.isAnonymous));
         /* 20.10.2026: Sınıfta Yeni + Galeri yalnız öğretmen/yönetici; öğrenci hesabı görmez */
         document.documentElement.classList.toggle('kd-ogretmen', ogretmenMi(u));
+        document.documentElement.classList.toggle('kd-ogrenci', ogrenciMi(u));
       }
       /* rol girişten biraz sonra çözülür: saniyede bir bakılır (ucuz) */
       setInterval(function () { if (_u) yaz(_u); }, 1000);
