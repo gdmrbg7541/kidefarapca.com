@@ -96,6 +96,13 @@
             '#tab-canli{display:none; position:relative; color:rgba(255,255,255,.8); text-decoration:none; align-items:center; justify-content:center;',
             '  padding:5px 9px; transition:all .2s; border-bottom:3px solid transparent;}',
             '#tab-canli:hover{color:#fff;}',
+            /* MOBİL YAN MENÜ (29.11.2026) — öğretmen: "mobilde sitenin soldan açılan sidebar kısmında canlı ders için sadece
+               svg var yazı yok". Düğme yan menü kurulduktan sonra eklendiği için satırına yazı konmuyordu (sistem/yanmenu.js
+               yazıyı sekmeler çekmeceye taşınırken ekler). Yazı artık düğmenin içinde; başlıkta gizli, çekmecede görünür.
+               Çekmece açıkken öbür satırlar gibi simgesi de oynar (ekrandaki ok ve çizgi yazılır; sıra: --kc-gec). */
+            '#tab-canli > .kc-ad{display:none;}  #kdCekmece #tab-canli > .kc-ad{display:block;}',
+            '#kdCekmeceKok.acik #tab-canli > svg > path:nth-of-type(2){stroke-dasharray:14; animation:kcdYaz 6s var(--kc-gec,0s) ease-out infinite both;}',
+            '@keyframes kcdYaz{0%{stroke-dashoffset:0;} 1.5%{stroke-dashoffset:14;} 15%,100%{stroke-dashoffset:0;}}',
             /* Listelerim düğmesi */
             '#kcdListeTus{display:flex; align-items:center; justify-content:center; gap:8px; width:calc(100% - 10px); margin:0 5px 12px 5px; padding:9px 10px;',
             '  border-radius:9px; cursor:pointer; background:#fff; color:#B8322A; border:1px solid #F3C9C5; box-shadow:0 1px 3px rgba(216,67,21,.07);',
@@ -343,7 +350,8 @@
                 d = document.createElement('a');
                 d.href = '#'; d.id = 'tab-canli'; d.title = 'Canlı ders — öğrencini derse çağır, açtığın her şey onun ekranında'; d.setAttribute('aria-label', d.title);
                 d.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">' +
-                              '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 9l3 2-3 2M12 13h5"/></svg>';
+                              '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 9l3 2-3 2M12 13h5"/></svg>' +
+                              '<span class="kc-ad">Canlı ders<small>Öğrencini derse çağır</small></span>';     /* mobil yan menüdeki satırın yazısı */
                 d.onclick = function (e) { e.preventDefault(); C.ac(d); };
                 z.parentNode.insertBefore(d, z);
             }

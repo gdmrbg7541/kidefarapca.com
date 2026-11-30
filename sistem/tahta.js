@@ -660,21 +660,26 @@
     ' box-shadow:0 0 0 3px rgba(239,68,68,.25),0 0 12px 3px rgba(239,68,68,.55)}',
     '.th-isaret-halka.buyutec.dinlen{width:36px;height:36px;margin:-18px 0 0 -18px;background:rgba(22,160,133,.08);border:3px solid #16A085;',
     ' box-shadow:0 0 0 4px rgba(22,160,133,.18)}',
-    /* TAHTA ALANI (22.10.2026): kumandada tahtanın oranında alan, içinde tahtanın görüntüsü */
-    '.th-talan{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:42;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;',
-    ' padding:8px;border-radius:16px;background:rgba(15,42,67,.97);box-shadow:0 18px 50px rgba(0,0,0,.45);touch-action:none;margin-top:14px}',
-    '.th-talan-bas{display:flex;align-items:baseline;gap:8px;color:#cfe3f5;font:600 12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;padding:0 4px}',
+    /* TAHTA ALANI (22.10.2026): kumandada tahtanın oranında alan, içinde tahtanın görüntüsü.
+       CANLI ÇERÇEVE (29.11.2026): görüntü kopya değil, sayfanın kendisi — kutunun penceresi saydam; kumandanın
+       çerçevesi tahtanın ekran boyutunda dizilip küçültülerek tam altında durur (.th-cerceve.th-alanda). Kutunun
+       yeri ve boyu betikten (alanBoyut), tam pikselde. */
+    '.th-talan{position:fixed;left:0;top:0;z-index:42;box-sizing:border-box;display:flex;flex-direction:column;border-radius:16px;',
+    ' box-shadow:0 18px 50px rgba(0,0,0,.45);touch-action:none}',
+    '.th-talan-bas{display:flex;align-items:baseline;gap:8px;color:#cfe3f5;font:600 12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;',
+    ' padding:9px 12px 7px;border-radius:16px 16px 0 0;background:#0f2a43}',
     '.th-talan-bas b{color:#fff;letter-spacing:.08em;text-transform:uppercase;font-size:11px;font-weight:800}',
-    '.th-talan-govde{position:relative;overflow:hidden;border-radius:10px;background:#fff;touch-action:none}',
-    '.th-talan-ic{position:absolute;left:0;top:0;border:0;margin:0;transform-origin:0 0;pointer-events:none;background:#fff}',
+    '.th-talan-govde{position:relative;overflow:hidden;box-sizing:content-box;border:8px solid #0f2a43;border-top-width:0;border-radius:0 0 16px 16px;',
+    ' background:transparent;touch-action:none}',
     '.th-talan-yuzey{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;cursor:crosshair;touch-action:none;-webkit-tap-highlight-color:transparent}',
-    '.th-talan.bekle .th-talan-ic{visibility:hidden}',
     '.th-talan.bekle .th-talan-govde{background:repeating-linear-gradient(45deg,#f1f5f9 0 10px,#e2e8f0 10px 20px)}',
     '.th-talan-nokta{position:absolute;left:0;top:0;z-index:2;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;',
     ' box-sizing:border-box;background:#ef4444;border:2px solid #fff;box-shadow:0 0 0 3px rgba(239,68,68,.3),0 0 12px 3px rgba(239,68,68,.6)}',
     '.th-talan.buyutec .th-talan-nokta{width:30px;height:30px;margin:-15px 0 0 -15px;background:rgba(22,160,133,.12);border:3px solid #16A085;',
     ' box-shadow:0 0 0 4px rgba(22,160,133,.22)}',
     'body.th-alanli .th-isaret-alan{background:rgba(15,23,42,.45)}',
+    'body.th-alancanli .th-isaret-alan{background:radial-gradient(circle at 50% 38%,#17405f,#0b1d2e)}',     /* sayfa artık kutunun içinde: arkası dolu */
+    '.th-cerceve.th-alanda{z-index:41;transform-origin:0 0;max-width:none;max-height:none;pointer-events:none}',
     '.th-araccip button[data-ac="alan"][aria-pressed="true"]{background:#fff;color:#0f2a43}',
     '.th-araccip{width:max-content}',          /* left:50% genişliği yarım ekranla sınırlamasın: yazı kesilmesin */
     '.th-araccip{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:47;display:flex;align-items:center;gap:8px;',
@@ -1404,8 +1409,10 @@
     }
     return null;
   }
-  function belgeKonumu() {
-    var w = Y.win, d = Y.belge, se = d.scrollingElement || d.documentElement;
+  function belgeKonumu() { return konumAl(Y.win, Y.belge, Y.d); }
+  /* w penceresindeki d belgesinin şimdiki yeri: çapa (yolu, içindeki oran, atalarındaki oranlar) + sayfanın oranı */
+  function konumAl(w, d, no) {
+    var se = d.scrollingElement || d.documentElement;
     var max = se.scrollHeight - w.innerHeight;
     var f = max > 0 ? se.scrollTop / max : 0;
     var cizgi = w.innerHeight / 3, a = null;
@@ -1421,7 +1428,7 @@
       /* çizgide yalnız ekrandan uzun bir öğe varsa (büyük resim, tuval) o: içinde oranla */
       if (!a) { var el2 = d.elementFromPoint(xs[0], cizgi); if (el2) a = capaUygun(el2, w, d, [], Infinity); }
     } catch (e) { a = null; }
-    var k = { d: Y.d, f: Math.round(f * 100000) / 100000, z: sunucuZaman() };
+    var k = { d: no, f: Math.round(f * 100000) / 100000, z: sunucuZaman() };
     if (a) {
       var r = a.getBoundingClientRect(), oz = [], ata = a.parentElement;
       k.a = yolAl(a, d); k.o = Math.round((cizgi - r.top) / r.height * 10000) / 10000;
@@ -1434,11 +1441,24 @@
     }
     return k;
   }
+  /* tahta alanı (29.11.2026): çerçevenin boyutu değişirken ya da sayfa tahtanın yerine eşitlenirken kumandanın
+     kaydırması / kitabın ara görünümü tahtaya gitmez (tahta kıpırdamaz). Öğretmen o arada sayfaya kendisi
+     dokunduysa (kutu kapanır kapanmaz kaydırdı) susulmaz: onun yaptığı gider.
+     Boyut geçişi SÜRERKEN (ALAN.gecis) süreye bakılmaz (30.11.2026): yavaş cihazda ikinci yerleştirme gecikince
+     süre doluyor, aradaki yer tahtaya gidiyor, son yer ise yeniden susulduğu için gitmiyordu — tahta başka yerde
+     kalıyordu. (Geçiş bir sebeple kapanmazsa en çok 4 sn.) */
+  function alanSusar() {
+    var t = SIMDI();
+    return ((!!ALAN.gecis && t - ALAN.susBas < 4000) || ALAN.sus > t) && !(GOR.girdi > ALAN.susBas);
+  }
   function yKay(e) {
     if (!S.lider || !Y.belge) return;
+    if (alanSusar()) return;                                   /* tahta alanının kendi kaydırması */
     /* kumanda gizliyken ya da uyanır uyanmaz (dokunuş yokken) tarayıcının kendi
        kaydırması tahtaya gitmez: tahtada sıçrama olmasın */
     if (CIHAZ === 'bilgisayar' && (gizliMi() || (SIMDI() - GOR.acik < 1500 && GOR.girdi < GOR.acik))) return;
+    ALAN.kaydi = SIMDI();
+    if (ALAN.canli) ALAN.canli.kaydi = true;
     var t = e.target, d = Y.belge;
     /* iç çerçevenin kendi sayfası kaydı: çerçeve öğesiyle anılır (ic) */
     if (t && t.nodeType === 9 && t !== d) {
@@ -1463,6 +1483,10 @@
   }
   function kayGonder() {
     if (!Y.belge || !yayinda()) { Y.kayBek = {}; return; }
+    if (alanSusar()) {                                          /* tahta alanı: geçiş bitince, yeni düzendeki yerle */
+      if (!Y.kayZ) Y.kayZ = setTimeout(function () { Y.kayZ = null; Y.kaySon = SIMDI(); kayGonder(); }, Math.max(60, ALAN.sus - SIMDI() + 30));
+      return;
+    }
     var g = {}, var_ = false;
     for (var k in Y.kayBek) {
       if (!has(Y.kayBek, k)) continue;
@@ -1906,7 +1930,12 @@
      kabı esas alınır — telefon o kapta ne kadar ilerlediyse tahta da o oranda
      (geri sıçramaz); yoksa çapanın kendisi (aynı öğe aynı yerde) */
   function zBelgeKaydir(s) {
-    var w = Z.win, d = Z.belge, se = d.scrollingElement || d.documentElement;
+    var w = Z.win, d = Z.belge;
+    akKaydir(d.scrollingElement || d.documentElement, w, belgeHedefi(s, w, d), 0, true);
+  }
+  /* s yeri (konumAl) w penceresindeki d belgesinde hangi kaydırmaya düşer */
+  function belgeHedefi(s, w, d) {
+    var se = d.scrollingElement || d.documentElement;
     var hedef = null;
     if (s.a) {
       var el = yolBul(s.a, d);
@@ -1927,8 +1956,7 @@
       }
     }
     if (hedef == null) hedef = (s.f || 0) * (se.scrollHeight - w.innerHeight);
-    hedef = Math.max(0, Math.min(se.scrollHeight - w.innerHeight, hedef));
-    akKaydir(se, w, hedef, 0, true);
+    return Math.max(0, Math.min(se.scrollHeight - w.innerHeight, hedef));
   }
   function zKayUygula() {
     if (!Z.hazir || !Z.belge || S.lider) return;
@@ -1982,7 +2010,8 @@
      anlik()'ini yollar, izleyen ondan sürer. Kanalın kurulduğu bölümde
      ([data-tahta-kanal]) tıklama / tuş / yazı yansıtılmaz — o bölümün durumunu sayfa
      taşır, işlem iki kez uygulanmaz. */
-  var KN = { h: null, n: 0, enN: 0, son: null, i: null, bek: {}, istek: null, isteZ: null, isteSay: 0, jeton: '', cevapZ: null, boslukZ: null };
+  var KN = { h: null, n: 0, enN: 0, son: null, i: null, bek: {}, istek: null, isteZ: null, isteSay: 0, jeton: '', cevapZ: null, boslukZ: null,
+             kendine: false, anlikZ: null };
   var KANAL_HALKA = 64;
   function cerceveBelge() { try { return CERCEVE.contentDocument; } catch (e) { return null; } }
   function kanalAlaninda(el, d) {
@@ -1992,7 +2021,7 @@
     } catch (e) { }
     return false;
   }
-  function kanalDurum() { return { oturum: !!(S.kok && oturumVar()), lider: !!S.lider }; }
+  function kanalDurum() { return { oturum: !!(S.kok && oturumVar()), lider: !!S.lider && !KN.kendine }; }
   function kanalKur(ad, isl) {
     if (!ad || !isl || typeof isl.gelen !== 'function') return null;
     var h = { ad: String(ad), isl: isl, belge: isl.belge || null };
@@ -2009,14 +2038,56 @@
     };
   }
   function kanalGecerli() { return !!(KN.h && KN.h.belge && KN.h.belge === cerceveBelge()); }
+  /* TAHTA ALANI (29.11.2026): kumandanın çerçevesi tahtanın boyutuna girerken / çıkarken kitap kendini yeniden
+     ölçekler, görünümü (büyütülmüşse) kayar. kitapGorunumu() geçişten önceki görünümü alır; kanalKendine(m) onu
+     sayfaya yeniden uygulatır. Kitap gelen görünümü yalnız izleyenken uygular, o yüzden yalnız bu çağrı boyunca
+     izleyen sayılır (KN.kendine); sayfanın bu iş için kurduğu gecikmesiz zamanlayıcı da çağrının içinde
+     çalıştırılır — araya başka iş (kalemin rol yoklaması) giremez. Geçiş boyunca (ALAN.sus) kitabın ara görünümü
+     tahtaya gitmez. */
+  function kitapGorunumu() {
+    if (!S.lider || !kanalGecerli() || KN.h.ad !== 'kitap' || typeof KN.h.isl.anlik !== 'function') return null;
+    var a = null;
+    try { a = KN.h.isl.anlik(); } catch (e) { a = null; }
+    if (!a || typeof a.p !== 'number') return null;
+    var m = { t: 'g', p: a.p, o: typeof a.o === 'number' ? a.o : 1 };
+    ['fx', 'fy', 'fw', 'fh'].forEach(function (k) { if (typeof a[k] === 'number') m[k] = a[k]; });
+    if (a.kl) m.kl = 1;
+    return m;
+  }
+  function kanalKendine(m) {
+    var simdi = kitapGorunumu();
+    if (!m || !simdi) return false;
+    var u = {}, k, w = null, asil = null, kuyruk = [];
+    for (k in m) if (has(m, k) && k !== 'kl') u[k] = m[k];
+    if (simdi.kl) u.kl = 1;                                    /* kalem: şimdiki hâli */
+    try { w = CERCEVE.contentWindow; asil = w.setTimeout; } catch (e) { return false; }
+    if (typeof asil !== 'function') return false;
+    KN.kendine = true;
+    try {
+      w.setTimeout = function (f, ms) {
+        if (typeof f === 'function' && !(ms > 0)) { kuyruk.push(f); return 0; }
+        return asil.apply(w, arguments);
+      };
+      try { KN.h.isl.gelen(u); } finally { w.setTimeout = asil; }
+      for (k = 0; k < kuyruk.length && k < 8; k++) { try { kuyruk[k](); } catch (e2) { } }
+    } catch (e3) { }
+    KN.kendine = false;
+    return true;
+  }
   function kanalGonder(ad, m) {
     if (!kanalGecerli() || KN.h.ad !== ad || !S.kok || !yayinda() || !Y.belge || KN.h.belge !== Y.belge) return false;
+    if (ad === 'kitap' && m && m.t === 'g' && alanSusar()) return false;            /* tahta alanı: geçişteki ara görünüm */
     KN.n = Math.max(KN.n, KN.enN) + 1;
     try { S.kok.child('kanal/' + (KN.n % KANAL_HALKA)).set({ n: KN.n, d: Y.d, i: BEN, a: ad, m: m }); } catch (e) { return false; }
     return true;
   }
   function kanalAnlikYolla(jeton) {
     if (!kanalGecerli() || !S.lider || KN.h.belge !== Y.belge) return;
+    if (alanSusar()) {                                          /* tahta alanı: görünüm yerine oturunca */
+      clearTimeout(KN.anlikZ);
+      KN.anlikZ = setTimeout(function () { KN.anlikZ = null; kanalAnlikYolla(jeton); }, Math.max(60, ALAN.sus - SIMDI() + 40));
+      return;
+    }
     var m = null;
     try { m = KN.h.isl.anlik ? KN.h.isl.anlik() : null; } catch (e) { m = null; }
     if (!m) return;
@@ -2563,7 +2634,6 @@
     if (CIHAZ === 'tahta') { isaretSifirla(); setTimeout(function () { isaretDegerlendir(); gorusYaz(true); }, 350); }   /* lazer · mercek: yeni sayfada baştan; bu sayfanın işareti geldiyse görünür */
     else if (IA.arac) {                                        /* kumanda başka sayfaya geçti */
       IA.sonBilgi = null; kCapa(false); halkaYerlestir(0, 0, false);
-      if (ALAN.A) { aynaKapat(ALAN.A); ALAN.A = null; }
       alanAyna();
     }
     gecmisSay(w);
@@ -3399,16 +3469,76 @@
     var w = CERCEVE.contentWindow, ana = null;
     try { ana = w.document; } catch (e) { return null; }
     if (!ana || !ana.body) return null;
-    var fr = CERCEVE.getBoundingClientRect();
-    return noktaBelgede(ana, cx - fr.left, cy - fr.top, fr.width, fr.height);
+    var fr = CERCEVE.getBoundingClientRect(), fw = CERCEVE.offsetWidth || fr.width, fh = CERCEVE.offsetHeight || fr.height;
+    var ol = (fw > 0 && fr.width > 0) ? fr.width / fw : 1;       /* tahta alanında çerçeve küçültülmüş durur */
+    return noktaBelgede(ana, (cx - fr.left) / ol, (cy - fr.top) / ol, fw, fh);
   }
-  /* ana belgenin kendi görünümündeki (x, y) noktasının tarifi (tahta alanında: aynadaki kopya) */
-  function noktaBelgede(ana, x, y, fw, fh) {
+  /* (x, y)'de GÖRÜNEN en üstteki öğe (29.11.2026). Saydam bir kabın içinde kalıp dokunulabilir bırakılmış öğe
+     (kapalı pencerenin düğmesi) sayılmaz: gösterilen şey onun altında görünendir — yoksa nokta o görünmez
+     öğenin tahtadaki yerine düşüyordu (flipbookta ekranın ortası). */
+  var GZ = { wm: null, z: 0, alt: null };
+  function saydamMi(e, w) {
+    if (!GZ.wm) return false;
+    var v = GZ.wm.get(e);
+    if (v === undefined) {
+      v = false;
+      try { var s = w.getComputedStyle(e); v = +s.opacity < 0.03 || s.visibility === 'hidden'; } catch (x) { v = false; }
+      GZ.wm.set(e, v);
+    }
+    return v;
+  }
+  function gorunurOge(doc, x, y) {
+    var l = null, w = doc.defaultView, i, a, n, gizli, ust = null;
+    GZ.alt = null;                                              /* onun hemen altında görünen öğe (yedek tarif için) */
+    try { l = doc.elementsFromPoint ? doc.elementsFromPoint(x, y) : null; } catch (e) { l = null; }
+    if (!l || !l.length || !w || typeof WeakMap !== 'function') { try { return doc.elementFromPoint(x, y); } catch (e2) { return null; } }
+    if (!GZ.wm || SIMDI() - GZ.z > 250) { GZ.wm = new WeakMap(); GZ.z = SIMDI(); }      /* hareket boyunca aynı öğeler: çeyrek saniye hatırlanır */
+    for (i = 0; i < l.length && i < 12; i++) {
+      gizli = false;
+      for (a = l[i], n = 0; a && a.nodeType === 1 && n < 48; a = a.parentElement, n++) {
+        if (saydamMi(a, w)) { gizli = true; break; }
+      }
+      if (gizli) continue;
+      if (!ust) ust = l[i]; else { GZ.alt = l[i]; break; }
+    }
+    return ust || l[0];
+  }
+  var SVG_AD = 'http://www.w3.org/2000/svg';
+  /* öğenin üstünde süren bir canlandırma var: kutusu şu anda oynuyor olabilir (iki cihazda aynı anda aynı yerde değil) */
+  function oynuyorMu(e) {
+    try {
+      var a = e.getAnimations ? e.getAnimations() : null, i;
+      if (a) for (i = 0; i < a.length; i++) if (a[i].playState === 'running') return true;
+    } catch (x) { }
+    return false;
+  }
+  /* kabın (x, y)'ye en yakın görünür çocuğu; nokta bir çocuğun kutusundaysa onların en küçüğü. Oynayan (süren
+     canlandırması olan) çocuk ölçü alınmaz — yanında duran bir başkası varken (30.11.2026). */
+  function komsuOge(el, x, y) {
+    var c = el.children, n = c ? c.length : 0, l = [], i, r, dx, dy, w = el.ownerDocument && el.ownerDocument.defaultView, ilk = null;
+    if (!n || n > 400 || !w) return null;
+    for (i = 0; i < n; i++) {
+      r = c[i].getBoundingClientRect();
+      if (!(r.width >= 4 && r.height >= 4)) continue;
+      dx = Math.max(r.left - x, 0, x - r.right); dy = Math.max(r.top - y, 0, y - r.bottom);
+      l.push([dx * dx + dy * dy, r.width * r.height, c[i]]);
+    }
+    l.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    for (i = 0; i < l.length && i < 6; i++) {
+      if (saydamMi(l[i][2], w)) continue;
+      if (!oynuyorMu(l[i][2])) return { el: l[i][2], u: l[i][0] };     /* u: uzaklığın karesi */
+      if (!ilk) ilk = { el: l[i][2], u: l[i][0] };
+    }
+    return ilk;
+  }
+  /* ana belgenin kendi görünümündeki (x, y) noktasının tarifi. ayni: bu görünüm tahtadakiyle aynı düzende
+     (tahta alanındaki canlı çerçeve) */
+  function noktaBelgede(ana, x, y, fw, fh, ayni) {
     if (!ana || !ana.body) return null;
     var o = { vx: sinirla(x / Math.max(1, fw)), vy: sinirla(y / Math.max(1, fh)) };   /* öğe bulunamazsa ekran oranı */
     var doc = ana, el = null;
     for (var i = 0; i < 4; i++) {                       /* iç çerçeve (açılır sözlük): içine inilir */
-      try { el = doc.elementFromPoint(x, y); } catch (e) { el = null; }
+      try { el = gorunurOge(doc, x, y); } catch (e) { el = null; }
       if (!el || el.tagName !== 'IFRAME') break;
       var icd = null;
       try { icd = el.contentDocument; } catch (e) { icd = null; }
@@ -3417,9 +3547,33 @@
       x -= r.left + el.clientLeft; y -= r.top + el.clientTop; doc = icd;
     }
     if (!el || el === doc.documentElement) return o;
+    /* SVG'NİN İÇİ (30.11.2026): tahta alanında gösterilen şey bir SVG'nin içindeyse ölçü, içindeki şekil değil en
+       dıştaki <svg>'nin kutusudur. İçindeki şekiller oynar (ana sayfanın hareketli simgeleri: iki cihazda aynı anda
+       aynı yerde değiller) — şekle göre tarif edilen nokta tahtada o kadar kayıyor, şeklin yanındaki boşlukta daha
+       da çok sapıyordu. <svg>'nin kutusu sayfa düzenindendir, içi onunla orantılıdır; düzen de tahtadakiyle aynı.
+       (Sayfa kipinde düzen başka olabildiğinden eskisi gibi şeklin kendisi.) */
+    var svgKok = null;
+    if (ayni) {
+      for (var sa = el, sn = 0; sa && sa.nodeType === 1 && sn < 64; sa = sa.parentElement, sn++) {
+        if (sa.namespaceURI === SVG_AD && sa.localName === 'svg') svgKok = sa;
+      }
+      if (svgKok) el = svgKok;
+    }
+    /* YEDEK (29.11.2026): gösterilen öğe tahtada yoksa (yalnız kumandada olan bir katman — ders modunda yönergenin
+       vurgusu gibi) tahta yeri, onun hemen altında görünen öğeye göre bulur (e). Eski sürüm tahta e'yi görmez:
+       eskisi gibi ekran oranına düşer. */
+    var alt = GZ.alt;
+    if (alt && svgKok && svgKok.contains(alt)) alt = null;
+    if (alt && alt !== el && alt !== doc.body && alt !== doc.documentElement && alt.ownerDocument === doc) {
+      var ay = yolAl(alt, ana), ar = alt.getBoundingClientRect();
+      if (ar.width > 0 && ar.height > 0 && (doc === ana || (ay.c && ay.c.length))) {
+        o.e = { y: ay, fx: Math.round(sinirla((x - ar.left) / ar.width) * 1e5) / 1e5, fy: Math.round(sinirla((y - ar.top) / ar.height) * 1e5) / 1e5 };
+      }
+    }
     /* yazının üstündeyse: o harf (sağdan sola yazıda da imleç iki yanındaki harfe bakılır) */
-    var c = caretAl(doc, x, y);
-    if (c && c.node && c.node.nodeType === 3 && c.node.parentElement && c.node.length > 0) {
+    var c = svgKok ? null : caretAl(doc, x, y);
+    /* imleç görünen öğenin yazısındaysa (üstteki görünmez öğenin ya da komşunun yazısı değil) */
+    if (c && c.node && c.node.nodeType === 3 && c.node.parentElement && c.node.length > 0 && (el === c.node.parentElement || el.contains(c.node))) {
       var n = c.node, en = null;
       [c.offset, c.offset - 1].forEach(function (k) {
         if (en && en.ic) return;
@@ -3445,12 +3599,34 @@
         }
       }
     }
+    /* KUTUSU NOKTAYI İÇERMEYEN ÖĞE (29.11.2026): kalın çizgili SVG şeklinin kutusu çizgisini saymaz (yatay bir
+       çizginin kutusu sıfır boylu) — oranı kutuya kırpılınca nokta çizginin kalınlığının yarısı kadar kayıyordu.
+       Noktayı içeren en yakın ata esas alınır. */
+    for (var kutulu = el, adim = 0; kutulu && adim < 12; kutulu = kutulu.parentElement, adim++) {
+      var kr = kutulu.getBoundingClientRect();
+      if (kr.width > 0 && kr.height > 0 && x >= kr.left - 0.5 && x <= kr.right + 0.5 && y >= kr.top - 0.5 && y <= kr.bottom + 0.5) { el = kutulu; break; }
+      if (kutulu === doc.body || kutulu === doc.documentElement) break;
+    }
     var yy = yolAl(el, ana);
     if (el.ownerDocument !== ana && !(yy.c && yy.c.length)) return o;
     var b = el.getBoundingClientRect();
     o.y = yy; o.m = 'e';
     o.fx = b.width > 0 ? sinirla((x - b.left) / b.width) : 0.5;
     o.fy = b.height > 0 ? sinirla((y - b.top) / b.height) : 0.5;
+    /* BOŞLUK (29.11.2026): öğelerin arasına denk geldiyse (dokunulan şey, içinde başka öğeler olan bir kap) yer
+       ayrıca en yakın çocuğa göre de tarif edilir (q; oran o çocuğun kutusunun dışına taşabilir). Kabın boyu iki
+       cihazda farklı olabilir (aşağıda açık bir bölüm, başka içerik) — yalnız kabın oranıyla nokta o fark kadar
+       kayıyordu; yanındaki öğe ise aynıdır. Tahta alanında (düzen tahtadakiyle aynı) her zaman; sayfa kipinde
+       (düzen başka: uzaktaki öğeye göre ölçmek yanıltır) yalnız öğenin yakınında. Tahta q'yu bulursa onu
+       kullanır; eski sürüm tahta q'yu görmez, eskisi gibi kabın oranını kullanır. SVG'nin içinde yok: içi
+       kutusuyla orantılıdır, şekilleri ise oynayabilir (30.11.2026). */
+    var kom = el.namespaceURI === SVG_AD ? null : komsuOge(el, x, y);
+    if (kom) {
+      var ky = yolAl(kom.el, ana), kb = kom.el.getBoundingClientRect(), yakin = Math.max(24, 0.5 * Math.min(kb.width, kb.height));
+      if ((ayni || kom.u <= yakin * yakin) && (kom.el.ownerDocument === ana || (ky.c && ky.c.length))) {
+        o.q = { y: ky, fx: Math.round((x - kb.left) / kb.width * 1e5) / 1e5, fy: Math.round((y - kb.top) / kb.height * 1e5) / 1e5 };
+      }
+    }
     return o;
   }
   function isaretYaz(o) {
@@ -3463,7 +3639,7 @@
     try { S.kok.child('isaret').set(k); } catch (e) { }
   }
   function isaretGonder(o, hemen) {
-    if (!o.up) IA.sonBilgi = o;
+    if (!o.up) { IA.sonBilgi = o; IA.oto = false; }             /* öğretmen kendisi gösterdi */
     IA.bekleyen = o;
     var gec = SIMDI() - IA.son;
     if (hemen || gec >= ISARET_ARA) {
@@ -3632,7 +3808,8 @@
     if (a && (!S.kok || CIHAZ !== 'bilgisayar')) return;
     var once = IA.arac;
     if (once && IA.sonBilgi) IA.sonYer = { d: sayfaNo(), o: IA.sonBilgi };          /* yeniden açılınca buradan */
-    IA.arac = a; IA.basili = false; IA.sonBilgi = null; IA.bekleyen = null; IA.tur = null;
+    IA.arac = a; IA.basili = false; IA.sonBilgi = null; IA.bekleyen = null; IA.tur = null; IA.oto = false;
+    if (a && !once) ALAN.taze = false;                         /* tahtanın yeri: bu açılışta gelen */
     clearTimeout(IA.z); IA.z = null; clearTimeout(IA.tekerZ); kCapa(false);
     if (once && once !== a && S.kok) { try { S.kok.child('isaret').set(null); } catch (e) { } }   /* tahtadaki eski araç kapanır */
     if (!a) {
@@ -3646,15 +3823,17 @@
     IA.fare = false;
     IA.alan.className = 'th-isaret-alan ' + a;
     halkaYerlestir(0, 0, false);
+    /* 2. sürüm: açılır açılmaz tahtada görünür — bu sayfada en son bırakılan yerde,
+       yoksa ekranın ortasındaki yerde (tahta alanı çerçeveyi yeniden boyutlandırmadan ÖNCE bulunur; o yer
+       tahtada görünmüyorsa alan dizilince tahtanın ortası: alanOrtala) */
+    var son = (IA.sonYer && IA.sonYer.d === sayfaNo()) ? IA.sonYer.o : null, oto = !son;
+    if (!son) son = noktaBilgisi(window.innerWidth / 2, window.innerHeight / 2);
     ALAN.acik = alanTercih();                                  /* tahta alanı (dikey telefonda kendiliğinden) */
     if (ALAN.acik) alanKur(); else alanKaldir();
     aracCipKur();
     cubukTazele();
-    /* 2. sürüm: açılır açılmaz tahtada görünür — bu sayfada en son bırakılan yerde,
-       yoksa ekranın ortasındaki yerde */
-    var son = (IA.sonYer && IA.sonYer.d === sayfaNo()) ? IA.sonYer.o : null;
-    if (!son) son = noktaBilgisi(window.innerWidth / 2, window.innerHeight / 2);
     if (son) { IA.sonBilgi = son; isaretGonder(dinlenBilgi(), true); halkaDinlen(); kCapa(true); }
+    IA.oto = oto;
   }
   document.addEventListener('keydown', function (e) { if (IA.arac && (e.key === 'Escape' || e.key === 'Esc')) aracSec(null); });
 
@@ -3662,14 +3841,36 @@
      Öğretmen: "lazer ve büyüteçte akıllı tahta seçilen ekranın oranına göre kumanda
      cihazda bi oran çıksın, örneğin yatay bi alan bilgisayarla uyumlu olsun" →
      "İçinde tahtanın görüntüsü" (22.10.2026). Kumandada tahtanın ekran oranında
-     yatay bir alan; içinde tahtadaki sayfanın küçük kopyası (AYNA: tahtanın ekran
-     boyutunda dizilir, tahtanın kaydırmasıyla). Parmak alanın neresindeyse nokta
-     tahtada orada — dokunulan yerdeki öğe (yazıysa harf) kopyada bulunur, tahta aynı
-     öğeyi gösterir; hareket her yönde aynı ölçüde büyür. Alanda iki parmakla
-     sürükleyince (fareyle tekerlekle) tahta kayar. Telefon dikeyken kendiliğinden
-     açılır; çipteki «Alan» tuşu açar/kapatır (seçim hatırlanır). Tahta, araç açıkken
-     ekran boyutunu ve kaydırmasını tahta/<uid>/gorus'e yazar. */
-  var ALAN = { acik: false, kap: null, govde: null, ifr: null, nokta: null, yazi: null, A: null, G: null, s: 1, aktif: null };
+     yatay bir kutu; içinde tahtadaki sayfa. Parmak kutunun neresindeyse nokta
+     tahtada orada — dokunulan yerdeki öğe (yazıysa harf) bulunur, tahta aynı öğeyi
+     gösterir. Kutuda iki parmakla sürükleyince (fareyle tekerlekle) tahta kayar.
+     Telefon dikeyken kendiliğinden açılır; çipteki «Alan» tuşu açar/kapatır (seçim
+     hatırlanır). Tahta, araç açıkken ekran boyutunu ve yerini tahta/<uid>/gorus'e yazar.
+
+     CANLI ÇERÇEVE (29.11.2026) — öğretmen: "kumanda özelliğinde lazer ve büyütme
+     özelliğini geliştirelim çok isabetli çalışmıyor" · her yerde · telefon, küçük
+     «Tahta» kutusu · nokta başka yere düşüyor.
+     Kutudaki görüntü kumandanın sayfasının betiksiz bir KOPYASIYDI (AYNA), tahtanın
+     ekran boyutunda yeniden diziliyordu. Boyutlarını betikle hesaplayan sayfalarda
+     (flipbook: telefonda tek sayfa, tahtada çift sayfa) ve kaydırılmış sayfalarda (ana
+     sayfa: üstteki bölümlerin boyu iki düzende farklı) kopya tahtadakiyle aynı değildi:
+     ölçümde nokta 150–800 px başka yere düşüyordu. Artık kopya yok, kutuda SAYFANIN
+     KENDİSİ durur: araç açıkken kumandanın çerçevesi tahtanın ekran boyutuna getirilir
+     (sayfa kendini o boyuta göre yeniden dizer — tahtadakiyle aynı düzen) ve kutuya
+     sığacak kadar küçültülür; dokunulan öğe gerçek sayfada bulunur.
+     · Kutuya girerken / çıkarken sayfa aynı yeri göstermeyi sürdürür (alanGecis):
+       kaydırma çapasıyla, iç kutular oranıyla, kitap ('kitap' kanalı) görünümüyle. O
+       sırada tahtaya kaydırma / görünüm gitmez (ALAN.sus): tahta kıpırdamaz. Kutuda
+       hiçbir şey kaydırılmadıysa çıkınca telefon eski yerine döner.
+     · Kutuda görünen yer tahtadakidir: tahta kendi yerini (çapasını) yazar, kumanda
+       kaydırılmıyorken ona eşitlenir (alanKayEsitle).
+     · Tahta henüz bilinmiyorsa («tahta bekleniyor…») çerçeve olduğu gibi kalır. */
+  var ALAN = { acik: false, kap: null, govde: null, nokta: null, yazi: null, G: null, s: 1, aktif: null,
+               canli: null,       /* çerçeve tahtanın boyutunda: { w, h, belge, ilk (girişteki kaydırma), gor (girişteki kitap görünümü), sonra, kaydi } */
+               sus: 0, susBas: 0, /* bu ana dek kumandanın kaydırması / kitap görünümü tahtaya gitmez (alanSusar); susmanın başladığı an */
+               gecis: 0, gecisNo: 0,   /* süren boyut geçişi */
+               taze: false,       /* tahtanın yeri bu araç açıkken geldi (eskisi başka bir andan kalmış olabilir) */
+               kaydi: 0, esitZ: null, cikan: null };
   var IK_ALAN = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;' +
     'stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:4px"><rect x="2.5" y="6" width="19" height="12" rx="2"/>' +
     '<path d="M9 21h6"/></svg>';
@@ -3686,23 +3887,24 @@
       var k = document.createElement('div');
       k.id = 'thTahtaAlan';
       k.innerHTML = '<div class="th-talan-bas"><b>' + kac(kd('th.alan_bas', 'Tahta')) + '</b><span id="thTalanYazi"></span></div>' +
-        '<div class="th-talan-govde"><iframe class="th-talan-ic" tabindex="-1" aria-hidden="true"></iframe>' +
-        '<i class="th-talan-nokta" hidden></i><div class="th-talan-yuzey"></div></div>';
+        '<div class="th-talan-govde"><i class="th-talan-nokta" hidden></i><div class="th-talan-yuzey"></div></div>';
       document.body.appendChild(k);
-      ALAN.kap = k; ALAN.govde = k.querySelector('.th-talan-govde'); ALAN.ifr = k.querySelector('iframe');
+      ALAN.kap = k; ALAN.govde = k.querySelector('.th-talan-govde');
       ALAN.nokta = k.querySelector('.th-talan-nokta'); ALAN.yazi = k.querySelector('#thTalanYazi');
       alanOlayKur(k.querySelector('.th-talan-yuzey'));
     }
     document.body.classList.add('th-alanli');
-    ALAN.kap.className = 'th-talan ' + (IA.arac || '');
+    ALAN.kap.className = 'th-talan ' + (IA.arac || '') + (ALAN.canli ? '' : ' bekle');
     alanBoyut();
     alanAyna();
   }
   function alanKaldir() {
-    if (ALAN.A) { aynaKapat(ALAN.A); ALAN.A = null; }
+    alanCanliKapat();
+    clearTimeout(ALAN.esitZ); ALAN.esitZ = null;
     if (ALAN.kap && ALAN.kap.parentNode) ALAN.kap.parentNode.removeChild(ALAN.kap);
-    ALAN.kap = ALAN.govde = ALAN.ifr = ALAN.nokta = ALAN.yazi = null; ALAN.aktif = null;
+    ALAN.kap = ALAN.govde = ALAN.nokta = ALAN.yazi = null; ALAN.aktif = null;
     document.body.classList.remove('th-alanli');
+    document.body.classList.remove('th-alancanli');
   }
   function alanDegistir() {
     ALAN.acik = !ALAN.acik; IA.basili = false;
@@ -3711,94 +3913,300 @@
     aracCipKur();
     halkaDinlen();
   }
-  /* alan tahtanın oranında; ekrana sığan en büyük boy (çip ve kumanda tuşuna yer kalır) */
+  /* kutu tahtanın oranında; ekrana sığan en büyük boy (çip ve kumanda tuşuna yer kalır; yatay telefonda sayfa
+     artık arkada görünmediğinden kutu ekranın boyunu kullanır). Yeri tam pikselde: içindeki çerçeve bulanmasın. */
   function alanBoyut() {
     if (!ALAN.kap) return;
-    var G = ALAN.G, gw = (G && G.w > 0) ? G.w : 1600, gh = (G && G.h > 0) ? G.h : 900;
+    var G = ALAN.G, C = ALAN.canli, b = C || ((G && G.w > 0 && G.h > 0) ? G : { w: 1600, h: 900 });
     var W = window.innerWidth, H = window.innerHeight;
-    var w = Math.max(120, Math.min(W - 40, (H - 190) * gw / gh));
-    var h = w * gh / gw;
-    ALAN.kap.style.width = Math.round(w + 16) + 'px';
-    ALAN.govde.style.height = Math.round(h) + 'px';
-    ALAN.s = w / gw;
-    ALAN.ifr.style.width = gw + 'px'; ALAN.ifr.style.height = gh + 'px';
-    ALAN.ifr.style.transform = 'scale(' + ALAN.s + ')';
+    var w = Math.round(Math.max(120, Math.min(W - 40, (H - (H < 560 ? 124 : 190)) * b.w / b.h)));
+    var h = Math.round(w * b.h / b.w);
+    ALAN.kap.style.width = (w + 16) + 'px';
+    ALAN.govde.style.height = h + 'px';
+    ALAN.kap.style.left = Math.round((W - w - 16) / 2) + 'px';
+    ALAN.kap.style.top = Math.max(4, Math.round((H - ALAN.kap.offsetHeight) / 2 + 14)) + 'px';
+    ALAN.s = w / b.w;
+    alanCerceveYerlestir();
     alanNoktaTazele();
   }
-  /* aynayı kur / tazele: tahtanın boyutu ve bu sayfa bilindiğinde */
+  /* canlı çerçeve kutunun penceresinin tam altında: tahtanın boyutunda dizilmiş, kutuya küçültülmüş */
+  function alanCerceveYerlestir() {
+    var C = ALAN.canli;
+    if (!C || !ALAN.govde) return;
+    var r = ALAN.govde.getBoundingClientRect(), st = CERCEVE.style, kose = Math.round(8 / ALAN.s);
+    st.left = Math.round(r.left + ALAN.govde.clientLeft) + 'px';
+    st.top = Math.round(r.top + ALAN.govde.clientTop) + 'px';
+    st.width = C.w + 'px'; st.height = C.h + 'px';
+    st.transform = 'scale(' + ALAN.s + ')';
+    st.borderRadius = '0 0 ' + kose + 'px ' + kose + 'px';
+  }
+  /* telefon tarayıcısı geniş çerçevede yazıyı kendiliğinden büyütmesin (tahtadaki düzenle aynı kalsın) */
+  function alanStil(d, ekle) {
+    try {
+      var s = d.getElementById('thAlanStil');
+      if (ekle && !s && d.documentElement) {
+        s = d.createElement('style'); s.id = 'thAlanStil';
+        s.textContent = 'html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}';
+        (d.head || d.documentElement).appendChild(s);
+      } else if (!ekle && s && s.parentNode) s.parentNode.removeChild(s);
+    } catch (e) { }
+  }
+  function gorAyni(a, b) {
+    if (!a || !b || a.p !== b.p) return false;
+    var l = ['o', 'fx', 'fy', 'fw', 'fh'];
+    for (var i = 0; i < l.length; i++) {
+      var x = a[l[i]], y = b[l[i]];
+      if ((x === undefined) !== (y === undefined)) return false;
+      if (x !== undefined && Math.abs(x - y) > 0.006) return false;
+    }
+    return true;
+  }
+  /* kaydırılmış iç kutular: [öğe, dikey oran, yatay oran] (tahta iç kutuları oranla izler) */
+  function icKaylar(d) {
+    var l = [], hepsi = null;
+    try { hepsi = d.body.getElementsByTagName('*'); } catch (e) { return l; }
+    if (!hepsi || hepsi.length > 9000) return l;
+    for (var i = 0; i < hepsi.length; i++) {
+      var e = hepsi[i];
+      if (!e.scrollTop && !e.scrollLeft) continue;
+      var my = e.scrollHeight - e.clientHeight, mx = e.scrollWidth - e.clientWidth;
+      l.push([e, my > 0 ? e.scrollTop / my : 0, mx > 0 ? e.scrollLeft / mx : 0]);
+    }
+    return l;
+  }
+  /* kabuğun kendi kaydırması (yer eşitleme). Ana sayfanın «akıllı başlığı» kaydırmanın yönüne göre gizlenip
+     görünür; bu kaydırma yön sayılmasın diye sayfanın kendi kapısı kullanılır (__hdrSonY: «telafi kaydırması
+     sayılmasın») — yoksa kutuya girince kumandada başlık görünür, tahtada gizli kalırdı. */
+  function pencereKaydir(w, x, y) {
+    try { w.scrollTo({ left: x, top: y, behavior: 'instant' }); } catch (e) { try { w.scrollTo(x, y); } catch (e2) { } }
+    try { if (w.document.querySelector('header')) w.__hdrSonY = w.pageYOffset; } catch (e3) { }
+  }
+  /* tahtanın bildirdiği yer (çapa; eski sürüm tahtada piksel) bu belgede nereye düşer */
+  function tahtaYeri(w, d) {
+    var G = ALAN.G;
+    if (!ALAN.taze || !G || G.d !== sayfaNo() || typeof G.sy !== 'number') return null;
+    var y = G.sy;
+    if (y > 0 && G.k && typeof G.k === 'object') { try { y = belgeHedefi(G.k, w, d); } catch (e) { y = G.sy; } }   /* en üstteyse en üst */
+    return { x: G.sx || 0, y: y };
+  }
+  /* ÇERÇEVENİN BOYUTU DEĞİŞİRKEN (kutuya giriş · çıkış · tahtanın boyutu değişti) sayfa aynı yeri göstermeyi
+     sürdürür: sayfa yeni boyutuna göre dizilince (kendi «resize» işlerinden hemen sonra, bir de gecikmeli işler
+     için çeyrek saniye sonra) kaydırma, iç kutular ve — kitapta — görünüm yeniden uygulanır.
+     hedef(w, d): varsa belgenin gideceği yer {x, y}; yoksa geçişten önceki çapa. gor: uygulanacak kitap
+     görünümü (yoksa şimdiki). cikis: kutudan çıkış (sayfa yine dokunulur). Geçiş boyunca tahtaya kaydırma /
+     görünüm gitmez. */
+  function alanGecis(degistir, hedef, gor, bitince, cikis) {
+    var w = null, d = null, bitti = false, no = ++ALAN.gecisNo;
+    try { w = CERCEVE.contentWindow; d = w.document; } catch (e) { w = null; d = null; }
+    if (d && !d.body) d = null;
+    var m = gor || kitapGorunumu(), k = null, ic = [], once = { x: 0, y: 0 };
+    if (d) {
+      try { once = { x: w.scrollX || 0, y: w.scrollY || 0 }; k = konumAl(w, d, 0); } catch (e) { k = null; }
+      ic = icKaylar(d);
+    }
+    ALAN.gecis = no; ALAN.sus = SIMDI() + 900; ALAN.susBas = SIMDI();
+    function uygula() {
+      if (!d || cerceveBelge() !== d) return;
+      ALAN.sus = Math.max(ALAN.sus, SIMDI() + 450);
+      var h = null, i;
+      try { h = hedef ? hedef(w, d) : null; } catch (e) { h = null; }
+      if (!h) {
+        if (once.y <= 0) h = { x: once.x, y: 0 };                 /* en üstteydi: en üstte */
+        else if (k) { try { h = { x: once.x, y: belgeHedefi(k, w, d) }; } catch (e) { h = null; } }
+      }
+      if (h) pencereKaydir(w, h.x, h.y);
+      for (i = 0; i < ic.length; i++) {
+        var e = ic[i][0];
+        try {
+          if (!e.isConnected) continue;
+          e.scrollTop = Math.round(ic[i][1] * (e.scrollHeight - e.clientHeight));
+          e.scrollLeft = Math.round(ic[i][2] * (e.scrollWidth - e.clientWidth));
+        } catch (x) { }
+      }
+      if (S.lider) { if (m) kanalKendine(m); }
+      else {                                                     /* söz başkasında: yer de görünüm de liderden */
+        try { zKayUygula(); } catch (x2) { }
+        if (kanalGecerli()) kanalIsteZamanla();
+      }
+    }
+    function sonra() {
+      if (bitti) return;
+      bitti = true;
+      try { if (w) w.removeEventListener('resize', sonra); } catch (e) { }
+      if (no !== ALAN.gecisNo) return;
+      try { uygula(); } catch (e2) { }
+      var ilkZ = SIMDI();
+      /* sayfa kendini geç dizdiyse (gecikmeli işler, resimler; çevirme sürüyordu): bir kez daha — çıkışta, o
+         arada öğretmen sayfaya dokunmadıysa (dokunduysa onun yaptığı kalır). Geçiş (ALAN.gecis) burada biter:
+         o ana dek kumandanın kaydırması tahtaya gitmez (alanSusar), ne olursa olsun kapanır. */
+      setTimeout(function () {
+        if (no !== ALAN.gecisNo) return;
+        try { if (!(cikis && GOR.girdi > ilkZ)) uygula(); } catch (e3) { }
+        ALAN.gecis = 0;
+        try { alanNoktaTazele(); } catch (e4) { }
+        if (bitince) { try { bitince(); } catch (e) { } }
+        try { alanKayEsitle(); } catch (e5) { }
+      }, 280);
+    }
+    /* sayfanın kendi «resize» işleri bittikten hemen sonra (dinleyicimiz onlardan sonra eklendi) */
+    try { if (w) w.addEventListener('resize', sonra); } catch (e) { }
+    try { degistir(); } catch (e6) { }
+    setTimeout(sonra, 220);                                     /* boyut değişmediyse olay gelmez */
+  }
+  function alanCanliAc(G) {
+    var C = ALAN.canli;
+    if (C && C.w === G.w && C.h === G.h) return;
+    var ilk = !C, gor = null;
+    if (ilk) {
+      var w = null, d = cerceveBelge(), yer = null, ck = ALAN.cikan;
+      try { w = CERCEVE.contentWindow; yer = { x: w.scrollX || 0, y: w.scrollY || 0 }; } catch (e) { yer = null; }
+      gor = kitapGorunumu();                                    /* telefondaki görünüm: çıkınca aynısına dönülür */
+      /* çıkış daha bitmeden yeniden açıldı (art arda dokunuş): sayfa henüz eski yerine dönmedi — dönülecek yer o çıkışınki */
+      if (ck && ALAN.gecis && ck.belge === d && SIMDI() - ck.z < 900) { if (ck.ilk) yer = ck.ilk; if (ck.gor) gor = ck.gor; }
+      C = ALAN.canli = { w: G.w, h: G.h, belge: d, ilk: yer, gor: gor, sonra: null, kaydi: false };
+    } else { C.w = G.w; C.h = G.h; }
+    alanGecis(function () {
+      CERCEVE.classList.add('th-alanda');
+      if (C.belge) alanStil(C.belge, true);
+      alanBoyut();
+    }, tahtaYeri, gor, function () {
+      if (ALAN.canli !== C) return;
+      C.sonra = kitapGorunumu();
+      alanOrtala();
+    });
+  }
+  function alanCanliKapat() {
+    var C = ALAN.canli;
+    if (!C) return;
+    ALAN.canli = null;
+    var d = cerceveBelge(), m = null, ayni = C.belge === d;
+    /* kutudayken görünüm değişmediyse telefondaki eski görünüme dönülür (her açıp kapatışta kaymasın) */
+    if (ayni && C.gor && (!C.sonra || gorAyni(kitapGorunumu(), C.sonra))) m = C.gor;
+    ALAN.cikan = { belge: d, ilk: (ayni && C.ilk && !C.kaydi) ? C.ilk : null, gor: m, z: SIMDI() };
+    alanGecis(function () {
+      var st = CERCEVE.style;
+      CERCEVE.classList.remove('th-alanda');
+      st.left = st.top = st.width = st.height = st.transform = st.borderRadius = '';
+      if (d) alanStil(d, false);
+    }, function () { return (ayni && C.ilk && !C.kaydi) ? C.ilk : null; }, m, null, true);
+  }
+  /* araç açılınca kendiliğinden seçilen yer (aracSec: telefon ekranının ortasındaki) tahtada görünmüyorsa:
+     tahtanın ortasındaki yer */
+  function alanOrtala() {
+    var C = ALAN.canli, o = null, p = null;
+    if (!C || !IA.arac || !IA.oto || IA.basili || ALAN.aktif !== null) return;
+    try { p = IA.sonBilgi ? isaretBelgede(cerceveBelge(), CERCEVE.contentWindow, IA.sonBilgi, C.w, C.h) : null; } catch (e) { p = null; }
+    if (p && p.x >= 8 && p.y >= 8 && p.x <= C.w - 8 && p.y <= C.h - 8) return;
+    try { o = noktaBelgede(cerceveBelge(), C.w / 2, C.h / 2, C.w, C.h, true); } catch (e) { o = null; }
+    if (!o) return;
+    IA.sonBilgi = o;
+    isaretGonder(dinlenBilgi(), true);
+    alanNoktaTazele();
+  }
+  /* kutunun hâli: tahta bu sayfayı bildirdiyse canlı çerçeve (tahtanın boyutunda); tahta bilinmiyorsa bekleme */
   function alanAyna() {
     if (!ALAN.kap) return;
-    var G = ALAN.G, hazir = !!(G && G.w > 0 && G.h > 0 && G.d === sayfaNo());
+    var G = ALAN.G, boyut = !!(G && G.w > 0 && G.h > 0), hazir = boyut && G.d === sayfaNo();
+    var C = ALAN.canli, d = cerceveBelge();
+    if (C && C.belge !== d) {                                   /* kutudayken başka sayfa açıldı: o da tahtanın boyutunda */
+      C.belge = d; C.ilk = null; C.gor = null; C.sonra = null; C.kaydi = false;
+    }
+    if (C && d) alanStil(d, true);                              /* (sayfa daha yeni açılıyorsa sonraki çağrıda eklenir) */
+    if (hazir) alanCanliAc(G);
+    else if (C && !boyut) alanCanliKapat();                     /* tahta artık bilinmiyor */
+    C = ALAN.canli;
     var fare = IA.tur ? IA.tur === 'fare' : !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
-    ALAN.yazi.textContent = !hazir ? kd('th.alan_bekle', 'tahta bekleniyor…')
+    ALAN.yazi.textContent = !C ? kd('th.alan_bekle', 'tahta bekleniyor…')
       : (fare ? kd('th.alan_ipucu_fare', 'fareyle göster · tekerlekle kaydır') : kd('th.alan_ipucu', 'gezdir · iki parmakla kaydır'));
-    ALAN.kap.classList.toggle('bekle', !hazir);
-    if (!hazir) { if (ALAN.A) { aynaKapat(ALAN.A); ALAN.A = null; } alanNoktaTazele(); return; }
-    var od = null;
-    try { od = CERCEVE.contentDocument; } catch (e) { od = null; }
-    if (!od || !od.body) return;
-    if (ALAN.A && (ALAN.A.od !== od || ALAN.A.kapali)) { aynaKapat(ALAN.A); ALAN.A = null; }
-    if (!ALAN.A) {
-      try {
-        ALAN.A = aynaAc(od, ALAN.ifr, function () { return ALAN.G ? { x: ALAN.G.sx || 0, y: ALAN.G.sy || 0 } : null; });
-      } catch (e) { ALAN.A = null; return; }
-    } else aynaKaydir(ALAN.A, null);
+    ALAN.kap.classList.toggle('bekle', !C);
+    document.body.classList.toggle('th-alancanli', !!C);
     alanNoktaTazele();
   }
-  /* tahtadan: ekran boyutu ve kaydırma */
+  /* tahtadan: ekran boyutu ve yeri */
   function gorusGeldi(g) {
     if (CIHAZ !== 'bilgisayar') return;
     var once = ALAN.G;
     ALAN.G = (g && typeof g.w === 'number' && typeof g.h === 'number') ? g : null;
+    if (IA.arac && ALAN.G) ALAN.taze = true;
     if (!ALAN.kap) return;
-    if (!once || !ALAN.G || once.w !== ALAN.G.w || once.h !== ALAN.G.h) alanBoyut();
+    if (!ALAN.canli && (!once || !ALAN.G || once.w !== ALAN.G.w || once.h !== ALAN.G.h)) alanBoyut();
     alanAyna();
+    alanKayEsitle();
+  }
+  /* KUTUDA GÖRÜNEN YER TAHTADAKİDİR: tahta kumandanın kaydırmasını izler; yine de (tahta sınıra dayandı, sayfası
+     başka boyda, kumanda hiç kaydırmadı…) kumanda kaydırılmıyorken tahtanın bildirdiği yere eşitlenir. Bu
+     kaydırma tahtaya geri gitmez. */
+  function alanKayEsitle() {
+    var C = ALAN.canli;
+    clearTimeout(ALAN.esitZ); ALAN.esitZ = null;
+    if (!C || !ALAN.kap || ALAN.gecis) return;                  /* geçiş bitince yine çağrılır */
+    if (!S.lider) return;                                       /* söz başkasında: yer zaten liderden gelir */
+    var bos = SIMDI() - ALAN.kaydi;
+    if (bos < 700) { ALAN.esitZ = setTimeout(alanKayEsitle, Math.max(60, 720 - bos)); return; }   /* kumanda kaydırılıyor: durunca */
+    var w = null, d = cerceveBelge(), h = null;
+    try { w = CERCEVE.contentWindow; } catch (e) { return; }
+    if (!d || !d.body || C.belge !== d) return;
+    h = tahtaYeri(w, d);
+    if (!h) return;
+    if (Math.abs((w.scrollY || 0) - h.y) <= 2 && Math.abs((w.scrollX || 0) - h.x) <= 2) return;
+    if (!(ALAN.sus > SIMDI())) ALAN.susBas = SIMDI();
+    ALAN.sus = Math.max(ALAN.sus, SIMDI() + 220);
+    pencereKaydir(w, h.x, h.y);
+    alanNoktaTazele();
   }
   function alanNoktaGoster(px, py, dinlen) {
     var n = ALAN.nokta;
     if (!n) return;
     n.hidden = false;
     n.className = 'th-talan-nokta' + (dinlen ? ' dinlen' : '');
+    var cap = 0, b = ALAN.canli || ALAN.G;
+    if (IA.arac === 'buyutec' && b && b.w > 0 && b.h > 0) {     /* halka: merceğin tahtada büyüttüğü yer kadar */
+      var R = Math.min(300, Math.max(110, Math.min(b.w, b.h) * 0.21));
+      cap = Math.max(22, Math.round(2 * R / Math.min(4, Math.max(1.25, +IA.k || 2)) * ALAN.s));
+    }
+    n.style.width = n.style.height = cap ? cap + 'px' : '';
+    n.style.margin = cap ? (-cap / 2) + 'px 0 0 ' + (-cap / 2) + 'px' : '';
     n.style.transform = 'translate(' + Math.round(px) + 'px,' + Math.round(py) + 'px)';
   }
-  /* bırakılan yer alanda da işaretli; tahta kayınca kelimesiyle gider */
+  /* bırakılan yer kutuda da işaretli; sayfa kayınca kelimesiyle gider */
   function alanNoktaTazele() {
     if (!ALAN.nokta) return;
     if (ALAN.aktif !== null) return;
-    var G = ALAN.G, v = IA.sonBilgi, p = null;
-    if (!G || !v) { ALAN.nokta.hidden = true; return; }
-    if (ALAN.A && !ALAN.A.kapali) {
-      try { p = isaretBelgede(ALAN.ifr.contentDocument, ALAN.ifr.contentWindow, v, G.w, G.h); } catch (e) { p = null; }
+    var C = ALAN.canli, v = IA.sonBilgi, p = null, b = C || ALAN.G;
+    if (!b || !(b.w > 0) || !v) { ALAN.nokta.hidden = true; return; }
+    if (C) {
+      try { p = isaretBelgede(cerceveBelge(), CERCEVE.contentWindow, v, C.w, C.h); } catch (e) { p = null; }
     }
-    if (!p && typeof v.vx === 'number') p = { x: v.vx * G.w, y: v.vy * G.h };
-    if (!p || p.x < -2 || p.y < -2 || p.x > G.w + 2 || p.y > G.h + 2) { ALAN.nokta.hidden = true; return; }
+    if (!p && typeof v.vx === 'number') p = { x: v.vx * b.w, y: v.vy * b.h };
+    if (!p || p.x < -2 || p.y < -2 || p.x > b.w + 2 || p.y > b.h + 2) { ALAN.nokta.hidden = true; return; }
     alanNoktaGoster(p.x * ALAN.s, p.y * ALAN.s, true);
   }
-  /* alanda iki parmakla sürükleme / fare tekerleği: tahta kayar (kumandanın sayfası
-     kaydırılır, tahta onu izler — alandaki görüntü de) */
+  /* kutuda iki parmakla sürükleme / fare tekerleği: sayfa kayar (tahta onu izler) */
   function alanKaydir(dyAlan) {
-    var w = null, od = null;
-    try { w = CERCEVE.contentWindow; od = w.document; } catch (e) { return; }
-    var ad = (ALAN.A && !ALAN.A.kapali) ? ALAN.A.ifr.contentDocument : null;
-    var hk = (od && od.documentElement) ? od.documentElement.scrollHeight : 0;
-    var ht = (ad && ad.documentElement) ? ad.documentElement.scrollHeight : 0;
-    var r = (hk > 0 && ht > 0) ? hk / ht : 1;                  /* kumandanın sayfası tahtanınkinden ne kadar uzun */
-    try { dokunuldu(); w.scrollBy(0, dyAlan / Math.max(0.01, ALAN.s) * r); } catch (e) { }
+    if (ALAN.gecis) return;                                     /* sayfa daha yeni boyutuna diziliyor */
+    var w = null;
+    try { w = CERCEVE.contentWindow; } catch (e) { return; }
+    ALAN.sus = 0;                                               /* elle kaydırma hemen tahtaya gider */
+    var dy = dyAlan / Math.max(0.01, ALAN.canli ? ALAN.s : 1);
+    /* anında: sayfa parmakla birlikte kaysın (sayfanın «yumuşak kaydırma»sı her adımı baştan başlatıp geride bırakıyordu) */
+    try { dokunuldu(); w.scrollBy({ left: 0, top: dy, behavior: 'instant' }); } catch (e) { try { w.scrollBy(0, dy); } catch (e2) { } }
   }
   function alanOlayKur(y) {
     var P = {}, sayi = 0, kayY = null;
     function ort() { var t = 0, n = 0; for (var k in P) if (has(P, k)) { t += P[k]; n++; } return n ? t / n : 0; }
+    /* pencerenin içi (kenarlığı sayılmaz) */
     function nokta(e) {
-      var r = ALAN.govde.getBoundingClientRect();
+      var g = ALAN.govde, q = g.getBoundingClientRect();
+      var r = { left: q.left + g.clientLeft, top: q.top + g.clientTop, width: Math.max(1, g.clientWidth), height: Math.max(1, g.clientHeight) };
       return { px: Math.min(r.width, Math.max(0, e.clientX - r.left)), py: Math.min(r.height, Math.max(0, e.clientY - r.top)), r: r };
     }
     function bilgi(p) {
-      var G = ALAN.G, o = null;
-      if (G && ALAN.A && !ALAN.A.kapali) {
-        try { o = noktaBelgede(ALAN.ifr.contentDocument, p.px / ALAN.s, p.py / ALAN.s, G.w, G.h); } catch (e) { o = null; }
+      var C = ALAN.canli, o = null;
+      if (C) {
+        try { o = noktaBelgede(cerceveBelge(), p.px / ALAN.s, p.py / ALAN.s, C.w, C.h, true); } catch (e) { o = null; }
       }
-      if (!o) o = { vx: sinirla(p.px / Math.max(1, p.r.width)), vy: sinirla(p.py / Math.max(1, p.r.height)) };
-      o.w = Math.round(p.r.width); o.h = Math.round(p.r.height);      /* denge: alan küçükse tahtada daha yumuşak */
+      if (!o) o = { vx: sinirla(p.px / p.r.width), vy: sinirla(p.py / p.r.height) };
+      o.w = Math.round(p.r.width); o.h = Math.round(p.r.height);      /* denge: kutu küçükse tahtada daha yumuşak */
       return o;
     }
     function gosterBitir() {
@@ -3841,7 +4249,7 @@
     y.addEventListener('pointerup', birak);
     y.addEventListener('pointercancel', birak);
     y.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    y.addEventListener('wheel', function (e) { e.preventDefault(); alanKaydir(e.deltaY * ALAN.s); }, { passive: false });
+    y.addEventListener('wheel', function (e) { e.preventDefault(); alanKaydir(e.deltaY * (ALAN.canli ? ALAN.s : 1)); }, { passive: false });
   }
   window.addEventListener('resize', function () { if (ALAN.kap) alanBoyut(); });
 
@@ -3861,9 +4269,23 @@
   function isaretBelgede(d, w, v, fw, fh) {
     if (!d || !d.body || !v) return null;
     var x = null, y = null, el = null;
-    try { el = v.y ? yolBul(v.y, d) : null; } catch (e) { el = null; }
+    if (v.m === 'e' && v.q && v.q.y) {                           /* boşluk: en yakın öğeye göre (29.11.2026) */
+      var kom = null;
+      try { kom = yolBul(v.q.y, d); } catch (e) { kom = null; }
+      var kb = kom ? kom.getBoundingClientRect() : null;
+      if (kb && kb.width > 0 && kb.height > 0) {
+        x = kb.left + Math.max(-300, Math.min(301, +v.q.fx || 0)) * kb.width;
+        y = kb.top + Math.max(-300, Math.min(301, +v.q.fy || 0)) * kb.height;
+        el = kom;
+      }
+    }
+    if (!el) { try { el = v.y ? yolBul(v.y, d) : null; } catch (e) { el = null; } }
+    if (!el && v.e && v.e.y) {                                   /* öğe burada yok: altındaki öğeye göre (yedek, 29.11.2026) */
+      try { el = yolBul(v.e.y, d); } catch (e) { el = null; }
+      if (el) { var eb = el.getBoundingClientRect(); x = eb.left + sinirla(v.e.fx) * eb.width; y = eb.top + sinirla(v.e.fy) * eb.height; }
+    }
     if (el) {
-      if (v.m === 't' && typeof v.ti === 'number') {
+      if (x === null && v.m === 't' && typeof v.ti === 'number') {
         var n = el.childNodes[v.ti];
         if (n && n.nodeType === 3 && n.length > 0) {
           var r = harfKutusu(el.ownerDocument, n, Math.min(Math.max(0, v.to | 0), n.length - 1));
@@ -3909,7 +4331,9 @@
   }
   function isaretGeldi(s) {
     if (CIHAZ !== 'tahta') return;
+    var onceki = IZ.kayit;
     IZ.kayit = s.val() || null; IZ.dene = 0;
+    if (IZ.kayit && !onceki) GR.imza = '';                     /* araç yeni açıldı: kumanda tahtanın ŞİMDİKİ yerini bilsin (29.11.2026) */
     isaretDegerlendir();
     gorusYaz(true);                                            /* kumandanın tahta alanı için */
   }
@@ -4026,6 +4450,14 @@
     if (!hemen && gec < 150) { if (!GR.z) GR.z = setTimeout(function () { GR.z = null; gorusYaz(true); }, 150 - gec); return; }
     clearTimeout(GR.z); GR.z = null;
     GR.imza = im; GR.son = SIMDI();
+    /* yerin çapası (29.11.2026): kumandanın tahta alanı aynı yeri gösterir — piksel değil içerik (iki cihazda
+       sayfanın boyu birkaç satır farklı olabilir) */
+    if (sy > 0 && w) {
+      try {
+        var yer = konumAl(w, w.document, 0);
+        if (yer && yer.a) { g.k = { a: yer.a, o: yer.o, f: yer.f }; if (yer.oz) g.k.oz = yer.oz; }
+      } catch (e) { }
+    }
     g.z = sunucuZaman();
     try { S.kok.child('gorus').set(g); } catch (e) { }
   }
@@ -4142,8 +4574,8 @@
      kurulur; sonra sayfadaki her değişiklik (MutationObserver) yalnız değişen
      düğüme işlenir — büyük sayfada da takılmasın. Girdi değerleri, stiller, iç
      çerçeveler saniyede bir denetlenir.
-     İki yerde kullanılır: tahtada MERCEK (22.10.2026) ve kumandada TAHTA ALANI
-     (22.10.2026 — kopya tahtanın ekran boyutunda dizilir, tahtanın kaydırmasıyla). */
+     Tahtadaki MERCEK kullanır (22.10.2026). Kumandadaki TAHTA ALANI 29.11.2026'ya dek bunu
+     kullanıyordu; artık sayfanın kendisini gösterir (CANLI ÇERÇEVE). */
   var MERCEK_STIL = 'html{scroll-behavior:auto!important}' +
     '*,*::before,*::after{transition:none!important;animation-delay:-60s!important;animation-play-state:paused!important;caret-color:transparent!important}';
   /* od: özgün belge · ifr: kopyanın çerçevesi (belgeye eklenmiş) ·
@@ -5024,7 +5456,7 @@
     rol: ROL, cihaz: CIHAZ, id: BEN, S: S, Y: Y, Z: Z, yolAl: yolAl, yolBul: yolBul, VT_ADRES: VT_ADRES,
     liderOl: liderOl, lider: function () { return S.lider; },
     soz: { ver: sozVer, kim: function () { return S.ayar.soz || null; }, bende: function () { return CANLI_OGR && cift(); } },
-    arac: function (a) { aracSec(a); return IA.arac; }, IA: IA, IZ: IZ, noktaBilgisi: noktaBilgisi, isaretNokta: isaretNokta,
+    arac: function (a) { aracSec(a); return IA.arac; }, IA: IA, IZ: IZ, ALAN: ALAN, noktaBilgisi: noktaBilgisi, isaretNokta: isaretNokta,
     kanal: { kur: kanalKur, durum: kanalDurum }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();
