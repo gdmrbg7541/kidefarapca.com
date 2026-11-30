@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<script src="sistem/kapi.js?v=ce5e5067"></script>
+<script src="sistem/kapi.js?v=83e3142c"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#16A085">
@@ -23,7 +23,15 @@
      (KidefYaziSayfasi.tekBasina). Hesap: aynı site, oturum paylaşılır;
      seviye notları hesaba yazılır.
      YAZI ÇALIŞMASI (23.10.2026): defter.html?yazi=N — İmam Hatip'teki kart
-     açar; giriş gerekmez, «Silik yazı» penceresi açık gelir. -->
+     açar; giriş gerekmez, «Silik yazı» penceresi açık gelir.
+     ÖĞRENCİ DEFTERİ (30.11.2026) — yönetici: "bi öğrenci giriş yapınca, bi arapça
+     defteri olsun". defter.html?ogrenci=1[&n=<sınıf>] — öğrencinin Sınıfım
+     bölümündeki «Defterim» kitabı açar: giriş yapmış ÖĞRENCİNİN kendi defteri
+     (sayfalar onun tarayıcısında; anahtar 'o' + uid). Öğretmen hesabında açılmaz.
+     ÖĞRETMEN DEFTERİ (30.11.2026) — yönetici: "kendi öğretmeninin defterine de
+     bakabilsin ama … sadece görebilecek". defter.html?izle=1&o=<öğretmen uid>
+     (öğrenci; Sınıfım'daki «Öğretmen Defteri» açar) ya da ?izle=1&l=<lId>&c=<cId>
+     (öğretmen: «Öğrenci görünümü»): şube defteri SALT OKUNUR — sistem/defterizle.js. -->
 <link rel="stylesheet" href="arakom.css?v=896e5892">
 <style>
   html, body { margin: 0; height: 100%; background: #F4F6F8; font-family: 'Segoe UI', Roboto, Helvetica, sans-serif; color: #2C3E50; }
@@ -47,7 +55,8 @@
 <script src="sistem/rol.js?v=c2c8fb6a"></script>
 <!-- DENEME HAKLARI (24.10.2026): PDF indir ve Geçmiş — destek vermeyen öğretmene 5 deneme, bir kez (25.10.2026) -->
 <script src="sistem/hak.js?v=54160f2f"></script>
-<script src="sistem/yazisayfasi.js?v=c6a9720c"></script>
+<script src="sistem/yazisayfasi.js?v=84e24072"></script>
+<script src="sistem/defterizle.js?v=f6adb08d"></script>
 <script>
 (function () {
   'use strict';
@@ -96,6 +105,57 @@
         });
       });
     } catch (e) { }
+    return;
+  }
+  /* ÖĞRETMEN DEFTERİ (30.11.2026): defter.html?izle=1 — öğretmenin şube defteri, salt okunur (sistem/defterizle.js) */
+  if (/[?&]izle=1(?:&|$)/.test(location.search)) {
+    document.title = 'Öğretmen defteri — Kidef Arapça';
+    try { if (!firebase.apps.length) firebase.initializeApp(AYAR); } catch (e) { goster('Bağlantı kurulamadı', 'Sayfayı yenileyip tekrar dene.'); return; }
+    var iCevap = false;
+    setTimeout(function () { if (!iCevap) goster('Giriş bekleniyor', 'Hesap bilgisi alınamadı. Ana sayfada giriş yapıp Sınıfım\'daki «Öğretmen Defteri»ne yeniden bas.', true); }, 9000);
+    firebase.auth().onAuthStateChanged(function (u) {
+      if (iCevap) return;
+      if (!u || u.isAnonymous) { iCevap = true; goster('Önce giriş yap', 'Öğretmen defteri hesabınla açılır. Ana sayfada giriş yaptıktan sonra Sınıfım\'daki «Öğretmen Defteri»ne bas.', true); return; }
+      var db = null; try { db = firebase.firestore(); } catch (e) { }
+      window.KidefRol.coz(u, db).then(function (o) {
+        iCevap = true;
+        if (!db || !window.KidefDefterIzle || !window.KidefYaziSayfasi || !window.KidefYaziSayfasi.sayfaCiz) { goster('Defter açılamadı', 'Sayfayı yenileyip tekrar dene.'); return; }
+        var b = document.getElementById('dfBekle');
+        b.hidden = false; b.innerHTML = '<div class="kutu"><h1>Defter açılıyor…</h1><p>Sayfalar getiriliyor.</p></div>';
+        window.KidefDefterIzle.ac({
+          db: db, uid: u.uid, rol: (o && o.rol) || 'student',
+          ogretmen: param('o').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 128), lId: param('l').slice(0, 80), cId: param('c').slice(0, 80),
+          goster: goster, gizle: function () { document.getElementById('dfBekle').hidden = true; } });
+      });
+    });
+    return;
+  }
+  /* ÖĞRENCİ DEFTERİ (30.11.2026): defter.html?ogrenci=1 — giriş yapmış öğrencinin kendi defteri */
+  if (/[?&]ogrenci=1(?:&|$)/.test(location.search)) {
+    document.title = 'Arapça defterim — Kidef Arapça';
+    try { if (!firebase.apps.length) firebase.initializeApp(AYAR); } catch (e) { goster('Bağlantı kurulamadı', 'Sayfayı yenileyip tekrar dene.'); return; }
+    var oCevap = false;
+    setTimeout(function () { if (!oCevap) goster('Giriş bekleniyor', 'Hesap bilgisi alınamadı. Ana sayfada giriş yapıp Sınıfım\'daki «Defterim»e yeniden bas.', true); }, 9000);
+    firebase.auth().onAuthStateChanged(function (u) {
+      if (oCevap) return;
+      if (!u || u.isAnonymous) { oCevap = true; goster('Önce giriş yap', 'Defterin hesabınla açılır. Ana sayfada giriş yaptıktan sonra Sınıfım\'daki «Defterim»e bas.', true); return; }
+      var db = null; try { db = firebase.firestore(); } catch (e) { }
+      window.KidefRol.coz(u, db).then(function (o) {
+        oCevap = true;
+        if (!o || o.rol !== 'student') {
+          goster('Bu sayfa öğrenci defteri', (o && o.hata && !o.rol) ? 'Hesap bilgisi okunamadı: ' + o.hata : 'Öğretmen defteri, ana sayfada Sınıflarım\'dan bir sınıf açınca gelir.');
+          return;
+        }
+        window.appState = window.appState || {};
+        window.appState.userRole = 'student';
+        window.appState.currentUserName = o.isim || u.displayName || '';
+        document.getElementById('dfBekle').hidden = true;
+        var acildi = window.KidefYaziSayfasi && window.KidefYaziSayfasi.tekBasina({
+          sinif: 'o' + String(u.uid).replace(/[^0-9A-Za-z_]/g, ''), sube: '', seviyeAd: 'Arapça defterim',
+          ogrenci: true, no: param('n').replace(/[^0-9]/g, '').slice(0, 2) });
+        if (!acildi) goster('Defter açılamadı', 'Sayfayı yenileyip tekrar dene.');
+      });
+    });
     return;
   }
   var sinif = param('sinif').replace(/[^0-9A-Za-z_x]/g, '').slice(0, 26);

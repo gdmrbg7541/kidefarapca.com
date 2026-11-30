@@ -19,6 +19,34 @@
      başkan / yardımcı (yetkisi varsa) yazar: hatirlatmalar, onaylar, durtmeler, oturma, kagit, kura, skor
      her üye yalnız kendi satırını yazar: teslim {uid: {gorevId: t}}
    Kural metni: _kaynak/firestore-ek-sinav-baskan.txt
+
+   İSTEK ONAYI — DAYANIKLILIK (30.11.2026). Yönetici: "başkan ve başkan yardımcısına verilen
+   görevlerden, öğretmene istek atan öğrenciyi kabul etme özelliği doğru çalışıyor mu".
+   Çalışmıyordu (bkz. onaylariIsle, SB.ogtEsitle, istekTazele):
+     1) Öğretmen siteyi açarken sınıf odası, bekleyen istek listesinden (OH.istekler) ÖNCE gelirse
+        «istek yok» sanılıp başkanın onayı siliniyordu (cihazda daha önce sınıf listesi açıldıysa
+        çoğu açılışta). Artık istek yerelde yoksa SUNUCUYA sorulur: onay yalnız istek gerçekten
+        bekleyenlerde değilse silinir; bekliyorsa liste gelince işlenir.
+     2) İşlenen istek aynı oturumda yeniden onaylanınca yok sayılıyordu (ISLENDI temizlenmiyordu).
+     3) Öğretmen kendi «Sınıf araçları»ndan onaylayınca kayıt takılıyor, öğrenci eklenmiyordu.
+     4) Görevi alınmış kişinin ya da artık başka sınıfı seçen isteğin onayı odada kalıp «Onayla»
+        düğmesini kapatıyordu → geçersiz onay silinir.
+     5) Yeni istek sınıf odasına 45 sn beklenmeden, liste gelir gelmez yazılır; liste gelmeden
+        «bekleyen» boşaltılmaz.
+     6) Başkan / yardımcı «Sınıfa katılmak isteyenler»i açınca oda yeniden okunur (sayfa yenilemeden).
+
+   İSTEK KUTUSU (30.11.2026). Yönetici: "son sınırı da kaldıralım, ben siteyi açmadan da başkana gitsin".
+   Eskiden istek başkana ancak öğretmenin tarayıcısı onu sınıf odasına (bekleyen) yazınca ulaşıyordu.
+   Artık isteği bekleyen öğrencinin KENDİ tarayıcısı da seçtiği sınıfın odasına satırını yazar:
+       sinifOda/{ogretmen}__{lId}__{cId}.istekler.{ogrenciUid__ogretmenUid} = {ad, t}
+   (istek gönderilince ve siteyi her açışında; bkz. SB.istekBildir). «istek» görevli başkan / yardımcı
+   «bekleyen» ile «istekler»i birlikte görür (bekleyenBirlesik) ve onaylar; öğrenciyi sınıfa ekleyen yine
+   öğretmenin tarayıcısıdır (onaylariIsle). Öğretmenin tarayıcısı kutudaki, gerçek bekleyen isteği olmayan
+   satırları siler (SB.ogtEsitle).
+   KURAL EKİ GEREKİR: _kaynak/firestore-kurallar-tam-2026-11-30.rules › sinifOda (öğrenci yalnız kendi satırını,
+   yalnız bu sınıf için bekleyen isteği varken ve odada «istek» görevi verilmişken yazar). Ek yayınlanmadıysa
+   yazma sessizce reddedilir ve her şey eskisi gibi çalışır (istek, öğretmen siteyi açınca başkana ulaşır).
+   Ayrıca: adı boş kalmış istekte e-postanın yalnız @'ten önceki kısmı gösterilir (gorunenAd).
    =========================================================================== */
 (function () {
   'use strict';
@@ -174,8 +202,24 @@
     return ((window.OH && OH.istekler) || []).filter(function (it) {
       if (!it || it.durum !== 'bekliyor') return false;
       return (it.onerilenLId === lId && it.onerilenCId === cId) || (it.lId === lId && it.cId === cId && it.tur !== 'ogretmen');
-    }).map(function (it) { return { id: it._id, ad: String(it.ad || it.email || 'Öğrenci').slice(0, 60), t: it.istekTarih || it.olusturma || 0 }; });
+    }).map(function (it) { return { id: it._id, ad: gorunenAd(it.ad || it.email), t: it.istekTarih || it.olusturma || 0 }; });
   };
+  /* sınıf arkadaşına görünen ad: istekte ad boş kalıp e-posta yazılmışsa yalnız @'ten önceki kısım (30.11.2026) */
+  function gorunenAd(ad) {
+    var s = String(ad == null ? '' : ad).trim(), i = s.indexOf('@');
+    if (i > 0) s = s.slice(0, i);
+    return (s || 'Öğrenci').slice(0, 60);
+  }
+  /* İSTEK KUTUSU (30.11.2026): öğretmenin tarayıcısının yazdığı liste (bekleyen) + öğrencilerin kendi yazdığı satırlar
+     (istekler); aynı istek bir kez. */
+  function bekleyenBirlesik(o) {
+    var L = ((o && o.bekleyen) || []).slice(), var_ = {}, K = (o && o.istekler) || {};
+    L.forEach(function (b) { if (b) var_[b.id] = 1; });
+    Object.keys(K).sort(function (a, b) { return ((K[a] && +K[a].t) || 0) - ((K[b] && +K[b].t) || 0); }).forEach(function (id) {
+      if (!var_[id] && K[id] && typeof K[id] === 'object') L.push({ id: id, ad: gorunenAd(K[id].ad), t: +K[id].t || 0, kutu: true });
+    });
+    return L;
+  }
   /* yetki: {baskan:{…}, yardimci:{…}}; eski düz biçim ({hatirlatma, durum, istek}) ikisine birden sayılır */
   function yetkiAl(o, kim) {
     var y = (o && o.yetki) || {};
@@ -260,11 +304,27 @@
     }).join('') + '<p style="margin:6px 0 0;font-size:.74rem;color:#A6836E">Arkadaşların görevi bitirip siteye girince işaretlenir.</p>';
   }
   function istekHtml(ctx) {
-    var o = ctx.o, bek = o.bekleyen || [], on = o.onaylar || {};
+    var o = ctx.o, bek = bekleyenBirlesik(o), on = o.onaylar || {};
     return bek.length ? bek.map(function (b) {
-      return '<div class="sb-ist"><span>' + esc(b.ad) + '</span>' + (on[b.id] ? '<small style="color:#16A085;font-weight:700">onaylandı · öğretmen girince eklenir</small>'
+      return '<div class="sb-ist"><span>' + esc(b.ad) + '</span>' + (on[b.id] ? '<small style="color:#16A085;font-weight:700">' + (ctx.ogretmen ? 'ekleniyor…' : 'onaylandı · öğretmen girince eklenir') + '</small>'
         : (ctx.duzenle.istek ? '<button type="button" class="sb-btn y k" data-sb-is="istekOnay" data-b="' + esc(b.id) + '">' + IK.onay + 'Onayla</button>' : '')) + '</div>';
     }).join('') : '<p style="margin:0;font-size:.82rem;color:#A6836E">Bekleyen istek yok.</p>';
+  }
+  /* Başkan / yardımcı «Sınıfa katılmak isteyenler»i açınca (ve onayladıktan az sonra) sınıf odası yeniden okunur —
+     yeni istek ve öğretmenin eklediği öğrenci sayfa yenilenmeden görünür (30.11.2026). Öğretmen odayı zaten canlı dinler. */
+  function istekTazele(ctx, zorla) {
+    var Db = veri(), o = ctx && ctx.o;
+    if (!Db || !o || !o._id || ctx.ogretmen) return;
+    if (!zorla && ctx._istekT && Date.now() - ctx._istekT < 5000) return;
+    ctx._istekT = Date.now();
+    Db.collection(C_ODA).doc(o._id).get().then(function (s) {
+      if (!s.exists || ctx.o !== o) return;
+      var v = s.data() || {};
+      if (v.baskanUid !== o.baskanUid || v.yardimciUid !== o.yardimciUid || JSON.stringify(v.yetki || {}) !== JSON.stringify(o.yetki || {})) { SB.ogrYukle(true); return; }   /* unvan ya da görev değişmiş: kart baştan */
+      o.bekleyen = v.bekleyen || []; o.onaylar = v.onaylar || {}; o.istekler = v.istekler || {};
+      var ic = ctx.kap && ctx.kap.querySelector('details[data-bol="istek"] .sb-ic');
+      if (ic) ic.innerHTML = istekHtml(ctx);
+    }).catch(function () { });
   }
 
   /* --- OTURMA PLANI --- */
@@ -650,7 +710,9 @@
       odaYaz(o, g).then(function () { o.durtmeler = o.durtmeler || {}; o.durtmeler[b.getAttribute('data-u')] = g['durtmeler.' + b.getAttribute('data-u')]; ctx.yenile(); }).catch(hata);
     } else if (is === 'istekOnay') {
       var g2 = {}; g2['onaylar.' + b.getAttribute('data-b')] = { uid: u.uid, ad: (o.uyeAdlar || {})[u.uid] || '', t: Date.now() };
-      odaYaz(o, g2).then(function () { o.onaylar = o.onaylar || {}; o.onaylar[b.getAttribute('data-b')] = g2['onaylar.' + b.getAttribute('data-b')]; ctx.yenile(); }).catch(hata);
+      odaYaz(o, g2).then(function () { o.onaylar = o.onaylar || {}; o.onaylar[b.getAttribute('data-b')] = g2['onaylar.' + b.getAttribute('data-b')]; ctx.yenile();
+        if (!ctx.ogretmen) setTimeout(function () { istekTazele(kap._ctx || ctx, true); }, 6000);      /* öğretmen açıksa birkaç saniyede ekler: sonucu göster */
+      }).catch(hata);
     } else if (is === 'op') {
       var P = ctx._op, a = b.getAttribute('data-a'), d = +b.getAttribute('data-d'), sinir = { sira: [1, 10], sutun: [1, 6], kisi: [1, 3] }[a];
       P[a] = Math.max(sinir[0], Math.min(sinir[1], (P[a] || 1) + d));
@@ -709,7 +771,10 @@
       var ac = ctx.acik[x[0]] != null ? ctx.acik[x[0]] : !!acikVars;
       return '<details class="sb-bol" data-bol="' + x[0] + '"' + (ac ? ' open' : '') + '><summary>' + x[2] + esc(x[1]) + '</summary><div class="sb-ic">' + x[3](ctx) + '</div></details>';
     }).join('');
-    [].forEach.call(kap.querySelectorAll('details[data-bol]'), function (d) { d.addEventListener('toggle', function () { ctx.acik[d.getAttribute('data-bol')] = d.open; }); });
+    [].forEach.call(kap.querySelectorAll('details[data-bol]'), function (d) { d.addEventListener('toggle', function () {
+      ctx.acik[d.getAttribute('data-bol')] = d.open;
+      if (d.open && d.getAttribute('data-bol') === 'istek') istekTazele(kap._ctx || ctx);
+    }); });
     if (!kap._bagli) { kap._bagli = true; kap.addEventListener('click', function (e) { aracTikla(e, kap._ctx); }); opBagla(kap, { get o() { return kap._ctx.o; }, get _op() { return kap._ctx._op; }, set _sec(v) { kap._ctx._sec = v; }, get _sec() { return kap._ctx._sec; }, yenile: function () { kap._ctx.yenile(); } }); }
     kap._ctx = ctx;
   }
@@ -798,7 +863,7 @@
       baskanUid: b, yardimciUid: y,
       baskan: b ? { uid: b, ad: U.uyeAdlar[b] || '' } : null, yardimci: y ? { uid: y, ad: U.uyeAdlar[y] || '' } : null,
       yetki: { baskan: yB, yardimci: yY },
-      bekleyen: SB.sinifIstekleri(lId, cId), guncelleme: Date.now()
+      bekleyen: ((b && yB.istek) || (y && yY.istek)) ? SB.sinifIstekleri(lId, cId) : [], guncelleme: Date.now()
     };
     yaz('Kaydediliyor…');
     Db.collection(C_ODA).doc(SB.odaId(u.uid, lId, cId)).set(kayit, { merge: true }).then(function () {
@@ -810,6 +875,7 @@
   /* ---------------------------------------------------------- ÖĞRETMEN: dinleyici ve eşitleme */
   SB.ogtDinle = function () {
     var u = oturum(), Db = veri(); if (!u || !Db || !ogretmenMi()) return;
+    istekKancasi();
     if (SB._abone && SB._aboneUid === u.uid) return;
     if (SB._abone) { try { SB._abone(); } catch (e) { } }
     SB._aboneUid = u.uid;
@@ -821,33 +887,106 @@
     }, function (e) { console.warn('sınıf odası dinleyici:', e && (e.code || e.message)); SB._abone = null; });
     if (window.KidefMeydan && KidefMeydan.ogtEsitle) setTimeout(function () { try { KidefMeydan.ogtEsitle(); } catch (e) { } }, 1500);
   };
-  var ISLENDI = {};
+  /* ---- İSTEK ONAYI — DAYANIKLILIK (30.11.2026) — ayrıntı dosyanın başında ---- */
+  var C_BAG = 'ogrenciBaglari';
+  var ISLENDI = {};                                   /* bagId → 1: işleniyor · 2: bitti, onay kaydının odadan silinmesi bekleniyor */
+  var SUNUCU = { t: 0, uid: '', kimlik: null, soz: null };   /* sunucudaki bekleyen isteklerin kimlikleri (son doğrulanmış sorgu) */
+  var LISTE = { uid: '', abone: null };               /* istek listesinin geldiği bilinen hesap ve dinleyici */
+  var TEKRAR = { n: 0, saat: 0 };
+  function yerelIstek(bagId) { return ((window.OH && OH.istekler) || []).filter(function (x) { return x && x._id === bagId; })[0] || null; }
+  /* Bekleyen istekler sunucuya sorulur — öğretmenin kendi istek dinleyicisiyle AYNI sorgu (kural ve dizin aynı; dinleyici
+     açıkken ek okuma yapmaz, onun verisinin gelmesini bekler). Çevrimdışı önbellek cevabı sayılmaz. En çok 8 sn'de bir. */
+  function bekleyenleriSor() {
+    var u = oturum(), Db = veri();
+    if (!u || !Db) return Promise.reject(new Error('bağlantı yok'));
+    if (SUNUCU.soz) return SUNUCU.soz;
+    if (SUNUCU.kimlik && SUNUCU.uid === u.uid && Date.now() - SUNUCU.t < 8000) return Promise.resolve(SUNUCU.kimlik);
+    SUNUCU.soz = Db.collection(C_BAG).where('ogretmenUid', '==', u.uid).where('durum', '==', 'bekliyor').get().then(function (snap) {
+      SUNUCU.soz = null;
+      if (snap && snap.metadata && snap.metadata.fromCache) throw new Error('çevrimdışı');
+      var k = {}; snap.forEach(function (d) { k[d.id] = 1; });
+      SUNUCU.kimlik = k; SUNUCU.t = Date.now(); SUNUCU.uid = u.uid;
+      return k;
+    }, function (e) { SUNUCU.soz = null; throw e; });
+    return SUNUCU.soz;
+  }
+  /* Yerel liste (OH.istekler) güvenilir mi? Dolu liste ancak dinleyiciden gelir; boşsa sunucunun az önce «bekleyen yok»
+     demiş olması gerekir. Bir kez geldikten sonra aynı dinleyici onu güncel tutar (çıkış / yeniden girişte baştan bakılır). */
+  function listeGeldi() {
+    var u = oturum(); if (!u) return false;
+    var ab = (window.OH && OH._istekAbone) || null;
+    if (LISTE.uid === u.uid && LISTE.abone === ab) return true;
+    var dolu = ((window.OH && OH.istekler) || []).length > 0;
+    var bos = !!(SUNUCU.kimlik && SUNUCU.uid === u.uid && Date.now() - SUNUCU.t < 30000 && !Object.keys(SUNUCU.kimlik).length);
+    if (dolu || bos) { LISTE.uid = u.uid; LISTE.abone = ab; return true; }
+    return false;
+  }
+  function onaySil(odaId, bagId, kutuDa) {
+    var g = {}; g['onaylar.' + bagId] = sil();
+    if (kutuDa) g['istekler.' + bagId] = sil();          /* öğrenci eklendi: istek kutusundaki satırı da kalkar */
+    ISLENDI[bagId] = 2;
+    return veri().collection(C_ODA).doc(odaId).update(g).catch(function () { });
+  }
+  function tekrarDene() {                             /* liste gelince kanca (istekKancasi) zaten çağırır; bu onun yedeği */
+    if (TEKRAR.saat || TEKRAR.n >= 8) return;
+    TEKRAR.n++;
+    TEKRAR.saat = setTimeout(function () { TEKRAR.saat = 0; try { onaylariIsle(); } catch (e) { } }, 1000 + TEKRAR.n * 400);
+  }
   function onaylariIsle() {
     if (!window.OH || typeof OH.istekOnayla !== 'function') return;
-    var u = oturum(); if (!u || window._llBulutGeldi !== u.uid) return;
+    var u = oturum(); if (!u || !ogretmenMi() || window._llBulutGeldi !== u.uid) return;
+    var acik = {}, eksik = [];
+    Object.keys(ODA).forEach(function (id) { Object.keys((ODA[id] && ODA[id].onaylar) || {}).forEach(function (b) { acik[b] = 1; }); });
+    Object.keys(ISLENDI).forEach(function (b) { if (ISLENDI[b] === 2 && !acik[b]) delete ISLENDI[b]; });   /* kayıt silindi: aynı öğrenci yeniden onaylanabilir */
     Object.keys(ODA).forEach(function (id) {
       var o = ODA[id], on = o.onaylar || {};
       Object.keys(on).forEach(function (bagId) {
         if (ISLENDI[bagId]) return;
-        if (!SB.yetkiVar(o, on[bagId] && on[bagId].uid, 'istek')) return;      /* onaylayanın yetkisi hâlâ var mı */
-        var it = (OH.istekler || []).filter(function (x) { return x._id === bagId; })[0];
-        var sil_ = {}; sil_['onaylar.' + bagId] = sil();
-        if (!it) { ISLENDI[bagId] = 1; veri().collection(C_ODA).doc(id).update(sil_).catch(function () { }); return; }
+        var kim = on[bagId] && on[bagId].uid, kendim = kim === u.uid;
+        /* onaylayan: öğretmenin kendisi (Sınıf araçları) ya da görevi SÜREN başkan / yardımcı; değilse onay geçersiz */
+        if (!kendim && !SB.yetkiVar(o, kim, 'istek')) { onaySil(id, bagId); return; }
+        var it = yerelIstek(bagId);
+        if (!it) { eksik.push([id, bagId]); return; }           /* liste henüz gelmemiş olabilir → aşağıda sunucuya sorulur */
         var buSinif = (it.onerilenLId === o.lId && it.onerilenCId === o.cId) || (it.lId === o.lId && it.cId === o.cId);
-        if (!buSinif) return;
+        if (!buSinif) { onaySil(id, bagId); return; }           /* istek artık bu sınıf için değil: onay geçersiz */
         ISLENDI[bagId] = 1;
         var deg = (it.tur === 'ogretmen' || !it.lId) ? (o.lId + '|||' + o.cId) : '';
         Promise.resolve(OH.istekOnayla(bagId, true, deg)).then(function (ok) {
-          if (ok) { veri().collection(C_ODA).doc(id).update(sil_).catch(function () { });
-            if (OH.mujde) OH.mujde((it.ad || 'Öğrenci') + ', ' + ((on[bagId] && on[bagId].ad) || 'sınıf başkanı') + ' onayıyla ' + (o.sinifAd || 'sınıfa') + ' eklendi.'); }
-          else delete ISLENDI[bagId];
-        });
+          if (!ok) { delete ISLENDI[bagId]; return; }
+          onaySil(id, bagId, true);
+          var yer = o.sinifAd ? (o.sinifAd + ' sınıfına') : 'sınıfa';
+          if (OH.mujde) OH.mujde((it.ad || 'Öğrenci') + ', ' + (kendim ? '' : (((on[bagId] && on[bagId].ad) || 'sınıf başkanı') + ' onayıyla ')) + yer + ' eklendi.');
+        }, function () { delete ISLENDI[bagId]; });
       });
     });
+    if (!eksik.length) return;
+    bekleyenleriSor().then(function (k) {
+      var bekleyenVar = false;
+      eksik.forEach(function (x) {
+        if (ISLENDI[x[1]]) return;
+        if (k[x[1]]) { bekleyenVar = true; return; }            /* istek bekliyor; yerel liste gelince işlenecek */
+        if (!yerelIstek(x[1]) && ODA[x[0]] && (ODA[x[0]].onaylar || {})[x[1]]) onaySil(x[0], x[1]);   /* istek gerçekten yok (öğretmen onayladı / reddetti): onay eskimiş */
+      });
+      if (bekleyenVar) { if (eksik.some(function (x) { return !!yerelIstek(x[1]); })) onaylariIsle(); else tekrarDene(); }
+    }, function () { tekrarDene(); });
   }
+  /* İstek listesi her geldiğinde (ve bulut verisi inince) onaylar işlenir, sınıf odası eşitlenir — 45 sn beklenmez.
+     OH.yoneticiOnaylariIsle tam bu iki anda çağrılır (hesap/ogrencihesap.js: istek dinleyicisi + tusYerlestir). */
+  function istekKancasi() {
+    var O = window.OH;
+    if (!O || typeof O.yoneticiOnaylariIsle !== 'function' || O.yoneticiOnaylariIsle._sb) return;
+    var asil = O.yoneticiOnaylariIsle;
+    var yeni = function () {
+      var r = asil.apply(this, arguments);
+      try { if (ogretmenMi() && Object.keys(ODA).length) { onaylariIsle(); SB.ogtEsitle(); } } catch (e) { }
+      return r;
+    };
+    yeni._sb = true; O.yoneticiOnaylariIsle = yeni;
+  }
+  istekKancasi();
   SB.ogtEsitle = function () {
     var u = oturum(), Db = veri(); if (!u || !Db || !ogretmenMi() || window._llBulutGeldi !== u.uid) return;
-    var kod = ogretmenKodu();
+    var kod = ogretmenKodu(), sorulacak = false;
     Object.keys(ODA).forEach(function (id) {
       var o = ODA[id]; if (!o || !o.lId || !o.cId || !sinifAl(o.lId, o.cId)) return;
       var U = SB.uyeler(o.lId, o.cId), istekVar = SB.yetkiVar(o, o.baskanUid, 'istek') || SB.yetkiVar(o, o.yardimciUid, 'istek');
@@ -855,13 +994,24 @@
       if (JSON.stringify(U.uyeler) !== JSON.stringify(o.uyeler || []) || JSON.stringify(U.uyeAdlar) !== JSON.stringify(o.uyeAdlar || {})) { g.uyeler = U.uyeler; g.uyeAdlar = U.uyeAdlar; }
       if (JSON.stringify(U.liste) !== JSON.stringify(o.liste || [])) g.liste = U.liste;
       if (kod && kod !== o.ogretmenKodu) g.ogretmenKodu = kod;
-      if (JSON.stringify(bek.map(function (x) { return x.id + x.ad; })) !== JSON.stringify((o.bekleyen || []).map(function (x) { return x.id + x.ad; }))) g.bekleyen = bek;
+      if (JSON.stringify(bek.map(function (x) { return x.id + x.ad; })) !== JSON.stringify((o.bekleyen || []).map(function (x) { return x.id + x.ad; }))) {
+        if (!istekVar || listeGeldi()) g.bekleyen = bek;        /* istek listesi gelmeden «bekleyen» boşaltılmaz (30.11.2026) */
+        else sorulacak = true;
+      }
+      /* İSTEK KUTUSU (30.11.2026): öğrencilerin kendi yazdığı satırlardan, bu sınıf için gerçek bekleyen isteği olmayanlar
+         (onaylandı, reddedildi, başka sınıfı seçti, görev kalktı) silinir — yalnız istek listesi geldiyse */
+      var kutu = Object.keys(o.istekler || {});
+      if (kutu.length) {
+        if (!istekVar || listeGeldi()) { var gercek = {}; bek.forEach(function (x) { gercek[x.id] = 1; }); kutu.forEach(function (k) { if (!gercek[k]) g['istekler.' + k] = sil(); }); }
+        else sorulacak = true;
+      }
       if (o.baskanUid && U.uyeler.indexOf(o.baskanUid) < 0) { g.baskanUid = ''; g.baskan = null; }
       if (o.yardimciUid && U.uyeler.indexOf(o.yardimciUid) < 0) { g.yardimciUid = ''; g.yardimci = null; }
       if (Object.keys(g).length) Db.collection(C_ODA).doc(id).update(g).catch(function (e) { console.warn('sınıf odası eşitleme:', e && (e.code || e.message)); });
     });
+    if (sorulacak) bekleyenleriSor().then(function () { if (listeGeldi()) SB.ogtEsitle(); }, function () { });
   };
-  setInterval(function () { try { if (ogretmenMi() && Object.keys(ODA).length) { onaylariIsle(); SB.ogtEsitle(); } } catch (e) { } }, 45000);
+  setInterval(function () { try { if (ogretmenMi() && Object.keys(ODA).length) { TEKRAR.n = 0; onaylariIsle(); SB.ogtEsitle(); } } catch (e) { } }, 45000);
 
   /* ---------------------------------------------------------- SINIF LİSTESİNDE TAÇ (15.11.2026)
      Öğretmen: "başkan ve başkan yardımcısını sınıf listesinde belirleyebilelim".
@@ -971,6 +1121,55 @@
     }
     if (n < 40) setTimeout(function () { sar(n + 1); }, 500);
   })(0);
+
+  /* ---------------------------------------------------------- ÖĞRENCİ: İSTEK KUTUSU (30.11.2026)
+     Yönetici: "son sınırı da kaldıralım, ben siteyi açmadan da başkana gitsin". İsteği bekleyen öğrenci, seçtiği sınıfın
+     (ya da kişisel koduyla girdiği satırın sınıfının) odasına kendi satırını yazar; «istek» görevli başkan / yardımcı onu
+     öğretmen siteyi açmadan görür. Oda yoksa, görev verilmemişse ya da kural eki yayınlanmamışsa yazma reddedilir —
+     sessizce geçilir (o zaman eskisi gibi öğretmenin tarayıcısı yazar). Sekme oturumu başına istek başına bir kez. */
+  var BILDIRILIYOR = {};
+  SB.istekBildir = function () {
+    var u = oturum(), Db = veri(); if (!u || !Db || ogretmenMi() || !window.OH) return;
+    (OH.baglar || []).forEach(function (b) {
+      if (!b || b.durum !== 'bekliyor' || !b.ogretmenUid) return;
+      var lId = '', cId = '';
+      if (b.onerilenLId && b.onerilenCId) { lId = String(b.onerilenLId); cId = String(b.onerilenCId); }
+      else if (b.lId && b.cId && b.tur !== 'ogretmen') { lId = String(b.lId); cId = String(b.cId); }
+      var bagId = u.uid + '__' + b.ogretmenUid;
+      if (!lId || (b._id && b._id !== bagId)) return;            /* sınıf seçilmemiş («öğretmenim seçsin») ya da eski kimlikli bağ */
+      var anahtar = 'sbIstek:' + bagId, imza = lId + '|' + cId;
+      if (BILDIRILIYOR[bagId] === imza) return;
+      try { if (sessionStorage.getItem(anahtar) === imza) return; } catch (e) { }
+      BILDIRILIYOR[bagId] = imza;
+      var g = {}; g['istekler.' + bagId] = { ad: gorunenAd(b.ad || b.email), t: Date.now() };
+      Db.collection(C_ODA).doc(SB.odaId(b.ogretmenUid, lId, cId)).update(g).then(function () {
+        try { sessionStorage.setItem(anahtar, imza); } catch (e) { }
+      }, function () { delete BILDIRILIYOR[bagId]; });
+    });
+  };
+  /* istek gönderilince ve öğrencinin bağları her okunduğunda (siteyi açınca) kutuya yazılır */
+  function ogrKancalari() {
+    var O = window.OH; if (!O) return;
+    if (typeof O.kodIstekGonder === 'function' && !O.kodIstekGonder._sb) {
+      var a1 = O.kodIstekGonder;
+      var y1 = function () {
+        var p = a1.apply(this, arguments);
+        try { if (p && p.then) p.then(function (r) { if (r && r.ok) { try { SB.istekBildir(); } catch (e) { } } }, function () { }); } catch (e) { }
+        return p;
+      };
+      y1._sb = true; O.kodIstekGonder = y1;
+    }
+    if (typeof O.baglantiyiYukle === 'function' && !O.baglantiyiYukle._sb) {
+      var a2 = O.baglantiyiYukle;
+      var y2 = function () {
+        var p = a2.apply(this, arguments);
+        try { if (p && p.then) p.then(function () { try { SB.istekBildir(); } catch (e) { } }, function () { }); } catch (e) { }
+        return p;
+      };
+      y2._sb = true; O.baglantiyiYukle = y2;
+    }
+  }
+  ogrKancalari();
 
   /* ---------------------------------------------------------- ÖĞRENCİ */
   SB._oda = null;

@@ -871,16 +871,19 @@
             var etiket = 'Bu ay Kidef\'e destek verenler';
             if (!bu.length) { bu = L.slice(0, 12); etiket = 'Kidef\'e destek verenler'; }
             if (!bu.length) { if (eski) eski.remove(); _seritImza = ''; return; }
-            /* DESTEKÇİLER ADSIZ (01.11.2026): ad yazılmaz — meslektaşların cümleleri, cümle yoksa teşekkür */
+            /* DESTEKÇİLER ADSIZ (01.11.2026): ad yazılmaz — meslektaşların cümleleri.
+               HAZIR TEŞEKKÜR CÜMLESİ YOK (30.11.2026) — yönetici: "şu cümleyi sil: Kidef'e destek verenler · Kidef'i birlikte
+               ayakta tutan meslektaşlarına teşekkürler". Gösterilecek destekçi cümlesi yoksa şerit hiç çizilmez (başlık tek
+               başına kalmasın); bir destekçinin cümlesi varsa şerit o cümleyle eskisi gibi görünür. */
             var cumle = bu.filter(function (x) { return x.not; });
+            if (!cumle.length) { if (eski) eski.remove(); _seritImza = ''; return; }
             var imza = etiket + '|' + bu.map(function (x) { return x.t + '|' + x.not; }).join(';');
             if (eski && _seritImza === imza) return;
             _seritImza = imza;
             stilKur();
-            var ic = cumle.length ? cumle.map(function (x) {
+            var ic = cumle.map(function (x) {
                 return '<span class="dst-serit-ad adsiz"><q>' + esc(x.not) + '</q></span>';
-            }).join('<span class="dst-serit-nok" aria-hidden="true">·</span>')
-                : '<span class="dst-serit-ad adsiz">Kidef\'i birlikte ayakta tutan meslektaşlarına teşekkürler</span>';
+            }).join('<span class="dst-serit-nok" aria-hidden="true">·</span>');
             var el = eski || document.createElement('div');
             el.id = 'dstSerit';
             el.className = 'dst-serit';

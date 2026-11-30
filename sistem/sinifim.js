@@ -32,6 +32,16 @@
        → ihIcKur — İmam Hatip ve sınıf panelindeki Materyaller ile AYNI
        kaynak; öğretmene özel kartlar kendini zaten gizliyor)
      · «Kişisel bilgilerim» → öğrenci profili (toggleStudentProfile)
+   ÖĞRETMEN DEFTERİ (30.11.2026) — yönetici: "kendi öğretmeninin defterine de bakabilsin …
+     kitaplar ve belgeler kısmında metinlerle arapça flipbookun yanında olsun". Öğrenci bir
+     öğretmenin sınıfındaysa (bağ onaylı) kitaplığa öğretmenin bilgisi verilir
+     (ihKitapKur'un üçüncü değeri): Metinlerle Arapça'nın yanına «Öğretmen Defteri» gelir.
+   ÖĞRENCİ KİTABI (30.11.2026) — yönetici: "diğer kitaplar arasında gezinemesinler
+     flipbookta, sadece öğretmenlerinin kullandığı kitabı kullanabilirler". Öğrencinin sınıfı
+     ve buradaki kitap kartlarının klasörleri tarayıcıya yazılır:
+       localStorage kidefOgrKitap = {uid, n, kaynak ('ogretmen' | 'kendi' | ''), k: [klasör…], t}
+     Kitap sayfalarının başında çalışan sistem/kapi.js bunu okur: öbür sınıfın ders kitabı
+     açılırsa öğrenciyi kendi kitabına döndürür (indirme ve kitap değiştirme de orada kapanır).
    BİÇİM: İmam Hatip'in ince ayarları sistem/materyalstil.css'te
    #llMateryalKap için yazılı; aynı kurallar çalışırken (CSSOM'dan)
    #sinifimKap'a kopyalanır — İmam Hatip'in biçimi değişince bu da değişir.
@@ -410,17 +420,38 @@
             '<div class="ih-kartlar" data-sinif="' + n + '"></div>' +
             '</div></div></div></div>';
     }
-    function materyalKur(b, n) {
+    function materyalKur(b, n, bg) {
         var kap = b.querySelector('#' + KAP_ID);
         if (!kap) return;
         if (!stilKopyala()) setTimeout(stilKopyala, 800);
         try {
             var k = kap.querySelector('.snm-kitap');
-            if (window.ihKitapKur) { if (!window.ihKitapKur(k, n)) k.innerHTML = ''; }
+            /* ÖĞRETMEN DEFTERİ (30.11.2026): bağ onaylıysa kitaplıkta «Öğretmen Defteri» de olur */
+            var ek = (bg && bg.durum === 'onayli' && bg.ogretmenUid) ? { ogretmen: { uid: bg.ogretmenUid, ad: bg.ogretmen, sinif: bg.sinif } } : null;
+            if (window.ihKitapKur) { if (!window.ihKitapKur(k, n, ek)) k.innerHTML = ''; }
         } catch (e) { }
         try { if (window.ihIcKur) window.ihIcKur(kap); } catch (e) {
             try { console.warn('Sınıfım: kartlar kurulamadı:', e && e.message); } catch (x) { }
         }
+    }
+
+    /* ÖĞRENCİ KİTABI (30.11.2026): sınıf + çizili kitap kartlarının klasörleri → localStorage kidefOgrKitap
+       (sistem/kapi.js okur). Yalnız değişince yazılır; kartlar çizili değilken (sınıf değiştirme ekranı) eski liste kalır. */
+    var OGR_KITAP = 'kidefOgrKitap';
+    function kitapKaydi(uid, no, kaynak, b) {
+        try {
+            var k = [];
+            [].forEach.call((b || document).querySelectorAll('#' + KAP_ID + ' .snm-kitap a[href]'), function (a) {
+                var m = /(?:^|\/)kitap\/([^\/?#]+)\//.exec(a.getAttribute('href') || '');
+                if (m && k.indexOf(m[1]) < 0) k.push(m[1]);
+            });
+            var e = null;
+            try { e = JSON.parse(localStorage.getItem(OGR_KITAP) || 'null'); } catch (x) { e = null; }
+            var ayni = !!(e && e.uid === uid && (+e.n || 0) === (no || 0));
+            if (!k.length && ayni && e.k && e.k.join) k = e.k;
+            if (ayni && e.kaynak === kaynak && (e.k || []).join('|') === k.join('|')) return;
+            localStorage.setItem(OGR_KITAP, JSON.stringify({ uid: uid, n: no || 0, kaynak: kaynak, k: k, t: Date.now() }));
+        } catch (x) { }
     }
 
     var sonImza = '', duzenle = false, sonUid = '';
@@ -450,7 +481,7 @@
             no, kaynak, duzenle ? 1 : 0, g,
             liste.map(function (b) { return b.ogretmenUid + ':' + (b.sinifAd || ''); }).join(',')].join('#');
         var b = document.getElementById(BOLUM_ID);
-        if (!zorla && b && imza === sonImza && b.classList.contains('gor')) return;
+        if (!zorla && b && imza === sonImza && b.classList.contains('gor')) { kitapKaydi(u.uid, no, kaynak, b); return; }
         sonImza = imza;
         b = kabuk();
         if (!b) return;
@@ -508,7 +539,8 @@
 
         b.innerHTML = h;
         b.classList.add('gor');
-        if (materyal) materyalKur(b, no);
+        if (materyal) materyalKur(b, no, bg);
+        kitapKaydi(u.uid, no, kaynak, b);
     }
 
     /* --------------------------------------------------------- EYLEMLER */

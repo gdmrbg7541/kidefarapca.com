@@ -3889,7 +3889,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          pencere kendiliğinden açılır, sınıf kapanınca kaydedip kapanır (yalnız öğretmen).
          5 renk, kalem, silgi, Arapça büyük/küçük harf çizgileri, sayfalar; geçmiş bu
          tarayıcıda tarihiyle, seviye notları hesapta (sistem/yazisayfasi.js) -->
-    <script src="sistem/yazisayfasi.js?v=c6a9720c"></script>
+    <script src="sistem/yazisayfasi.js?v=84e24072"></script>
     <!-- KİTAP TAKİBİ (15.10.2026) — öğretmen: "giriş yapan öğretmenlerin
          hangi sınıfta hangi kitabı kullandığı iyi takip edilsin".
          Öğretmen panelinde "sınıf → kullandığı kitap" kartını kurar. -->
@@ -5668,11 +5668,41 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         );
       }
       window.a4IkonDefter = a4IkonDefter;
+      /* ÖĞRENCİ DEFTERİ (30.11.2026) — öğrencinin Sınıfım'daki «Defterim» kitabının ikonu: Sınıf Defteri ikonunun biçimi
+         (dikişli sırt, sayfa kenarları, etiket); kapak sitenin yeşili, etikette kalem. */
+      function a4IkonDefterim() {
+        return (
+          '<path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#D5F0EA" stroke="#0E7C66" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>' +
+          '<path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#16A085" stroke="#0E7C66" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<path d="M9 5 h5.5 v38 H9 Z" fill="#0E7C66"/>' +
+          '<g fill="#D5F0EA" opacity=".9"><circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/><circle cx="11.7" cy="35" r="1.25"/></g>' +
+          '<rect x="18" y="13" width="15" height="16" rx="2" fill="#FFFFFF" stroke="#0E7C66" stroke-width="1.4"/>' +
+          '<path d="M20.9 26.1l.9-3.5 6.5-6.5a1.5 1.5 0 0 1 2.1 0l.5.5a1.5 1.5 0 0 1 0 2.1l-6.5 6.5z" fill="#FBBF24" stroke="#0E7C66" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<path d="M27.2 17.2l2.6 2.6" stroke="#0E7C66" stroke-width="1.1"/>' +
+          '<g fill="#D5F0EA" opacity=".75"><rect x="18" y="33" width="15" height="2" rx="1"/><rect x="18" y="37.5" width="10" height="2" rx="1"/></g>'
+        );
+      }
+      /* ÖĞRETMEN DEFTERİ (30.11.2026) — öğrencinin Sınıfım'ındaki «Öğretmen Defteri» kitabının ikonu: Sınıf Defteri
+         ikonunun biçimi ve laciverdi; etikette öğretmenin kırmızı kalemle yazdığı satır. */
+      function a4IkonOgtDefter() {
+        return (
+          '<path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#DCE5F2" stroke="#1F3A68" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>' +
+          '<path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#1F3A68" stroke="#13284A" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<path d="M9 5 h5.5 v38 H9 Z" fill="#13284A"/>' +
+          '<g fill="#DCE5F2" opacity=".9"><circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/><circle cx="11.7" cy="35" r="1.25"/></g>' +
+          '<rect x="18" y="13" width="15" height="16" rx="2" fill="#FFFFFF" stroke="#13284A" stroke-width="1.4"/>' +
+          '<path d="M20.6 18.6c1.5-2.1 2.6 1.5 4.1 0s2.3-2 3.5-.3 1.5.7 2.2-.4" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="M20.6 24.1c1.5-1.7 2.5 1.3 3.9 0s2-1.5 3.1-.2" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<g fill="#DCE5F2" opacity=".75"><rect x="18" y="33" width="15" height="2" rx="1"/><rect x="18" y="37.5" width="10" height="2" rx="1"/></g>'
+        );
+      }
       function a4IkonOzel(ad, cls) {
         var p = String(ad || '').split(':');
         var ic = (p[0] === 'kitap') ? a4IkonKitap()
                : (p[0] === 'kidef') ? a4IkonKidef()
                : (p[0] === 'metin') ? a4IkonMetin()
+               : (p[0] === 'defterim') ? a4IkonDefterim()
+               : (p[0] === 'ogtdefter') ? a4IkonOgtDefter()
                : (p[0] === 'defter') ? a4IkonDefter(p[1]) : '';
         /* Kidef ve Metinlerle Arapça kitaplarının kapağındaki yazı okunsun: ikon biraz büyük
            (a4-ikon-kidef / a4-ikon-metin) */
@@ -6432,12 +6462,45 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          aynısı; yanında Kidef Arapça (26.10.2026) ve Metinlerle Arapça (18.11.2026)
          kitapları. Öğretmen belgeleri (defter, plan, sınav…) öğrenciye çizilmez.
          10. sınıf seçmelide ders kitabı yok; Kidef Arapça ve Metinlerle Arapça durur. */
-      window.ihKitapKur = function (mount, sinif) {
+      /* ÖĞRENCİ DEFTERİ (30.11.2026) — yönetici: "bi öğrenci giriş yapınca, bi arapça defteri olsun". Sınıfım'da kitapların
+         yanında «Defterim»: öğrencinin kendi defteri ayrı sekmede açılır (defter.html?ogrenci=1; adlı sekme — ikinci
+         basışta aynı sekme öne gelir, aynı defter iki sekmede açılmaz). Sayfalar öğrencinin tarayıcısında saklanır. */
+      function ogrDefterKarti(sinif) {
+        return { ad: 'Defterim', renk: '#16A085', ikon: 'defterim', etiket: 'ARAPÇA DEFTERİ', dosyasiz: true, antet: 'DEFTER',
+                 tikla: 'ogrDefterAc(' + (parseInt(sinif, 10) || 0) + ')',
+                 ipucu: 'Arapça defterin — kalemle yazarsın, sayfaların bu cihazda saklanır; ayrı sekmede açılır' };
+      }
+      window.ogrDefterAc = function (n) {
+        var url = 'defter.html?ogrenci=1' + (n ? '&n=' + n : ''), w = null;
+        try { w = window.open(url, 'kidefDefter'); } catch (e) { w = null; }
+        if (!w) { location.href = url; return; }
+        try { w.focus(); } catch (e) { }
+      };
+      /* ÖĞRETMEN DEFTERİ (30.11.2026) — yönetici: "kendi öğretmeninin defterine de bakabilsin ama … sadece görebilecek
+         … öğretmen defteri olarak kitaplar ve belgeler kısmında metinlerle arapça flipbookun yanında olsun". Öğrenci bir
+         öğretmenin sınıfındaysa (sistem/sinifim.js üçüncü değerle bildirir) Metinlerle Arapça'nın yanında «Öğretmen
+         Defteri»: öğretmenin şube defteri salt okunur, ayrı (adlı) sekmede açılır — defter.html?izle=1&o=<öğretmen>. */
+      function ogtDefterKarti(o) {
+        var uid = String((o && o.uid) || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 128);
+        if (!uid) return null;
+        var sn = String((o && o.sinif) || '').replace(/[<>&"']/g, '').slice(0, 14);
+        return { ad: 'Öğretmen Defteri', renk: '#1F3A68', ikon: 'ogtdefter', etiket: 'SINIF DEFTERİ', dosyasiz: true, antet: (sn ? sn + ' · ' : '') + 'DEFTER',
+                 tikla: 'ogtDefterAc(\'' + uid + '\')',
+                 ipucu: 'Öğretmeninin sınıf defteri — yalnız okursun, sayfalar arasında gezersin; ayrı sekmede açılır' };
+      }
+      window.ogtDefterAc = function (uid) {
+        var url = 'defter.html?izle=1&o=' + encodeURIComponent(String(uid || '')), w = null;
+        try { w = window.open(url, 'kidefOgretmenDefteri'); } catch (e) { w = null; }
+        if (!w) { location.href = url; return; }
+        try { w.focus(); } catch (e) { }
+      };
+      window.ihKitapKur = function (mount, sinif, ek) {
         if (!mount) return false;
         var s = String(sinif);
         var kk = (s === '10' && seciliKitap('10') === 'secmeli') ? null : kitapKarti(s);
         var mk = metinKarti(s);
-        a4IzgaraKur(mount, s + '. SINIF · KİTAP', 'sinif', (kk ? [kk] : []).concat([kidefKarti()], mk ? [mk] : []),
+        var od = (ek && ek.ogretmen) ? ogtDefterKarti(ek.ogretmen) : null;
+        a4IzgaraKur(mount, s + '. SINIF · KİTAP', 'sinif', (kk ? [kk] : []).concat([kidefKarti()], mk ? [mk] : [], od ? [od] : [], [ogrDefterKarti(s)]),
           function () { return []; });
         return true;
       };
@@ -8341,7 +8404,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          5 deneme hakkı, bir kez (kartta 5 → 4; 25.10.2026'ya dek haftalıktı);
          Kelime Çarkı 25.10.2026'dan beri ücretsiz; durumu destek.js yazar -->
     <script src="sistem/hak.js?v=54160f2f"></script>
-    <script src="hesap/destek.js?v=8665b100"></script>
+    <script src="hesap/destek.js?v=164c9889"></script>
     <script src="sistem/alarm.js?v=5af5693a"></script>
     <script src="hesap/live-lesson.js?v=663be102"></script>
     <!-- CANLI DERS: öğretmen ↔ kendi öğrencisi, site içi çağrı (05.11.2026) -->
@@ -8360,6 +8423,11 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- Güncellemeler ve Galeri bölümü: liste galeriYenile.py'den,
          duyurular yukarıdaki yenilikler.js'ten gelir. -->
     <script src="sistem/siniftayeni.js?v=9ab82c48"></script>
+    <!-- SİTE ÖZELLİKLERİ (30.11.2026) — yönetici: "sitede yeni kısmında … eklediğimiz tüm animasyonlu svg ve
+         açıklamaları sitenin solunda açılan sosyal hesaplar kısmına ekleyelim, … defter özelliklerini de site
+         özelliklerine ekleyelim". Sosyal penceresindeki «Site özellikleri» satırı ve kartı; görseller yukarıdaki
+         siniftayeni.js'ten, defter görselleri ve kalıcı liste bu dosyada. «Sınıfta Yeni» yerinde durur. -->
+    <script src="sistem/ozellikler.js?v=22b6c9af"></script>
     <!-- AYLIK YARIŞMA (24.10.2026) — ana sayfanın başındaki geri sayım kartı (#aylikYarisma);
          görev ayarı ayarlar/aylikYarisma, sayfa aylikyarisma.html -->
     <script defer src="sistem/aylikkart.js?v=f7bf99a7"></script>
@@ -8391,12 +8459,12 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- ÖĞRENCİ · SINIFIM (26.10.2026): giriş yapmış öğrenciye kendi sınıfının
          ders kitabı ve etkinlik kartları (öğretmen belgeleri yok). Öğretmen bağı
          hesap/ogrencihesap.js'ten (OH) gelir; ondan SONRA yüklenmeli. -->
-    <script src="sistem/sinifim.js?v=080a9c89"></script>
+    <script src="sistem/sinifim.js?v=c2833304"></script>
     <script src="sistem/gorev.js?v=de55d996"></script>
     <!-- SINAV GÖNDER + SINIF BAŞKANI (14.11.2026): Görev Gönder › Sınav / Sınıf Başkanı, öğrencinin Sınıfım kartı -->
     <script src="sistem/klavyealt.js?v=e956e00c"></script>
     <script src="sistem/sinavgonder.js?v=3dbf6d9e"></script>
-    <script src="sistem/sinifbaskan.js?v=e149efbb"></script>
+    <script src="sistem/sinifbaskan.js?v=7d7b799b"></script>
     <script src="sistem/meydan.js?v=ab4bd681"></script>   <!-- MEYDAN OKUMA (15.11.2026) -->
     <!-- PROFİL GÖRÜNÜMÜ (15.11.2026) — öğretmen: "profile tıklayınca daha profesyonel toplu ve bol svg lim animasyonlar
          olsun". Profil sayfasına (öğrenci / öğretmen / yönetici) üst kart, SVG simgeli düzgün satırlar ve giriş animasyonu

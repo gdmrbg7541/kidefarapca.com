@@ -1211,3 +1211,12 @@ html.ds-acik .calar.ks-ses:not(.zs-var) > .kapat { order: 4; }
 /* İPLİ SAYFAYA GİT (25.11.2026) */
 #tIpGit.kip-yok { opacity: .55; }
 #tIpGit.kip-yok svg path { fill: none; stroke: currentColor; }
+
+/* DERS ÇUBUĞU KIRMIZI (30.11.2026): «Sayfa bitti» çubuğu ve kapat düğmesi kırmızı dolgu, beyaz yazı */
+.ds-bar.ds-bitti { background: #D32F2F; color: #fff; box-shadow: 0 10px 30px rgba(160, 20, 20, .4); }
+.ds-bar.ds-bitti .ds-ust { opacity: .9; }
+.ds-bar.ds-bitti .ds-ad, .ds-bar.ds-bitti .ds-ust, .ds-bar.ds-bitti .ds-say { color: #fff; }
+.ds-bar.ds-bitti button:not(.ds-x) { background: rgba(255, 255, 255, .2); }
+.ds-bar .ds-x, .ds-bar .ds-x:hover { background: #D32F2F; color: #fff; opacity: 1; }
+.ds-bar .ds-x:hover { background: #B71C1C; }
+.ds-bar.ds-bitti .ds-x { background: #B71C1C; color: #fff; box-shadow: 0 0 0 2px #fff; }

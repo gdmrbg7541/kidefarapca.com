@@ -3625,6 +3625,11 @@
       var ky = yolAl(kom.el, ana), kb = kom.el.getBoundingClientRect(), yakin = Math.max(24, 0.5 * Math.min(kb.width, kb.height));
       if ((ayni || kom.u <= yakin * yakin) && (kom.el.ownerDocument === ana || (ky.c && ky.c.length))) {
         o.q = { y: ky, fx: Math.round((x - kb.left) / kb.width * 1e5) / 1e5, fy: Math.round((y - kb.top) / kb.height * 1e5) / 1e5 };
+        /* komşunun ve kabın buradaki boyu (30.11.2026): tahta kendi öğeleriyle karşılaştırır (isaretBelgede) */
+        if (ayni) {
+          o.q.w = Math.round(kb.width * 10) / 10; o.q.h = Math.round(kb.height * 10) / 10;
+          o.yw = Math.round(b.width * 10) / 10; o.yh = Math.round(b.height * 10) / 10;
+        }
       }
     }
     return o;
@@ -4273,6 +4278,17 @@
       var kom = null;
       try { kom = yolBul(v.q.y, d); } catch (e) { kom = null; }
       var kb = kom ? kom.getBoundingClientRect() : null;
+      /* KOMŞUNUN BOYU (30.11.2026): tahta alanında kumanda, en yakın öğenin ve içinde gösterdiği kabın kendi
+         ekranındaki boyunu da yazar (q.w, q.h · yw, yh). En yakın öğe burada BAŞKA boydaysa (betikle dizilen sahne:
+         tanıtım sayfasında çark telefonda 96, tahtada 180 px, yeri de başka — ona göre ölçülen yer 150–500 px
+         sapıyordu) ve kap AYNI boydaysa yer kabın oranıyla bulunur (eskiden beri olan tarif; orada tam doğru).
+         Öbür her durumda en yakın öğeye göre: 29.11'deki gibi. */
+      if (kb && kb.width > 0 && kb.height > 0 && typeof v.q.w === 'number' && typeof v.q.h === 'number' &&
+          (Math.abs(kb.width - v.q.w) > 2 || Math.abs(kb.height - v.q.h) > 2) && typeof v.yw === 'number' && typeof v.yh === 'number') {
+        var kap = null, kr = null;
+        try { kap = v.y ? yolBul(v.y, d) : null; kr = kap ? kap.getBoundingClientRect() : null; } catch (e) { kap = null; kr = null; }
+        if (kr && kr.width > 0 && kr.height > 0 && Math.abs(kr.width - v.yw) <= 2 && Math.abs(kr.height - v.yh) <= 2) { el = kap; kb = null; }
+      }
       if (kb && kb.width > 0 && kb.height > 0) {
         x = kb.left + Math.max(-300, Math.min(301, +v.q.fx || 0)) * kb.width;
         y = kb.top + Math.max(-300, Math.min(301, +v.q.fy || 0)) * kb.height;

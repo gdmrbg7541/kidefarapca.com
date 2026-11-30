@@ -34,6 +34,25 @@
      · Yarışmaya karekodla katılım (?oda=…): öğrencinin hesabı olmayabilir.
      · Bilgisayardaki deneme (file://, localhost).
 
+   ÖĞRENCİ KİTABI (30.11.2026)
+     Yönetici: "öğrencilerde kitabı indirme özelliği olmasın, diğer kitaplar arasında
+     gezinemesinler flipbookta, sadece öğretmenlerinin kullandığı kitabı kullanabilirler,
+     kidefarapça kitabı için de aynı şekilde". Seçim: öğrenci kendi sınıfının ders kitabını
+     (bütün baskılarıyla), Kidef Arapça'yı ve Metinlerle Arapça'yı açar; üçünde de indirme ve
+     kitap değiştirme yoktur; öbür sınıfların ders kitabı açılırsa kendi kitabına döner.
+     · Kim öğrenci: ana sayfada yazılan localStorage kidefDestekDurum.rol === 'student'
+       (hesap/destek.js). Sınıfı ve kitapları: kidefOgrKitap = {uid, n, kaynak, k: [klasör…], t}
+       (sistem/sinifim.js — öğretmeninin sınıfı ya da kendi seçtiği sınıf). Bu tarayıcıdaki
+       oturum o hesabın değilse hiçbir şey yapılmaz.
+     · Kitap sayfasında (kitap/<klasör>/…) <html class="kp-ogr"> + küçük bir biçim: İndir
+       düğmesi ve paneli, tek tek «İndir» bağlantıları ve kitap değiştirme («değiştir ▾»,
+       Kitaplar paneli; marka düğme olmaktan çıkar, kitabın adı kalır) görünmez; Metinlerle
+       Arapça'da başka sınıfın «Ders kitabında» düğmesi görünmez. Sayfa çizilmeden konur (yanıp sönme yok); oturum başka
+       hesabınsa geri alınır. Çerçevede de (tahta kabuğu, canlı ders) konur.
+     · Başka sınıfın ders kitabı (<n>-sinif-… klasörü, n ≠ öğrencinin sınıfı): kendi ders
+       kitabına gider (yoksa ana sayfadaki Sınıfım'a) ve orada kısa bir bildirim çıkar.
+       Sınıfı henüz bilinmeyen öğrenciye yönlendirme yok. Flipbook motoruna dokunulmadı.
+
    DÜRÜSTLÜK NOTU: site statik barındırıldığı için bu da bir kapı
    perdesidir; normal ziyaretçiyi durdurur, tarayıcı ayarıyla aşılabilir.
    Asıl veri koruması Firestore kurallarındadır.
@@ -104,6 +123,93 @@
        gönderir, giriş yapınca ders kendiliğinden açılır (hesap/canliders.js, ?canlidonus=). */
     if (/\/tahta\.html$/i.test(location.pathname) && /[?&]rol=izle\b/.test(location.search) &&
         /[?&]canli=ders_[A-Za-z0-9]{1,64}(?:&|$)/.test(location.search)) return;
+
+    /* ------------------------------------------------- ÖĞRENCİ KİTABI (30.11.2026)
+       Bkz. baştaki not. Öğrencinin tarayıcısında kitap sayfası: indirme ve kitap değiştirme görünmez.
+       Aşağıdaki çerçeve denetiminden ÖNCE: çerçevedeki kitapta da (tahta kabuğu, canlı ders) konur. */
+    var OGR_YOL = /(^|\/)kitap\/([^\/]+)\//;
+    var _ou = { v: undefined, L: null };
+    function oturumUidTek(cb) {                                  /* oturum bir kez okunur, bekleyenlerin hepsine söylenir */
+        if (_ou.v !== undefined) return cb(_ou.v);
+        if (_ou.L) { _ou.L.push(cb); return; }
+        _ou.L = [cb];
+        oturumUid(function (u) {
+            _ou.v = u || null;
+            var L = _ou.L; _ou.L = null;
+            for (var i = 0; i < L.length; i++) { try { L[i](_ou.v); } catch (e) { } }
+        });
+    }
+    function ogrOku() {
+        var d = null, o = null;
+        try { d = JSON.parse(yerelAl('kidefDestekDurum') || 'null'); } catch (e) { d = null; }
+        try { o = JSON.parse(yerelAl('kidefOgrKitap') || 'null'); } catch (e) { o = null; }
+        if (d && d.uid && d.rol && d.rol !== 'student') return null;      /* bu tarayıcıda son giren hesap öğrenci değil */
+        var uid = (d && d.uid && d.rol === 'student') ? String(d.uid) : ((o && o.uid) ? String(o.uid) : '');
+        if (!uid) return null;
+        if (!o || String(o.uid) !== uid) o = null;
+        var n = o ? (parseInt(o.n, 10) || 0) : 0, k = (o && o.k && o.k.join) ? o.k : [], kendi = '';
+        for (var i = 0; i < k.length; i++) if (/^\d+-sinif-[\w-]*$/.test(k[i])) { kendi = k[i]; break; }
+        return { uid: uid, n: n, k: k, kendi: kendi };
+    }
+    var _ogr = null;
+    try { _ogr = OGR_YOL.test(location.pathname) ? ogrOku() : null; } catch (e) { _ogr = null; }
+    Z.ogrenci = function () { return _ogr; };
+    function ogrIsaret(ac) {
+        var kok = document.documentElement, st = document.getElementById('kidefKapiOgr');
+        if (!ac) { kok.classList.remove('kp-ogr'); if (st && st.parentNode) st.parentNode.removeChild(st); return; }
+        kok.classList.add('kp-ogr');
+        if (st) return;
+        st = document.createElement('style');
+        st.id = 'kidefKapiOgr';
+        st.textContent =
+            'html.kp-ogr #tIndir,html.kp-ogr #pIndir,html.kp-ogr #tKitaplar,html.kp-ogr .ks-panel,html.kp-ogr .ks-perde,' +
+            'html.kp-ogr .ust .marka.ks-marka .ks-sag,' +
+            'html.kp-ogr a[download]:not([href^="blob:"]):not([href^="data:"]){display:none!important}' +
+            'html.kp-ogr .ust .marka.ks-marka{pointer-events:none!important;cursor:default!important}' +
+            (_ogr && _ogr.n ? 'html.kp-ogr .kd-tus.kd-ters:not([href*="/' + _ogr.n + '-sinif-"]){display:none!important}' : '');
+        (document.head || kok).appendChild(st);
+    }
+    /* biçim bir yoldan aşılırsa da: kitap değiştirme ve indirme düğmeleri iş yapmaz */
+    function ogrEngel(e) {
+        if (!_ogr || !e.target || !e.target.closest) return;
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.target.closest('.ust .marka.ks-marka, #tKitaplar, #tIndir, #pIndir [data-p]')) {
+            e.preventDefault(); e.stopPropagation();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        }
+    }
+    /* öbür sınıfın kitabından buraya gönderildiyse kısa bildirim (aşağıda ogrYonlendir yazar) */
+    function ogrNot() {
+        var v = null;
+        try { v = JSON.parse(sessionStorage.getItem('kidefOgrKitapNot') || 'null'); sessionStorage.removeItem('kidefOgrKitapNot'); } catch (e) { v = null; }
+        if (!v || !v.t || Date.now() - v.t > 20000) return;
+        var yaz = function () {
+            try {
+                if (document.getElementById('kidefKapiOgrNot')) return;
+                var b = document.createElement('div');
+                b.id = 'kidefKapiOgrNot';
+                b.setAttribute('role', 'status');
+                b.style.cssText = 'position:fixed;left:50%;top:88px;transform:translateX(-50%);z-index:2147483000;' +
+                    'max-width:min(92vw,560px);padding:12px 18px;border-radius:14px;background:#1F2A37;color:#fff;' +
+                    'font:inherit;font-size:15px;font-weight:400;line-height:1.45;text-align:center;' +
+                    'box-shadow:0 10px 30px rgba(0,0,0,.28)';
+                b.textContent = 'Öbür sınıfların kitapları öğrenci hesabına kapalı. Kendi sınıfının kitabı açıldı.';
+                document.body.appendChild(b);
+                setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 7000);
+            } catch (e) { }
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', yaz); else yaz();
+    }
+    if (_ogr) {
+        ogrIsaret(true);
+        document.addEventListener('click', ogrEngel, true);
+        document.addEventListener('keydown', ogrEngel, true);
+        oturumUidTek(function (uid) {
+            if (!_ogr) return;
+            if (uid !== _ogr.uid) { ogrIsaret(false); _ogr = null; return; }      /* oturum yok ya da başka hesabın */
+            ogrNot();
+        });
+    }
 
     var yabanciCerceve = false;
     try {
@@ -302,11 +408,40 @@
             });
         } else if (!kilitliMi(kilit)) goster();
     }
+    /* ÖĞRENCİ KİTABI (30.11.2026): öbür sınıfın ders kitabı → öğrencinin kendi kitabı (çerçevede yönlendirme yok) */
+    function ogrBaska() {
+        if (!_ogr || !_ogr.n || yabanciCerceve) return null;
+        var m = OGR_YOL.exec(location.pathname), s = m ? /^(\d+)-sinif-/.exec(m[2]) : null;
+        if (!s || +s[1] === _ogr.n) return null;                     /* ders kitabı değil ya da kendi sınıfı (bütün baskıları) */
+        for (var i = 0; i < _ogr.k.length; i++) if (_ogr.k[i] === m[2]) return null;
+        return m[2];
+    }
+    function ogrYonlendir(kitap) {
+        var s = null;
+        try { s = JSON.parse(sessionStorage.getItem('kidefKapiOgrSayac') || 'null'); } catch (e) { }
+        if (!s || Date.now() - s.t > 60000) s = { n: 0, t: Date.now() };
+        if (s.n >= 3) return false;                                   /* döngü kalkanı */
+        s.n++;
+        try {
+            sessionStorage.setItem('kidefKapiOgrSayac', JSON.stringify(s));
+            sessionStorage.setItem('kidefOgrKitapNot', JSON.stringify({ k: kitap, t: Date.now() }));
+        } catch (e) { }
+        var y = location.pathname, kok = y.slice(0, y.search(/(^|\/)kitap\//)) + '/';
+        location.replace(_ogr.kendi ? kok + 'kitap/' + _ogr.kendi + '/index.html' : kok + 'index.html#sinifim');
+        return true;
+    }
     var _dk = donemKilidi();
+    var _ob = _dk ? null : ogrBaska();
     if (_dk) {
         gizle();
         oturumUid(function (uid) {
             if (uid && uid === _dk.uid && dkYonlendir()) { yonlendi = true; return; }
+            akis();
+        });
+    } else if (_ob) {
+        gizle();
+        oturumUidTek(function (uid) {
+            if (uid && _ogr && uid === _ogr.uid && ogrYonlendir(_ob)) { yonlendi = true; return; }
             akis();
         });
     } else akis();

@@ -1566,3 +1566,79 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kur); else kur();
 })();
+
+/* KALEM AYARI DERSTE KAPANIR (30.11.2026) — öğretmen: "kalem araçları açıkken ders moduna geçilince popup kapansın" */
+(function () {
+  var H = document.documentElement, ders = H.classList.contains('ds-ders');
+  new MutationObserver(function () {
+    var d = H.classList.contains('ds-ders');
+    if (d && !ders) {
+      var a = document.querySelector('.kk-ayar'), x = a && a.querySelector('[data-kk="ayarx"]');
+      if (x && a.getBoundingClientRect().height > 0) try { x.click(); } catch (e) { }
+    }
+    ders = d;
+  }).observe(H, { attributes: true, attributeFilter: ['class'] });
+})();
+
+/* KALEM ARACI AYARI KAPATIR (30.11.2026) — öğretmen: "kalemde çarpıya basınca popup kaybolsun": şeritte araç seçilince açık kalem
+   ayarları kutusu kapanır (kalem açık kalır) */
+(function () {
+  var KALIR = /^(tut|geri|ileri)$/;   /* KALEM KÜÇÜLÜNCE AYAR KAPANIR (30.11.2026): şeridi küçültmek de kapatır */
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.kk-serit [data-kk]') : null;
+    if (!b || KALIR.test(b.getAttribute('data-kk') || '')) return;
+    setTimeout(function () {
+      var a = document.querySelector('.kk-ayar'), x = a && a.querySelector('[data-kk="ayarx"]');
+      if (x && !a.hidden && a.getBoundingClientRect().height > 0) try { x.click(); } catch (h) { }
+    }, 0);
+  }, true);
+})();
+
+/* SAYFA KUTUSU (30.11.2026) — öğretmen: "bir sayfaya gitmek için kullandığımız rakam girdiğimiz kutu biraz daha belirgin ve daha
+   büyük olsun, oradaki rakam sayfa değiştirince güncellensin … hangi sayfadaysam o sayfa yazsın, indirme butonu da pasif olsun".
+   Kutu hep bulunulan sayfayı gösterir (yazarken dokunulmaz); dokununca rakam seçilir, yenisi üstüne yazılır; vazgeçilirse
+   yine bulunulan sayfa. Yanındaki düğme Enter'ın yaptığını yapar (dokunmatik tahta). «İndir» düğmesi pasif. */
+(function () {
+  function kur() {
+    var g = document.getElementById('gitInput'); if (!g || g._sk) return; g._sk = 1;
+    var et = document.getElementById('sayfaEt');
+    function simdi() {                                                /* bulunulan sayfa: sayfa etiketindeki numara (iki sayfalıysa son yazılan, yoksa ilki) */
+      var txt = et ? String(et.textContent || '') : '', N = /\//.test(txt) ? (txt.match(/\d+/) || []).slice(0, 1) : (txt.match(/\d+/g) || []);
+      if (N.length) return g._son != null && N.indexOf(String(g._son)) >= 0 ? String(g._son) : N[0];
+      try { var s = new URLSearchParams(location.search).get('s'); if (/^\d+$/.test(s || '')) return s; } catch (e) { }
+      return '';
+    }
+    function yaz() {                                                  /* yazılmakta olan rakama dokunulmaz; odak kutuda olsa da sayfa değişince güncellenir */
+      var od = document.activeElement === g; if (od && g._yaz) return;
+      var v = simdi(); if (g.value !== v) g.value = v; g.placeholder = v || 'sayfa';
+      if (od) { try { g.select(); } catch (e) { } }
+    }
+    g.setAttribute('autocomplete', 'off'); g.setAttribute('enterkeyhint', 'go'); g.setAttribute('aria-label', 'Sayfaya git: sayfa numarası');
+    function sec() { if (g._yaz || document.activeElement !== g) return; try { g.select(); } catch (e) { } }
+    g.addEventListener('input', function () { g._yaz = 1; });
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var n = parseInt(g.value, 10); g._son = isNaN(n) ? null : n; g._yaz = 0; } }, true);
+    g.addEventListener('focus', function () { setTimeout(sec, 0); });
+    g.addEventListener('click', function () { sec(); setTimeout(sec, 0); setTimeout(sec, 60); });   /* dokunuş imleci koymasın: rakamın tamamı seçili, yenisi üstüne yazılır */
+    document.addEventListener('pointerdown', function (e) {             /* kutunun dışına dokunuldu: yazmaktan vazgeçildi */
+      if (document.activeElement !== g || !e.target || !e.target.closest || e.target.closest('.git')) return;
+      try { g.blur(); } catch (x) { }
+    }, true);
+    g.addEventListener('blur', function () { g._yaz = 0; setTimeout(yaz, 60); setTimeout(yaz, 700); });
+    if (et && window.MutationObserver) new MutationObserver(function () { yaz(); }).observe(et, { childList: true, characterData: true, subtree: true });
+    window.addEventListener('popstate', yaz);
+    if (g.parentNode && !g.parentNode.querySelector('.git-tus')) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'git-tus'; b.title = 'Bu sayfaya git'; b.setAttribute('aria-label', 'Yazılan sayfaya git');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>';
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        var ev; try { ev = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }); } catch (x) { return; }
+        g.dispatchEvent(ev); try { g.blur(); } catch (x) { }
+      });
+      if (g.nextSibling) g.parentNode.insertBefore(b, g.nextSibling); else g.parentNode.appendChild(b);
+    }
+    yaz(); setTimeout(yaz, 800); setTimeout(yaz, 2500);
+    var bi = document.getElementById('tIndir');                        /* İNDİR PASİF */
+    if (bi) { bi.disabled = true; bi.setAttribute('aria-disabled', 'true'); bi.setAttribute('tabindex', '-1'); bi.classList.add('pasif'); bi.title = 'İndirme kapalı'; }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kur); else kur();
+})();

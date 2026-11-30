@@ -2842,7 +2842,7 @@
       var a = KK.ayar;
       if (a) {
         kkAyarYerlestir();
-        a.hidden = !KK.acik || izle || (!kkAyarIcMi() && !KK.ayarGor);
+        a.hidden = !KK.acik || izle || !KK.ayarGor;                 /* KALEM AYARI ÇARPI (30.11.2026): yan çubukta da ✕ ile kapanır */
         var t = a.querySelector('[data-kk="takip"]');
         if (t) {
           t.setAttribute('aria-checked', KK.takip && !KK.sabit ? 'true' : 'false');
@@ -3349,7 +3349,7 @@
     function kkTusa(e) {
       if (kkYanki(e)) return;                                   /* Sınıf Ekranı: kalem kumandayla birlikte açılır (kkKipEsitle) */
       if (!KK.acik) { KK.ayarGor = true; kkAc(); return; }
-      if (KK.ayar && !kkAyarIcMi() && !KK.ayarGor) { KK.ayarGor = true; kkPaletGuncelle(); return; }
+      if (KK.ayar && !KK.ayarGor) { KK.ayarGor = true; kkPaletGuncelle(); return; }   /* KALEM AYARI ÇARPI: kapalı ayarlar yine açılır */
       kkKapat();
     }
     (function kalemTusu() {
@@ -4117,6 +4117,7 @@
       b.hidden = !L.length;                                      /* adımsız sayfada çubuk yok */
       dsSinif(DS.aktif && L.length > 0);
       b.classList.toggle('ds-izle', izle);
+      b.classList.toggle('ds-bitti', bitti);                       /* DERS ÇUBUĞU KIRMIZI (30.11.2026) */
       b.querySelector('.ds-sayfa').textContent = kkSayfaAdi(DS.s);
       b.querySelector('.ds-say').textContent = L.length ? (bitti ? '✓ ' + L.length + '/' + L.length : (Math.max(0, DS.i + 1) + '/' + L.length)) : '0/0';
       var ad = b.querySelector('.ds-ad'), ni = a ? dsIsaretSay(a) : 0;

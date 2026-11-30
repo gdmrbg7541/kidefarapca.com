@@ -218,6 +218,20 @@
      bütün noktalardan geçen yumuşak kenarlar, yazarken anında çizim, Chrome'da bir adım
      önden. Kayıtta çizginin ardından 'wa' kalınlık parçası; eski sürüm atlar. Ayrıntı
      aşağıda (DOĞAL KALEM).
+   ÖĞRENCİ DEFTERİ (30.11.2026) — yönetici: "bi öğrenci giriş yapınca, bi arapça defteri olsun".
+   defter.html?ogrenci=1 (ana sayfada öğrencinin Sınıfım bölümündeki «Defterim» kitabı açar): giriş yapmış
+   ÖĞRENCİNİN kendi defteri — tekBasina({ …, ogrenci: true }). Araçlar öğretmen defterindekilerle aynı (kalemler,
+   hat kalemi, silgi, çizgili / güzel yazı, silik yazı, sayfalar, geçmiş, PDF); hep kaldığı yerden açılır.
+   · Sayfalar öğrencinin BU TARAYICISINDA saklanır (IndexedDB «kidef-yazi»); kayıt anahtarı 'o' + uid: aynı
+     tarayıcıda iki öğrencinin defteri karışmaz. Buluta yazılmaz.
+   · Yok: defterler listesi (öğrencinin tek defteri var) ve seviye notları (★ yalnız öğretmen / yönetici).
+   · «Silik yazı» öğrencinin sınıfının kelimeleriyle açılır (adresteki n; sonra pencereden değiştirilebilir).
+   ÖĞRETMEN DEFTERİ (30.11.2026) — yönetici: "[öğrenci] kendi öğretmeninin defterine de bakabilsin ama öğretmenin
+   defterini sadece görebilecek, bi şey yazamayacak ve eklemeyecek". ŞUBE DEFTERİ yerel kayıtla birlikte buluta da
+   gider (sinifDefter/{öğretmen__lId__cId} + sayfalar; yalnız değişen sayfa) ve o şubenin onaylı öğrencisi salt
+   okunur görür (defter.html?izle=1 → sistem/defterizle.js). Perdede «Öğrenciler: Görsün | Görmesin» ve «Öğrenci
+   görünümü». Genel defter, Yazı Çalışması ve öğrencinin kendi defteri gönderilmez. Başka cihazın gönderdiği defterin
+   üstüne sormadan yazılmaz. Ayrıntı: aşağıda «SINIF DEFTERİ BULUTTA».
    ARAÇLAR: 5 renk kalem · hat kalemi · silgi · 3 kalınlık · çizgi sayısı
    (2·3·4·5·7) / güzel yazı · geri al, yinele, temizle · sayfalar (ekle,
    kaldır, ileri / geri, kaydırma çubuğu, dikey / yatay) · PDF · tam ekran.
@@ -1530,7 +1544,7 @@
     function ac(sinif, kaynak, kucukBasla) {
         sinif = String(sinif || '');
         if (!sinif) return;
-        if (!ogretmenMi() && !YAZI) return;
+        if (!ogretmenMi() && !YAZI && !OGR) return;
         stilKur();
         kapat(true);
         var t = tercihOku();
@@ -1548,6 +1562,7 @@
         cizimAyarla();
         yansitKur();                                   /* tahta kabuğunda: öbür ekrana */
         if (!kaynak) { if (kucukBasla) UI.oneriBekle = true; else sonDefterOnerisi(); }
+        try { payBasla(); } catch (e) { }              /* ÖĞRETMEN DEFTERİ (30.11.2026): şube defteri buluta */
     }
 
     function kur(kucuk) {
@@ -1720,6 +1735,7 @@
         tamEkranAc();               /* öğretmen: "defter popup ı tam ekran açılsın" */
         cizimAyarla();
         if (UI.oneriBekle) { UI.oneriBekle = false; sonDefterOnerisi(); }
+        try { payBasla(); } catch (e) { }              /* ÖĞRETMEN DEFTERİ (30.11.2026): küçükken uyur, büyüyünce başlar */
     }
     /* ANA SAYFADA DEFTER PİLİ — SARF MOTORU'NUN ALTINDA (21.10.2026, öğretmen:
        "defter popup ı index te sarf motorunun altında da olsun"): pil artık
@@ -1857,6 +1873,7 @@
         if (!ort) return;
         yansitBirak();
         if (D && !bosMu(D.sayfalar) && D.kirli) gecmiseKaydet();
+        try { payBirak(); } catch (e) { }              /* ÖĞRETMEN DEFTERİ (30.11.2026): bekleyen gönderim hemen */
         fsCik();
         clearInterval(_otoKayit); _otoKayit = null;
         if (_gozBoyut) { try { _gozBoyut.disconnect(); } catch (e) { } _gozBoyut = null; }
@@ -1890,6 +1907,7 @@
             sayfa: sy.length, kod: defterKodla(sy, D.pw, cizgiDuzeni()),
             onizleme: onizlemeUrl(sy[0]), notId: D.notId || ''
         };
+        try { payKaydedildi(kayit); } catch (e) { }    /* ÖĞRETMEN DEFTERİ (30.11.2026): şube defteri buluta da */
         return gecmisKoy(kayit);
     }
 
@@ -2924,7 +2942,7 @@
         var b = t.closest('button[data-is],button[data-renk],button[data-kal],button[data-cizgi],button[data-yon],button[data-mod],button[data-uc],button[data-dt],button[data-sk]');
         if (!b || b.disabled || !UI.ort.contains(b)) return null;
         var is = b.getAttribute('data-is');
-        if (is === 'tamEkran' || is === 'pdf') return null;
+        if (is === 'tamEkran' || is === 'pdf' || is === 'payGor') return null;
         return b.closest('.ys-arac,.ys-yan,.ys-sayfalar,.ys-altnav,.ys-silik,.ys-hy') ? b : null;
     }
     function tapBas(e) {
@@ -2981,6 +2999,8 @@
         if (is === 'perde') { if (perdeAcik()) perdeKapat(); else perdeAc(); }
         else if (is === 'defterler') { if (defterlerAcik()) defterlerKapat(); else defterlerAc(); }      /* v26 */
         else if (is === 'kalemYer') kalemYerSec(b.getAttribute('data-v'));
+        else if (is === 'pay') payAcKapa(b.getAttribute('data-v') === '1');          /* ÖĞRETMEN DEFTERİ (30.11.2026) */
+        else if (is === 'payGor') payGorunum();
         else if (is === 'hyTekrar') harfAnimTekrar();
         else if (is === 'hyKapat') harfAnimKapat();
         else if (is === 'hyKip') hyKipSec(b.getAttribute('data-v'));
@@ -3304,10 +3324,15 @@
        adresten gelir; Sınıflarım izlenmez, pencere kapanmaz, küçülmez. */
     var TEK = null;
     var YAZI = false;          /* «Yazı Çalışması» kartı (defter.html?yazi=N): girişsiz açılır, öğrenci de yazar */
+    /* ÖĞRENCİ DEFTERİ (30.11.2026): defter.html?ogrenci=1 — giriş yapmış öğrencinin kendi defteri (tek defter; listesi,
+       seviye notu yok). TEK.no: öğrencinin sınıfı (silik yazının kelimeleri için), bilinmiyorsa 0. */
+    var OGR = false;
     function tekBasina(b) {
-        if (!b || !b.sinif || (!ogretmenMi() && !b.yazi)) return false;
+        if (!b || !b.sinif || (!ogretmenMi() && !b.yazi && !b.ogrenci)) return false;
         YAZI = !!b.yazi;
+        OGR = !!b.ogrenci && !YAZI;
         TEK = { sinif: String(b.sinif), sube: String(b.sube || ''), seviyeAd: String(b.seviyeAd || '') };
+        if (OGR) TEK.no = parseInt(b.no, 10) || 0;
         var bb = { anahtar: 'tek|' + TEK.sinif + '|' + TEK.sube, sinif: TEK.sinif, sube: TEK.sube, seviyeAd: TEK.seviyeAd };
         sinifIcinAc(bb, false);
         return true;
@@ -4220,6 +4245,7 @@
     function skSinif() {
         if (UI && UI.skSinif) return UI.skSinif;
         var d = (D && /^\d+$/.test(String(D.sinif))) ? String(+D.sinif) : '';
+        if (!d && OGR && TEK && TEK.no && !T.sk.sinif) d = String(TEK.no);          /* ÖĞRENCİ DEFTERİ: öğrencinin sınıfı */
         return SK_SINIFLAR.indexOf(d) >= 0 ? d : (T.sk.sinif || '5');
     }
 
@@ -4564,7 +4590,7 @@
     IK.yeniden = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
         '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4.6h4.6"/></svg>';
     /* perdeyi kapatan tuşlar: başka bir şey açarlar ya da bir kez yapılırlar */
-    var PERDE_KAPATAN = { silik: 1, tumSayfalar: 1, yeniSayfa: 1, notKaydet: 1, panel: 1, pdf: 1, tamEkran: 1 };
+    var PERDE_KAPATAN = { silik: 1, tumSayfalar: 1, yeniSayfa: 1, notKaydet: 1, panel: 1, pdf: 1, tamEkran: 1, payGor: 1 };
 
     function kalemYerTusu(taraf) {
         if (taraf === 'ust') return '';                 /* v21: üstteyken çubukta tuş yok — yeri perdeden seçilir */
@@ -4656,6 +4682,16 @@
               kare('yeniSayfa', IK.yeniSayfa, 'Yeni sayfa', 'Yeni sayfa — açık sayfadan hemen sonra') +
               kare('tamEkran', IK.tamEkran, 'Tam ekran', 'Tam ekran', ' ys-pd-ekran') +
             '</div></div>' +
+            /* ÖĞRETMEN DEFTERİ (30.11.2026): yalnız şube defterinde görünür (payCiz) */
+            '<div class="ys-pd-grup ys-pay" hidden style="display:none"><div class="ys-pd-et">Öğrenciler</div>' +
+              '<div class="ys-anahtar ys-paysec" role="radiogroup" aria-label="Öğrenciler bu defteri görsün mü"><i class="ys-top"></i>' +
+                '<button type="button" class="ys-asec" data-is="pay" data-v="1" role="radio" aria-checked="true" title="Bu şubenin öğrencileri defteri görür — yalnız okurlar">' + PAY_GOZ + '<span>Görsün</span></button>' +
+                '<button type="button" class="ys-asec" data-is="pay" data-v="0" role="radio" aria-checked="false" title="Defter öğrencilere kapalı">' + PAY_GOZ_KAPALI + '<span>Görmesin</span></button>' +
+              '</div>' +
+              '<p class="ys-pay-durum"></p>' +
+              '<button type="button" class="ys-t ys-pd-tus" data-is="payGor" title="Öğrencinin gördüğü salt okunur defter — ayrı sekmede açılır">' + PAY_GOZ +
+                '<span>Öğrenci görünümü<small>Yalnız okuma · ayrı sekme</small></span></button>' +
+            '</div>' +
             '<div class="ys-pd-grup"><div class="ys-pd-et">Kayıt</div>' +
               '<button type="button" class="ys-t ys-pd-tus ana" data-is="notKaydet" title="Bu defteri seviye notlarına kaydet">' + IK.yildiz +
                 '<span id="ysNotYazi">Seviye notlarına kaydet</span></button>' +
@@ -5580,14 +5616,14 @@
         return '<b>' + esc(D.sube || sinifAdi(D.sinif)) + '</b>' + (D.sube ? '<small>' + esc(sinifAdi(D.sinif)) + '</small>' : '');
     }
     function defterTusuHtml() {
-        if (!TEK || YAZI) return '';
+        if (!TEK || YAZI || OGR) return '';
         return '<button type="button" class="ys-t ys-dsec" data-is="defterler" aria-haspopup="dialog" aria-expanded="false" aria-controls="ysDefterler"' +
             ' title="Defterler — genel defter ya da bir sınıfın defteri">' +
             '<span class="ys-dsec-ik">' + IK.defterler + '</span><span class="ys-dsec-ad">' + defterTusuAd() + '</span>' +
             '<span class="ys-dsec-ok">' + IK.asagi + '</span></button>';
     }
     function defterlerHtml() {
-        if (!TEK || YAZI) return '';
+        if (!TEK || YAZI || OGR) return '';
         return '<div class="ys-dl" id="ysDefterler" role="dialog" aria-label="Defterler" hidden><div class="ys-dl-ic"></div></div>';
     }
     function defterTusuGuncelle() {
@@ -5723,7 +5759,7 @@
                  cizgi: YAZI ? 'g' : (T ? T.cizgi : CIZGI_VARSAYILAN), ust: UST_BOSLUK, gsat: GUZEL_SATIR_A4 };
     }
     function defterDegistir(b) {
-        if (!TEK || YAZI || !UI || !D || !b || !b.sinif || UI.degisiyor) return;
+        if (!TEK || YAZI || OGR || !UI || !D || !b || !b.sinif || UI.degisiyor) return;
         if (yIzleyen()) { bildir('Defter, yöneten cihazdan değiştirilir', true); return; }
         defterlerKapat();
         if (acikDefterMi(b)) return;
@@ -5744,6 +5780,7 @@
             aracGuncelle();
             defterTusuGuncelle();
             bildir(etiket() + (sur && !bosMu(D.sayfalar) ? ' — kaldığın yerden' : ' — boş defter'));
+            try { payBasla(); } catch (e) { }          /* ÖĞRETMEN DEFTERİ (30.11.2026) */
         };
         gecmisListe(bb.sinif).then(bitir, function () { bitir([]); });
         setTimeout(function () { bitir(null); }, 6000);                    /* geçmiş okunamadıysa (tarayıcı takıldı) boş defterle sürer */
@@ -5822,10 +5859,417 @@
         document.head.appendChild(s);
     }
 
+    /* ------------------------------------------------------------------
+       SINIF DEFTERİ BULUTTA (30.11.2026) — yönetici: "[öğrenci] kendi öğretmeninin defterine de bakabilsin ama
+       öğretmenin defterini sadece görebilecek, bi şey yazamayacak ve eklemeyecek". Seçim: ŞUBE DEFTERİ KENDİLİĞİNDEN
+       o şubenin onaylı öğrencilerine görünür; Genel defter, Yazı Çalışması ve öğrencinin kendi defteri gönderilmez;
+       öğretmen perdedeki «Öğrenciler» bölümünden kapatabilir.
+       NE GİDER — yerel kayıt (gecmiseKaydet) her yazıldığında açık şube defterinin kodu, sayfa sayfa:
+           sinifDefter/{ogretmenUid__lId__cId}        = { ogretmenUid, lId, cId, sinifAd, seviyeAd, bas, sayfa, ozet[],
+                                                          guncelleme, cihaz, acik, surum }
+           sinifDefter/{…}/sayfalar/s000, s001 …      = { i, kod, t }
+         bas: kodun başı ('Y4|en|boy|çizgi|üst|'); kod: o sayfanın gövdesi; ozet[i]: sayfanın özeti — yalnız DEĞİŞEN sayfa
+         yazılır, fazlası silinir. Sınıf (lId, cId): Sınıflarım'da açık sınıf ve sınıf listesinde aynı defter anahtarını
+         (sinif, sube) veren şubeler (en çok 3).
+       NE ZAMAN — ilk kayıttan PAY_BEKLE sonra (son gönderimin üstünden PAY_ARA geçmediyse o dolunca); aralıksız yazarken
+         de PAY_ARA'da bir. Defter kapanırken ya da sekme arka plana giderken bekleyen hemen gider. Sayfa içindeki küçük
+         defter (pil) uyur: büyüyünce başlar. Yansıtmayı izleyen ekran göndermez.
+       BAŞKA CİHAZ — buluttaki defteri BAŞKA bir cihaz göndermişse ve buradakinden farklıysa üstüne kendiliğinden
+         yazılmaz: buradaki defter boşsa buluttaki alınır; doluysa sorulur («Buraya al» / «Buradakiyle sür»). Alınan
+         defter yeni bir kayıt olur; buradaki eski kayıt Geçmiş'te durur.
+       KURAL EKİ YAYINLANMADIYSA okuma reddedilir: bölüm hiç görünmez, hiçbir şey gönderilmez, defter eskisi gibi.
+       Öğrenci tarafı: defter.html?izle=1 → sistem/defterizle.js (salt okunur; sayfaCiz buradan).
+       ------------------------------------------------------------------ */
+    var PAY = null;
+    var PAY_SURUM = 1, PAY_BEKLE = 6000, PAY_ARA = 20000, PAY_SAYFA_EN_COK = 300, PAY_KOD_EN_COK = 900000;
+    var PAY_GOZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M2.6 12S6 5.6 12 5.6 21.4 12 21.4 12 18 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.9"/></svg>';
+    var PAY_GOZ_KAPALI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M4 4l16 16"/><path d="M9.8 6a9.4 9.4 0 0 1 2.2-.4c6 0 9.4 6.4 9.4 6.4a16.6 16.6 0 0 1-2.6 3.4"/>' +
+        '<path d="M6.3 7.3A15.4 15.4 0 0 0 2.6 12S6 18.4 12 18.4a9.3 9.3 0 0 0 3.7-.8"/><path d="M10 10.1a2.9 2.9 0 0 0 4 4"/></svg>';
+    function payCihaz() {
+        var k = '';
+        try { k = localStorage.getItem('kidef_cihaz_kimlik') || localStorage.getItem('kidefDefterCihaz') || ''; } catch (e) { k = ''; }
+        if (!k) {
+            k = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+            try { localStorage.setItem('kidefDefterCihaz', k); } catch (e) { }
+        }
+        return String(k).slice(0, 60);
+    }
+    function paySayfaAd(i) { return 's' + ('00' + i).slice(-3); }
+    function payZaman(ms) {                         /* «bugün 12:41» · «dün 09:10» · «28 Kas 14:05» */
+        var d = new Date(ms);
+        if (!ms || isNaN(d.getTime())) return '';
+        var saat = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), g = kisaGun(ms);
+        return (g ? g + ' ' : '') + saat;
+    }
+    function payOzetle(s) { return yOzet(s) + '.' + s.length.toString(36); }
+    function payAyni(a, b) {
+        if (!a || !b || a.length !== b.length) return false;
+        for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+        return true;
+    }
+    /* 'Y4|en|boy|çizgi|üst|' + sayfa gövdeleri (aralarında \n) */
+    function payKodBol(kod) {
+        if (!kod || kod.indexOf('Y4|') !== 0) return null;
+        var b = 2;
+        for (var i = 0; i < 4; i++) { b = kod.indexOf('|', b + 1); if (b < 0) return null; }
+        return { bas: kod.slice(0, b + 1), sayfalar: kod.slice(b + 1).split('\n') };
+    }
+    function payVt() { try { return firebase.firestore(); } catch (e) { return null; } }
+    /* bu cihazın gördüğü (aldığı, gönderdiği ya da «buradakiyle sür» dediği) bulut sürümü */
+    function payGorulenOku(uid) {
+        try { var v = JSON.parse(localStorage.getItem('kidefDefterGorulen:' + uid) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
+    }
+    function payGorulen(uid, id) { return +payGorulenOku(uid)[id] || 0; }
+    function payGorulenYaz(uid, id, g) {
+        try {
+            var v = payGorulenOku(uid), K;
+            v[id] = +g || 0;
+            K = Object.keys(v);
+            if (K.length > 80) K.sort(function (a, b) { return v[a] - v[b]; }).slice(0, K.length - 80).forEach(function (k) { delete v[k]; });
+            localStorage.setItem('kidefDefterGorulen:' + uid, JSON.stringify(v));
+        } catch (e) { }
+    }
+    function payKimlikIyi(x) { x = String(x == null ? '' : x); return x.length > 0 && x.length <= 80 && x.indexOf('/') < 0 && x.indexOf('__') < 0; }
+    function payEslesen(v, sinif, sube) {
+        var L = [], lv = v && v.levels;
+        if (!lv || typeof lv !== 'object') return L;
+        Object.keys(lv).forEach(function (lId) {
+            var lvl = lv[lId], cls = (lvl && typeof lvl === 'object' && lvl.classes && typeof lvl.classes === 'object') ? lvl.classes : null;
+            if (!cls) return;
+            Object.keys(cls).forEach(function (cId) {
+                var c = cls[cId];
+                if (!c || typeof c !== 'object' || !payKimlikIyi(lId) || !payKimlikIyi(cId)) return;
+                var b = sinifKimligi(lId, lvl, c);
+                if (String(b.sinif) === sinif && String(b.sube) === sube) L.push({ lId: lId, cId: cId, seviyeAd: b.seviyeAd });
+            });
+        });
+        return L;
+    }
+    /* açık defterin sınıf(lar)ı → [{ lId, cId, seviyeAd }] */
+    function payHedefler(sinif, sube) {
+        var acik = [];
+        if (BAGLI && BAGLI.anahtar && String(BAGLI.anahtar).indexOf('tek|') !== 0) {
+            var p = String(BAGLI.anahtar).split('|');
+            if (p.length === 2 && payKimlikIyi(p[0]) && payKimlikIyi(p[1])) acik.push({ lId: p[0], cId: p[1], seviyeAd: String(BAGLI.seviyeAd || '') });
+        }
+        var ekle = function (L) {
+            (L || []).forEach(function (h) { if (!acik.some(function (a) { return a.lId === h.lId && a.cId === h.cId; })) acik.push(h); });
+            return acik.slice(0, 3);
+        };
+        var d = null;
+        try { d = (!TEK && typeof data !== 'undefined' && data && data.levels) ? data : null; } catch (e) { d = null; }
+        if (d) return Promise.resolve(ekle(payEslesen(d, sinif, sube)));
+        var y = okulYerel(), Ly = y ? payEslesen(y, sinif, sube) : [];
+        if (Ly.length || acik.length) return Promise.resolve(ekle(Ly));
+        return okulBulut().then(function (v) { return ekle(payEslesen(v, sinif, sube)); }, function () { return acik.slice(0, 3); });
+    }
+    function payUygun() {
+        return !!(D && UI && !UI.kucuk && !YAZI && !OGR && ogretmenMi() && String(D.sinif) !== 'genel' && String(D.sube || '') !== '' &&
+                  benKim() && !yIzleyen());
+    }
+    /* açık defter kapanıyor / değişiyor: bekleyen hemen gider (bir kez), durum bırakılır */
+    function payBirak() {
+        var P = PAY;
+        PAY = null;
+        if (P) {
+            clearTimeout(P.z); P.z = null;
+            if (P.soruEl && P.soruEl.parentNode) P.soruEl.parentNode.removeChild(P.soruEl);
+            if (P.bekleyen) payGonder(P);
+        }
+        payCiz();
+    }
+    function payBasla() {
+        payBirak();
+        if (!payUygun()) return;
+        var u = benKim();
+        var P = PAY = { uid: u.uid, sinif: String(D.sinif), sube: String(D.sube || ''), hedef: [], durum: 'bakiliyor', acik: true, bulut: {},
+                        sonGonderim: 0, sonHata: 0, hataKod: '', z: null, suruyor: false, bekleyen: null, soruEl: null, alim: false };
+        payHedefler(P.sinif, P.sube).then(function (H) {
+            if (PAY !== P) return null;
+            P.hedef = (H || []).map(function (h) { return { lId: h.lId, cId: h.cId, seviyeAd: String(h.seviyeAd || ''), id: P.uid + '__' + h.lId + '__' + h.cId }; });
+            if (!P.hedef.length) { P.durum = 'yok'; return null; }
+            return payDizinOku(P).then(function () { payHazir(P); });
+        }).then(null, function (e) {
+            if (PAY !== P) return;
+            P.durum = (e && e.code === 'permission-denied') ? 'izin' : 'hata';
+            P.sonHata = Date.now();
+            payCiz();
+        });
+    }
+    function payDizinOku(P) {
+        var db = payVt();
+        if (!db) return Promise.reject(new Error('vt'));
+        return Promise.all(P.hedef.map(function (h) {
+            return db.collection('sinifDefter').doc(h.id).get().then(function (s) {
+                var v = (s && s.exists) ? (s.data() || {}) : null;
+                P.bulut[h.id] = v
+                    ? { varMi: true, bas: String(v.bas || ''), ozet: Array.isArray(v.ozet) ? v.ozet.map(String) : [], sayfa: +v.sayfa || 0,
+                        guncelleme: +v.guncelleme || 0, cihaz: String(v.cihaz || ''), acik: v.acik !== false }
+                    : { varMi: false, bas: '', ozet: [], sayfa: 0, guncelleme: 0, cihaz: '', acik: true };
+            });
+        }));
+    }
+    function payHazir(P) {
+        if (PAY !== P) return;
+        P.durum = 'hazir';
+        P.acik = !P.hedef.some(function (h) { return P.bulut[h.id].varMi && P.bulut[h.id].acik === false; });
+        payCiz();
+        payIlkKarar(P);
+    }
+    /* dizin okunamadıysa (bağlantı): sonraki kayıtta yeniden denenir */
+    function payYeniden(P) {
+        if (PAY !== P || P.durum !== 'hata' || !P.hedef.length) return;
+        P.durum = 'bakiliyor';
+        payDizinOku(P).then(function () { payHazir(P); }, function (e) {
+            if (PAY !== P) return;
+            P.durum = (e && e.code === 'permission-denied') ? 'izin' : 'hata';
+            P.sonHata = Date.now();
+        });
+    }
+    /* açık defterin şimdiki hâli, kaydedilmiş gibi */
+    function payYerel() {
+        var kod = defterKodla(kayitSayfalari(D.sayfalar), D.pw, cizgiDuzeni()), p = payKodBol(kod);
+        return { bos: bosMu(D.sayfalar), kod: kod, bas: p ? p.bas : '', ozet: p ? p.sayfalar.map(payOzetle) : [] };
+    }
+    function payIlkKarar(P) {
+        if (PAY !== P || !D || !UI) return;
+        var h = P.hedef[0], b = P.bulut[h.id], y = payYerel(), ben = payCihaz();
+        var ayni = b.varMi && !y.bos && b.bas === y.bas && payAyni(b.ozet, y.ozet);
+        var yabanci = !ayni && b.varMi && b.sayfa > 0 && b.cihaz !== ben;
+        if (yabanci && y.bos && !D.guncelleme) { payAl(P, h, true); return; }                    /* burada defter yok: buluttaki alınır */
+        if (yabanci && b.guncelleme > payGorulen(P.uid, h.id)) { payAlSor(P, h, b); return; }    /* sorulur; yanıta kadar gönderim bekler */
+        if (yabanci) { if (P.bekleyen) payZamanla(P); return; }                                  /* «buradakiyle sür» denmişti: yazınca gider */
+        if (ayni) payGorulenYaz(P.uid, h.id, b.guncelleme);
+        /* bulutta yok, bu cihazın ya da aynısı: eksik olan (öbür şube, gönderilememiş son kayıt) tamamlanır */
+        if (!y.bos && !P.bekleyen && (!ayni || P.hedef.length > 1)) P.bekleyen = { kod: y.kod, guncelleme: D.guncelleme || Date.now() };
+        if (P.bekleyen) payZamanla(P, 1500);
+    }
+    function payAlSor(P, h, b) {
+        if (!UI || (P.soruEl && P.soruEl.parentNode)) return;
+        var o = document.createElement('div');
+        o.className = 'ys-soru-ort ys-pay-soru';
+        o.innerHTML = '<div class="ys-soru" role="alertdialog"><p><b>' + esc(P.sube) + '</b> defteri başka bir cihazda yazılmış: ' + b.sayfa + ' sayfa, ' +
+            esc(payZaman(b.guncelleme)) + '. O defter buraya alınsın mı?</p>' +
+            '<p class="ys-pay-not">Alırsan buradaki defter Geçmiş\'te durur. «Buradakiyle sür» dersen, burada yazdığında öğrencilerin gördüğü de bu defter olur.</p>' +
+            '<div class="ys-tuslar"><button type="button" class="hayir" data-pay="sur">Buradakiyle sür</button>' +
+            '<button type="button" class="evet" data-pay="al">Buraya al</button></div></div>';
+        P.soruEl = o;
+        UI.kutu.appendChild(o);
+        o.addEventListener('click', function (e) {
+            var t = (e.target && e.target.closest) ? e.target.closest('[data-pay]') : null;
+            e.stopPropagation();
+            if (!t) return;
+            if (o.parentNode) o.parentNode.removeChild(o);
+            if (PAY !== P) return;
+            if (t.getAttribute('data-pay') === 'al') payAl(P, h, false);
+            else { payGorulenYaz(P.uid, h.id, b.guncelleme); if (P.bekleyen) payZamanla(P, 0); }
+        });
+    }
+    /* buluttaki defter buraya: yeni kayıt olur, en son yazılan yerde açılır */
+    function payAl(P, h, sessiz) {
+        var db = payVt(), b = P.bulut[h.id];
+        if (!db || P.alim) return;
+        P.alim = true;
+        payCiz();
+        db.collection('sinifDefter').doc(h.id).collection('sayfalar').get().then(function (q) {
+            if (PAY !== P || !D || !UI) { P.alim = false; return; }
+            var M = {}, parca = [], i;
+            q.forEach(function (d) { var v = d.data() || {}; if (v.i != null) M[+v.i] = String(v.kod == null ? '' : v.kod); });
+            for (i = 0; i < b.sayfa; i++) { if (M[i] == null) throw new Error('eksik sayfa'); parca.push(M[i]); }
+            var L = defterCoz(b.bas + parca.join('\n'));
+            if (D.kirli && !bosMu(D.sayfalar)) gecmiseKaydet();                  /* buradaki defter Geçmiş'te kalsın (P.alim: gönderilmez) */
+            acikIsleriKapat();
+            D = defterHazirla({ id: yeniId(), sinif: P.sinif, sube: P.sube, tarih: Date.now(), guncelleme: 0, sayfalar: L, aktif: 999,
+                                notId: '', notAd: '', kirli: true, sonaGit: true });
+            UI.c = null; UI.cy = null;
+            cizimAyarla();
+            aracGuncelle();
+            P.bekleyen = null;
+            gecmiseKaydet();                                                       /* alınan defter bu tarayıcının son kaydı olur */
+            payGorulenYaz(P.uid, h.id, b.guncelleme);
+            P.alim = false;
+            payCiz();
+            bildir(P.sube + ' defteri alındı — ' + b.sayfa + ' sayfa');
+        }).then(null, function () {
+            P.alim = false;
+            if (PAY !== P) return;
+            payCiz();
+            if (!sessiz) bildir('Defter alınamadı — bağlantını denetle', true);
+        });
+    }
+    /* gecmiseKaydet'ten: açık şube defterinin yeni kaydı */
+    function payKaydedildi(kayit) {
+        var P = PAY;
+        if (!P || P.alim || !kayit || !kayit.kod || String(kayit.sinif) !== P.sinif || String(kayit.sube || '') !== P.sube) return;
+        if (yIzleyen()) return;
+        P.bekleyen = { kod: kayit.kod, guncelleme: kayit.guncelleme || Date.now() };
+        var gizli = false;
+        try { gizli = document.visibilityState === 'hidden'; } catch (e) { gizli = false; }
+        if (gizli) payZamanla(P, 0); else payZamanla(P);                          /* sekme arka plana gidiyorsa beklemeden */
+    }
+    /* ms verilmezse: kurulu gönderim varsa ERTELENMEZ (aralıksız yazarken de en geç PAY_ARA'da bir gider; giderken son kayıt gider) */
+    function payZamanla(P, ms) {
+        if (!P || P.durum === 'izin' || P.durum === 'yok') return;
+        if (ms == null && P.z) return;
+        clearTimeout(P.z);
+        var bekle = (ms != null) ? ms : Math.max(PAY_BEKLE, PAY_ARA - (Date.now() - P.sonGonderim));
+        P.z = setTimeout(function () { P.z = null; payGonder(P); }, bekle);
+    }
+    function payGonder(P) {
+        if (!P || P.suruyor || P.alim || !P.bekleyen) return;
+        if (P.durum === 'hata') { if (PAY === P && Date.now() - P.sonHata > 30000) payYeniden(P); return; }
+        if (P.durum !== 'hazir' || !P.hedef.length) return;
+        if (PAY === P && P.soruEl && P.soruEl.parentNode) return;                 /* «buraya al?» sorusu açık */
+        var u = benKim(), db = payVt();
+        if (!u || u.uid !== P.uid || !db) return;
+        var bk = P.bekleyen, parca = payKodBol(bk.kod);
+        P.bekleyen = null;
+        if (!parca) return;
+        var sayfalar = parca.sayfalar.slice(0, PAY_SAYFA_EN_COK), ozet = sayfalar.map(payOzetle);
+        P.suruyor = true;
+        if (PAY === P) payCiz();
+        Promise.all(P.hedef.map(function (h) { return payHedefeYaz(db, P, h, parca.bas, sayfalar, ozet, bk.guncelleme); })).then(function (R) {
+            P.suruyor = false; P.sonGonderim = Date.now(); P.hataKod = '';
+            if (PAY === P) payCiz();
+            /* bu şubenin defteri buluta İLK KEZ gitti: öğretmen bilsin (paylaşım kendiliğinden) */
+            if (PAY === P && UI && P.acik && R.indexOf('ilk') >= 0) bildir(P.sube + ' öğrencilerin bu defteri görebilir — menüden kapatabilirsin');
+            if (P.bekleyen && PAY === P) payZamanla(P);
+        }, function (e) {
+            P.suruyor = false; P.sonHata = Date.now(); P.hataKod = String((e && e.code) || 'hata');
+            if (P.hataKod === 'permission-denied') P.durum = 'izin';
+            else if (PAY === P) { if (!P.bekleyen) P.bekleyen = bk; payZamanla(P, 60000); }
+            if (PAY === P) payCiz();
+        });
+    }
+    /* bir şubenin bulut defteri: yalnız değişen sayfalar; dizin belgesi son partide */
+    function payHedefeYaz(db, P, h, bas, sayfalar, ozet, gun) {
+        var b = P.bulut[h.id] || { varMi: false, ozet: [], sayfa: 0, bas: '' };
+        var ref = db.collection('sinifDefter').doc(h.id), kol = ref.collection('sayfalar');
+        var yaz = [], sil = [], i;
+        for (i = 0; i < sayfalar.length; i++) if (i >= b.sayfa || b.ozet[i] !== ozet[i]) yaz.push(i);
+        for (i = sayfalar.length; i < b.sayfa; i++) sil.push(i);
+        if (b.varMi && !yaz.length && !sil.length && b.bas === bas) return Promise.resolve(false);
+        var partiler = [], p = [], boy = 0;
+        yaz.forEach(function (j) {
+            var k = sayfalar[j].length > PAY_KOD_EN_COK ? '' : sayfalar[j];
+            if (p.length && (p.length >= 40 || boy + k.length > 1500000)) { partiler.push(p); p = []; boy = 0; }
+            p.push([j, k]); boy += k.length;
+        });
+        sil.forEach(function (j) { if (p.length >= 40) { partiler.push(p); p = []; } p.push([j, null]); });
+        partiler.push(p);
+        var t = Date.now(), g = +gun || t, cihaz = payCihaz(), acik = P.acik !== false, zincir = Promise.resolve();
+        partiler.forEach(function (pp, pi) {
+            zincir = zincir.then(function () {
+                var bt = db.batch();
+                pp.forEach(function (x) {
+                    var r = kol.doc(paySayfaAd(x[0]));
+                    if (x[1] == null) bt.delete(r); else bt.set(r, { i: x[0], kod: x[1], t: t });
+                });
+                if (pi === partiler.length - 1) {
+                    bt.set(ref, { ogretmenUid: P.uid, lId: h.lId, cId: h.cId, sinifAd: P.sube, seviyeAd: h.seviyeAd || '', bas: bas, sayfa: sayfalar.length,
+                                  ozet: ozet, guncelleme: g, cihaz: cihaz, acik: acik, surum: PAY_SURUM }, { merge: true });
+                }
+                return bt.commit();
+            });
+        });
+        var ilk = !(b.varMi && b.sayfa > 0);
+        return zincir.then(function () {
+            P.bulut[h.id] = { varMi: true, bas: bas, ozet: ozet.slice(), sayfa: sayfalar.length, guncelleme: g, cihaz: cihaz, acik: acik };
+            payGorulenYaz(P.uid, h.id, g);
+            return ilk ? 'ilk' : true;
+        });
+    }
+    /* «Öğrenciler: Görsün | Görmesin» */
+    function payAcKapa(ac) {
+        var P = PAY, db = payVt();
+        ac = !!ac;
+        if (!P || P.durum !== 'hazir' || !db || P.acik === ac) return;
+        P.acik = ac;
+        payCiz();
+        Promise.all(P.hedef.map(function (h) {
+            var b = P.bulut[h.id], v = { ogretmenUid: P.uid, lId: h.lId, cId: h.cId, acik: ac };
+            if (!b.varMi) { v.sinifAd = P.sube; v.seviyeAd = h.seviyeAd || ''; v.bas = ''; v.sayfa = 0; v.ozet = []; v.guncelleme = 0; v.cihaz = payCihaz(); v.surum = PAY_SURUM; }
+            return db.collection('sinifDefter').doc(h.id).set(v, { merge: true }).then(function () {
+                if (!b.varMi) { b.varMi = true; b.cihaz = payCihaz(); }
+                b.acik = ac;
+            });
+        })).then(function () {
+            if (PAY === P) bildir(ac ? P.sube + ' öğrencileri defteri görebilir' : 'Defter öğrencilere kapatıldı');
+        }, function () {
+            if (PAY !== P) return;
+            P.acik = !ac;
+            payCiz();
+            bildir('Değiştirilemedi — bağlantını denetle', true);
+        });
+    }
+    /* öğretmen, öğrencinin gördüğünü ayrı sekmede açar (salt okunur görünüm) */
+    function payGorunum() {
+        var P = PAY, h = P && P.hedef[0];
+        if (!h) return;
+        var url = 'defter.html?izle=1&l=' + encodeURIComponent(h.lId) + '&c=' + encodeURIComponent(h.cId), w = null;
+        try { w = window.open(url, 'kidefOgretmenDefteri'); } catch (e) { w = null; }
+        if (w) { try { w.focus(); } catch (e) { } }
+        else bildir('Açılır pencere engellendi — tarayıcıdan izin ver', true);
+    }
+    function payStilKur() {
+        if (document.getElementById('ys-pay-stil')) return;
+        var s = document.createElement('style');
+        s.id = 'ys-pay-stil';
+        s.textContent = [
+            '#ysKutu .ys-perde .ys-pay[hidden]{display:none;}',
+            '#ysKutu .ys-perde .ys-pay-durum{margin:0 2px; font-size:.8rem; line-height:1.45; color:#55606D;}',
+            '#ysKutu .ys-perde .ys-pay-durum b{color:#0E7C66; font-weight:800;}',
+            '#ysKutu .ys-perde .ys-pay-durum small{display:block; margin-top:3px; font-size:.74rem; color:#8A94A3;}',
+            '#ysKutu .ys-perde .ys-pay .ys-pd-tus small{display:block; font-size:.72rem; font-weight:700; color:#8A94A3; margin-top:1px;}',
+            '#ysKutu .ys-pay-soru .ys-pay-not{margin:8px 0 16px; font-size:.84rem; line-height:1.45; color:#6B7684;}'
+        ].join('\n');
+        document.head.appendChild(s);
+    }
+    function payCiz() {
+        if (!UI) return;
+        var g = UI.ort.querySelector('.ys-pay');
+        if (!g) return;
+        var P = PAY, gor = !!(P && P.durum === 'hazir' && P.hedef.length);
+        payStilKur();
+        g.hidden = !gor;
+        g.style.display = gor ? '' : 'none';
+        if (!gor) return;
+        var a = g.querySelector('.ys-paysec'), d = a.querySelectorAll('.ys-asec');
+        a.classList.toggle('ikinci', !P.acik);
+        if (d[0]) d[0].setAttribute('aria-checked', P.acik ? 'true' : 'false');
+        if (d[1]) d[1].setAttribute('aria-checked', P.acik ? 'false' : 'true');
+        var b = P.bulut[P.hedef[0].id] || {};
+        var m = P.acik ? '<b>' + esc(P.sube) + '</b> öğrencilerin bu defteri «Öğretmen Defteri» adıyla görür; yalnız okurlar.'
+                       : 'Kapalı: öğrencilerin bu defteri göremez.';
+        var e = P.alim ? 'Defter alınıyor…'
+              : P.suruyor ? 'Gönderiliyor…'
+              : (P.hataKod && P.hataKod !== 'permission-denied') ? 'Gönderilemedi — yeniden denenecek'
+              : (b.sayfa > 0 && b.guncelleme) ? 'Bulutta: ' + b.sayfa + ' sayfa · ' + esc(payZaman(b.guncelleme))
+              : 'Henüz gönderilmedi — yazınca gider';
+        g.querySelector('.ys-pay-durum').innerHTML = m + '<small>' + e + '</small>';
+    }
+    /* SALT OKUNUR ÇİZİM (sistem/defterizle.js): çözülmüş defterin (defterCoz) i. sayfasını verilen tuvale çizer —
+       çizgiler, kırmızı kenar, silik yazılar, kalem yazıları. Defter açılmaz; hiçbir şey saklanmaz. */
+    function saltSayfaCiz(canvas, L, i) {
+        if (!canvas || !L || !L[i]) return false;
+        onizlemeCiz(canvas, L[i], true, L.pw, { n: L.cizgi, ust: L.ust, ph: L.ph, g: L.cizgi === 'g', gsat: L.gsat });
+        return true;
+    }
+
     window.KidefYaziSayfasi = {
         ac: ac, kapat: kapat, kucult: kucult, buyut: buyut, tekBasina: tekBasina,
         tek: function () { return TEK; }, adres: defterAdresi,
         yazi: function () { return YAZI; }, rolYenile: rolYenile,
+        ogrenci: function () { return OGR; },                           /* ÖĞRENCİ DEFTERİ (30.11.2026) */
+        /* ÖĞRETMEN DEFTERİ (30.11.2026): salt okunur çizim (sistem/defterizle.js) ve deneme */
+        sayfaCiz: saltSayfaCiz, fontHazir: fontHazir,
+        _pay: function () {
+            return PAY ? { durum: PAY.durum, acik: PAY.acik, hedef: PAY.hedef.map(function (h) { return h.id; }), suruyor: PAY.suruyor, bekleyen: !!PAY.bekleyen,
+                           alim: PAY.alim, soru: !!(PAY.soruEl && PAY.soruEl.parentNode), hata: PAY.hataKod } : null;
+        },
+        _payGonder: function () { if (PAY) { clearTimeout(PAY.z); PAY.z = null; payGonder(PAY); } },
         silik: { ac: silikAc, kapat: silikKapat, kelime: silikKelimeKoy, harf: silikHarfKoy, kaldir: silikKaldir,
                  satirlar: yaziSatirlari, kodla: silikKodla, coz: silikCoz,
                  liste: function () { return D ? D.sayfalar.map(function (x) { return (x.silik || []).slice(); }) : null; } },
