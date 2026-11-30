@@ -306,3 +306,6 @@ html:not(.ds-ders) #pVideo .ks-alan { display: none !important; }
 
 /* KAPAKTA GÖLGE YOK (25.11.2026) — öğretmen: "sol sayfada ilk sayfanın altında gölge var gölge olmasın" */
 .kitap.kk-kapakta { box-shadow: none !important; }
+
+/* SOL MENÜ KAYNAKSIZ (27.11.2026): öğretmen "soldaki menüde kaynaklar olmasın" */
+html.yanli #tKaynak { display: none !important; }
