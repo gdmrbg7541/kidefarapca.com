@@ -4031,7 +4031,7 @@
     var DS_YQ = { z: 0, t: 0, s: 0, a: null, ard: [], son: null, anim: true };
     function dsEtkinlikBandi(s, a) {                                  /* ETKİNLİK SIĞAR: etkinliğin bütün bantları + cevap alanı */
       try {
-        if (!a || !dsBantVar(a) || +a.yk > 0 || !DS.aktif) return a;
+        if (!a || !dsBantVar(a) || +a.yk > 0 || a.ay || !DS.aktif) return a;   /* YAKIN AYRI (30.11.2026): «yalnız bu bant» */
         var L = dsAdimlar(s); if (!L.length) return a;
         var e = -1, k, U = null;
         for (k = Math.min(Math.max(DS.i, 0), L.length - 1); k >= 0; k--) if (L[k] && L[k].t === 'eb') { e = k; break; }
@@ -4389,6 +4389,7 @@
         if (md === 'oto') DS.cvDur = DS.s + ':' + J;
       }
       dsCvUygula(DS.s, J); dsBarYaz(); dsDurumBildir();
+      try { if (typeof dsKcVurguGoster === 'function') dsKcVurguGoster(); } catch (e) { }   /* HAREKE KIRMIZI (01.12.2026): ileriyle açılan cevabın vurgusu hemen söner */
       return true;
     }
     function dsCvKalan() { var J = DS.i >= 0 ? dsCvEtkinJ(DS.s, DS.i) : -1, L = dsAdimlar(DS.s), a = J >= 0 ? L[J] : null; return !!dsCvMod(a) && !dsIzleyen() && dsCvL(DS.s, J).length < dsCvN(a); }
@@ -4446,6 +4447,28 @@
       return 'url(#' + id + ')';
     }
     /* YAZI ŞEFFAF (30.11.2026) */
+    /* HAREKE KIRMIZI (01.12.2026): seçme cevabında «renk» — sayfanın baskısı (soluk hareke) kutunun içinde kırmızıya boyanır */
+    var DS_RK_N = 0;
+    function dsCvRenk(r, b, y) {
+      var im = y && y.querySelector('img'), src = im && (im.currentSrc || im.src); if (!src) return dsCvKutu(r, 'cv-ring', '', b);
+      var id = 'dsRk' + (++DS_RK_N), bk = 1.7, rr = [r[0] - r[2] * (bk - 1) / 2, r[1] - r[3] * (bk - 1) / 2, r[2] * bk, r[3] * bk];   /* belirgin: 1,7 kat */
+      return dsCvKutu(rr, 'cv-renk', '<svg viewBox="' + r[0] + ' ' + r[1] + ' ' + r[2] + ' ' + r[3] + '" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="' + id + '" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">' +
+        '<feColorMatrix type="matrix" values="0 0 0 0 0.8 0 0 0 0 0.07 0 0 0 0 0.07 -1.063 -3.576 -0.361 0 4.7"/><feMorphology operator="dilate" radius="0.05 0.035"/></filter></defs>' +
+        '<image href="' + kkEsc(src) + '" x="0" y="0" width="100" height="100" preserveAspectRatio="none" filter="url(#' + id + ')"/></svg>', b);
+    }
+    /* HAREKE ÇİZİM (01.12.2026): seçme cevabında «hrk» — harekenin yerinde büyük kırmızı hareke */
+    var DS_HRK = {
+      f: '<path d="M2.6 6.6 L7.4 3.4"/>',
+      k: '<path d="M2.6 6.6 L7.4 3.4"/>',
+      s: '<circle cx="5" cy="5" r="2.1" fill="none"/>',
+      d: '<text x="5.2" y="6.9" text-anchor="middle" font-size="11">و</text>',
+      'ş': '<text x="5" y="7.4" text-anchor="middle" font-size="9">ّ</text>'
+    };
+    function dsCvHareke(r, h, b) {
+      var cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, en = 1.9, oran = +((kok.KITAP_VERI || {}).oran) > 0 ? +kok.KITAP_VERI.oran : 1.41, boy = en / oran;
+      var ic = DS_HRK[h] || DS_HRK.f;
+      return dsCvKutu([cx - en / 2, cy - boy / 2, en, boy], 'cv-hrk', '<svg viewBox="0 0 10 10" aria-hidden="true">' + ic + '</svg>', b);
+    }
     function dsCevapVekKur(y, Q, j, a) {
       var V = kok.KITAP_VERI || {}, oran = +V.oran > 0 ? +V.oran : 1.41, h = '', cz = '', rk = {};
       dsCvBirimler(Q).forEach(function (u, r) { rk[u.k] = r; });
@@ -4453,7 +4476,7 @@
         if (!q) return;
         var X = q.x || [], B = function (i) { return rk[qi + ':' + i]; };
         if (q.t === 'pick' && dsKav(q)) dsKav(q).forEach(function (w, n) { h += dsKavCiz(X, w, 'cv-fill cv-kav kav-' + (n % 10), B(w[0]), oran); });   /* KELİME AVI LİSTE: renk · çapraz kelime eğik kapsül */   /* KELİME AVI */
-        else if (q.t === 'pick') (q.ok || []).forEach(function (i) { var r = X[i], m = q.m || 'ring'; if (r) h += dsCvKutu(r, 'cv-' + m, m === 'tick' ? DS_CV_TIK : '', B(i)); });
+        else if (q.t === 'pick') (q.ok || []).forEach(function (i) { var r = X[i], m = q.m || 'ring'; if (!r) return; if (m === 'hrk') { h += dsCvHareke((q.bx && q.bx[i]) || r, (q.h || [])[i], B(i)); return; }   /* HAREKE ÇİZİM (01.12.2026) */ if (m === 'renk') { h += dsCvRenk((q.bx && q.bx[i]) || r, B(i), y); return; } h += dsCvKutu(r, 'cv-' + m, m === 'tick' ? DS_CV_TIK : '', B(i)); });   /* HAREKE KIRMIZI (01.12.2026) */
         else if (q.t === 'tf') X.forEach(function (r, i) { if (!r) return; var d = +(q.a || [])[i] === 1; h += dsCvKutu(r, d ? 'cv-dogru' : 'cv-yanlis', d ? DS_CV_TIK : DS_CV_CARPI, B(i)); });
         else if (q.t === 'shape') X.forEach(function (r, i) { var sk = DS_CV_SEKIL[(q.a || [])[i]]; if (r && sk) h += dsCvKutu(r, 'cv-sekil', '<svg viewBox="0 0 40 40" aria-hidden="true">' + sk + '</svg>', B(i)); });
         else if (q.t === 'fill' || q.t === 'seq') X.forEach(function (r, i) { var t = (q.a || [])[i]; if (r && t != null && t !== '') h += dsCvZr(q.zr && q.zr[i], dsCvKutu(r, 'cv-yaz' + (q.ince ? ' cv-bit' : '') + (q.sf === 1 || (Array.isArray(q.sf) && q.sf.indexOf(i) >= 0) ? ' cv-seffaf' : ''), q.ince ? dsCvYazi(String(t), r, q.fs, oran).replace('<b lang', '<b class="cv-ince" lang') : dsCvYazi(String(t), r, q.fs, oran), q.bg && q.bg[i] != null && rk[q.bg[i]] != null ? rk[q.bg[i]] : B(i))); });   /* SEÇİNCE YAZ: bağlı şıkla birlikte açılır */
@@ -5737,6 +5760,8 @@
     }
     function dsYonerge(s, g) {
       var yk = dsYonergeKisim(s, g); if (yk) return yk;
+      var ye = g && g.eb && g.eb.yr;                                  /* YÖNERGE KUTUSU ELLE (01.12.2026): Tezgâh'ta elle konan yönerge kutusu */
+      if (Array.isArray(ye) && ye.length === 4 && +ye[2] > +ye[0] && +ye[3] > +ye[1]) return { x1: +ye[0], y1: +ye[1], x2: +ye[2], y2: +ye[3] };
       var a = g && g.eb; if (!a || !isFinite(+a.y)) return dsYonergeTahmin(s, g);   /* YÖNERGE TAHMİNİ (03.11.2026) */
       var Y = kok.KITAP_YONERGE, R = (Y && Y.sayfa && Y.sayfa[s]) || [], en = null, ey = +a.y;
       R.forEach(function (r) { var d = Math.abs((r[1] + r[3]) / 2 - ey); if (d < 3.5 && (!en || d < en.d)) en = { d: d, r: r }; });
@@ -6310,6 +6335,7 @@
       return { x1: Math.max(0, x1 / KK_EN * 100), x2: Math.min(100, x2 / KK_EN * 100), y1: Math.max(0, y1 / KK_BOY * 100), y2: Math.min(100, y2 / KK_BOY * 100) };
     }
     function dsCevapBandi(s, a, j) {
+      try { if (DS_YQ.son && DS_YQ.son.s === s && DS_YQ.son.a && DS_YQ.son.a.ay && dsKcGecerli() && DS_KC.j === j) return null; } catch (e) { }   /* YAKIN AYRI (30.11.2026): kısım kısım cevapta «yalnız bu bant»ta kalınır */
       var yer = dsCevapYeri(a), ik = dsIsaretKutu(a);
       if (!yer) { var cvq = dsCevapVeri(a); if (cvq) yer = dsCvSinir(cvq); }   /* CEVAP YAZI: cevabın sayfadaki yeri */
       if (ik) yer = yer ? { x1: Math.min(yer.x1, ik.x1), x2: Math.max(yer.x2, ik.x2), y1: Math.min(yer.y1, ik.y1), y2: Math.max(yer.y2, ik.y2), bandan: yer.bandan }
@@ -6734,6 +6760,8 @@
         var s = p.sayfa; if (kkGorunen().indexOf(s) < 0) return;
         var g = dsSayfaKutu(s); if (!(g.en > 0 && g.boy > 0 && g.w > 0 && g.h > 0)) return;
         var o = z.o, x1 = dsYuzde(p.x1, 0), x2 = dsYuzde(p.x2, 100), y1 = dsYuzde(p.y1, 0), y2 = dsYuzde(p.y2, 100);
+        try { var sbA = DS_YQ.son && DS_YQ.son.s === s ? DS_YQ.son.a : null;   /* YAKIN AYRI SABİT (30.11.2026): «yalnız bu bant» içindeki kutu: kayma */
+          if (sbA && sbA.ay && y1 >= dsYuzde(sbA.y1, 0) - 1 && y2 <= dsYuzde(sbA.y2, 100) + 1) return; } catch (e) { }
         var bx = g.x + g.en * x1 / 100, bw = g.en * (x2 - x1) / 100, by = g.y + g.boy * y1 / 100, bh = g.boy * (y2 - y1) / 100;
         var hw = g.w / (2 * o), ox = g.w / 2 - z.x / o;                  /* görünen yarı genişlik, ekran ortasının yeri (1x) */
         if (bx < ox - hw + 2 || bx + bw > ox + hw - 2) ox = bw <= 2 * hw * 0.96 ? bx + bw / 2 : bx + bw - hw + g.en * 0.01;
@@ -8292,17 +8320,32 @@
       dur: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.2" y="5.2" width="4.1" height="13.6" rx="1.2"/><rect x="13.7" y="5.2" width="4.1" height="13.6" rx="1.2"/></svg>'
     };
     function ksVeri() { var V = icVeri(); return (V && V.kisim && typeof V.kisim === 'object') ? V.kisim : null; }
-    function ksAnah(y) {                                              /* dosyanın kimliği: tam adres (materyal deposunda yolun kuyruğu) */
+    var KS_ANAH = {}, KS_ANAH_N = 0, KS_ANAHK = { V: null, M: {} }, KS_ISR = null, KS_KC = null;   /* KISIM HIZLI (01.12.2026): s.24/25'te ders açılırken sayfa 40 sn donuyordu (ksAnah binlerce kez) */
+    function ksAnah(y) {
+      var k = String(y || ''), v = KS_ANAH[k]; if (v !== undefined) return v;
+      if (++KS_ANAH_N > 5000) { KS_ANAH = {}; KS_ANAH_N = 0; }
+      return (KS_ANAH[k] = ksAnah0(k));
+    }
+    function ksAnah0(y) {                                             /* dosyanın kimliği: tam adres (materyal deposunda yolun kuyruğu) */
       var t = String(y || '');
       try { t = new URL(t, location.href).href; } catch (e) { }
       t = t.replace(/[?#].*$/, '');
       var m = /\/(kidefarapca-materyal-[^\/]+\/.+)$/.exec(t);
       return m ? 'm:' + m[1] : t;
     }
-    function ksKisimlar(src) {                                        /* çalan dosyanın kısımları (sıralı, geçerli olanlar) */
+    function ksKisimlar(src) {                                        /* KISIM HIZLI (01.12.2026): aynı iş içinde hesap bir kez, her çağrıya kopya */
       var V = ksVeri(); if (!V || !src) return [];
-      var a = ksAnah(src), L = null;
-      Object.keys(V).some(function (k) { if (ksAnah(k) === a) { L = V[k]; return true; } return false; });
+      if (!KS_KC || KS_KC.V !== V) { KS_KC = { V: V, M: {} }; Promise.resolve().then(function () { KS_KC = null; }); }
+      var kc = String(src), C = KS_KC.M[kc];
+      if (!C) C = KS_KC.M[kc] = ksKisimlar0(V, src);
+      return C.map(function (o) { var c = {}, x; for (x in o) c[x] = o[x]; if (o.gy) c.gy = { x1: o.gy.x1, y1: o.gy.y1, x2: o.gy.x2, y2: o.gy.y2, sayfa: o.gy.sayfa }; return c; });
+    }
+    function ksKisimlar0(V, src) {                                    /* çalan dosyanın kısımları (sıralı, geçerli olanlar) */
+      var a = ksAnah(src), L = null, kk;
+      if (KS_ANAHK.V !== V) KS_ANAHK = { V: V, M: {} };                  /* dosya → anahtar eşlemesi */
+      kk = KS_ANAHK.M[a];
+      if (kk === undefined || (kk !== null && !(kk in V))) { kk = null; Object.keys(V).some(function (k) { if (ksAnah(k) === a) { kk = k; return true; } return false; }); KS_ANAHK.M[a] = kk; }
+      if (kk !== null) L = V[kk];
       if (!Array.isArray(L)) return [];
       return L.filter(function (p) { return !!p && typeof p === 'object' && zsSn(p.b) && zsSn(p.s) && +p.s > +p.b; })
         .map(function (p) {
@@ -8371,6 +8414,7 @@
       alan.className = 'ks-alan';
       alan.innerHTML = '<div class="ks-cubuk" role="slider" aria-label="İlerleme — dokun: oraya git, sürükle: ileri / geri sar" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">' +
         '<div class="ks-ic"><div class="ks-dolu"></div><div class="ks-kisimlar"></div></div><div class="ks-imlec"></div></div>';
+      K.ltr = !!(el.tagName && el.tagName.toLowerCase() === 'video'); if (K.ltr) alan.classList.add('ks-ltr');   /* VİDEO SOLDAN SAĞA (01.12.2026) */
       K.alan = alan; K.cub = alan.firstChild; K.dolu = alan.querySelector('.ks-dolu'); K.kis = alan.querySelector('.ks-kisimlar'); K.imlec = alan.querySelector('.ks-imlec');
       K.sureEl = document.createElement('span'); K.sureEl.className = 'ks-sure'; K.sureEl.textContent = '0:00';
       if (ses) {
@@ -8404,7 +8448,7 @@
         if (!(b - a > 0)) return;
         var ad = K.konum ? String(i + 1) : ksEtiket(K, i);              /* ÇUBUKTA HEP RAKAM (03.11.2026): 1, 2, 3 … ; yönerge «Yönerge» */
         var bas = (K.konum ? (i + 1) + '. konum' : (p.ad || (i + 1) + '. kısım')) + ' · ' + ksSaat(p.b) + '–' + ksSaat(p.s) + (K.konum ? ' — dokun: bu konum çalsın' : ' — dokun: buradan çal');
-        h += '<button type="button" class="ks-k' + (K.konum ? ' ks-konum' : '') + (p.ad ? '' : ' ks-adsiz') + '" data-ki="' + i + '" style="right:' + a.toFixed(3) + '%;width:' + (b - a).toFixed(3) + '%" title="' +
+        h += '<button type="button" class="ks-k' + (K.konum ? ' ks-konum' : '') + (p.ad ? '' : ' ks-adsiz') + '" data-ki="' + i + '" style="' + (K.ltr ? 'left:' : 'right:') + a.toFixed(3) + '%;width:' + (b - a).toFixed(3) + '%" title="' +
           kkEsc(bas) + '" aria-label="' + kkEsc(bas) + '"><span>' + kkEsc(ad) + '</span></button>';
       });
       K.kis.innerHTML = h; K.i = -2; K.gec = -2; K.kb = null;
@@ -8450,7 +8494,7 @@
       var t = (K.sur && K.sur.oldu && K.sur.t != null) ? K.sur.t : (+el.currentTime || 0), o = d > 0 ? Math.max(0, Math.min(1, t / d)) : 0;
       ksBekle(K, P, t);                                               /* BÖLÜM ARASI BEKLE (03.11.2026) */
       K.dolu.style.width = (o * 100).toFixed(2) + '%';
-      K.imlec.style.right = (o * 100).toFixed(2) + '%';               /* SAĞDAN SOLA ÇUBUK (03.11.2026) */
+      K.imlec.style[K.ltr ? 'left' : 'right'] = (o * 100).toFixed(2) + '%';               /* SAĞDAN SOLA ÇUBUK (03.11.2026) */
       var k = -1, g = 0;
       for (i = 0; i < P.length; i++) if (P[i].b <= t + 0.05) { g = i + 1; if (t < P[i].s - 0.02) k = i; }
       try { if (DS_KC && DS_KC.bek >= 0 && el.paused && P[DS_KC.bek] && ksAnah(src) === ksAnah(DS_KC.src) && Math.abs(t - P[DS_KC.bek].s) < 0.7) k = DS_KC.bek; } catch (e) { }   /* BEKLEYEN KISIM YERİNDE (30.11.2026): cevabı beklenen kısım «şimdi» */
@@ -8504,6 +8548,13 @@
       return false;
     }
     var DS_SNBIT = null;                                             /* YAKINLAŞMA SÜRESİ: süresi dolan yakınlaşma */
+    function dsSesEtkBaska(L, e, el) {                                 /* SES KENDİ ETKİNLİĞİNDE (01.12.2026): e'deki etkinliğin kendi (başka) sesi var mı */
+      try {
+        var Kn = (kok.KITAP_VERI || {}).kaynak || [], an = ksAnah(el.currentSrc || el.getAttribute('src') || '');
+        for (var k = e + 1; k < L.length && L[k] && L[k].t !== 'eb'; k++) { var x = L[k]; if (x.t === 'kaynak' && x.k != null && Kn[+x.k] && Kn[+x.k].yol && /^(ses|sarki)$/.test(Kn[+x.k].tur || 'ses') && ksAnah(Kn[+x.k].yol) !== an) return true; }
+      } catch (h) { }
+      return false;
+    }
     function dsSesle(K) {
       if (!DS.aktif || dsIzleyen() || !(DS.s >= 1)) return;
       var s = DS.s, L = dsAdimlar(s), el = K.el, i, i0 = -1;
@@ -8512,7 +8563,8 @@
       if (i0 < 0) return;
       var Z = dsSesZm(L), t = +el.currentTime || 0, T = Z[i0] + t + 0.05, j = i0;
       for (i = i0 + 1; i < L.length; i++) {
-        if (L[i].t === 'eb' && !(typeof L[i].zm === 'number' && L[i].zm >= Z[i - 1])) break;   /* SES ETKİNLİKTE KALIR: zamanı sıfırdan başlayan sonraki etkinliğe ses kendiliğinden geçmez */
+        if (L[i].t === 'eb' && !(typeof L[i].zm === 'number' && L[i].zm >= Z[i - 1])) break;
+        if (L[i].t === 'eb' && dsSesEtkBaska(L, i, el)) break;   /* SES KENDİ ETKİNLİĞİNDE (01.12.2026) */   /* SES ETKİNLİKTE KALIR: zamanı sıfırdan başlayan sonraki etkinliğe ses kendiliğinden geçmez */
         if (Z[i] <= T) j = i; else break;
       }
       var IZ = dsSesIsr(L[j], Z[j], j + 1 < L.length ? Z[j + 1] : Infinity), n = 0;
@@ -8646,7 +8698,7 @@
     function ksT(K, x) {                                              /* çubukta x → saniye */
       var r = K.cub.getBoundingClientRect(), d = K.d;
       if (!(d > 0) || !(r.width > 0)) return null;
-      return Math.max(0, Math.min(d, (r.right - x) / r.width * d));   /* SAĞDAN SOLA ÇUBUK: sağdan ölçülür */
+      return Math.max(0, Math.min(d, (K.ltr ? x - r.left : r.right - x) / r.width * d));   /* SAĞDAN SOLA ÇUBUK: sağdan ölçülür */
     }
     function ksGit(K, t, cal) {
       var el = K.el; if (t == null || !isFinite(t)) return;

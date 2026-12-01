@@ -59,6 +59,23 @@
      kullanabilecek". Ana sayfadaki düğmeler (hesap/canliders.js) kapıdan geçirir; bu dosya ikinci kapıdır: öğretmen
      görünümünde destekçi değilse (yönetici serbest) ses ve çağrı başlamaz, «Canlı ders destekçilere açık» ekranı çıkar.
      Öğrenci görünümü etkilenmez.
+   · EKRAN YANSITMA (01.12.2026) — yönetici: "canlı ders için ekranı yansıtma özelliği ekleyelim". Seçimler: yalnız öğretmen ·
+     kamerayla birlikte (ekran büyük, kamera köşede) · öğrencide büyük, sitenin üstünde (küçültülür, tam ekran) · ekranın sesi de.
+     Öğretmen «Ekran» → ilk seferde veri uyarısı → tarayıcının seçicisi (sekme / pencere / bütün ekran; bu sekme listede yok).
+     Telefon ve tabletin tarayıcısı ekran paylaşamaz: düğme yalnız paylaşabilen tarayıcıda görünür.
+     Ekran kameradan AYRI bir görüntü yolundan gider:
+       EŞTEN EŞE: öğretmenin kaydında ekranYolu: true varsa öğrencinin teklifinde dördüncü yol (görüntü, yalnız alır); öğretmen
+       ekranı oraya koyar (replaceTrack, yeniden anlaşma yok). Eski sürüm öğretmen bayrağı yazmaz: öğrenci dördüncü yolu açmaz
+       (eski öğretmen her görüntü yoluna kamerasını koyardı). Bit hızı öğrenci sayısına bölünür (toplam ≈ 5 Mbit/sn;
+       öğrenci başına 0,3–1,5 Mbit/sn, 6–15 kare). İzin içerik ipucu 'detail': yazı net kalır, önce kare düşer.
+       SFU: «ekran» adlı ayrı iz yayınlanır (1,5 Mbit/sn, 15 kare), öğrenciler abone olur; yansıtma bitince abonelik bırakılır.
+     Ekranın sesi (paylaşılan sekmenin / ekranın sesi varsa) öğretmenin mikrofonuyla karıştırılıp ses yolundan gider (yeni yol yok;
+     mikrofon kapalıyken de duyulur). Kayıt: ses/ogt/ekran = true (SFU'da ayrıca ses/ogt/sfu/ekran). «Ekranı durdur» ya da
+     tarayıcının «Paylaşmayı durdur»u → yol boşalır, kayıt false. Ölçüm: süre ekranSn (ders kaydı ve aylık toplam; baytlar
+     «görüntü»de). Öğrencide #cdEkran: sitenin üstünde (z 35; pencere 43 ve öğretmenin kamerası üstte kalır); her yeni
+     yansıtmada büyük açılır (söz öğrencideyse köşede); «Küçült» köşeye alır, dokununca büyür; «Tam ekran»da öğretmenin
+     kamerası ekranın köşesinde, telefonda görüntü yataysa ekran yataya döner. Eski sayfası açık öğrenci ekranı görmez;
+     sayfayı yenileyince görür.
    ====================================================================== */
 (function () {
   'use strict';
@@ -120,7 +137,14 @@
     el: '<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V13"/><path d="M17 13V9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L4.6 15.2a1.5 1.5 0 0 1 2.3-1.9L8 14.5"/></svg>',
     soz: '<svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5a1.5 1.5 0 0 1 3 0V12M15 11.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.7-2.3L4 16.3a1.5 1.5 0 0 1 2.3-1.9L9 16.5V11"/><path d="M5.5 7.5a5 5 0 0 1 10 0"/></svg>',
     ogrenciler: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>',
-    cikar: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 11h6"/></svg>'
+    cikar: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 11h6"/></svg>',
+    /* EKRAN YANSITMA: ekran (+ yukarı ok), durdur, tam ekran, tam ekrandan çık, köşeye küçült, büyüt */
+    ekran: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M12 13V8M9.5 10.5 12 8l2.5 2.5"/></svg>',
+    ekranDur: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M9.5 7.5l5 5M14.5 7.5l-5 5"/></svg>',
+    tam: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+    tamCik: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>',
+    kosede: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="4.5" rx="1"/></svg>',
+    genis: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>'
   };
 
   /* ------------------------------------------------------------ biçim */
@@ -186,6 +210,30 @@
       '.cd-veri{margin:6px 0 0;font-size:11px;font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}',
       '.cd-uyari{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(244,208,63,.16);border:1px solid rgba(244,208,63,.55);font-size:12px;font-weight:500;line-height:1.4}',
       '.cd-uyari .cd-tuslar{margin-top:8px}',
+      /* EKRAN YANSITMA (01.12.2026): öğrencide öğretmenin ekranı — sitenin üstünde; pencere (43), kumanda ve bildirimler üstte kalır */
+      '.cd-ekran{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;background:#0b1520;color:#fff;font:600 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}',
+      '.cd-ekran[hidden]{display:none}',
+      '.cd-ekran svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}',
+      '.cd-ekran-ust{flex:none;display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(15,42,67,.94)}',
+      '.cd-ekran-ust b{flex:1;min-width:0;display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.cd-ekran-ust button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 13px;border-radius:11px;border:1px solid rgba(255,255,255,.3);',
+      ' background:rgba(255,255,255,.1);color:#fff;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
+      '.cd-ekran-ust button:hover{background:rgba(255,255,255,.2)}',
+      '.cd-ekran-alan{position:relative;flex:1;min-height:0}',
+      '.cd-ekran-alan>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0b1520;display:block}',
+      '.cd-ekran-bekle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;font-weight:500;opacity:.85;pointer-events:none}',
+      '.cd-ekran-bekle[hidden]{display:none}',
+      '.cd-ekran-alan>.cd-ekran-kam{inset:auto 12px 12px auto;width:min(24%,260px);height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;',
+      ' border:2px solid rgba(255,255,255,.75);background:#000;display:none}',
+      '.cd-ekran:fullscreen .cd-ekran-kam.var{display:block}',
+      '.cd-ekran:-webkit-full-screen .cd-ekran-kam.var{display:block}',
+      /* küçük: sağ üst köşede, dokununca büyür; arkada site kullanılır */
+      '.cd-ekran.kucuk{inset:auto;right:12px;top:12px;width:min(300px,46vw);border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer}',
+      '.cd-ekran.kucuk .cd-ekran-ust{padding:4px 6px}',
+      '.cd-ekran.kucuk .cd-ekran-ust button{min-height:36px;padding:0 9px}',
+      '.cd-ekran.kucuk .cd-ekran-yazi,.cd-ekran.kucuk [data-ek="tam"] span{display:none}',
+      '.cd-ekran.kucuk .cd-ekran-alan{flex:none;aspect-ratio:16/9}',
+      '@media (max-width:600px){.cd-ekran-ust .cd-ekran-yazi{display:none}.cd-ekran.kucuk{width:min(230px,62vw)}}',
       '#cdSesler{display:none}',
       /* canlı derste kalkan kumanda tuşları: «Tahtadan da kullan» yerine söz (bu pencerede), cihaz ad/işaret yok */
       'body.th-canli #thKipDug,body.th-canli [data-th="zkip"],body.th-canli [data-th="unut"],body.th-canli [data-th="ad"],',
@@ -216,15 +264,19 @@
     kural: null,                                   /* veritabanı kuralı: 'yeni' (çok öğrenci + söz) | 'eski' | null (henüz bilinmiyor) */
     gorKim: null,                                  /* öğretmen: kamerası gösterilen öğrenci */
     katildiT: 0, mik: true, kucuk: false, sesKilit: false, mikHata: '', liste: [], listeAcik: false, cikiyor: false, hazir: false, baglanti: true,
-    kameraSor: false, kameraOnay: false                                    /* kamera uyarısı (06.11.2026) */
+    kameraSor: false, kameraOnay: false,                                   /* kamera uyarısı (06.11.2026) */
+    ekranSor: false, ekranOnay: false, ekranIsteniyor: false,              /* EKRAN YANSITMA: öğretmen — uyarı · seçici açık */
+    ekranKucuk: false, ekranGeldi: false                                   /* öğrenci — ekran köşede mi · görüntü geldi mi */
   };
   function yeniEs(kim) {
     return { kim: kim, pc: null, n: null, icin: null, vSender: null, sozSender: null, sozTr: null, sozIz: null, sesIz: null, kamIz: null, uzak: null, bagli: false,
+             eSender: null, eTr: null, mSender: null,                    /* EKRAN YANSITMA: ekran yolu (öğretmen: gönderici, öğrenci: alıcı-verici) · ses göndericisi */
              bekleyen: [], kopZ: null, sonYenile: null, baglandiT: 0, deneme: 0, denemeZ: null, cevaplananN: null, adayKuyruk: null, bekciZ: null,
              gorulenAday: {}, istPc: null, istSon: null, istCift: null };
   }
   /* V: «ana» bağlantı — öğrencide öğretmenle eş bağlantısı; iki rolde de SFU oturumu. P: öğretmen, eşten eşe: uid → eş */
   var V = yeniEs('ana'); V.yerel = null; V.kam = null; V.ice = null;
+  V.ekran = null; V.ekranSes = null; V.ekranAkis = null; V.karisik = null; V.ekranIz = null;   /* EKRAN YANSITMA: öğretmen (yansıtılan) · öğrenci (gelen) */
   var P = {};
   /* SFU: kip (öğretmen seçer; öğrenci uyar), kendi oturumu, yayınlanan izler, abonelikler (anahtar: karşı oturum/iz), mid → kim */
   var SFU = { kip: null, sid: null, izler: {}, abone: {}, kimler: {}, midler: {}, mid: {}, midsiz: [], kuyruk: Promise.resolve(), baslatiliyor: null, hata: '', sozKim: null, sozRef: null };
@@ -296,6 +348,9 @@
       else if (is === 'kamera') kameraIste();
       else if (is === 'kameraEvet') { D.kameraSor = false; D.kameraOnay = true; kameraDegistir(); }
       else if (is === 'kameraHayir') { D.kameraSor = false; ciz(); }
+      else if (is === 'ekran') ekranIste();
+      else if (is === 'ekranEvet') { D.ekranSor = false; D.ekranOnay = true; ciz(); ekranBasla(); }
+      else if (is === 'ekranHayir') { D.ekranSor = false; ciz(); }
       else if (is === 'ses') sesAc();
       else if (is === 'mikdene') mikAc(true);
       else if (is === 'cagir') { D.listeAcik = !D.listeAcik; ciz(); }
@@ -431,6 +486,8 @@
         durum = ic.length + '/' + L.length + ' öğrenci derste' + (sesli === ic.length ? ' · ses açık' : (sesli ? ' · ses ' + sesli + '/' + ic.length : ' · ses kuruluyor…')) + (SFU.kip === 'sfu' ? ' (SFU)' : '');
       }
     }
+    if (!OGR && V.ekran) durum += (durum ? ' · ' : '') + 'ekranın yansıtılıyor';                  /* EKRAN YANSITMA */
+    else if (OGR && V.bagli && D.ogt && D.ogt.ekran) durum += ' · öğretmen ekranını yansıtıyor';
     if (D.mikHata) { durum += (durum ? ' · ' : '') + D.mikHata; uyari = true; }
     $('cdNokta').className = 'cd-nokta ' + nokta;
     $('cdBaslik').textContent = baslik;
@@ -455,6 +512,9 @@
     var t = '';
     t += '<button type="button" class="cd-dug" data-cd="mik" aria-pressed="' + (D.mik ? 'true' : 'false') + '" title="' + (D.mik ? 'Mikrofonu kapat' : 'Mikrofonu aç') + '">' + (D.mik ? SVG.mik : SVG.mikKapali) + '</button>';
     t += '<button type="button" class="cd-dug" data-cd="kamera" aria-pressed="' + (V.kam ? 'true' : 'false') + '" title="' + (V.kam ? 'Kamerayı kapat' : 'Kamerayı aç (isteğe bağlı)') + '">' + (V.kam ? SVG.kamera : SVG.kameraKapali) + '</button>';
+    if (ekranDestek()) t += '<button type="button" class="cd-dug' + (V.ekran ? ' sari' : '') + '" data-cd="ekran" title="' +
+      (V.ekran ? 'Ekran yansıtmayı durdur' : 'Ekranını yansıt: sunu, PDF, başka bir program ya da site — öğrencilerde büyük görünür') + '">' +
+      (V.ekran ? SVG.ekranDur + '<span>Ekranı durdur</span>' : SVG.ekran + '<span>Ekran</span>') + '</button>';
     if (D.sesKilit) t += '<button type="button" class="cd-dug sari" data-cd="ses">' + SVG.ses + '<span>Sesi aç</span></button>';
     if (D.mikHata) t += '<button type="button" class="cd-dug" data-cd="mikdene" title="Mikrofonu yeniden dene">' + SVG.yenile + '</button>';
     if (OGR) {
@@ -468,7 +528,14 @@
       t += '<button type="button" class="cd-dug kirmizi" data-cd="bitir" title="Dersi bitir: öğrenciler ana sayfaya döner, sen bu sayfada kalırsın">' + SVG.bitir + '<span>Bitir</span></button>';
     }
     if (D.tusSon !== t) { $('cdTuslar').innerHTML = t; D.tusSon = t; }
-    var uy = D.kameraSor
+    var uy = D.ekranSor
+      ? '<div class="cd-uyari">Ekran yansıtma görüntü verisi tüketir (öğrenci başına saatte yaklaşık 0,1–0,7 GB; sabit sayfa az, video çok). ' +
+        'Aylık ücretsiz pay aşılırsa fark sana aittir. Açılan pencerede bir sekme, pencere ya da bütün ekranı seç; sesi de gitsin istersen ' +
+        'oradaki ses seçeneğini açık bırak. Yankı olursa kulaklık kullan.' +
+        (SFU.kip !== 'sfu' && ic.length > 4 ? ' Eşten eşe bağlantıda görüntü her öğrenciye ayrı gider; kalabalık sınıfta akıcılık düşebilir.' : '') +
+        '<div class="cd-tuslar"><button type="button" class="cd-dug yesil" data-cd="ekranEvet">' + SVG.ekran + '<span>Ekranı seç</span></button>' +
+        '<button type="button" class="cd-dug" data-cd="ekranHayir">Vazgeç</button></div></div>'
+      : D.kameraSor
       ? '<div class="cd-uyari">Kamera görüntüsü veri tüketir (saatte yaklaşık 0,3–0,5 GB). Aylık ücretsiz pay aşılırsa fark ' +
         (OGR ? 'öğretmene' : 'sana') + ' aittir; ses tek başına ücretsiz payı aşmaz.' +
         '<div class="cd-tuslar"><button type="button" class="cd-dug yesil" data-cd="kameraEvet">' + SVG.kamera + '<span>Kamerayı aç</span></button>' +
@@ -487,6 +554,7 @@
       if (!l.hidden) { var lh = listeYazisi(); if (D.listeSon !== lh) { l.innerHTML = lh; D.listeSon = lh; } }
     }
     sureYaz();
+    if (OGR) ekranCiz();                                                 /* EKRAN YANSITMA */
   }
 
   /* ------------------------------------------------------------ ses: ortam */
@@ -496,6 +564,7 @@
       V.yerel = s;
       s.getAudioTracks().forEach(function (t) { t.enabled = D.mik; });
       D.mikHata = '';
+      if (!OGR && V.ekranSes) { karisimKur(); ciz(); return true; }      /* EKRAN YANSITMA: karışım yeni mikrofonla kurulur, ses yoluna geçer */
       if (elle) {                                /* sonradan izin verildi: iz bağlantıya eklenir (SFU: yayınla; eşten eşe: yeniden teklif) */
         if (SFU.kip === 'sfu') { if (V.pc && !SFU.izler.ses) sfuYayinla('ses', s.getAudioTracks()[0]).then(sfuKaydiYaz, function () { }); }
         else if (OGR) { if (V.pc) teklifEt(); }
@@ -548,6 +617,238 @@
       ciz();
     }).catch(function () { bildir('Kamera açılamadı.'); });
   }
+  /* ------------------------------------------------------------ EKRAN YANSITMA (01.12.2026; bkz. baştaki not) */
+  function ekranDestek() { return !OGR && !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function'); }
+  function ekranIste() {
+    if (V.ekran) { ekranDurdur(); return; }
+    if (D.ekranOnay) { ekranBasla(); return; }
+    D.ekranSor = true; D.kameraSor = false; ciz();                       /* ilk seferde veri uyarısı */
+  }
+  function ekranEsler() { var L = []; for (var u in P) if (has(P, u) && P[u].eSender && P[u].pc) L.push(P[u]); return L; }
+  /* bit hızı ve kare: SFU'da tek yayın; eşten eşede öğretmen her öğrenciye ayrı gönderir (toplam ≈ 5 Mbit/sn'ye sığsın) */
+  function ekranAyar(sender, n) {
+    if (!sender || typeof sender.getParameters !== 'function' || typeof sender.setParameters !== 'function') return;
+    try {
+      var p = sender.getParameters();
+      if (!p || !p.encodings || !p.encodings.length) return;
+      var sfu = SFU.kip === 'sfu', k = Math.max(1, n || 1);
+      p.encodings[0].maxBitrate = sfu ? 1500000 : Math.max(300000, Math.min(1500000, Math.round(5000000 / k)));
+      p.encodings[0].maxFramerate = (sfu || k <= 3) ? 15 : (k <= 8 ? 10 : 6);
+      var s = sender.setParameters(p); if (s && s.catch) s.catch(function (e) { iz('ekranAyarHata', e && e.message); });
+    } catch (e) { iz('ekranAyarHata', e && e.message); }
+  }
+  function ekranOranla() {                      /* eşten eşe: öğrenci sayısı değişince her bağlantının payı */
+    if (!V.ekran || SFU.kip === 'sfu') return;
+    var L = ekranEsler(); L.forEach(function (p) { ekranAyar(p.eSender, L.length); });
+  }
+  function ekranGonder(t) {                     /* eşten eşe: ekran yolu bütün öğrenci bağlantılarında; bitince paylar */
+    var L = ekranEsler().map(function (p) { try { var r = p.eSender.replaceTrack(t); return (r && r.then) ? r.then(null, function () { }) : null; } catch (e) { return null; } });
+    Promise.all(L).then(ekranOranla);
+  }
+  /* ekranın sesi öğretmenin mikrofonuyla karıştırılır; ses yolundaki iz değişir (yeni yol yok). Mikrofon kapatılınca
+     (mikrofon izi enabled = false) karışımda yalnız ekranın sesi kalır. */
+  var KAR = { ctx: null };
+  function sesIzi() { return V.karisik || (V.yerel && V.yerel.getAudioTracks()[0]) || null; }
+  function karisimKur() {                        /* karışımı (yeniden) kur ya da kaldır; ses yolu değişince eskisi kapanır */
+    var eskiCtx = KAR.ctx, eskiIz = V.karisik, AC = window.AudioContext || window.webkitAudioContext, ctx = null;
+    KAR.ctx = null; V.karisik = null;
+    if (!OGR && AC && V.ekranSes && V.ekranSes.readyState !== 'ended') {
+      try {
+        ctx = new AC();
+        var hedef = ctx.createMediaStreamDestination(), mik = V.yerel && V.yerel.getAudioTracks()[0];
+        if (mik && mik.readyState !== 'ended') ctx.createMediaStreamSource(new MediaStream([mik])).connect(hedef);
+        ctx.createMediaStreamSource(new MediaStream([V.ekranSes])).connect(hedef);
+        try { var r = ctx.resume(); if (r && r.catch) r.catch(function () { }); } catch (e) { }
+        V.karisik = hedef.stream.getAudioTracks()[0] || null;
+        KAR.ctx = ctx; ctx = null;
+      } catch (e) { iz('ekranSesHata', e && e.message); V.karisik = null; }
+      if (ctx) { try { ctx.close(); } catch (e) { } }
+    }
+    if (V.karisik !== eskiIz) sesGonder();
+    if (eskiCtx) { try { eskiCtx.close(); } catch (e) { } }
+    if (eskiIz) { try { eskiIz.stop(); } catch (e) { } }
+    return V.karisik;
+  }
+  function sesGonder() {                         /* ses yolundaki iz: karışım ya da yalnız mikrofon */
+    var s = sesIzi();
+    if (SFU.kip === 'sfu') {
+      if (SFU.izler.ses) { try { var r = SFU.izler.ses.sender.replaceTrack(s); if (r && r.catch) r.catch(function () { }); } catch (e) { } }
+      else if (s && V.pc && SFU.sid) sfuYayinla('ses', s).then(sfuKaydiYaz, function () { });
+      return;
+    }
+    for (var u in P) {
+      if (!has(P, u) || !P[u].pc) continue;
+      if (P[u].mSender) { try { var q = P[u].mSender.replaceTrack(s); if (q && q.catch) q.catch(function () { }); } catch (e) { } }
+      else if (s) yenileIste(u);                 /* sessiz kurulmuş bağlantı: yeniden anlaşınca ses yolu açılır */
+    }
+  }
+  function ekranKaydiYaz() {
+    try {
+      var g = { ekran: !!V.ekran };
+      if (SFU.kip === 'sfu' && SFU.sid) g['sfu/ekran'] = !!(V.ekran && SFU.izler.ekran);
+      kok.child('ses/ogt').update(g);
+    } catch (e) { }
+  }
+  function ekranBasla() {
+    if (OGR || V.ekran || D.cikiyor || D.ekranIsteniyor || !ekranDestek()) return;
+    var md = navigator.mediaDevices, ilk;
+    var iste = function (ses) {
+      return md.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 15 }, width: { max: 1920 }, height: { max: 1080 } }, audio: ses,
+                                  selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include' });
+    };
+    D.ekranIsteniyor = true;
+    try { ilk = iste(true); } catch (e) { ilk = Promise.reject(e); }
+    Promise.resolve(ilk).catch(function (e) {
+      if (e && (e.name === 'TypeError' || e.name === 'NotSupportedError')) return iste(false);   /* ekran sesini desteklemeyen tarayıcı */
+      throw e;
+    }).then(function (s) {
+      D.ekranIsteniyor = false;
+      var v = s && s.getVideoTracks()[0];
+      if (!v || V.ekran || D.cikiyor) { try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } return; }
+      try { if ('contentHint' in v) v.contentHint = 'detail'; } catch (e) { }
+      V.ekranAkis = s; V.ekran = v; V.ekranSes = s.getAudioTracks()[0] || null;
+      v.addEventListener('ended', function () { if (V.ekran === v) { ekranDurdur(); bildir('Ekran yansıtma durdu.', 2500); } });   /* tarayıcının «Paylaşmayı durdur»u */
+      if (V.ekranSes) { var es = V.ekranSes; es.addEventListener('ended', function () { if (V.ekranSes === es) { V.ekranSes = null; karisimKur(); } }); }
+      ekrBen(true);
+      if (V.ekranSes) karisimKur();
+      if (SFU.kip === 'sfu') {
+        var t = SFU.izler.ekran;
+        (t ? new Promise(function (ok) { ok(t.sender.replaceTrack(v)); }) : sfuYayinla('ekran', v)).then(function () {
+          if (V.ekran !== v) return;
+          ekranAyar(SFU.izler.ekran && SFU.izler.ekran.sender, 1); ekranKaydiYaz();
+        }, function (e) {
+          iz('sfuHata', 'ekran: ' + (e && e.message));
+          if (V.ekran === v) { ekranDurdur(); bildir('Ekran yansıtılamadı.', 3500); }
+        });
+      } else { ekranGonder(v); ekranKaydiYaz(); }
+      iz('ekran', 'başladı' + (V.ekranSes ? ' +ses' : ''));
+      bildir('Ekranın öğrencilere yansıtılıyor' + (V.ekranSes ? ' (sesiyle)' : '') + '.', 3000);
+      ciz();
+    }).catch(function (e) {
+      D.ekranIsteniyor = false;
+      var ad = (e && e.name) || '';
+      iz('ekranHata', ad + ' ' + ((e && e.message) || ''));
+      if (ad !== 'NotAllowedError' && ad !== 'AbortError') bildir('Ekran yansıtılamadı.', 3500);   /* vazgeçti: sessiz */
+      ciz();
+    });
+  }
+  function ekranDurdur() {
+    if (!V.ekran) return;
+    var s = V.ekranAkis;
+    V.ekran = null; V.ekranSes = null; V.ekranAkis = null;
+    try { if (s) s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+    ekrBen(false);
+    karisimKur();                                /* ekranın sesi yok: ses yolunda yalnız mikrofon */
+    if (SFU.kip === 'sfu') { if (SFU.izler.ekran) { try { var r = SFU.izler.ekran.sender.replaceTrack(null); if (r && r.catch) r.catch(function () { }); } catch (e) { } } }
+    else ekranGonder(null);
+    ekranKaydiYaz();
+    iz('ekran', 'bitti');
+    ciz();
+  }
+  /* öğrenci: öğretmenin ekranı — sitenin üstünde büyük; «Küçült» köşeye alır, dokununca büyür; «Tam ekran»da kamerası köşede.
+     Görüntü yalnız kutu açıkken bağlı: kapanınca boşalır, açılınca ilk kare gelene dek «geliyor» yazar (eski kare görünmez). */
+  function ekranAcik() { return !!(OGR && !D.cikiyor && D.ogt && D.ogt.ekran); }
+  function ekranKutu() {
+    var e = $('cdEkran');
+    if (e) return e;
+    stilKur();
+    e = document.createElement('div'); e.id = 'cdEkran'; e.className = 'cd-ekran'; e.hidden = true;
+    e.setAttribute('role', 'region'); e.setAttribute('aria-label', 'Öğretmenin ekranı');
+    e.innerHTML = '<div class="cd-ekran-ust"><b>' + SVG.ekran + '<span class="cd-ekran-yazi">Öğretmenin ekranı</span></b>' +
+      '<button type="button" data-ek="kucuk" id="cdEkranKucukDug"></button><button type="button" data-ek="tam" id="cdEkranTamDug"></button></div>' +
+      '<div class="cd-ekran-alan"><video id="cdEkranV" autoplay playsinline muted></video>' +
+      '<video id="cdEkranKam" class="cd-ekran-kam" autoplay playsinline muted></video>' +
+      '<div class="cd-ekran-bekle" id="cdEkranBekle">Öğretmenin ekranı geliyor…</div></div>';
+    document.body.appendChild(e);
+    e.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-ek]') : null;
+      if (b) {
+        ev.stopPropagation();
+        if (b.getAttribute('data-ek') === 'tam') ekranTam();
+        else { D.ekranKucuk = !D.ekranKucuk; if (D.ekranKucuk) ekranTamCik(); ekranCiz(); }
+        return;
+      }
+      if (D.ekranKucuk) { D.ekranKucuk = false; ekranCiz(); }               /* küçükken dokununca büyür */
+    });
+    var v = $('cdEkranV'), gel = function () { if (v.videoWidth > 0 && v.srcObject && !D.ekranGeldi) { D.ekranGeldi = true; ekranCiz(); } };
+    v.addEventListener('loadeddata', gel); v.addEventListener('playing', gel); v.addEventListener('resize', gel);
+    var tamDegisti = function () { if (!tamEkranda()) { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (x) { } } ekranCiz(); };
+    document.addEventListener('fullscreenchange', tamDegisti); document.addEventListener('webkitfullscreenchange', tamDegisti);
+    return e;
+  }
+  function ekranBagla(track) { V.ekranIz = track || null; ekranCiz(); }
+  function tamEkranda() { var f = document.fullscreenElement || document.webkitFullscreenElement; return !!(f && f.id === 'cdEkran'); }
+  function ekranTam() {
+    var e = $('cdEkran'); if (!e) return;
+    if (tamEkranda()) { ekranTamCik(); return; }
+    D.ekranKucuk = false; ekranCiz();
+    var yatay = function () {                    /* telefonda: ekran görüntüsü yataysa ekranı yataya çevir */
+      try {
+        var v = $('cdEkranV'), o = screen.orientation;
+        if (o && typeof o.lock === 'function' && v && v.videoWidth > v.videoHeight) { var r = o.lock('landscape'); if (r && r.catch) r.catch(function () { }); }
+      } catch (x) { }
+    };
+    try {
+      if (e.requestFullscreen) { var r = e.requestFullscreen(); if (r && r.then) r.then(yatay, function () { }); else yatay(); }
+      else if (e.webkitRequestFullscreen) { e.webkitRequestFullscreen(); setTimeout(yatay, 300); }
+      else { var v = $('cdEkranV'); if (v && v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }      /* iPhone: yalnız görüntü tam ekran */
+    } catch (x) { }
+  }
+  function ekranTamCik() {
+    if (!tamEkranda()) return;
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (x) { }
+    try {
+      if (document.exitFullscreen) { var r = document.exitFullscreen(); if (r && r.catch) r.catch(function () { }); }
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (x) { }
+  }
+  function ekranCiz() {
+    if (!OGR) return;
+    var e = $('cdEkran'), acik = ekranAcik();
+    if (!acik) {
+      if (e && !e.hidden) {
+        ekranTamCik(); e.hidden = true;
+        var v0 = $('cdEkranV'); if (v0 && v0.srcObject) v0.srcObject = null;
+        var k0 = $('cdEkranKam'); if (k0 && k0.srcObject) k0.srcObject = null;
+      }
+      D.ekranGeldi = false;
+      return;
+    }
+    e = e || ekranKutu();
+    if (e.hidden) { D.ekranKucuk = (D.soz === UID); e.hidden = false; }     /* yeni yansıtma: büyük (söz öğrencideyse köşede) */
+    var v = $('cdEkranV'), gelen = (V.ekranIz && V.ekranIz.readyState !== 'ended') ? V.ekranIz : null, bagli = null;
+    try { bagli = v.srcObject ? (v.srcObject.getVideoTracks()[0] || null) : null; } catch (x) { }
+    if (bagli !== gelen) {
+      D.ekranGeldi = false;
+      try {
+        if (!gelen) v.srcObject = null;
+        else { v.srcObject = new MediaStream([gelen]); var q = v.play(); if (q && q.catch) q.catch(function () { }); }
+      } catch (x) { }
+    }
+    var tam = tamEkranda(), kucuk = !!D.ekranKucuk && !tam;
+    e.classList.toggle('kucuk', kucuk);
+    var bk = $('cdEkranBekle'); if (bk) bk.hidden = !!(D.ekranGeldi && gelen);
+    var kd = $('cdEkranKucukDug');
+    if (kd && kd.getAttribute('data-s') !== String(kucuk)) {
+      kd.setAttribute('data-s', String(kucuk));
+      kd.innerHTML = kucuk ? SVG.genis + '<span>Büyüt</span>' : SVG.kosede + '<span>Küçült</span>';
+      kd.title = kucuk ? 'Öğretmenin ekranını büyüt' : 'Küçült: ekran köşeye gider, site görünür';
+    }
+    var td = $('cdEkranTamDug');
+    if (td && td.getAttribute('data-s') !== String(tam)) {
+      td.setAttribute('data-s', String(tam));
+      td.innerHTML = tam ? SVG.tamCik + '<span>Çık</span>' : SVG.tam + '<span>Tam ekran</span>';
+      td.title = tam ? 'Tam ekrandan çık' : 'Tam ekran';
+    }
+    /* tam ekranda pencere görünmez: öğretmenin kamerası ekranın köşesinde */
+    var kam = $('cdEkranKam'), g = $('cdGoruntu'), src = (D.ogt && D.ogt.kamera && V.bagli && g) ? g.srcObject : null;
+    if (kam) {
+      kam.classList.toggle('var', !!src);
+      if (src && kam.srcObject !== src) { kam.srcObject = src; try { var q2 = kam.play(); if (q2 && q2.catch) q2.catch(function () { }); } catch (x) { } }
+      else if (!src && kam.srcObject) kam.srcObject = null;
+    }
+  }
+
   /* uzak sesler: her iz kendi <audio> öğesinde (birden çok ses izi bütün tarayıcılarda aynı anda çalsın) */
   var SESLER = {};                              /* kim → { el, iz } — kim: 'ogt' (öğretmen) | 'soz' (aktarılan söz sesi) | öğrenci uid'i */
   function sesBagla(kim, track) {
@@ -681,12 +982,17 @@
   function kamKarsi(acik) { var z = SIMDI(); if (acik && !KAM.karsiBas) KAM.karsiBas = z; else if (!acik && KAM.karsiBas) { KAM.karsi += z - KAM.karsiBas; KAM.karsiBas = 0; } }
   function kamSn() { var z = SIMDI(); return Math.round((KAM.ben + (KAM.benBas ? z - KAM.benBas : 0) + KAM.karsi + (KAM.karsiBas ? z - KAM.karsiBas : 0)) / 1000); }
   function kamSifirla() { var z = SIMDI(); KAM.ben = 0; KAM.karsi = 0; if (KAM.benBas) KAM.benBas = z; if (KAM.karsiBas) KAM.karsiBas = z; }
+  /* EKRAN YANSITMA: öğretmenin ekranı açık kaldığı süre (kesin zaman) */
+  var EKR = { ben: 0, benBas: 0 };
+  function ekrBen(acik) { var z = SIMDI(); if (acik && !EKR.benBas) EKR.benBas = z; else if (!acik && EKR.benBas) { EKR.ben += z - EKR.benBas; EKR.benBas = 0; } }
+  function ekrSn() { return Math.round((EKR.ben + (EKR.benBas ? SIMDI() - EKR.benBas : 0)) / 1000); }
+  function ekrSifirla() { EKR.ben = 0; if (EKR.benBas) EKR.benBas = SIMDI(); }
   function ayAd(ms) { var d = new Date(ms || SIMDI()); return d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1); }
   function dersBaslat() {
     if (OGR || DERS) return;
     var L = derstekiler(); if (!L.length) return;
-    kamSifirla();
-    DERS = { id: rastgele(), ogr: L[0].uid, ad: L[0].ad, ogrler: {}, bas: SIMDI(), bitis: 0, sn: 0, kameraSn: 0,
+    kamSifirla(); ekrSifirla();
+    DERS = { id: rastgele(), ogr: L[0].uid, ad: L[0].ad, ogrler: {}, bas: SIMDI(), bitis: 0, sn: 0, kameraSn: 0, ekranSn: 0,
              sesB: 0, goruntuB: 0, aktarB: 0, aktarli: false, benSon: { sesIn: IST.sesIn, goruntuIn: IST.goruntuIn, aktarIn: IST.aktarIn }, ogrSon: {}, kapanisZ: null };
     L.forEach(function (s) { DERS.ogrler[s.uid] = s.ad; });
     iz('ders', 'başladı ' + DERS.id);
@@ -713,6 +1019,7 @@
     }
     derstekiler().forEach(function (s) { DERS.ogrler[s.uid] = s.ad; });
     DERS.kameraSn = kamSn();
+    DERS.ekranSn = ekrSn();
   }
   function dersKayit() {
     var k = DERS; if (!k) return null;
@@ -723,6 +1030,7 @@
     var r = { id: k.id, ogr: k.ogr, ad: String(ad).slice(0, 60), bas: k.bas, bitis: k.bitis, sn: k.sn, kameraSn: Math.round(k.kameraSn),
               sesMB: mb(k.sesB), goruntuMB: mb(k.goruntuB), aktarMB: mb(k.aktarB), aktarli: !!k.aktarli };
     if (adlar.length > 1) r.ogrSay = adlar.length;
+    if (k.ekranSn >= 1) r.ekranSn = Math.round(k.ekranSn);                  /* EKRAN YANSITMA: yansıtma süresi (sn) */
     return r;
   }
   function dersBitir(neden, keepalive) {
@@ -737,7 +1045,7 @@
     var k = DERS; if (!k) return '';
     var ses = mb(k.sesB + Math.max(0, IST.sesIn - k.benSon.sesIn)), gor = mb(k.goruntuB + Math.max(0, IST.goruntuIn - k.benSon.goruntuIn));
     var akt = mb(k.aktarB + Math.max(0, IST.aktarIn - k.benSon.aktarIn));
-    return 'Veri: ses ' + ses.toFixed(1) + ' MB' + (gor ? ' · kamera ' + gor.toFixed(1) + ' MB' : '') + (k.aktarli || IST.aktarli ? ' · aktarıcıdan ' + akt.toFixed(1) + ' MB' : ' · doğrudan bağlantı');
+    return 'Veri: ses ' + ses.toFixed(1) + ' MB' + (gor ? ' · ' + (k.ekranSn || EKR.benBas ? 'görüntü ' : 'kamera ') + gor.toFixed(1) + ' MB' : '') + (k.aktarli || IST.aktarli ? ' · aktarıcıdan ' + akt.toFixed(1) + ' MB' : ' · doğrudan bağlantı');
   }
   /* Firestore REST: kullanicilar/<uid> belgesinde aylık artışlar + ders kaydı (tek yazımda, atomik) */
   function kayitYazisi(k, uid) {
@@ -755,7 +1063,7 @@
         { fieldPath: yol + 'goruntuMB', increment: { doubleValue: k.goruntuMB } },
         { fieldPath: yol + 'aktarMB', increment: { doubleValue: k.aktarMB } },
         { fieldPath: 'canliDersler', appendMissingElements: { values: [harita(k)] } }
-      ],
+      ].concat(k.ekranSn ? [{ fieldPath: yol + 'ekranSn', increment: { integerValue: String(Math.round(k.ekranSn)) } }] : []),   /* EKRAN YANSITMA */
       currentDocument: { exists: true }
     }] };
   }
@@ -828,15 +1136,17 @@
     if (SFU.kip === 'sfu' || SFU.baslatiliyor) {               /* SFU: iz kimin — abone olurken mid kaydedildi */
       var k = SFU.mid[(e.transceiver && e.transceiver.mid) || ''] || null;
       if (!k) {                                                /* SFU mid bildirmediyse: bekleyen aboneliklerden aynı türün ilki */
-        for (var i = 0; i < SFU.midsiz.length; i++) if ((SFU.midsiz[i].tur === 'kamera') === (kind === 'video')) { k = SFU.midsiz.splice(i, 1)[0]; break; }
+        for (var i = 0; i < SFU.midsiz.length; i++) if ((SFU.midsiz[i].tur !== 'ses') === (kind === 'video')) { k = SFU.midsiz.splice(i, 1)[0]; break; }
       }
       if (!k || !SFU.abone[k.anahtar]) return;                 /* bırakılmış / bilinmeyen abonelik: çalınmaz */
       if (kind === 'audio') sesBagla(k.kim, tr);
+      else if (k.tur === 'ekran') { if (OGR) ekranBagla(tr); }                /* EKRAN YANSITMA */
       else if (OGR || k.kim === D.gorKim) goruntuBagla(tr);
       return;
     }
     /* öğrenci ← öğretmen (eşten eşe): ilk ses yolu öğretmenin mikrofonu, «söz» yolu aktarılan söz sesi */
     if (kind === 'audio') sesBagla((p.sozTr && e.transceiver === p.sozTr) ? 'soz' : 'ogt', tr);
+    else if (p.eTr && e.transceiver === p.eTr) ekranBagla(tr);           /* EKRAN YANSITMA: dördüncü yol öğretmenin ekranı */
     else goruntuBagla(tr);
   }
   function yeniPc(p, sfu) {
@@ -876,14 +1186,16 @@
     clearTimeout(p.kopZ); p.kopZ = null;
     clearTimeout(p.bekciZ); p.bekciZ = null; p.adayKuyruk = null;
     var pc = p.pc; p.pc = null; p.vSender = null; p.sozSender = null; p.sozTr = null; p.sozIz = null; p.sesIz = null; p.kamIz = null; p.bagli = false; p.bekleyen = []; p.gorulenAday = {};
+    p.eSender = null; p.eTr = null; p.mSender = null;                     /* EKRAN YANSITMA */
     if (pc) { try { pc.onicecandidate = pc.ontrack = pc.onconnectionstatechange = pc.oniceconnectionstatechange = null; pc.close(); } catch (e) { } }
     if (p !== V && p.uzak && V.uzak) { try { p.uzak.getTracks().forEach(function (t) { V.uzak.removeTrack(t); }); } catch (e) { } }
     p.uzak = null;
     if (p === V) {
-      if (OGR || SFU.kip === 'sfu' || SFU.baslatiliyor) { for (var k in SESLER) if (has(SESLER, k)) sesKopar(k); goruntuBagla(null); }
+      if (OGR || SFU.kip === 'sfu' || SFU.baslatiliyor) { for (var k in SESLER) if (has(SESLER, k)) sesKopar(k); goruntuBagla(null); if (OGR) ekranBagla(null); }
     } else {
       sesKopar(p.kim);
       bagliGuncelle(); rolele(); gorSec();
+      ekranOranla();                                                     /* EKRAN YANSITMA: kalanların payı büyür */
     }
   }
   function esKapat(uid) {                      /* öğretmen: öğrencinin bağlantısı ve kayıtları (çıkarıldı / ayrıldı) */
@@ -942,6 +1254,7 @@
     V.vSender = tr.sender;
     if (V.kam) { try { tr.sender.replaceTrack(V.kam); } catch (e) { } }
     V.sozTr = pc.addTransceiver('audio', { direction: 'recvonly' });
+    if (D.ogt.ekranYolu) V.eTr = pc.addTransceiver('video', { direction: 'recvonly' });   /* EKRAN YANSITMA: öğretmenin ekranı (yalnız alır) */
     pc.createOffer().then(function (o) { return pc.setLocalDescription(o).then(function () { return o; }); }).then(function (o) {
       if (pc !== V.pc) return;
       var r = kok.child('ses/ogr/' + UID);
@@ -963,10 +1276,16 @@
     bekciKur(p, pc, 25000);
     pc.setRemoteDescription(new RTCSessionDescription(v.teklif)).then(function () {
       if (pc !== p.pc) return;
-      var ses = V.yerel && V.yerel.getAudioTracks()[0], sesTr = null, sesNo = 0;
+      var ses = sesIzi(), sesTr = null, sesNo = 0, vidNo = 0;          /* sesIzi: ekranın sesiyle karışım ya da mikrofon */
       pc.getTransceivers().forEach(function (tr) {
         var kind = (tr.receiver && tr.receiver.track && tr.receiver.track.kind) || '';
-        if (kind === 'video') {
+        if (kind === 'video' && vidNo++ > 0) {                          /* EKRAN YANSITMA: ikinci görüntü yolu öğretmenin ekranı (yalnız gönderir) */
+          if (!p.eSender) {
+            p.eSender = tr.sender;
+            try { tr.direction = 'sendonly'; } catch (e) { }
+            if (V.ekran) { try { tr.sender.replaceTrack(V.ekran); } catch (e) { } }
+          }
+        } else if (kind === 'video') {
           p.vSender = tr.sender;
           try { tr.direction = 'sendrecv'; } catch (e) { }
           if (V.kam) { try { tr.sender.replaceTrack(V.kam); } catch (e) { } }
@@ -976,8 +1295,8 @@
         }
       });
       if (ses) {
-        if (sesTr) { try { sesTr.direction = 'sendrecv'; sesTr.sender.replaceTrack(ses); } catch (e) { } }
-        else pc.addTrack(ses, V.yerel);
+        if (sesTr) { try { sesTr.direction = 'sendrecv'; sesTr.sender.replaceTrack(ses); p.mSender = sesTr.sender; } catch (e) { } }
+        else p.mSender = V.yerel ? pc.addTrack(ses, V.yerel) : pc.addTrack(ses);
       }
       adayBosalt(p);
       return pc.createAnswer();
@@ -985,7 +1304,7 @@
       if (!c || pc !== p.pc) return;
       return pc.setLocalDescription(c).then(function () {
         return kok.child('ses/ogtk/' + uid).update({ cevap: { type: c.type, sdp: c.sdp, n: v.n }, aday: null });
-      }).then(function () { if (pc === p.pc) { adayAkit(p); rolele(); } });
+      }).then(function () { if (pc === p.pc) { adayAkit(p); rolele(); ekranOranla(); } });
     }).catch(function (e) { iz('cevapHata', uid + ' ' + (e && e.message)); bildir('Ses bağlantısı kurulamadı: ' + ((e && e.message) || e), 4000); });
     ciz();
   }
@@ -1045,13 +1364,15 @@
       if (!r.sessionId) throw new Error('oturum yok');
       SFU.sid = String(r.sessionId);
       iz('sfu', 'oturum ' + SFU.sid.slice(0, 8));
-      var ses = V.yerel && V.yerel.getAudioTracks()[0];
+      var ses = sesIzi();                                                /* EKRAN YANSITMA: karışım varsa o */
       bekciKur(V, pc, 25000);
       return ses ? sfuYayinla('ses', ses) : null;
     }).then(function () {
       if (pc !== V.pc) throw new Error('eş değişti');
       SFU.kip = 'sfu'; SFU.hata = '';
       if (V.kam) return sfuYayinla('kamera', V.kam);
+    }).then(function () {
+      if (!OGR && V.ekran) return sfuYayinla('ekran', V.ekran).then(function () { ekranAyar(SFU.izler.ekran && SFU.izler.ekran.sender, 1); });   /* EKRAN YANSITMA */
     }).then(function () {
       SFU.baslatiliyor = null;
       sfuKaydiYaz();
@@ -1144,6 +1465,7 @@
     if (!SFU.sid) return;
     var r = kok.child(benimYol());
     var kayit = { kip: 'sfu', sfu: { sid: SFU.sid, ses: !!SFU.izler.ses, kamera: !!(SFU.izler.kamera && V.kam) }, kamera: !!V.kam, mik: D.mik, t: TS() };
+    if (!OGR) { kayit.ekran = !!V.ekran; kayit.ekranYolu = true; kayit.sfu.ekran = !!(SFU.izler.ekran && V.ekran); }   /* EKRAN YANSITMA */
     if (OGR) { kayit.teklif = null; kayit.aday = null; }
     else kayit.kimlik = BEN;
     r.onDisconnect().remove(); r.update(kayit);
@@ -1158,6 +1480,8 @@
         if (k.ses) sfuTek('ogt', k.sid, 'ses').catch(function () { });
         if (k.kamera) sfuTek('ogt', k.sid, 'kamera').catch(function () { });
         else sfuBirak('ogt', 'kamera');
+        if (k.ekran) sfuTek('ogt', k.sid, 'ekran').catch(function () { });          /* EKRAN YANSITMA */
+        else if (sfuBirak('ogt', 'ekran')) ekranBagla(null);
       }
       sozSesBak();
       return;
@@ -1285,6 +1609,7 @@
     clearTimeout(sozZ); sozZ = null;
     if (DERS) istatOku().then(function () { dersBitir('bitir', true); hepsiniKapat(); });   /* son sayaç okuması, kayıt, sonra bağlantılar kapanır */
     else hepsiniKapat();
+    ekranDurdur();                                                       /* EKRAN YANSITMA */
     try { if (V.yerel) V.yerel.getTracks().forEach(function (t) { t.stop(); }); if (V.kam) V.kam.stop(); } catch (e) { }
     cagrilanlar().forEach(function (s) { try { vt.ref('canliCagri/' + s.uid).remove(); } catch (e) { } });
     /* çağrılanlar silinmez: öğrencilerin okuma izni sürer, kumandanın «Bitir»i (yayin/bitir) onları ana sayfaya yollar */
@@ -1388,7 +1713,7 @@
       r.onDisconnect().remove();
       try { kok.child('ses/ogtk').onDisconnect().remove(); } catch (e) { }
       if (SFU.kip === 'sfu') { sfuKaydiYaz(); return; }
-      r.update({ kimlik: BEN, kip: 'p2p', sfu: null, t: TS(), kamera: !!V.kam, mik: D.mik });
+      r.update({ kimlik: BEN, kip: 'p2p', sfu: null, t: TS(), kamera: !!V.kam, mik: D.mik, ekran: !!V.ekran, ekranYolu: true });   /* ekranYolu: EKRAN YANSITMA */
     };
     /* önce SFU denenir (Cloud Function «sfu»); yoksa/olmazsa eşten eşe */
     sfuBasla().then(function (oldu) { if (!oldu) { SFU.kip = 'p2p'; pcKapat(V); } kimlikYaz(); if (D.ogrGeldi) ogrIsle(D.ogr); ciz(); });
@@ -1427,7 +1752,7 @@
       var v = s.val() || {}, once = D.soz;
       D.soz = v.soz ? String(v.soz) : null; D.sozAd = v.soz ? String(v.sozAd || '') : '';
       if (D.soz !== once) {
-        if (D.soz === UID) bildir('Söz sende: sayfayı kullanabilirsin. Öğretmenin ve arkadaşların seni izliyor.', 6000);
+        if (D.soz === UID) { bildir('Söz sende: sayfayı kullanabilirsin. Öğretmenin ve arkadaşların seni izliyor.', 6000); D.ekranKucuk = true; }   /* EKRAN YANSITMA: ekran köşeye */
         else if (once === UID) bildir('Öğretmen sözü geri aldı.', 3500);
         else if (D.soz) bildir('Söz verildi: ' + (D.sozAd || 'arkadaşın'), 3000);
       }
@@ -1531,6 +1856,7 @@
   window.KidefCanliOda = { acik: true, oda: ODA, ogrenci: OGR, D: D, V: V, P: P, IST: IST, SFU: SFU, SESLER: SESLER, iz: IZ, izd: IZD,
                            cagir: cagir, sinifiCagir: sinifiCagir, cikar: cikar, sozVer: sozVer, sozAl: sozAl, el: elDegistir,
                            bitir: bitir, ayril: ayril, mik: mikDegistir, kamera: kameraIste, cagrilanlar: cagrilanlar, derstekiler: derstekiler,
-                           ders: function () { return DERS; }, kayit: dersKayit, kuyruk: kuyruk, kayitYazisi: kayitYazisi, istatOku: istatOku };
+                           ders: function () { return DERS; }, kayit: dersKayit, kuyruk: kuyruk, kayitYazisi: kayitYazisi, istatOku: istatOku,
+                           ekran: ekranIste, ekranDurdur: ekranDurdur, ekranSn: ekrSn };      /* EKRAN YANSITMA */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();
 })();

@@ -14,6 +14,9 @@
    öğretmenler ortak ayda 1.000 GB ücretsiz, aşan GB 0,05 $. Doğrudan
    bağlantı bedava.
 
+   EKRAN YANSITMA (01.12.2026): ders kaydında ve aylık toplamda ekranSn (öğretmenin ekranı yansıtılan
+   süre; baytı «görüntü»de) — varsa kamera süresinin yanında «ekran …» yazılır.
+
    Bu dosya yalnız gösterir: Öğretmenler listesinde kart satırı (satir),
    listenin üstünde aylık toplam (toplamSatir), öğretmen penceresinin GENEL
    sekmesinde ay ay dökümü ve son dersler (bolum). Ek okuma yok: veri
@@ -41,14 +44,15 @@
   function usd(x) { return (Math.round(x * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $'; }
   function tarih(ms) { try { return new Date(+ms).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function ay(doc, k) { var c = doc && doc.canliKullanim; return (c && c[k || ayAd()]) || null; }
-  function bos(v) { return { ders: +(v && v.ders) || 0, sn: +(v && v.sn) || 0, kameraSn: +(v && v.kameraSn) || 0, sesMB: +(v && v.sesMB) || 0, goruntuMB: +(v && v.goruntuMB) || 0, aktarMB: +(v && v.aktarMB) || 0 }; }
+  function bos(v) { return { ders: +(v && v.ders) || 0, sn: +(v && v.sn) || 0, kameraSn: +(v && v.kameraSn) || 0, ekranSn: +(v && v.ekranSn) || 0, sesMB: +(v && v.sesMB) || 0, goruntuMB: +(v && v.goruntuMB) || 0, aktarMB: +(v && v.aktarMB) || 0 }; }
 
   /* Öğretmenler listesindeki kartın özet satırına eklenecek parça (bu ay) */
   function satir(doc) {
     var v = ay(doc); if (!v || !+v.ders) return '';
     var b = bos(v);
     return '<b>' + b.ders + '</b> canlı ders · ' + esc(sure(b.sn)) + ' · ' + esc(veri(b.sesMB + b.goruntuMB)) +
-      (b.aktarMB ? ' (aktarıcı ' + esc(veri(b.aktarMB)) + ')' : '') + (b.kameraSn ? ' · kamera ' + esc(sure(b.kameraSn)) : '');
+      (b.aktarMB ? ' (aktarıcı ' + esc(veri(b.aktarMB)) + ')' : '') + (b.kameraSn ? ' · kamera ' + esc(sure(b.kameraSn)) : '') +
+      (b.ekranSn ? ' · ekran ' + esc(sure(b.ekranSn)) : '');
   }
   /* Listenin üstü: bütün öğretmenlerin bu ayki toplamı ve ücretsiz paya göre durum */
   function toplam(liste, k) {
@@ -81,10 +85,10 @@
     if (!anahtarlar.length && !dersler.length) return '';
     var h = '<div class="ogd-bol"><h4>Canlı ders</h4>';
     if (anahtarlar.length) {
-      h += '<table class="ogd-tablo ckl-tablo"><thead><tr><th>Ay</th><th>Ders</th><th>Süre</th><th>Kamera</th><th>Ses</th><th>Görüntü</th><th>Aktarıcı</th><th>Aşım payı</th></tr></thead><tbody>';
+      h += '<table class="ogd-tablo ckl-tablo"><thead><tr><th>Ay</th><th>Ders</th><th>Süre</th><th>Kamera · ekran</th><th>Ses</th><th>Görüntü</th><th>Aktarıcı</th><th>Aşım payı</th></tr></thead><tbody>';
       anahtarlar.forEach(function (k) {
         var b = bos(c[k]), p = liste ? pay(doc, liste, k) : 0;
-        h += '<tr><td>' + esc(ayYazi(k)) + '</td><td>' + b.ders + '</td><td>' + esc(sure(b.sn)) + '</td><td>' + (b.kameraSn ? esc(sure(b.kameraSn)) : '—') + '</td>' +
+        h += '<tr><td>' + esc(ayYazi(k)) + '</td><td>' + b.ders + '</td><td>' + esc(sure(b.sn)) + '</td><td>' + (b.kameraSn ? esc(sure(b.kameraSn)) : '—') + (b.ekranSn ? '<br><small>ekran ' + esc(sure(b.ekranSn)) + '</small>' : '') + '</td>' +
              '<td>' + esc(veri(b.sesMB)) + '</td><td>' + (b.goruntuMB ? esc(veri(b.goruntuMB)) : '—') + '</td><td>' + (b.aktarMB ? esc(veri(b.aktarMB)) : '—') + '</td>' +
              '<td>' + (p ? '<b style="color:#B03A2E;">' + esc(usd(p)) + '</b>' : '—') + '</td></tr>';
       });
@@ -94,11 +98,11 @@
       dersler.sort(function (a, b) { return (+b.bas || 0) - (+a.bas || 0); });
       h += '<p class="ckl-bas">Son dersler</p><ul class="ckl-liste">' + dersler.slice(0, 10).map(function (d) {
         return '<li>' + esc(tarih(d.bas)) + ' · ' + esc(d.ad || 'Öğrenci') + ' · ' + esc(sure(d.sn)) +
-          (d.kameraSn ? ' · kamera ' + esc(sure(d.kameraSn)) : '') + ' · ' + esc(veri((+d.sesMB || 0) + (+d.goruntuMB || 0))) +
+          (d.kameraSn ? ' · kamera ' + esc(sure(d.kameraSn)) : '') + (d.ekranSn ? ' · ekran ' + esc(sure(d.ekranSn)) : '') + ' · ' + esc(veri((+d.sesMB || 0) + (+d.goruntuMB || 0))) +
           (d.aktarli ? ' · aktarıcıdan ' + esc(veri(d.aktarMB)) : ' · doğrudan') + '</li>';
       }).join('') + '</ul>';
     }
-    h += '<p class="ogd-not">Ücret yalnız aktarıcıdan (Cloudflare TURN) geçen veri için: bütün öğretmenler ortak ayda ' + UCRETSIZ_GB + ' GB ücretsiz, aşan GB 0,05 $. Doğrudan bağlantı ve sayfa yansıtma bedava; kamera açılmadıkça ses tek başına ücretsiz payı aşmaz.</p></div>';
+    h += '<p class="ogd-not">Ücret yalnız aktarıcıdan (Cloudflare TURN) geçen veri için: bütün öğretmenler ortak ayda ' + UCRETSIZ_GB + ' GB ücretsiz, aşan GB 0,05 $. Doğrudan bağlantı ve sayfa yansıtma bedava; kamera ya da ekran yansıtma açılmadıkça ses tek başına ücretsiz payı aşmaz.</p></div>';
     return h;
   }
   function stil() {

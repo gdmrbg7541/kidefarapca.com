@@ -5698,17 +5698,32 @@
       dur: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.2" y="5.2" width="4.1" height="13.6" rx="1.2"/><rect x="13.7" y="5.2" width="4.1" height="13.6" rx="1.2"/></svg>'
     };
     function ksVeri() { var V = icVeri(); return (V && V.kisim && typeof V.kisim === 'object') ? V.kisim : null; }
-    function ksAnah(y) {                                              /* dosyanın kimliği: tam adres (materyal deposunda yolun kuyruğu) */
+    var KS_ANAH = {}, KS_ANAH_N = 0, KS_ANAHK = { V: null, M: {} }, KS_ISR = null, KS_KC = null;   /* KISIM HIZLI (01.12.2026): s.24/25'te ders açılırken sayfa 40 sn donuyordu (ksAnah binlerce kez) */
+    function ksAnah(y) {
+      var k = String(y || ''), v = KS_ANAH[k]; if (v !== undefined) return v;
+      if (++KS_ANAH_N > 5000) { KS_ANAH = {}; KS_ANAH_N = 0; }
+      return (KS_ANAH[k] = ksAnah0(k));
+    }
+    function ksAnah0(y) {                                             /* dosyanın kimliği: tam adres (materyal deposunda yolun kuyruğu) */
       var t = String(y || '');
       try { t = new URL(t, location.href).href; } catch (e) { }
       t = t.replace(/[?#].*$/, '');
       var m = /\/(kidefarapca-materyal-[^\/]+\/.+)$/.exec(t);
       return m ? 'm:' + m[1] : t;
     }
-    function ksKisimlar(src) {                                        /* çalan dosyanın kısımları (sıralı, geçerli olanlar) */
+    function ksKisimlar(src) {                                        /* KISIM HIZLI (01.12.2026): aynı iş içinde hesap bir kez, her çağrıya kopya */
       var V = ksVeri(); if (!V || !src) return [];
-      var a = ksAnah(src), L = null;
-      Object.keys(V).some(function (k) { if (ksAnah(k) === a) { L = V[k]; return true; } return false; });
+      if (!KS_KC || KS_KC.V !== V) { KS_KC = { V: V, M: {} }; Promise.resolve().then(function () { KS_KC = null; }); }
+      var kc = String(src), C = KS_KC.M[kc];
+      if (!C) C = KS_KC.M[kc] = ksKisimlar0(V, src);
+      return C.map(function (o) { var c = {}, x; for (x in o) c[x] = o[x]; if (o.gy) c.gy = { x1: o.gy.x1, y1: o.gy.y1, x2: o.gy.x2, y2: o.gy.y2, sayfa: o.gy.sayfa }; return c; });
+    }
+    function ksKisimlar0(V, src) {                                    /* çalan dosyanın kısımları (sıralı, geçerli olanlar) */
+      var a = ksAnah(src), L = null, kk;
+      if (KS_ANAHK.V !== V) KS_ANAHK = { V: V, M: {} };                  /* dosya → anahtar eşlemesi */
+      kk = KS_ANAHK.M[a];
+      if (kk === undefined || (kk !== null && !(kk in V))) { kk = null; Object.keys(V).some(function (k) { if (ksAnah(k) === a) { kk = k; return true; } return false; }); KS_ANAHK.M[a] = kk; }
+      if (kk !== null) L = V[kk];
       if (!Array.isArray(L)) return [];
       return L.filter(function (p) { return !!p && typeof p === 'object' && zsSn(p.b) && zsSn(p.s) && +p.s > +p.b; })
         .map(function (p) {
