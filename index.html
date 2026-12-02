@@ -315,7 +315,7 @@
         z-index:100000001;
     }
     </style>
-    <link rel="stylesheet" href="hesap/listelerim.css?v=7886df9f">
+    <link rel="stylesheet" href="hesap/listelerim.css?v=18fd4a81">
     <!-- MATERYAL SEKMESİ BİÇİMİ (06.10.2026): İmam Hatip kurallarının
          materyal kabı için üretilmiş kopyası. ÜRETİLMİŞ DOSYA —
          _kaynak/uretici/materyalStilUret.py ile tazelenir. -->
@@ -1662,6 +1662,13 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     html.kd-ogrenci #sunumSatir,
     html.kd-ogrenci a[href*="sunum html/"], html.kd-ogrenci a[href*="sunum%20html/"],
     html.kd-ogrenci a[href*="sunum.html"], html.kd-ogrenci a[href*="sunu-pdf.html"]{ display:none !important; }
+    /* ÖĞRETMEN ÖZEL ÖĞRENCİYE KAPALI (01.12.2026) — yönetici: "büyük bi hata var şuan öğrenci giriş yapınca öğretmen özel
+       kategorisine ulaşabiliyor olmamalı". Site «Açık» kademesindeyken öğrenci hesabı bütün kategorileri görüyordu
+       (sistem/erisim.js'in kısıtı yalnız «Sadece Girişliler»de). Artık kilit ne olursa olsun öğrenci hesabında (html.kd-ogrenci)
+       «Alan Becerileri & Dilbilgisi | Öğretmen Özel» bölümü yok. Öğretmen, yönetici ve giriş yapmamış ziyaretçide değişiklik
+       yok; Sarf Motoru düğmesi yerinde (yönetici: "kalsın"). Sayfaların kendisi açık: öğretmenin gönderdiği görevler
+       (sistem/gorev.js › «Beceri • Öğretmen Özel») bu sayfalarla çözülüyor. */
+    html.kd-ogrenci #temel-beceriler{ display:none !important; }
     </style>
     <script>
     /* SINIFTA YENİ + GALERİ YALNIZ GİRİŞ YAPANA (17.10.2026): hesapla giriş
@@ -3956,7 +3963,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          açıldığında Geylani Demirbağ yazsın, oraya tıklayınca temel
          bilgilerim görünsün." Satır «Sosyal Hesaplar» başlığının
          altına giriyor; metnin tamamı sistem/tanitim.js içinde. -->
-    <script src="sistem/tanitim.js?v=5ddc7bdf"></script>
+    <script src="sistem/tanitim.js?v=0e2d9104"></script>
     <!-- İmam Hatip 7/9/10 «Kitap Etkinlikleri» kartı: sınıfın kart
          ızgarasına girer, ünite listesi kartın altında açılır. 7. sınıfta
          yalnız MEB 2027-2028 kitabı seçiliyken görünür. -->
@@ -8503,7 +8510,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          açıklamaları sitenin solunda açılan sosyal hesaplar kısmına ekleyelim, … defter özelliklerini de site
          özelliklerine ekleyelim". Sosyal penceresindeki «Site özellikleri» satırı ve kartı; görseller yukarıdaki
          siniftayeni.js'ten, defter görselleri ve kalıcı liste bu dosyada. «Sınıfta Yeni» yerinde durur. -->
-    <script src="sistem/ozellikler.js?v=17f71a29"></script>
+    <script src="sistem/ozellikler.js?v=ca1d96fd"></script>
     <!-- AYLIK YARIŞMA (24.10.2026) — ana sayfanın başındaki geri sayım kartı (#aylikYarisma);
          görev ayarı ayarlar/aylikYarisma, sayfa aylikyarisma.html -->
     <script defer src="sistem/aylikkart.js?v=f7bf99a7"></script>

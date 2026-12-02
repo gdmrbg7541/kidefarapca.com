@@ -25,7 +25,14 @@
      çalıştırılır. Gömülenler: defter, bulut, telefon, goz, ogrenci, yazmak, kitap, belgeler.
    «Hareketi azalt» açıksa ya da sitenin düşük güç kipinde (html.dusuk-guc) akış çizgileri durur.
 
-   İŞLEV: window.KidefOzellikler = { ac(i), kapat(), liste() }
+   KIDEFARAPCA.COM İLE BİRLEŞTİ (01.12.2026) — yönetici: "sosyal hesaplar popupın içindeki site özelliklerini ve
+     kidefarapca.com ile birleştir, sadeleştir" (seçim: özellikler + katalog). Ayrı «Site özellikleri» satırı yok:
+     sistem/tanitim.js'in «kidefarapca.com · Site özellikleri · araç kataloğu» satırı bu kartı açar.
+     Kart: başlık kidefarapca.com · «BAŞLARKEN» (eski kılavuzun beş adımı: kitaplık, sınıfın içi, Sınıflarım, öğretmen
+     kodu, sonuçlar — maketleri tanitim.js'ten, KidefKimlik.maket) · «ÖZELLİKLER» (animasyonlu) · en altta araç kataloğu
+     (KidefKimlik.katalogIc). tanitim.js eskiyse (satırı yoksa) eski üçüncü satır kurulur.
+
+   İŞLEV: window.KidefOzellikler = { birlesik: true (01.12.2026), ac(i), kapat(), liste() }
    =========================================================================== */
 (function () {
   'use strict';
@@ -45,6 +52,12 @@
 
   /* ---- ÖZELLİKLER (kalıcı liste) ---- */
   var OZELLIKLER = [
+    /* BAŞLARKEN (01.12.2026): eski «Site nasıl çalışıyor?» kılavuzunun beş adımı (sistem/tanitim.js); gh: maketin adı */
+    {"k": "Sınıf kitaplığı", "e": "Başlarken", "grup": "bas", "gh": "katalog", "b": "Hazır malzeme sınıfının kitaplığında", "m": "Sınıflarım'da okuluna girip üstteki sınıf rakamına dokunursun; o sınıfın ders kitabı, belgeleri ve etkinlikleri açılır.", "L": ["Kapıyı açınca aynı kitaplık sınıfın «Materyaller» sekmesinde.", "Kitaplık, o seviyede bir sınıf ekleyince açılır."]},
+    {"k": "Sınıfın içi", "e": "Başlarken", "grup": "bas", "gh": "sinifIci", "b": "Bir sınıfın içinde ne var", "m": "Üstte belgeler, altında etkinlik kartları; her kart o sınıfın verisiyle açılır.", "L": ["Belgeler: yıllık plan, günlük plan, BEP, zümre, performans — Word ve PDF ikisi de iner.", "Etkinlik kartları: alfabe, kelime listeleri, sunular, sözlük ve oyunlar."]},
+    {"k": "Sınıflarım", "e": "Başlarken", "grup": "bas", "gh": "siniflarim", "b": "Kendi sınıfların ayrı yerde", "m": "Öğretmen girişinden sonra Sınıflarım açılır; kendi okulunu kurarsın: kurum → seviye → şube.", "L": ["Bir şubeye basınca kendi sekmesinde açılır.", "Orada sınıf listesi, sınıf defteri, materyaller ve sınıf araçları olur.", "Bunlar yalnız sana ait."]},
+    {"k": "Öğretmen kodu", "e": "Başlarken", "grup": "bas", "gh": "eslestirme", "b": "Öğrenciler sana nasıl bağlanır", "m": "Sana özel, hiç değişmeyen bir öğretmen kodun var.", "L": ["Öğrenci kayıt olurken bu kodu girince sana bağlanma isteği düşer.", "«İstekleri Gör» ile onaylarsın; öğrenci sınıf listene girer.", "Kodu rahatça dağıt — onaylamadığın kimse listende görünmez."]},
+    {"k": "Sonuçlar", "e": "Başlarken", "grup": "bas", "gh": "sonuc", "b": "Sonuçları tek yerde görürsün", "m": "Sınav, ödev, performans ve davranış aynı tabloda; genel ortalama kendiliğinden hesaplanır.", "L": ["Gönderdiğin görevleri kimin yaptığını buradan görürsün.", "Oyun ve etkinliklerde kimin nerede olduğu da burada.", "Öğrenci de kendi karnesini görür."]},
     {"k": "Canlı ders", "e": "Canlı ders", "g": "canliders", "b": "Öğrencini siteden canlı derse çağır", "m": "Açtığın kitap ve sayfa, öğrencinin telefonunda ya da bilgisayarında aynı anda açılır; sen anlatırsın, o hem görür hem dinler.", "L": ["Canlı ders, Kidef'e destek veren öğretmenlere açık; öğrencinin katılması için destek gerekmez.", "Üst çubuktaki canlı ders düğmesine ya da Listelerim'deki «Canlı ders»e dokun; hesabıyla sana bağlı öğrencini çağır.", "Öğrenci ana sayfasında «Derse katıl» kartını görür; istersen katılım bağlantısını ona sen de gönderirsin.", "Sayfayı sen açarsın, kaydırırsın, lazerle gösterirsin; öğrencin hepsini kendi ekranında keskin görür.", "Konuşarak anlatırsın; kamerayı istersen açarsın, istemezsen ses yeter.", "Dersi bitirince öğrenci kendiliğinden ana sayfasına döner."]},
     {"k": "Öğretmen defteri", "e": "Defter", "g": "ogtdefter", "b": "Derste yazdığın defter öğrencinin önünde", "m": "Bir şubenin defterine yazdıkların, o şubedeki öğrencilerinin ekranında «Öğretmen Defteri» olarak açılır; yalnız okurlar.", "L": ["Bir şey yapman gerekmez: şubenin defterine yazınca kendiliğinden gider.", "Öğrenci, Sınıfım'daki «Öğretmen Defteri» kitabına dokunur; sayfalar arasında gezer.", "Öğrenci deftere yazamaz, silemez, sayfa ekleyemez.", "Sen yazdıkça öğrencinin ekranındaki sayfa yenilenir.", "Bir defteri öğrencilere kapatmak için defter menüsünde «Öğrenciler: Görmesin»e dokun.", "Genel defterin yalnız sende kalır; «Öğrenci görünümü» ile öğrencinin gördüğünü açıp bakarsın."]},
     {"k": "Öğrenci defteri", "e": "Öğrenci defteri", "g": "ogrdefter", "b": "Öğrencinin kendi Arapça defteri", "m": "Giriş yapan her öğrencinin Sınıfım'da kendi defteri var: kalemle yazar, kaldığı yerden sürdürür.", "L": ["Öğrenci, Sınıfım'daki «Defterim» kitabına dokunur.", "Beş renk kalem, hat kalemi ve silgiyle yazar.", "Çizgili ya da güzel yazı satırlı sayfa seçer.", "«Silik yazı» ile kendi sınıfının kelimelerinin üstünden geçer.", "Defter hep kaldığı yerden açılır; sayfalarını PDF olarak indirebilir.", "Yazdıkları kendi cihazında saklanır."]},
@@ -148,6 +161,11 @@
       '#kdtSahne.ozl .ozl-madde li::before{ content:""; position:absolute; inset-inline-start:4px; top:.55em; width:10px; height:10px; border-radius:50%; background:#16A085;',
       '  box-shadow:0 0 0 3px #DDF3EE; }',
       '#kdtSahne.ozl .ozl-kayit.gir{ animation:ozlGir .22s ease-out; }',
+      /* KIDEFARAPCA.COM İLE BİRLEŞTİ (01.12.2026): grup başlıkları, kılavuz maketleri, alttaki araç kataloğu */
+      '#kdtSahne.ozl .ozl-grup{ flex:0 0 100%; margin:6px 0 -2px; font-size:.78rem; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; color:#9AA3AE; }',
+      '#kdtSahne.ozl .ozl-grup:first-child{ margin-top:0; }',
+      '#kdtSahne.ozl .ozl-maket{ margin-left:0; max-width:620px; }',
+      '#kdtSahne.ozl .ozl-katalog{ margin:30px 0 0; padding-top:24px; border-top:1px solid rgba(18,70,59,.10); }',
       '@keyframes ozlGir{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }',
       /* defter görselleri: kütüphane simgeleriyle akış */
       '.oz-sahne{ flex:1 1 300px; max-width:360px; box-sizing:border-box; display:flex; align-items:flex-start; justify-content:space-between; gap:2px; padding:16px 12px 14px;',
@@ -167,7 +185,8 @@
       'html.dusuk-guc .oz-akis{ animation:none !important; }',
       '@media (prefers-reduced-motion:reduce){ .oz-akis{ animation:none !important; } #kdtSahne.ozl .ozl-kayit.gir{ animation:none !important; } }',
       '@media (max-width:620px){ #kdtSahne.ozl .ozl-sek{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; }',
-      '  #kdtSahne.ozl .ozl-sek button{ flex:none; } #kdtSahne.ozl .ozl-ok{ width:46px; height:46px; } .oz-kare{ width:78px; } .oz-sim{ width:62px; height:62px; } }'
+      '  #kdtSahne.ozl .ozl-sek button{ flex:none; } #kdtSahne.ozl .ozl-ok{ width:46px; height:46px; } .oz-kare{ width:78px; } .oz-sim{ width:62px; height:62px; }',
+      '  #kdtSahne.ozl .ozl-grup{ flex:none; align-self:center; margin:0 2px 0 8px; } #kdtSahne.ozl .ozl-grup:first-child{ margin-inline-start:0; } }'
     ].join('\n');
     (document.head || document.documentElement).appendChild(s);
   }
@@ -175,8 +194,12 @@
   /* ---- Sosyal penceresindeki satır ---- */
   function satirKur() {
     var k = document.getElementById('kdTanitim');                     /* tanıtım satırları (sistem/tanitim.js) */
-    if (!k || k.querySelector('.kdt-ozl-tus')) return !!k;
+    if (!k || k.querySelector('.kdt-ozl-tus, .kdt-birlesik')) return !!k;
     stilKur();
+    /* BİRLEŞTİ (01.12.2026): «kidefarapca.com · Site özellikleri · araç kataloğu» satırı bu kartı açar
+       (KidefKimlik.siteAc → ac); ayrı satır kurulmaz. tanitim.js eskiyse (maketleri yoksa) eski üçüncü satır kurulur. */
+    var site = k.querySelector('.kdt-site-tus');
+    if (site && window.KidefKimlik && window.KidefKimlik.maket) { site.classList.add('kdt-birlesik'); return true; }
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'kdt-tus kdt-ozl-tus';
@@ -203,7 +226,7 @@
     s.querySelector('.ozl-etiket').textContent = f.e || '';
     s.querySelector('.ozl-sayi').textContent = (_i + 1) + ' / ' + n;
     s.querySelector('.ozl-kayit h3').textContent = f.b || '';
-    s.querySelector('.ozl-gorsel').innerHTML = (f.g && G[f.g]) ? G[f.g] : '';
+    s.querySelector('.ozl-gorsel').innerHTML = f.gh ? maket(f.gh) : ((f.g && G[f.g]) ? G[f.g] : '');
     var p = s.querySelector('.ozl-giris');
     p.textContent = f.m || ''; p.hidden = !f.m;
     var ul = s.querySelector('.ozl-madde');
@@ -216,6 +239,21 @@
     });
     var k = s.querySelector('.ozl-kayit');
     k.classList.remove('gir'); void k.offsetWidth; k.classList.add('gir');
+  }
+  /* BİRLEŞTİ (01.12.2026): kılavuz maketi ve araç kataloğu sistem/tanitim.js'ten (biçimleri de orada) */
+  function maket(ad) {
+    try {
+      var M = window.KidefKimlik && window.KidefKimlik.maket;
+      return (M && typeof M[ad] === 'function') ? '<div class="kdt-maket ozl-maket" aria-hidden="true">' + M[ad]() + '</div>' : '';
+    } catch (e) { return ''; }
+  }
+  function katalogBlok() {
+    try {
+      var K = window.KidefKimlik;
+      if (!K || typeof K.katalogIc !== 'function') return '';
+      if (typeof K.stilKur === 'function') K.stilKur();
+      return '<div class="ozl-katalog">' + K.katalogIc() + '</div>';
+    } catch (e) { return ''; }
   }
   function tus(e) {
     if (!sahne()) { document.removeEventListener('keydown', tus); return; }
@@ -232,15 +270,17 @@
     s.id = 'kdtSahne';                                                /* tanıtımın kabuğu (biçimi sistem/tanitim.js'te) */
     s.className = 'ozl';
     s.setAttribute('role', 'dialog');
-    s.setAttribute('aria-label', 'Site özellikleri');
+    s.setAttribute('aria-label', 'kidefarapca.com — site özellikleri ve araç kataloğu');
     s.innerHTML =
       '<div class="kdt-kutu">' +
         '<button type="button" class="kdt-kapat" aria-label="Kapat" data-ozl="kapat">&times;</button>' +
-        '<h2 class="kdt-isim">Site özellikleri</h2>' +
-        '<p class="kdt-unvan">Animasyonlu anlatımlarla ' + OZELLIKLER.length + ' özellik</p>' +
+        '<h2 class="kdt-isim">kidefarapca.com</h2>' +
+        '<p class="kdt-unvan">Site özellikleri ve araç kataloğu</p>' +
         '<div class="kdt-cizgi" aria-hidden="true"></div>' +
         '<div class="ozl-sek" role="tablist" aria-label="Özellikler">' + OZELLIKLER.map(function (f, j) {
-          return '<button type="button" role="tab" data-ozl-i="' + j + '" aria-selected="false">' + kac(f.k || f.e) + '</button>';
+          var grup = (j === 0 || (f.grup || '') !== (OZELLIKLER[j - 1].grup || ''))
+            ? '<span class="ozl-grup" aria-hidden="true">' + (f.grup === 'bas' ? 'Başlarken' : 'Özellikler') + '</span>' : '';
+          return grup + '<button type="button" role="tab" data-ozl-i="' + j + '" aria-selected="false">' + kac(f.k || f.e) + '</button>';
         }).join('') + '</div>' +
         '<div class="ozl-gez"><div class="ozl-ust"><span class="ozl-etiket"></span><span class="ozl-sayi"></span></div>' +
           '<div class="ozl-oklar">' +
@@ -248,6 +288,7 @@
             '<button type="button" class="ozl-ok" data-ozl="ileri" aria-label="Sonraki özellik" title="Sonraki özellik (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' +
           '</div></div>' +
         '<article class="ozl-kayit" aria-live="polite"><h3></h3><div class="ozl-gorsel"></div><p class="ozl-giris"></p><ul class="ozl-madde"></ul></article>' +
+        katalogBlok() +                                                   /* 01.12.2026: araç kataloğu en altta */
       '</div>';
     s.addEventListener('click', function (e) {
       if (e.target === s) { kapat(); return; }
@@ -279,5 +320,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();
 
-  window.KidefOzellikler = { ac: ac, kapat: kapat, liste: function () { return OZELLIKLER.map(function (f) { return { k: f.k, e: f.e, g: f.g, b: f.b }; }); } };
+  window.KidefOzellikler = { birlesik: true, ac: ac, kapat: kapat, liste: function () { return OZELLIKLER.map(function (f) { return { k: f.k, e: f.e, g: f.g, b: f.b }; }); } };
 })();

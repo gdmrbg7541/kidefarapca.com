@@ -4355,3 +4355,33 @@ html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
 @media (prefers-reduced-motion: reduce){
     #ll-root tr.ll-bos-satir .ll-bos-not{ transition: none; }
 }
+
+/* ==========================================================================
+   SEVİYELER YAN YANA (01.12.2026) — yönetici: "okul svg sinde yer oldukça farklı seviyeler aynı
+   satırda olabilir ama aralarında ayırıcı olsun".
+   Telefondan geniş ekranda (≥ 601 px) bir kat tek seviyeye ayrılmıyor: sığdıkça seviyeler yan yana
+   dizilir, aralarında kesik çizgili ince bir duvar. Satırı dolduramayan seviye kalan yeri alır
+   (oda gibi); sığmayan bir alt satıra geçer, kapıları çoksa kendi içinde sarar. Sıra aynı (5, 6, 7…).
+   AYIRICI: her seviyenin başında; satırın İLK seviyesininki gövdenin kenarında kırpılır (2 px dışarıda,
+   overflow-x: clip), böylece çizgi yalnız iki seviyenin arasında görünür.
+   Kitaplık satırı ve boş bina notu yine tam satır; telefonda (≤ 600 px) her seviye kendi satırında.
+   ========================================================================== */
+@media (min-width: 601px){
+    #llOkulPopup .okul-govde{ display: flex; flex-wrap: wrap; align-items: stretch; overflow-x: clip; margin-bottom: -1px; }
+    #llOkulPopup .okul-govde > .okul-kat{ flex: 1 0 100%; }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid]{
+        flex: 1 1 auto; width: auto; min-width: 0; position: relative;
+        margin-inline-start: -2px; border-bottom: 1px solid #F0E5D4;
+    }
+    #llOkulPopup .okul-bina.genel .okul-govde > .okul-kat[data-lid]{ border-bottom-color: #DDE4E8; }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid]:nth-child(even){ background: transparent; }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid]:hover{ background: rgba(255, 246, 232, .75); }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid]::before{
+        content: ""; position: absolute; inset-inline-start: 0; top: 12px; bottom: 12px; width: 0;
+        border-inline-start: 2px dashed rgba(139, 106, 87, .34); pointer-events: none;
+    }
+}
+/* overflow-x: clip'i tanımayan eski tarayıcı (Safari 15 ve öncesi): gövde kırpar, satır başındaki çizgi yine görünmez */
+@supports not (overflow-x: clip){
+    @media (min-width: 601px){ #llOkulPopup .okul-govde{ overflow: hidden; } }
+}

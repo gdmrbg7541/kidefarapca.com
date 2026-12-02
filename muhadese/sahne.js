@@ -15,8 +15,15 @@
    lekesi. Zemin cümlenin havasına göre (gece, sabah, yağmur, kar, deniz,
    okul, cami…) değişir. Resme dokununca canlanması baştan oynar.
      cümle kipi   : Türkçe parçaların üstünde
-     diyalog kipi : geniş ekranda satırın yanında (1. kişi solda, 2. kişi
-                    sağda; satır yüksekliği değişmez), dar ekranda üstünde
+     diyalog kipi : geniş ekranda (≥ 700 px) satırın yanında KENDİ SÜTUNUNDA (1. kişi
+                    solda, 2. kişi sağda), dar ekranda üstünde; iki resme kadar, küçük
+   DİYALOG AYRI SÜTUN (01.12.2026) — yönetici: "diyalog kısmında yani iki öğrencinin
+   konuşmasında svg ler cümleleri kaplıyor ve çok gereksiz bi uzunluk var svg alanı için".
+   Eskiden geniş ekranda resim satırın üstünde yüzüyordu (position:absolute) ve yazıya yalnız
+   bir yandan pay veriliyordu; Arapça satır sağdan sola aktığı için pay yanlış taraftaydı ve
+   uzun cümlede resim yazının üstüne biniyordu. Artık satır ızgara: resim kendi sütununda,
+   yazı kalan genişlikte ortalanır — Türkçe de Arapça da resmin altına girmez. Resim küçüldü
+   (geniş ekranda en çok 92 px, dar ekranda 64 px yükseklik); iki resim kalır (yönetici seçti).
 
    NASIL SEÇER (veri dosyalarına dokunmadan, her cümle için kendiliğinden)
      Cümlenin her parçası (Türkçe öbek ↔ Arapça karşılığı) ayrı ele alınır:
@@ -800,16 +807,22 @@
             '.msh-kap{width:100%;display:flex;justify-content:center;flex:0 0 auto}',
             '.msh{cursor:pointer;-webkit-tap-highlight-color:transparent}',
             '#s-sahne{--msh-h:clamp(110px,25vh,250px);margin-bottom:clamp(8px,2.4vh,26px)}',
-            '#p1-sahne,#p2-sahne{--msh-h:clamp(56px,11vh,120px);margin-bottom:6px}',
+            '#p1-sahne,#p2-sahne{--msh-h:clamp(44px,8vh,64px);margin-bottom:4px}',
             'html.msh-kapali .msh-kap{display:none}',
-            /* diyalog (geniş ekran): resim satırın yanında durur, yükseklik yemez —
-               1. kişi solda, 2. kişi sağda (sohbet balonu gibi) */
-            '@media (min-width:900px){',
-            '  .dialog-row{position:relative}',
-            '  #p1-sahne,#p2-sahne{--msh-h:clamp(64px,13vh,130px);position:absolute;top:50%;transform:translateY(-50%);width:auto;margin:0;z-index:1}',
-            '  #p1-sahne{left:18px}#p2-sahne{right:18px}',
-            '  html:not(.msh-kapali) #p1-area>.tr-container,html:not(.msh-kapali) #p1-area>.ar-output{padding-inline-start:calc(var(--msh-yan,2.4) * clamp(64px,13vh,130px) + 30px)}',
-            '  html:not(.msh-kapali) #p2-area>.tr-container,html:not(.msh-kapali) #p2-area>.ar-output{padding-inline-end:calc(var(--msh-yan,2.4) * clamp(64px,13vh,130px) + 30px)}',
+            /* DİYALOG AYRI SÜTUN (01.12.2026): geniş ekranda resim satırın yanında KENDİ SÜTUNUNDA —
+               1. kişi solda, 2. kişi sağda (sohbet gibi); yazı kalan genişlikte ortalanır, hiçbir yönde
+               (Türkçe / Arapça) resmin altına girmez. Resim kapalıysa (msh-kapali) sütun sıfırlanır. */
+            '@media (min-width:700px){',
+            '  #dialog-mode .dialog-row{display:grid;grid-template-rows:1fr auto auto 1fr;align-items:center;justify-items:stretch}',
+            '  #p1-area{grid-template-columns:auto minmax(0,1fr)}',
+            '  #p2-area{grid-template-columns:minmax(0,1fr) auto}',
+            '  #p1-sahne,#p2-sahne{--msh-h:clamp(52px,9.5vh,92px);grid-row:1/-1;align-self:center;width:auto;margin:0}',
+            '  #p1-sahne{grid-column:1;margin-inline-end:clamp(12px,2vw,28px)}',
+            '  #p2-sahne{grid-column:2;margin-inline-start:clamp(12px,2vw,28px)}',
+            '  #p1-area>.tr-container,#p1-area>.ar-output{grid-column:2;min-width:0}',
+            '  #p2-area>.tr-container,#p2-area>.ar-output{grid-column:1;min-width:0}',
+            '  #p1-area>.tr-container,#p2-area>.tr-container{grid-row:2}',
+            '  #p1-area>.ar-output,#p2-area>.ar-output{grid-row:3}',
             '}',
             '.msh{position:relative;display:inline-flex;align-items:center;justify-content:center;height:var(--msh-h);',
             '  padding:calc(var(--msh-h)*.06) calc(var(--msh-h)*.16);border-radius:calc(var(--msh-h)*.16);',
@@ -869,7 +882,7 @@
             '.msh-tus .msh-tus-cizgi{display:none}',
             '.msh-tus.kapali .msh-tus-cizgi{display:inline}',
             '.msh-tus.kapali{opacity:.75}',
-            '@media (max-width:640px){#s-sahne{--msh-h:clamp(84px,17vh,140px)}#p1-sahne,#p2-sahne{--msh-h:clamp(52px,9vh,84px)}}',
+            '@media (max-width:640px){#s-sahne{--msh-h:clamp(84px,17vh,140px)}#p1-sahne,#p2-sahne{--msh-h:clamp(44px,7.5vh,64px)}}',   /* 01.12.2026: diyalogda 52–84 → 44–64 px */
             '@media (prefers-reduced-motion:reduce){.msh,.msh *{animation:none!important}}',
             'html.dusuk-guc .msh,html.dusuk-guc .msh *{animation:none!important}'
         ].join('\n');

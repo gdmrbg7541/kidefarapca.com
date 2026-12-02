@@ -402,14 +402,14 @@
          çok ta uzun olmasın." Kısa bir kılavuz: üç adım, üçünün de
          ekran görüntüsü var. */
       '<button type="button" class="kdt-tus kdt-site-tus"' +
-      ' onclick="KidefKimlik.siteAc()" title="Araç kataloğu ve site kılavuzu">' +
+      ' onclick="KidefKimlik.siteAc()" title="Site özellikleri ve araç kataloğu">' +
       '<span class="kdt-bas kdt-bas-site" aria-hidden="true">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
       ' stroke-linecap="round" stroke-linejoin="round">' +
       '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18' +
       'a15 15 0 0 1 0-18z"/></svg></span>' +
       '<span class="kdt-ad"><b>kidefarapca.com</b>' +
-      '<span>Araç kataloğu ve site kılavuzu</span></span>' +   /* 01.11.2026: katalog burada */
+      '<span>Site özellikleri · araç kataloğu</span></span>' +   /* 01.11.2026: katalog burada · 01.12.2026: site özellikleri de */
       '<svg class="kdt-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
       ' stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"' +
       ' aria-hidden="true"><path d="M9 5.5l7 6.5-7 6.5"/></svg>' +
@@ -662,7 +662,19 @@
     if (document.getElementById('kdTanitim') || ++tur > 40) clearInterval(zaman);
   }, 200);
 
-  function siteAc() { sahneAc('kidefarapca.com — araç kataloğu ve kılavuz', siteIc()); }
+  /* SİTE ÖZELLİKLERİYLE BİRLEŞTİ (01.12.2026) — yönetici: "sosyal hesaplar popupın içindeki site özelliklerini ve
+     kidefarapca.com ile birleştir, sadeleştir" (seçim: özellikler + katalog). Sosyal penceresinde satır tek:
+     «kidefarapca.com · Site özellikleri · araç kataloğu». Basınca site özellikleri kartı açılır (sistem/ozellikler.js):
+     başta bu kılavuzun beş adımı «Başlarken» özellikleri olarak (maketleri yukarıda: KidefKimlik.maket), ardından
+     animasyonlu özellikler, en altta araç kataloğu (katalogIc). Uzun «Site nasıl çalışıyor?» bölümü kalktı.
+     ozellikler.js yüklenmediyse ya da eskiyse (birleşik kartı yoksa) eski kılavuz açılır (siteIc). */
+  function siteAc() {
+    var O = window.KidefOzellikler;
+    if (O && O.birlesik && typeof O.ac === 'function') { O.ac(0); return; }
+    sahneAc('kidefarapca.com — araç kataloğu ve kılavuz', siteIc());
+  }
 
-  window.KidefKimlik = { ciz: ciz, ac: ac, siteAc: siteAc, kapat: kapat };
+  window.KidefKimlik = { ciz: ciz, ac: ac, siteAc: siteAc, kapat: kapat,
+    stilKur: stilKur, katalogIc: katalogIc,                                     /* 01.12.2026: birleşik kart için */
+    maket: { katalog: mkKatalog, sinifIci: mkSinifIci, siniflarim: mkSiniflarim, eslestirme: mkEslestirme, sonuc: mkSonuc } };
 })();
