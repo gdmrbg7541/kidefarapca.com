@@ -4478,3 +4478,30 @@ html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
         box-shadow: 0 2px 4px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(15, 27, 38, .72); }
     #llOkulPopup .okul-kapi-yuva.tabelali > .okul-kapi-tabela.aktif{ box-shadow: 0 2px 4px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(120, 40, 0, .6); }
 }
+
+/* ==========================================================================
+   AYARLAR YALNIZ SİMGE · KATLAR ARASI AÇILDI (02.12.2026)
+   Yönetici: "seviye ayarlarında yazı olmasın sadece svg olsun" · "dikey olarak katlar arasında mesafe
+   fazla olsun".
+     AYARLAR: seviyenin adının yanındaki «Ayarlar» düğmesi yalnız dişli: yuvarlak, 34 px (masaüstünde 36 px).
+       «Ayarlar» yazısı ekranda yok ama ekran okuyucu için düğmenin adı olarak duruyor (görünmez metin);
+       üstüne gelince dişli döner, title yine «Seviye ayarları …». Dişli artık KENDİ MERKEZİNDE döner: eski «12px 12px»
+       dönme noktası şeklin kutusuna göre sayıldığı için 2 birim kaymıştı (dişli 4–5 px gidip geliyordu); 50% 50%.
+     KATLAR ARASI: her katın üst ve alt boşluğu büyüdü — masaüstünde 18 / 12 → 30 / 24 px, telefon ve
+       tablette 14 / 10 → 22 / 18 px (iki kat arasında tabela ile ad satırı arası 30 → 54 px, telefonda 24 → 40 px).
+   ========================================================================== */
+#llOkulPopup .okul-kat[data-lid] .okul-mtus.okul-ayar-tus{
+    position: relative; width: 34px; height: 34px; padding: 0; gap: 0; justify-content: center; border-radius: 50%;
+}
+#llOkulPopup .okul-kat[data-lid] .okul-mtus.okul-ayar-tus span{
+    display: block; position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+#llOkulPopup .okul-kat[data-lid] .okul-mtus.okul-ayar-tus .lli{ width: 20px; height: 20px; }
+#llOkulPopup .okul-kat[data-lid] .okul-mtus.okul-ayar-tus .li-disli{ transform-box: fill-box; transform-origin: 50% 50%; }
+#llOkulPopup .okul-govde > .okul-kat[data-lid]{ padding-top: 22px; padding-bottom: 18px; }
+@media (min-width: 900px){
+    #llOkulPopup .okul-kat[data-lid] .okul-mtus.okul-ayar-tus{ width: 36px; height: 36px; padding: 0; }
+    #llOkulPopup .okul-kat[data-lid] .okul-mtus.okul-ayar-tus .lli{ width: 22px; height: 22px; }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid]{ padding-top: 30px; padding-bottom: 24px; }
+}
