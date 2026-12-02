@@ -4919,6 +4919,24 @@ function okulTusDurum(acik) {
     setTimeout(okulVurguTazele, 0);
 }
 
+/* KATLAR KENDİLİĞİNDEN SIRALI (02.12.2026) — yönetici: "sıralama otomotik olarak küçükten yukarıya olsun, 5 ler
+   en alt katta, 10. sınıflar en üst katta olacak şekilde". Okul binasında katlar seviyenin sayısına göre dizilir:
+   rakamı olmayan seviyeler (Hazırlık, Yaz Okulu…) en başta — en altta (yönetici seçti) —, sonra 5, 6 … 10. Sayı
+   seviyenin adından, adında yoksa sınıflarından birinin adından; eşitlerde eski sıra (data.levelOrder) korunur.
+   Gövde alttan üste dolar (listelerim.css › OKUL KATLARI): dizinin başı giriş katında. data.levelOrder DEĞİŞMEZ
+   (Listelerim'in yan listesi ve sınıf seçici kendi sırasıyla). Sıra kendiliğinden olduğu için binada sürükleme yok. */
+function llKatSirala(idler) {
+    var no = function (lId) {
+        var l = (typeof data !== 'undefined' && data && data.levels && data.levels[lId]) || {}, n = llSeviyeNo(l.name);
+        if (!n) Object.keys(l.classes || {}).some(function (c) { n = llSeviyeNo((l.classes[c] || {}).name); return !!n; });
+        return n || 0;
+    };
+    return (idler || []).map(function (lId, i) { return { id: lId, n: no(lId), i: i }; })
+        .sort(function (a, b) { return (a.n - b.n) || (a.i - b.i); })
+        .map(function (x) { return x.id; });
+}
+window.llKatSirala = llKatSirala;
+
 function llOkulPopupAc() {
     llOkulPopupKapat();
     okulTusDurum(true);
@@ -5035,6 +5053,10 @@ function llOkulPopupAc() {
            Kapı yalnız sınıfın; «+» artık kapı (kasa + mavi kanat) değil, "Seviye
            ekle"deki gibi kesik çizgili daire. okul-ekle sınıfı kalıyor: salt okunur
            Sınıfım görünümü (sistem/siniflarim.js) onu gizliyor. */
+        /* + YALNIZ GEREKTİĞİNDE (02.12.2026) — yönetici: "bir seviyenin sağında sınıf oluşturulduktan sonra örneğin
+           yeni oluşturuluyorsa hariç, satırlarda + sürekli durmasın". + yalnız sınıfı olmayan seviyede ve şube
+           eklenirken (_llHizliLid: yeni kurulan seviye ya da ⋯ › «Şube ekle») durur. */
+        if (!cIds.length || window._llHizliLid === lId)
         kapilar += '<span class="okul-kapi-yuva ekle"><button type="button" class="okul-ekle okul-sinif-arti"' +
             ' title="Bu seviyeye sınıf ekle" aria-label="Bu seviyeye sınıf ekle"' +
             ' onclick="llOkulSinifEkle(\'' + lId + '\')">' +
@@ -5047,7 +5069,8 @@ function llOkulPopupAc() {
             _rk = _rk ? String(_rk) : '';
             var _olan = {};
             Object.keys(lvl.classes || {}).forEach(function (c) {
-                _olan[String(lvl.classes[c].name || '').toUpperCase()] = 1;
+                /* 02.12.2026: «7-A» varken «7A» harfi çıkmasın (⋯ › Şube ekle ile var olan seviyede de açılıyor) */
+                _olan[String(lvl.classes[c].name || '').replace(/[\s\-\/.]/g, '').toUpperCase()] = 1;
             });
             var _h = '';
             'ABCDEF'.split('').forEach(function (harf) {
@@ -5097,6 +5120,7 @@ function llOkulPopupAc() {
         uyeler.forEach(function (lId) { toplamSinif += Object.keys((data.levels[lId] && data.levels[lId].classes) || {}).length; });
         var buyuk = (uyeler.length >= 4 || toplamSinif >= 10) ? ' buyuk' : '';
         var katlar = '';
+        uyeler = llKatSirala(uyeler);              /* 02.12.2026: rakamsızlar, 5, 6 … 10 — gövde alttan üste dolar */
         uyeler.forEach(function (lId) { katlar += katYap(lId); });
         var _katBos = !katlar;
         /* SEVİYE EKLE (05.10.2026): kurumun altına yeni seviye. 'GENEL'
@@ -5269,7 +5293,7 @@ function llOkulPopupAc() {
         k.querySelectorAll('.okul-bina').forEach(function (b, i) {
             b.style.setProperty('--gec', (i * 70) + 'ms');
         });
-        llKatSurukleBagla(k);
+        /* llKatSurukleBagla(k) — 02.12.2026: katlar kendiliğinden sıralı (llKatSirala), sürükleyerek sıralama kalktı */
     } catch (e) { console.warn('okul sahnesi:', e && e.message); }
     if (!window._llOkulEsc) {
         window._llOkulEsc = function (e) { if (e.key === 'Escape') llOkulPopupKapat(); };
@@ -5706,7 +5730,7 @@ function llHizliSinif(lId, harf) {
         var ad = (_n ? String(_n) : '') + harf;
         if (!lvl.classes) lvl.classes = {};
         var zaten = Object.keys(lvl.classes).some(function (c) {
-            return String(lvl.classes[c].name || '').toUpperCase() === ad.toUpperCase();
+            return String(lvl.classes[c].name || '').replace(/[\s\-\/.]/g, '').toUpperCase() === ad.toUpperCase();   /* 02.12.2026: «7-A» = «7A» */
         });
         if (!zaten) {
             lvl.classes['C' + Date.now()] = { name: ad, students: [] };
@@ -5760,14 +5784,18 @@ function llKatMenu(lId) {
     var k = document.createElement('div');
     k.id = 'tpSinifPopup';           /* aynı biçim kuralları geçerli olsun */
     k.innerHTML = '<div class="tps-panel">' +
-        '<div class="tps-baslik"><strong>🏫 ' + behKacis(lvl.name) + '</strong>' +
+        /* ŞUBE EKLE (02.12.2026): satırdaki + yalnız gerektiğinde duruyor; şube buradan eklenir. Simgeler SVG
+           (okulda emoji yok). */
+        '<div class="tps-baslik"><strong>' + llIcon('okul') + behKacis(lvl.name) + '</strong>' +
         '<button type="button" class="tps-kapat" title="Kapat" onclick="llKatMenuKapat()">&times;</button>' +
         '</div><div class="tps-govde">' +
-        tus('✏️', 'İsmi Değiştir', 'Seviyenin adını güncelle',
+        tus(llIcon('arti'), 'Şube Ekle', llSeviyeNo(lvl.name) ? 'Şube harfleri bu seviyenin satırında açılır' : 'Bu seviyeye yeni sınıf aç',
+            'llOkulSubeEkle(\'' + lId + '\');') +
+        tus(llIcon('kalem'), 'İsmi Değiştir', 'Seviyenin adını güncelle',
             'llKatAdDegistir(\'' + lId + '\');') +
-        tus('⚙️', 'Seviye Ayarları', 'Ders, ağırlık, kura ve davranış başlıkları',
+        tus(llIcon('disli'), 'Seviye Ayarları', 'Ders, ağırlık, kura ve davranış başlıkları',
             'llOkulSeviyeAyar(\'' + lId + '\');') +
-        tus('🗑', 'Seviyeyi Sil', 'Seviyeyi ve içindeki sınıfları kaldır',
+        tus(llIcon('cop'), 'Seviyeyi Sil', 'Seviyeyi ve içindeki sınıfları kaldır',
             'llKatSil(\'' + lId + '\');') +
         '</div></div>';
     k.addEventListener('click', function (e) { if (e.target === k) llKatMenuKapat(); });
@@ -5804,6 +5832,16 @@ function llHizliBitir() {
     try { llOkulPopupAc(); } catch (e) { }
 }
 window.llHizliBitir = llHizliBitir;
+
+/* ŞUBE EKLE (02.12.2026) — seviyenin ⋯ menüsünden (yönetici seçti). Adında sayı olan seviyede şube harfleri satırı
+   açılır (5C, 5D…, + ve «Bitti» — yeni kurulan seviyedeki gibi); sayısız seviyede doğrudan sınıf adı sorulur. */
+function llOkulSubeEkle(lId) {
+    var lvl = (typeof data !== 'undefined' && data && data.levels) ? data.levels[lId] : null;
+    if (!lvl) return;
+    if (llSeviyeNo(lvl.name)) { window._llHizliLid = lId; try { llOkulPopupAc(); } catch (e) { } return; }
+    llOkulSinifEkle(lId);
+}
+window.llOkulSubeEkle = llOkulSubeEkle;
 
 function llOkulSeviyeEkle(kId) {
     /* «+»: seviye ekle penceresi; iş bitince okul penceresi tazelenir */

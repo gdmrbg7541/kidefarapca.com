@@ -4357,31 +4357,69 @@ html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
 }
 
 /* ==========================================================================
-   SEVİYELER YAN YANA (01.12.2026) — yönetici: "okul svg sinde yer oldukça farklı seviyeler aynı
-   satırda olabilir ama aralarında ayırıcı olsun".
-   Telefondan geniş ekranda (≥ 601 px) bir kat tek seviyeye ayrılmıyor: sığdıkça seviyeler yan yana
-   dizilir, aralarında kesik çizgili ince bir duvar. Satırı dolduramayan seviye kalan yeri alır
-   (oda gibi); sığmayan bir alt satıra geçer, kapıları çoksa kendi içinde sarar. Sıra aynı (5, 6, 7…).
-   AYIRICI: her seviyenin başında; satırın İLK seviyesininki gövdenin kenarında kırpılır (2 px dışarıda,
-   overflow-x: clip), böylece çizgi yalnız iki seviyenin arasında görünür.
-   Kitaplık satırı ve boş bina notu yine tam satır; telefonda (≤ 600 px) her seviye kendi satırında.
+   OKUL KATLARI (01–02.12.2026)
+   01.12 — yönetici: "okul svg sinde yer oldukça farklı seviyeler aynı satırda olabilir ama aralarında
+   ayırıcı olsun".
+   02.12 — yönetici: "bir seviyenin sağında sınıf oluşturulduktan sonra örneğin yeni oluşturuluyorsa hariç,
+   satırlarda + sürekli durmasın, sınıflar ayırıcı olmadan yanyana dursun aynı seviye gibi, sıralama
+   otomotik olarak küçükten yukarıya olsun, 5 ler en alt katta, 10. sınıflar en üst katta olacak şekilde"
+   · "sınıf isimleri daha belirgin daha büyük olsun". Seçimler: iki ayırıcı da kalkar (seviyeler arasındaki
+   kesik çizgi ve kapılar arasındaki ⋯) · rakamsız seviyeler en altta · plaka büyür.
+     KATLAR ALTTAN ÜSTE: gövde flex-wrap: wrap-reverse. hesap/listelerim.js (llKatSirala) katları küçükten
+       büyüğe dizer (rakamsızlar başta); dizinin başı giriş katına iner — 5 en altta, 10 en üstte. Telefondan
+       geniş ekranda (≥ 601 px) sığdıkça yan yana, soldan sağa küçükten büyüğe; telefonda her seviye kendi
+       satırında. Kitaplık satırı (order: 1) hep en üstte; «henüz seviye yok» notu altında.
+     AYIRICI YOK: yan yana seviyeler aynı kattaymış gibi, aralarında yalnız seviyenin adı. Sürükleme
+       tutamağı da yok (sıra kendiliğinden; data.levelOrder Listelerim'in yan listesinde duruyor).
+     KAPILAR BİTİŞİK: sınıfın ⋯ tuşu kapının sağ alt köşesinde küçük yuvarlak (dokunma alanı 36–38 px,
+       kapılar arası 10 px — komşu kapıya taşmaz). Satırdaki + yalnız sınıfı olmayan ve yeni kurulan
+       seviyede (listelerim.js); öbür seviyede «Şube ekle» seviyenin ⋯ menüsünde.
+     SINIF ADI: kapı plakası masaüstünde 16 → 21 px, telefonda 12 → 15 px; koyu çerçeveli, kalın. Kapı
+       boyu aynı; plaka giydirmenin üst şeridinde kalır.
    ========================================================================== */
+#llOkulPopup .okul-govde{ display: flex; flex-wrap: wrap-reverse; align-items: stretch; margin-bottom: -1px; }
+#llOkulPopup .okul-govde > .okul-kat{ flex: 1 0 100%; min-width: 0; }
+#llOkulPopup .okul-govde > .okul-kat-ekle{ order: 1; }
+#llOkulPopup .okul-govde > .okul-kat[data-lid]{ border-bottom: 1px solid #F0E5D4; cursor: default; }
+#llOkulPopup .okul-bina.genel .okul-govde > .okul-kat[data-lid]{ border-bottom-color: #DDE4E8; }
+#llOkulPopup .okul-kat[data-lid] .okul-tutamac{ display: none; }
 @media (min-width: 601px){
-    #llOkulPopup .okul-govde{ display: flex; flex-wrap: wrap; align-items: stretch; overflow-x: clip; margin-bottom: -1px; }
-    #llOkulPopup .okul-govde > .okul-kat{ flex: 1 0 100%; }
-    #llOkulPopup .okul-govde > .okul-kat[data-lid]{
-        flex: 1 1 auto; width: auto; min-width: 0; position: relative;
-        margin-inline-start: -2px; border-bottom: 1px solid #F0E5D4;
-    }
-    #llOkulPopup .okul-bina.genel .okul-govde > .okul-kat[data-lid]{ border-bottom-color: #DDE4E8; }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid]{ flex: 1 1 auto; width: auto; }
     #llOkulPopup .okul-govde > .okul-kat[data-lid]:nth-child(even){ background: transparent; }
     #llOkulPopup .okul-govde > .okul-kat[data-lid]:hover{ background: rgba(255, 246, 232, .75); }
-    #llOkulPopup .okul-govde > .okul-kat[data-lid]::before{
-        content: ""; position: absolute; inset-inline-start: 0; top: 12px; bottom: 12px; width: 0;
-        border-inline-start: 2px dashed rgba(139, 106, 87, .34); pointer-events: none;
-    }
 }
-/* overflow-x: clip'i tanımayan eski tarayıcı (Safari 15 ve öncesi): gövde kırpar, satır başındaki çizgi yine görünmez */
-@supports not (overflow-x: clip){
-    @media (min-width: 601px){ #llOkulPopup .okul-govde{ overflow: hidden; } }
+/* kapılar bitişik, ⋯ kapının köşesinde */
+#llOkulPopup .okul-kat[data-lid] .okul-kapilar{ gap: 10px; }
+#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta{
+    position: absolute; z-index: 3; right: -4px; bottom: 7px; margin: 0; padding: 0;
+    width: 24px; height: 24px; border-radius: 50%; opacity: 1; color: #46566A;
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .38), inset 0 0 0 1px rgba(0, 0, 0, .14);
 }
+#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta svg{ width: 15px; height: 15px; transform: none; }
+#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta::after{ content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta:hover,
+#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta:focus-visible{ background: #fff; color: #1F2D3D; }
+/* sınıf adı plakası: büyük ve belirgin */
+#llOkulPopup .okul-kapi-ad,
+#llOkulPopup .okul-kapi.giydirme .okul-kapi-ad{
+    font-size: 15px; line-height: 1; font-weight: 900; letter-spacing: .2px; padding: 1px 5px 2px;
+    color: #0B1620; background: linear-gradient(180deg, #FFFFFF, #F3EEE4); border-radius: 3px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .55), inset 0 0 0 1.5px rgba(15, 27, 38, .7);
+}
+#llOkulPopup .okul-kapi.giydirme.aktif .okul-kapi-ad{
+    background: linear-gradient(180deg, #F59A3A, #D35F12); color: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .55), inset 0 0 0 1.5px rgba(120, 40, 0, .6);
+}
+@media (min-width: 900px){
+    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta{ width: 26px; height: 26px; bottom: 9px; }
+    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta svg{ width: 16px; height: 16px; }
+    #llOkulPopup .okul-kapi.giydirme{ padding: 2px 2px 0; }
+    #llOkulPopup .okul-kapi-ad,
+    #llOkulPopup .okul-kapi.giydirme .okul-kapi-ad{ font-size: 21px; padding: 1px 7px 2px; border-radius: 4px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 0 0 2px rgba(15, 27, 38, .72); }
+    #llOkulPopup .okul-kapi.giydirme.aktif .okul-kapi-ad{ box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 0 0 2px rgba(120, 40, 0, .6); }
+}
+/* seviye menüsünün simgeleri (SVG) — sınıf menüsüyle aynı boy */
+#tpSinifPopup .tps-ikon .lli{ width: 28px; height: 28px; display: block; }
+#tpSinifPopup .tps-baslik .lli{ width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-inline-end: 4px; }
