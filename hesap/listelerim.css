@@ -4372,7 +4372,7 @@ html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
      AYIRICI YOK: yan yana seviyeler aynı kattaymış gibi, aralarında yalnız seviyenin adı. Sürükleme
        tutamağı da yok (sıra kendiliğinden; data.levelOrder Listelerim'in yan listesinde duruyor).
      KAPILAR BİTİŞİK: sınıfın ⋯ tuşu kapının sağ alt köşesinde küçük yuvarlak (dokunma alanı 36–38 px,
-       kapılar arası 10 px — komşu kapıya taşmaz). Satırdaki + yalnız sınıfı olmayan ve yeni kurulan
+       kapılar arası aşağıda, DERLİ TOPLU KATLAR — komşu kapıya taşmaz). Satırdaki + yalnız sınıfı olmayan ve yeni kurulan
        seviyede (listelerim.js); öbür seviyede «Şube ekle» seviyenin ⋯ menüsünde.
      SINIF ADI: kapı plakası masaüstünde 16 → 21 px, telefonda 12 → 15 px; koyu çerçeveli, kalın. Kapı
        boyu aynı; plaka giydirmenin üst şeridinde kalır.
@@ -4389,7 +4389,7 @@ html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
     #llOkulPopup .okul-govde > .okul-kat[data-lid]:hover{ background: rgba(255, 246, 232, .75); }
 }
 /* kapılar bitişik, ⋯ kapının köşesinde */
-#llOkulPopup .okul-kat[data-lid] .okul-kapilar{ gap: 10px; }
+/* kapılar arası: DERLİ TOPLU KATLAR (aşağıda) */
 #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta{
     position: absolute; z-index: 3; right: -4px; bottom: 7px; margin: 0; padding: 0;
     width: 24px; height: 24px; border-radius: 50%; opacity: 1; color: #46566A;
@@ -4423,3 +4423,28 @@ html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
 /* seviye menüsünün simgeleri (SVG) — sınıf menüsüyle aynı boy */
 #tpSinifPopup .tps-ikon .lli{ width: 28px; height: 28px; display: block; }
 #tpSinifPopup .tps-baslik .lli{ width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-inline-end: 4px; }
+
+/* ==========================================================================
+   DERLİ TOPLU KATLAR (02.12.2026) — yönetici: "daha derli toplu nasıl yapabiliriz, sınıflar çok yakın
+   birbirine, seviye ayarları o sınıfların altında olsun".
+   Her seviye bir oda grubu: üstte kapılar (ortada, aralarında boşluk), ALTINDA seviyenin adı, ⋯ menüsü ve
+   «Ayarlar» tek satırda, ortada. Aynı kattaki seviyelerin adları ve kapılarının alt kenarı aynı hizada
+   (align-content: end). Kapılar arası masaüstünde 26 px, telefon ve tablette 16 px (⋯ tuşunun dokunma alanı
+   komşu kapıya yine taşmaz). Telefonda da aynı düzen: ad kapıların altında. Yalnız biçim: listelerim.js aynı.
+   ========================================================================== */
+#llOkulPopup .okul-govde > .okul-kat[data-lid]{
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content) auto minmax(0, 1fr);
+    grid-template-rows: auto auto; align-content: end; align-items: center;
+    column-gap: 6px; row-gap: 10px; padding: 14px 14px 10px;
+}
+#llOkulPopup .okul-govde > .okul-kat[data-lid] .okul-kapilar{
+    grid-column: 1 / -1; grid-row: 1; justify-content: center; align-self: end; gap: 14px 16px;
+}
+#llOkulPopup .okul-govde > .okul-kat[data-lid] .okul-kat-ad{
+    grid-column: 2; grid-row: 2; justify-self: end; align-self: center; width: auto; min-width: 0; max-width: 100%;
+}
+#llOkulPopup .okul-govde > .okul-kat[data-lid] .okul-kat-tus{ grid-column: 3; grid-row: 2; justify-self: start; align-self: center; margin: 0; }
+@media (min-width: 900px){
+    #llOkulPopup .okul-govde > .okul-kat[data-lid]{ column-gap: 8px; row-gap: 12px; padding: 18px 20px 12px; }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid] .okul-kapilar{ gap: 18px 26px; }
+}
