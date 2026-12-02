@@ -771,7 +771,9 @@ let llNotModu = 'liste';     // 'liste' | 'hw' | 'ex' | 'res' | 'gorev' | 'etkin
    hap seridinde. Govdeleri hala #tab9 ve #tab11 kimlikli kutular oldugu icin
    gorev.js'e HIC dokunulmadi; yalnizca yerleri ve gorunurlukleri degisti. */
 /* 'kura' de bir mod: Kurayla Sec, Sinif Araclari sekmesinden buraya tasindi.
-   Serit sirasi: Liste - Kura - Performans - Sinavlar - Gorev - Etkinlik - Genel Sonuc. */
+   Serit sirasi: Liste - Kura - Performans - Sinavlar - Gorev - Etkinlik - Genel Sonuc.
+   02.12.2026'dan beri: Liste - Performans - Sinavlar - Kura - Gorev - Etkinlik - Genel Sonuc
+   (PERFORMANS VE SINAVLAR AÇIKTA, bkz. LİSTE MENÜSÜ'nün sonu). */
 const LL_MODLAR = ['kura', 'hw', 'ex', 'res', 'gorev', 'etkinlik'];
 function llNotModSec(m) {
     llNotModu = (LL_MODLAR.indexOf(m) >= 0) ? m : 'liste';
@@ -8590,12 +8592,12 @@ window.addEventListener('scroll', function (e) {
     var m = document.getElementById('llListeMenu');
     if (llListeMenuAcik() && !(m && e.target && m.contains && e.target.nodeType === 1 && m.contains(e.target))) llListeMenuKapat();
 }, true);
-(function () {                                                        /* mod değişince hap da (hangi liste açık) */
-    var asil = llNotModSec;
-    llNotModSec = function () { var r = asil.apply(this, arguments); try { llListeKur(); llListeHapGuncelle(); } catch (e) { } return r; };
-    window.llNotModSec = llNotModSec;
-    try { llListeKur(); llListeHapGuncelle(); } catch (e) { }
-})();
+/* PERFORMANS VE SINAVLAR AÇIKTA (02.12.2026) — öğretmen: "bi sınıfa girince liste açılıyor ya en başta, listeye basınca
+   performans ve sınavlar ekstra basınca listeleniyor, bu iki başlık listenin yanında açık şekilde görünsün".
+   «Liste» hapı artık açılır menü DEĞİL: Performans ve Sınavlar şeritte kendi haplarıyla, Liste'nin hemen yanında
+   (index.html: Liste · Performans · Sınavlar · Kurayla Seç · Görev Gönder · Etkinlikler · Genel Sonuç). Hap açık olan
+   modu llNotModSec'in kendisi işaretler. Menü işlevleri (llListeKur, llListeMenuAc…) yerinde ama çağrılmıyor —
+   llNotModSec artık sarmalanmıyor. Performans / Sınavlar'daki isim ekleme, isim değiştirme ve silme aynen. */
 
 /* Performans / Sınavlar: üstte isim ekleme (hep açık), satırlarda isim yerinde, sil */
 function llIsimEkleSatiri(type, table) {

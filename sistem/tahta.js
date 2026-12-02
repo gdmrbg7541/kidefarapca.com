@@ -4264,6 +4264,8 @@
              mercek: null, dene: 0, deneZ: null };
   /* isaret tarifinden kabuktaki nokta (çerçevenin dönüşümsüz yerleşimiyle) */
   function isaretNokta(v) {
+    /* CANLI DERS · ÖĞRETMENİN SAYFASI (02.12.2026): öğrencide ayna görünürken nokta aynadaki kopyada (hesap/canliAyna.js) */
+    if (CANLI_OGR && window.__kidefAynaNokta) { var ap = window.__kidefAynaNokta(v); if (ap !== undefined) return ap; }
     var w = CERCEVE.contentWindow, d = null;
     try { d = w.document; } catch (e) { return null; }
     var p = isaretBelgede(d, w, v, CERCEVE.clientWidth || window.innerWidth, CERCEVE.clientHeight || window.innerHeight);
@@ -5473,6 +5475,7 @@
     liderOl: liderOl, lider: function () { return S.lider; },
     soz: { ver: sozVer, kim: function () { return S.ayar.soz || null; }, bende: function () { return CANLI_OGR && cift(); } },
     arac: function (a) { aracSec(a); return IA.arac; }, IA: IA, IZ: IZ, ALAN: ALAN, noktaBilgisi: noktaBilgisi, isaretNokta: isaretNokta,
+    isaretBelgede: isaretBelgede,
     kanal: { kur: kanalKur, durum: kanalDurum }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();
