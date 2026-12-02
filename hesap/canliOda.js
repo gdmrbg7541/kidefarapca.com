@@ -529,15 +529,11 @@
     }
     if (D.tusSon !== t) { $('cdTuslar').innerHTML = t; D.tusSon = t; }
     var uy = D.ekranSor
-      ? '<div class="cd-uyari">Ekran yansıtma görüntü verisi tüketir (öğrenci başına saatte yaklaşık 0,1–0,7 GB; sabit sayfa az, video çok). ' +
-        'Aylık ücretsiz pay aşılırsa fark sana aittir. Açılan pencerede bir sekme, pencere ya da bütün ekranı seç; sesi de gitsin istersen ' +
-        'oradaki ses seçeneğini açık bırak. Yankı olursa kulaklık kullan.' +
-        (SFU.kip !== 'sfu' && ic.length > 4 ? ' Eşten eşe bağlantıda görüntü her öğrenciye ayrı gider; kalabalık sınıfta akıcılık düşebilir.' : '') +
+      ? '<div class="cd-uyari">Ekran yansıtma veri harcar (öğrenci başına saatte ~0,1–1 GB); aylık pay aşılırsa ücret sana ait.' +
         '<div class="cd-tuslar"><button type="button" class="cd-dug yesil" data-cd="ekranEvet">' + SVG.ekran + '<span>Ekranı seç</span></button>' +
         '<button type="button" class="cd-dug" data-cd="ekranHayir">Vazgeç</button></div></div>'
       : D.kameraSor
-      ? '<div class="cd-uyari">Kamera görüntüsü veri tüketir (saatte yaklaşık 0,3–0,5 GB). Aylık ücretsiz pay aşılırsa fark ' +
-        (OGR ? 'öğretmene' : 'sana') + ' aittir; ses tek başına ücretsiz payı aşmaz.' +
+      ? '<div class="cd-uyari">Kamera veri harcar (saatte ~0,4 GB); aylık pay aşılırsa ücret ' + (OGR ? 'öğretmene' : 'sana') + ' ait.' +
         '<div class="cd-tuslar"><button type="button" class="cd-dug yesil" data-cd="kameraEvet">' + SVG.kamera + '<span>Kamerayı aç</span></button>' +
         '<button type="button" class="cd-dug" data-cd="kameraHayir">Vazgeç</button></div></div>'
       : (D.bagGoster && !OGR && L.length)
@@ -632,9 +628,18 @@
       var p = sender.getParameters();
       if (!p || !p.encodings || !p.encodings.length) return;
       var sfu = SFU.kip === 'sfu', k = Math.max(1, n || 1);
-      p.encodings[0].maxBitrate = sfu ? 1500000 : Math.max(300000, Math.min(1500000, Math.round(5000000 / k)));
-      p.encodings[0].maxFramerate = (sfu || k <= 3) ? 15 : (k <= 8 ? 10 : 6);
-      var s = sender.setParameters(p); if (s && s.catch) s.catch(function (e) { iz('ekranAyarHata', e && e.message); });
+      /* NETLİK (02.12.2026) — öğretmen: "ekranı direkt yansıtmak istediğimde çözünürlük düşük". Pay 1,5 → 2,5 Mbit/sn
+         (eşten eşede toplam ≈ 10 Mbit/sn öğrencilere bölünür, öğrenci başına 0,6–2,5); bant daralınca çözünürlük
+         korunur, önce kare düşer (yazı net kalır). */
+      p.encodings[0].maxBitrate = sfu ? 2500000 : Math.max(600000, Math.min(2500000, Math.round(10000000 / k)));
+      p.encodings[0].maxFramerate = (sfu || k <= 4) ? 15 : (k <= 10 ? 10 : 6);
+      p.encodings[0].scaleResolutionDownBy = 1;
+      p.degradationPreference = 'maintain-resolution';
+      var s = sender.setParameters(p);
+      if (s && s.catch) s.catch(function (e) {
+        iz('ekranAyarHata', e && e.message);
+        try { delete p.degradationPreference; delete p.encodings[0].scaleResolutionDownBy; var s2 = sender.setParameters(p); if (s2 && s2.catch) s2.catch(function () { }); } catch (x) { }
+      });
     } catch (e) { iz('ekranAyarHata', e && e.message); }
   }
   function ekranOranla() {                      /* eşten eşe: öğrenci sayısı değişince her bağlantının payı */

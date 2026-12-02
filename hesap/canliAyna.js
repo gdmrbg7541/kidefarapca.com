@@ -46,8 +46,8 @@
 
   var OGR = !!T.canliOgr;
   var A = window.KidefCanliAyna = { surum: '2026-12-02', iz: [] };
-  var SURUM_KAYIT = 'sistem/rrweb-kayit.js?v=2.3.1';
-  var SURUM_OYNAT = 'sistem/rrweb-oynat.js?v=2.3.1';
+  var SURUM_KAYIT = 'sistem/rrweb-kayit.js?v=9bc4ace4';
+  var SURUM_OYNAT = 'sistem/rrweb-oynat.js?v=204cc4b4';
   /* her zaman öğretmenin görünümüyle gösterilen sayfalar (site köküne göre) */
   var SABIT = { '': 1, 'index.html': 1, 'defter.html': 1, 'listelerim.html': 1, 'kitapcik.html': 1 };
   var PARCA = 240000;                 /* veritabanına bir parçada yazılan en çok karakter */
