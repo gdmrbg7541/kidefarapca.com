@@ -42,6 +42,12 @@
        localStorage kidefOgrKitap = {uid, n, kaynak ('ogretmen' | 'kendi' | ''), k: [klasör…], t}
      Kitap sayfalarının başında çalışan sistem/kapi.js bunu okur: öbür sınıfın ders kitabı
      açılırsa öğrenciyi kendi kitabına döndürür (indirme ve kitap değiştirme de orada kapanır).
+   SİTE KİTAPLIĞI (02.12.2026) — yönetici: "5-10 dışındaki bi sınıf oluşturulduğunda, tüm site
+     materyalleri görünsün, okul kitapları hariç" · seçim: öğrenci de aynı kitaplığı görsün. Öğrencinin
+     öğretmenindeki sınıfı 5–10 dışındaysa (bağ onaylı, seviye tanınmıyor) artık sınıf seçtirilmez:
+     kitaplıkta sitenin materyalleri — öğretmenin Materyaller sekmesindekinin aynısı
+     (KidefSinifMateryal.siteKitaplik), «Alan Becerileri & Dilbilgisi | Öğretmen Özel» hariç.
+     Kendi seçtiği 5–10 (bağsız öğrenci) ve onay bekleyen öğrenci eskisi gibi.
    BİÇİM: İmam Hatip'in ince ayarları sistem/materyalstil.css'te
    #llMateryalKap için yazılı; aynı kurallar çalışırken (CSSOM'dan)
    #sinifimKap'a kopyalanır — İmam Hatip'in biçimi değişince bu da değişir.
@@ -471,6 +477,21 @@
         }
     }
 
+    /* SİTE KİTAPLIĞI (02.12.2026): 5–10 dışındaki sınıfın öğrencisi — öğretmenin Materyaller sekmesindeki raflar,
+       Öğretmen Özel hariç. Kart biçimi Etkinlikler rafıyla aynı (materyalstil kopyası #sinifimKap'a). */
+    function siteKur(b) {
+        var kap = b.querySelector('#' + KAP_ID);
+        if (!kap) return;
+        if (!stilKopyala()) setTimeout(stilKopyala, 800);
+        var n = 0;
+        try {
+            if (window.KidefSinifMateryal && KidefSinifMateryal.siteKitaplik) n = KidefSinifMateryal.siteKitaplik(kap, { ogrenci: true });
+        } catch (e) {
+            try { console.warn('Sınıfım: site kitaplığı kurulamadı:', e && e.message); } catch (x) { }
+        }
+        if (!n) kap.innerHTML = '<div class="kd-yok">Sitenin materyalleri şu an açılamadı; sayfayı yenile.</div>';
+    }
+
     /* ÖĞRENCİ KİTABI (30.11.2026): sınıf + çizili kitap kartlarının klasörleri → localStorage kidefOgrKitap
        (sistem/kapi.js okur). Yalnız değişince yazılır; kartlar çizili değilken (sınıf değiştirme ekranı) eski liste kalır. */
     var OGR_KITAP = 'kidefOgrKitap';
@@ -508,7 +529,9 @@
 
         var bg = bagBilgi(), y = yerelOku(u.uid);
         var no = (bg && bg.no) || 0, kaynak = no ? 'ogretmen' : '';
-        if (!no && y) { no = y.n; kaynak = 'kendi'; }
+        /* SİTE KİTAPLIĞI (02.12.2026): öğretmeninin sınıfı 5–10 dışında → sitenin materyalleri, sınıf seçilmez */
+        if (!no && bg && bg.durum === 'onayli') kaynak = 'site';
+        else if (!no && y) { no = y.n; kaynak = 'kendi'; }
         var liste = seciciBaglar();
         var g = '';
         try { g = (typeof appState !== 'undefined' && appState && appState.currentUserGender) || ''; } catch (e) { }
@@ -528,7 +551,8 @@
         if (kaynak === 'ogretmen') {
             cip = bg.sinif || (no + '. sınıf');
             if (bg.sinif && String(bg.sinif).indexOf(String(no)) < 0) cip += ' · ' + no + '. sınıf';
-        } else if (no) cip = no + '. sınıf';
+        } else if (kaynak === 'site') cip = bg.sinif || bg.seviyeAd || '';
+        else if (no) cip = no + '. sınıf';
 
         var h = baslikHtml(cip);
         var bekliyor = !!(bg && bg.durum === 'bekliyor');
@@ -539,7 +563,7 @@
                 '<span class="snm-yazi">' +
                 (bg.ogretmen ? 'Öğretmenin <b>' + kac(bg.ogretmen) + '</b>' : 'Öğretmeninin sınıfındasın') +
                 (bg.sinif ? ' · sınıfın <b>' + kac(bg.sinif) + '</b>' : '') +
-                (no ? (kaynak === 'kendi'
+                (kaynak === 'site' ? '. Sitenin materyalleri aşağıda.' : no ? (kaynak === 'kendi'
                         ? '. Sınıfının seviyesi 5–10 arasında görünmüyor; materyaller senin seçtiğin <b>' + no + '. sınıf</b> için.'
                         : '. Ders kitabın ve etkinliklerin aşağıda.')
                     : '. Sınıfının seviyesi 5–10 arasında görünmüyor; materyaller için sınıfını seç.') +
@@ -568,14 +592,17 @@
                 '</span></div>';
         }
 
-        var seciciGerek = (kaynak !== 'ogretmen') && (!no || duzenle);
+        var site = kaynak === 'site';
+        var seciciGerek = !site && (kaynak !== 'ogretmen') && (!no || duzenle);
         if (seciciGerek) h += seciciHtml(kaynak === 'kendi' ? no : 0, duzenle && !!no);
         var materyal = no && !duzenle;
         if (materyal) h += materyalHtml(no);
+        else if (site) h += '<div id="' + KAP_ID + '" class="kd-kitaplik kd-site-kitaplik"></div>';
 
         b.innerHTML = h;
         b.classList.add('gor');
         if (materyal) materyalKur(b, no, bg);
+        else if (site) siteKur(b);
         kitapKaydi(u.uid, no, kaynak, b);
     }
 

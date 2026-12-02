@@ -336,3 +336,33 @@
         box-shadow: 0 0 0 3px #F5A623, 0 0 14px 4px rgba(245, 166, 35, .7); }
     #llOkulPopup .kd-kapi-not{ animation: none; }
 }
+
+/* ============================================================================
+   SİTE KİTAPLIĞI (02.12.2026) — yönetici: "5-10 dışındaki bi sınıf oluşturulduğunda, tüm site
+   materyalleri görünsün, okul kitapları hariç". Sınıfın seviyesi 5–10 değilse kitaplıkta ana
+   sayfanın bölümleri raf raf (sistem/sinifmateryal.js → siteKitaplik; öğrencide sistem/sinifim.js).
+   Her raf .ih-kartlar.kd-site-raf: kartlar Etkinlikler rafındaki gibi küçük, sıranın altında tahta.
+   Rafın adı köşedeki küçük yazı değil: bölümün simgesi, adı ve rozeti (h3.kd-sr-bas).
+   ============================================================================ */
+.kd-kitaplik .ih-kartlar.kd-site-raf{ padding-top: 0; margin: 0 0 24px; }
+.kd-kitaplik .ih-kartlar.kd-site-raf:last-child{ margin-bottom: 2px; }
+.kd-kitaplik .ih-kartlar.kd-site-raf::before{ content: none; display: none; }
+.kd-kitaplik .kd-sr-bas{
+    display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 0 2px;
+    font-size: 1.02rem; font-weight: 800; line-height: 1.25; color: #4E3410; letter-spacing: .2px;
+}
+.kd-kitaplik .kd-sr-bas .kd-sr-ik{ display: inline-flex; width: 32px; height: 32px; flex: 0 0 auto; }
+.kd-kitaplik .kd-sr-bas .kd-sr-ik svg{ width: 100%; height: 100%; display: block; }
+.kd-kitaplik .kd-sr-bas .kd-sr-rozet{
+    font-size: .72rem; font-weight: 800; letter-spacing: .3px; color: #7A5230; white-space: nowrap;
+    padding: 3px 10px; border-radius: 999px; background: rgba(139, 94, 60, .10); border: 1px solid rgba(139, 94, 60, .28);
+}
+/* oyun kartları ana sayfadaki gibi: canlı zeminde koyu cam Maarif etiketi */
+.kd-kitaplik .kd-site-raf .oyun-card .mrf{ color: #fff; background: rgba(28, 33, 44, .55); border: 1px solid rgba(255, 255, 255, .30); }
+/* Ders Sunumları şeridi rafın içinde, kartların altında */
+.kd-kitaplik .kd-site-raf .sunKat{ margin-top: 22px !important; }
+@media (max-width: 768px){
+    .kd-kitaplik .ih-kartlar.kd-site-raf{ margin-bottom: 20px; }
+    .kd-kitaplik .kd-sr-bas{ font-size: .95rem; margin-bottom: 10px; }
+    .kd-kitaplik .kd-sr-bas .kd-sr-ik{ width: 28px; height: 28px; }
+}

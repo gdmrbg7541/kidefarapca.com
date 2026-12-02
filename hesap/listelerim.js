@@ -1902,7 +1902,9 @@ function llSeviyeEkleAc(kId, sonra) {
         '<div class="lsv-ust"><b id="lsvBas">Seviye ekle' + (kurumAd ? ' · ' + behKacis(kurumAd) : '') + '</b></div>' +
         '<p class="lsv-soru">Hangi sınıf? <b>Rakama dokun</b>: o sınıf seviyesi kurulur, sonra şubeleri seçersin (5A, 5B…).</p>' +
         '<div class="lsv-rakamlar">' + rak + '</div>' +
-        '<p class="lsv-not">5–10. sınıfların kitaplığı (ders kitabı, belgeler, etkinlik kartları, kitap takibi) kendiliğinden hazır gelir.</p>' +
+        /* SİTE KİTAPLIĞI (02.12.2026): 5–10 dışındaki seviyenin sınıflarında sitenin materyalleri (sistem/sinifmateryal.js) */
+        '<p class="lsv-not">5–10. sınıfların kitaplığı (ders kitabı, belgeler, etkinlik kartları, kitap takibi) kendiliğinden hazır gelir; ' +
+        'başka seviyelerin kitaplığında sitenin bütün materyalleri olur (ders kitapları hariç).</p>' +
         '<div class="lsv-ayrac">ya da adını yaz</div>' +
         '<label for="lsvAd">Başka bir seviye ya da sınıf</label>' +
         '<input type="text" id="lsvAd" placeholder="Ör. 6-B, 11. sınıf, Hazırlık" autocomplete="off" maxlength="60">' +
@@ -1925,9 +1927,9 @@ function llSeviyeEkleAc(kId, sonra) {
             tani.innerHTML = '✓ <b>' + t.no + '. sınıf</b> olarak tanındı' +
                 (var_[t.no] ? ' — var olan ' + t.no + '. sınıfa eklenir' : ' — seviye kurulur') +
                 (t.sube ? ', <b>' + t.no + t.sube + '</b> sınıfı açılır' : '') + '.' +
-                (ih ? ' Kitaplığı hazır.' : ' (Hazır kitaplık 5–10. sınıflarda.)');
+                (ih ? ' Kitaplığı hazır.' : ' Kitaplığında sitenin bütün materyalleri olur (ders kitapları hariç).');
         } else {
-            tani.innerHTML = '«' + behKacis(v) + '» adıyla yeni seviye kurulur.';
+            tani.innerHTML = '«' + behKacis(v) + '» adıyla yeni seviye kurulur. Kitaplığında sitenin bütün materyalleri olur (ders kitapları hariç).';
         }
     };
     gir.addEventListener('input', yazTani);
@@ -5625,20 +5627,45 @@ function llOkulKurumEkle() {
 /* Okul penceresinden seviye ayarlarini ac: once pencere kapanir, sonra
    ayar penceresi acilir (ikisi ust uste binmesin). */
 function llOkulSeviyeAyar(lId, odak) {
-    llOkulPopupKapat();
-    /* Ayar penceresi Listelerim bolumunun icinde yasiyor; baska bir
-       gorunumdeyken acilirsa gorunmez kalir. Once oraya gecilir. */
+    /* SEVİYE AYARI YERİNDE (02.12.2026) — yönetici: "bi seviye ayarına basınca arkada sınıf listesi açılan bi yer
+       açılıyor, direkt anasayfada açılsın, yani sınıf açıldığında zaten seviye ayarları kontrol edilebiliyor ama seviye
+       ayarlarına sınıf açmadan bakılmak istendiğinde anasayfa üzerinde açılsın" · "seviye ayarlarını sınıf açmadan
+       bakınca o seviyedeki bi sınıf açılıyordu, ayrıca bu ayarlardan sonra geri dönünce kurum kayboluyor, akordiyon
+       sistemden açılmıyor".
+       Eskiden okul penceresi kapatılıp Listelerim'e geçiliyordu: arkada o seviyenin sınıfı açılıyordu; anasayfadaki
+       Sınıflarım'ın İÇİNDEKİ okul da (#llOkulPopup, .sn-okul-ici) kapatmayla silindiği için anasayfaya dönünce kurum
+       yoktu, akordiyon boş açılıyordu. Artık sınıf listesi açık değilse görünüm DEĞİŞMEZ: ayar penceresi
+       openLvlConfig → llGovdeyeAl ile «görünmez taşıyıcı» kipinde sayfanın üstünde açılır (profildeki gibi).
+         · anasayfadaki okul yerinde kalır; ayrı sekmedeki okul penceresi ayar açıkken gizlenir, kapanınca geri gelir;
+         · pencere açıkken başka seviyenin sınıfı seçili sayılmaz (kaydedince o sınıfın notları çizilmesin); pencere
+           kapanınca önceki seçim (curLId / curCId) geri gelir — hiçbir sınıf açılmaz.
+       Sınıf listesi açıkken (Listelerim) eskisi gibi: okul penceresi kapanır, ayar listenin üstünde açılır. */
+    var listede = false;
+    try { listede = typeof appState !== 'undefined' && appState.currentView === 'listelerim-section'; } catch (e) { }
+    if (listede) {
+        llOkulPopupKapat();
+        setTimeout(function () {
+            try { openLvlConfig(lId, odak); }
+            catch (e) { console.warn('seviye ayarları açılamadı:', e && e.message); }
+        }, 0);
+        return;
+    }
+    var p = document.getElementById('llOkulPopup');
+    var icerde = !!(p && p.closest && p.closest('#siniflarim'));
+    if (p && !icerde) p.style.display = 'none';
+    var eskiL = curLId, eskiC = curCId;
     try {
-        if (typeof appState !== 'undefined' && appState.currentView !== 'listelerim-section' &&
-            typeof changeView === 'function') {
-            changeView('listelerim-section');
-            try { initListelerim(); } catch (e) { }
-        }
-    } catch (e) { }
-    setTimeout(function () {
-        try { openLvlConfig(lId, odak); }
-        catch (e) { console.warn('seviye ayarları açılamadı:', e && e.message); }
-    }, 0);
+        var lv = (data && data.levels) ? data.levels[lId] : null;
+        if (eskiC && !(lv && lv.classes && lv.classes[eskiC])) curCId = null;
+        openLvlConfig(lId, odak);
+    } catch (e) { console.warn('seviye ayarları açılamadı:', e && e.message); }
+    var m = document.getElementById('lvlModal');
+    var bekci = setInterval(function () {
+        if (m && m.style.display && m.style.display !== 'none') return;
+        clearInterval(bekci);
+        if (curLId === lId) { curLId = eskiL; curCId = eskiC; }
+        if (p && !icerde && document.body.contains(p)) p.style.display = '';
+    }, 300);
 }
 /* PENCEREDEN EKLEME (05.10.2026) — öğretmen: "okul svg'sine basınca
    sınıf kurum ekleme gibi işlemler yapılabilsin".
