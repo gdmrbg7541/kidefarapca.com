@@ -1303,6 +1303,10 @@
 
     function okulIcineKoy(bolum) {
         if (baskaSekmeMi()) return;          /* okul/sınıf sekmesine karışma */
+        /* KURUM SİMGESİNDEN AÇILAN PENCERE (02.12.2026): sınıf listesindeyken rozetteki okul simgesiyle açılan
+           pencere anasayfanın (gizli) içine alınmasın — yoksa ekranda hiçbir şey görünmüyordu. Pencere kapanınca
+           bina buraya yeniden kurulur (sistem/sinifbag.js › okulPencereAc). */
+        try { if (window.KidefSinifBag && window.KidefSinifBag.yalnizOkul) return; } catch (e) { }
         var yuva = bolum.querySelector('.sn-okul');
         if (!yuva) return;
         var p = document.getElementById('llOkulPopup');

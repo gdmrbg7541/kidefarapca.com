@@ -338,18 +338,29 @@
     function okulPencereAc() {
         var sinifSekmesi = !!parametre() ||
             document.documentElement.classList.contains(YALNIZ);
-        if (!sinifSekmesi) {
-            /* Anasayfa sekmesi: pencere eskisi gibi, sınıf da aynı sekmede
-               seçilir (orada başlık da duruyor, bir şey saklamıyoruz). */
+        /* KURUM SİMGESİNDEN AYRI SEKME (02.12.2026) — öğretmen: "kurum svg sinden bi sınıf açınca ayrı sekme
+           olarak açılması lazım". Pencereden seçilen sınıf artık kendi sekmesinde açılıyor (hesap/listelerim.js,
+           llOkulSinifSec). Ana sekmede sınıf listesi açıkken de pencere listenin üstünde açılır: eskiden
+           anasayfadaki Sınıflarım onu kendi (gizli) bölümüne alıyordu, ekranda hiçbir şey görünmüyordu. Pencere
+           kapanınca anasayfadaki bina yeniden kurulur. */
+        var listede = false;
+        try {
+            var ls = document.getElementById('listelerim-section');
+            listede = !!ls && getComputedStyle(ls).display !== 'none';
+        } catch (e) { }
+        if (!sinifSekmesi && !listede) {
+            /* Anasayfa görünümü: pencere eskisi gibi. */
             try { if (typeof llOkulPopupAc === 'function') llOkulPopupAc(); } catch (e) { }
             return;
         }
         yalnizOkul = true;
         try { if (typeof llOkulPopupAc === 'function') llOkulPopupAc(); } catch (e) { }
-        var z = setInterval(function () {        /* seçim yapılmadan kapatılırsa */
-            if (document.getElementById('llOkulPopup')) return;
+        var z = setInterval(function () {        /* pencere kapandı (seçimle ya da seçimsiz) */
+            var p = document.getElementById('llOkulPopup');
+            if (p && !(p.closest && p.closest('#siniflarim'))) return;
             clearInterval(z);
             if (!okulModuMu()) yalnizOkul = false;
+            if (!sinifSekmesi) { try { if (window.KidefSiniflarim) window.KidefSiniflarim.ciz(); } catch (e) { } }
         }, 400);
     }
 

@@ -632,9 +632,11 @@
          (eşten eşede toplam ≈ 10 Mbit/sn öğrencilere bölünür, öğrenci başına 0,6–2,5); bant daralınca çözünürlük
          korunur, önce kare düşer (yazı net kalır). */
       p.encodings[0].maxBitrate = sfu ? 2500000 : Math.max(600000, Math.min(2500000, Math.round(10000000 / k)));
-      p.encodings[0].maxFramerate = (sfu || k <= 4) ? 15 : (k <= 10 ? 10 : 6);
+      /* KAYDIRMA (02.12.2026) — öğretmen: "ekranı kaydırırken öğrencide kasma oluyor". Kare sınırı 15 → 30 (kalabalıkta 15 / 8);
+         «balanced»: kaydırırken kare de çözünürlük de biraz esner, ekran durunca kısa sürede yine tam netlik */
+      p.encodings[0].maxFramerate = (sfu || k <= 4) ? 30 : (k <= 10 ? 15 : 8);
       p.encodings[0].scaleResolutionDownBy = 1;
-      p.degradationPreference = 'maintain-resolution';
+      p.degradationPreference = 'balanced';
       var s = sender.setParameters(p);
       if (s && s.catch) s.catch(function (e) {
         iz('ekranAyarHata', e && e.message);
@@ -698,7 +700,7 @@
     if (OGR || V.ekran || D.cikiyor || D.ekranIsteniyor || !ekranDestek()) return;
     var md = navigator.mediaDevices, ilk;
     var iste = function (ses) {
-      return md.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 15 }, width: { max: 1920 }, height: { max: 1080 } }, audio: ses,
+      return md.getDisplayMedia({ video: { frameRate: { ideal: 30, max: 30 }, width: { max: 1920 }, height: { max: 1080 } }, audio: ses,
                                   selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include' });
     };
     D.ekranIsteniyor = true;

@@ -4270,8 +4270,11 @@
     try { d = w.document; } catch (e) { return null; }
     var p = isaretBelgede(d, w, v, CERCEVE.clientWidth || window.innerWidth, CERCEVE.clientHeight || window.innerHeight);
     if (!p) return null;
-    return { x: p.x + CERCEVE.offsetLeft + CERCEVE.clientLeft, y: p.y + CERCEVE.offsetTop + CERCEVE.clientTop };
+    var ks = cerceveOlcek();                                       /* canlı ders: öğrencinin çerçevesi öğretmenin boyunda, ölçekli */
+    return { x: p.x * ks + CERCEVE.offsetLeft + CERCEVE.clientLeft, y: p.y * ks + CERCEVE.offsetTop + CERCEVE.clientTop };
   }
+  /* CANLI DERS · AYNI BİÇİM (02.12.2026): öğrencide çerçeve öğretmenin görünüm boyunda dizilip ölçekleniyor (hesap/canliAyna.js) */
+  function cerceveOlcek() { var k = CANLI_OGR ? +window.__kidefCerceveOlcek : 1; return k > 0 && !CERCEVE.classList.contains('th-buyuk') ? k : 1; }
   /* tarif → belgenin kendi görünümündeki nokta (tahta alanında: aynadaki kopya) */
   function isaretBelgede(d, w, v, fw, fh) {
     if (!d || !d.body || !v) return null;
@@ -5032,7 +5035,7 @@
     var R = M.R, k = M.k;
     var fx = IZ.x - CERCEVE.offsetLeft - CERCEVE.clientLeft, fy = IZ.y - CERCEVE.offsetTop - CERCEVE.clientTop;
     M.kap.style.transform = 'translate3d(' + Math.round(IZ.x - R) + 'px,' + Math.round(IZ.y - R) + 'px,0)';
-    M.ifr.style.transform = 'translate(' + Math.round(R - fx * k) + 'px,' + Math.round(R - fy * k) + 'px) scale(' + k + ')';
+    M.ifr.style.transform = 'translate(' + Math.round(R - fx * k) + 'px,' + Math.round(R - fy * k) + 'px) scale(' + (k * cerceveOlcek()) + ')';
   }
 
   /* mercek kurulamazsa (yedek): eskisi gibi bütün çerçeve o noktanın çevresinde büyür */

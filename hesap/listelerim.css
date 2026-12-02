@@ -4505,3 +4505,29 @@ html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
     #llOkulPopup .okul-kat[data-lid] .okul-mtus.okul-ayar-tus .lli{ width: 22px; height: 22px; }
     #llOkulPopup .okul-govde > .okul-kat[data-lid]{ padding-top: 30px; padding-bottom: 24px; }
 }
+
+/* ==========================================================================
+   SAAT İLK, GERİ SAYIM KÜÇÜLDÜ (02.12.2026) — öğretmen: "sınıf araçlarından geri sayımın üzerinden geç daha küçük olsun
+   çok büyük olmuş, ayrıca saat te ekle saniyeli olsun, saat sekmesi en başta olsun".
+   Geri sayım (ve aynı boydaki kronometre) normal görünümde orta boy: eskiden rakamlar ekran genişliğinin dörtte biri
+   kadardı (1366 px'te 320 px), düğmeler sayfanın altına taşıyordu. Tam ekranda (tahtaya yansıtma) yine büyük.
+   Telefonun kuralları (≤768 px) aynen. Saat aracının biçimi sistem/sinifsaat.js'te.
+   ========================================================================== */
+@media (min-width: 769px){
+    #ll-root #llAracSayim #countdown-display,
+    #ll-root #llAracKron #stopwatch-display{ font-size: clamp(3rem, 7.5vw, 7rem) !important; padding: 14px 12px !important; margin: 6px 0 14px !important; }
+    #ll-root #llAracSayim .tool-controls{ gap: 14px !important; }
+    #ll-root #llAracSayim .tool-controls > div:first-child{ padding: 10px 18px !important; gap: 14px !important; }
+    #ll-root #llAracSayim .tool-controls > div:first-child > button{ width: 56px !important; height: 56px !important; font-size: 1.9rem !important; border-width: 2px !important; }
+    #ll-root #llAracSayim #manual-min-val{ font-size: 3rem !important; }
+    #ll-root #llAracSayim .tool-controls > div:last-child button,
+    #ll-root #llAracKron .tool-controls button{ padding: 11px 26px !important; font-size: 1.1rem !important; }
+    #ll-root #llAracKron #lapList{ font-size: 1.05rem !important; }
+}
+#ll-root #llAracSayim:fullscreen #countdown-display{ font-size: clamp(6rem, 24vw, 22rem) !important; }
+#ll-root #llAracKron:fullscreen #stopwatch-display{ font-size: clamp(5rem, 15vw, 18rem) !important; }
+/* Saat hapındaki saniye ibresi döner (dakikada bir tur) */
+#ll-root #llAracHaplar .hi-saat-sn{ transform-box: view-box; transform-origin: 12px 12px; animation: hiSaatSn 60s steps(60) infinite; }
+@keyframes hiSaatSn{ to{ transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce){ #ll-root #llAracHaplar .hi-saat-sn{ animation: none; } }
+html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }

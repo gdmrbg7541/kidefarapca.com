@@ -846,10 +846,12 @@ window.llGvPanel = llGvPanel;
 /* KURAYLA SEC BURADAN CIKTI: artik Ogrenciler seridinde bir mod
    (llNotModSec -> 'kura'). Araclar seridinde geri sayim, kronometre ve
    takim kaldi; varsayilan geri sayim. */
-let llAracModu = 'sayim';   // 'sayim' | 'kron' | 'takim'
+let llAracModu = 'saat';    // 'saat' | 'sayim' | 'kron' | 'takim' — SAAT İLK (02.12.2026): varsayılan araç Saat
 function llAracSec(m) {
-    llAracModu = (m === 'kron' || m === 'takim') ? m : 'sayim';
-    const esle = { sayim: 'llAracSayim', kron: 'llAracKron', takim: 'llAracTakim' };
+    /* SAAT İLK (02.12.2026) — öğretmen: "saat te ekle saniyeli olsun, saat sekmesi en başta olsun". Saat ilk ve
+       varsayılan araç; içini sistem/sinifsaat.js çizer, başka araca geçilince sayacı durur. */
+    llAracModu = (m === 'sayim' || m === 'kron' || m === 'takim') ? m : 'saat';
+    const esle = { saat: 'llAracSaat', sayim: 'llAracSayim', kron: 'llAracKron', takim: 'llAracTakim' };
     Object.keys(esle).forEach(k => {
         const el = document.getElementById(esle[k]);
         if (el) el.style.display = (k === llAracModu) ? '' : 'none';
@@ -858,6 +860,7 @@ function llAracSec(m) {
         b.classList.toggle('aktif', b.getAttribute('data-arac') === llAracModu);
     });
     if (llAracModu === 'takim' && typeof llTakimCiz === 'function') llTakimCiz();
+    try { if (window.KidefSinifSaat) { if (llAracModu === 'saat') KidefSinifSaat.ciz(); else KidefSinifSaat.durdur(); } } catch (e) { }
 }
 window.llAracSec = llAracSec;
 
@@ -5292,7 +5295,10 @@ function llOkulPopupAc() {
         '<button type="button" class="okul-kapat" title="Kapat" onclick="llOkulPopupKapat()">&times;</button>' +
         '</span></div>' +
         '<div class="okul-icerik">' + ic + '</div></div>';
-    k.addEventListener('click', function (e) { if (e.target === k) llOkulPopupKapat(); });
+    /* ANASAYFADAKİ BİNA KAPANMAZ (02.12.2026 — KURUM SİMGESİNDEN AYRI SEKME ile): Sınıflarım'ın içindeki bina bir
+       pencere değil; boşluğuna tıklamak ya da Esc onu silmesin — yoksa anasayfada kurum kayboluyor, akordiyon boş
+       açılıyordu (ör. başka bir pencereyi Esc ile kapatınca). */
+    k.addEventListener('click', function (e) { if (e.target === k && !(k.closest && k.closest('#siniflarim'))) llOkulPopupKapat(); });
     document.body.appendChild(k);
     try { llKapiGiydir(); } catch (e) { }          /* kapı giydirmeleri (26.10.2026) */
     try { if (window.KidefOkulKitaplik) window.KidefOkulKitaplik.yenile(); } catch (e) { }   /* açık raf (26.10.2026) */
@@ -5305,7 +5311,12 @@ function llOkulPopupAc() {
         /* llKatSurukleBagla(k) — 02.12.2026: katlar kendiliğinden sıralı (llKatSirala), sürükleyerek sıralama kalktı */
     } catch (e) { console.warn('okul sahnesi:', e && e.message); }
     if (!window._llOkulEsc) {
-        window._llOkulEsc = function (e) { if (e.key === 'Escape') llOkulPopupKapat(); };
+        window._llOkulEsc = function (e) {
+            if (e.key !== 'Escape') return;
+            var p = document.getElementById('llOkulPopup');
+            if (p && p.closest && p.closest('#siniflarim')) return;      /* anasayfadaki bina pencere değil (02.12.2026) */
+            llOkulPopupKapat();
+        };
     }
     document.addEventListener('keydown', window._llOkulEsc);
 }
@@ -5580,6 +5591,39 @@ function llOkulSinifSec(lId, cId) {
        yüklenmiyor.
        Normal sekmede (pencere listenin üstündeyken) davranış DEĞİŞMİYOR:
        sınıf aynı sekmede seçilir. */
+    /* KURUM SİMGESİNDEN AYRI SEKME (02.12.2026) — öğretmen: "kurum svg sinden bi sınıf açınca ayrı sekme olarak
+       açılması lazım neden bi şeyler güncelleyince bu özellik kayboluyor anlamıyorum".
+       Anasayfadaki binadan sınıf zaten ayrı sekmede açılıyordu (aşağıda, değişmedi). Sınıf listesindeyken rozetin
+       solundaki okul (kurum) simgesiyle açılan pencerede ise seçilen sınıf, 06.10.2026'daki «sınıf değiştirince yeni
+       sekme açılmasın» isteğine göre BU sekmenin yerine geçiyordu; ana sekmede de pencere gizli anasayfanın içine
+       kaçıp hiç görünmüyordu (sistem/sinifbag.js, sistem/siniflarim.js). Artık o pencereden seçilen sınıf da KENDİ
+       sekmesinde açılır; pencere kapanır, bu sekme kendi sınıfında kalır. Bulunulan sınıfın kapısı yalnız pencereyi
+       kapatır. Aynı sekmede sınıf değiştirmek için sınıfın adına basınca açılan liste (llSinifListesiAc) eskisi gibi;
+       okul sekmesi (?okul=1) eskisi gibi. Tarayıcı yeni sekmeyi açtırmazsa eski yol (bu sekmede) işler.
+       BU DAVRANIŞ DENEMEYLE KORUNUYOR: _kaynak/yedekler/betikler/kurum-ayri-sekme/dene_sekme.py — okul binası,
+       kapılar, llOkulPopupAc / llOkulSinifSec, sistem/sinifbag.js ya da sistem/siniflarim.js değişirse koşulmalı. */
+    try {
+        var _sb = window.KidefSinifBag, _k = document.getElementById('llOkulPopup');
+        var _anasayfada = !!(_k && _k.closest && _k.closest('#siniflarim'));
+        var _okulSekmesi = /[?&]okul=1(?:&|$)/.test(location.search || '') ||
+            document.documentElement.classList.contains('sb-yalniz-okul');
+        var _ls = document.getElementById('listelerim-section');
+        var _listede = !!(_ls && getComputedStyle(_ls).display !== 'none');
+        var _sinifSekmesi = /[?&]sinif=/.test(location.search || '');
+        if (_k && !_anasayfada && !_okulSekmesi && (_sinifSekmesi || _listede || (_sb && _sb.yalnizOkul)) &&
+            _sb && typeof _sb.adres === 'function') {
+            var _a = null;
+            try { _a = window.llAktifSinif ? window.llAktifSinif() : null; } catch (e4) { }
+            if (_a && _a.lId === lId && _a.cId === cId) { llOkulPopupKapat(); return; }
+            var _w = null;
+            try { _w = window.open(_sb.adres(lId, cId), '_blank'); } catch (e2) { _w = null; }
+            if (_w) {
+                try { _w.opener = null; } catch (e3) { }      /* 'noopener'ın etkisi (Safari'de üçüncü değişken pencere açıyordu) */
+                llOkulPopupKapat();
+                return;
+            }
+        }
+    } catch (e) { }
     /* ANASAYFADAKİ AÇIK PANEL: sınıf yeni sekmede açılır, panel yerinde
        kalır — öğretmen arka arkaya birkaç sınıf açabilsin. */
     try {
