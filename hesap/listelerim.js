@@ -5027,10 +5027,15 @@ function llOkulPopupAc() {
                llOkulKapiAc 'acildi'yi ebeveyne (artık kasaya) verir. */
             /* KAPI GİYDİRMELERİ (26.10.2026): data-kapi ile her sınıf kendi giydirmesini
                alır (hesap/kapigiydirme.js); seçili sınıfın kasası da 'aktif'. */
-            kapilar += '<span class="okul-kapi-yuva"><span class="okul-cerceve' + (aktif ? ' aktif' : '') + '">' +
+            /* KAPI TABELASI (02.12.2026) — yönetici: "sınıf isimleri yukardaki kısma değiyor". Sınıfın adı artık
+               kasanın üstündeki duvarda bir tabelada: kanadın tepesine ve giydirmenin başlığına değmez, kapı açılırken
+               dönmez. Kanattaki eski plaka (.okul-kapi-ad) gizli durur — başka biçim ve betikler onu bulsun diye
+               silinmedi; tabela ekran okuyucudan saklı, kapının adı aria-label'da. */
+            kapilar += '<span class="okul-kapi-yuva tabelali"><span class="okul-kapi-tabela' + (aktif ? ' aktif' : '') + '" aria-hidden="true">' +
+                behKacis(lvl.classes[cId].name) + '</span><span class="okul-cerceve' + (aktif ? ' aktif' : '') + '">' +
                 '<button type="button" class="okul-kapi' + (aktif ? ' aktif' : '') + '"' +
                 ' data-kapi="' + lId + '/' + cId + '"' +
-                ' title="' + behKacis(lvl.classes[cId].name) + ' sınıfını aç"' +
+                ' title="' + behKacis(lvl.classes[cId].name) + ' sınıfını aç" aria-label="' + behKacis(lvl.classes[cId].name) + ' sınıfını aç"' +
                 ' onclick="llOkulKapiAc(this,\'' + lId + '\',\'' + cId + '\')">' +
                 '<i class="okul-kapi-cam" aria-hidden="true"></i>' +
                 '<span class="okul-kapi-ad">' + behKacis(lvl.classes[cId].name) + '</span>' +

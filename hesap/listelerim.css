@@ -4448,3 +4448,33 @@ html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
     #llOkulPopup .okul-govde > .okul-kat[data-lid]{ column-gap: 8px; row-gap: 12px; padding: 18px 20px 12px; }
     #llOkulPopup .okul-govde > .okul-kat[data-lid] .okul-kapilar{ gap: 18px 26px; }
 }
+
+/* ==========================================================================
+   KAPI TABELASI (02.12.2026) — yönetici: "sınıf isimleri yukardaki kısma değiyor".
+   Sınıfın adı kanadın tepesindeki plakadan çıktı; kasanın ÜSTÜNDE, duvarda bir tabela: kasa kadar geniş,
+   ortalı, kasayla arasında 6–7 px boşluk; kat çizgisine de değmez (katın üst boşluğu 14–18 px). Kapı
+   açılırken tabela yerinde kalır, giydirmenin başlığı artık hiç örtülmez. Boyu aynı: masaüstünde 21 px,
+   telefon ve tablette 15 px; seçili sınıfta turuncu. Kanattaki eski plaka gizli (listelerim.js: .tabelali).
+   Uzun ad kasaya sığmazsa sonu «…» (tam adı kapının title'ında).
+   ========================================================================== */
+#llOkulPopup .okul-kapi-yuva.tabelali{ flex-direction: column; align-items: stretch; gap: 6px; }
+#llOkulPopup .okul-kapi-yuva.tabelali .okul-kapi .okul-kapi-ad{ display: none; }
+#llOkulPopup .okul-kapi-yuva.tabelali > .okul-kapi-tabela{
+    display: block; box-sizing: border-box; width: 0; min-width: 100%;
+    padding: 2px 4px 3px; border-radius: 4px; text-align: center;
+    font-size: 15px; line-height: 1.1; font-weight: 900; letter-spacing: .2px; color: #0B1620;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: linear-gradient(180deg, #FFFFFF, #F3EEE4);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .4), inset 0 0 0 1.5px rgba(15, 27, 38, .7);
+    cursor: default; -webkit-user-select: none; user-select: none;
+}
+#llOkulPopup .okul-kapi-yuva.tabelali > .okul-kapi-tabela.aktif{
+    background: linear-gradient(180deg, #F59A3A, #D35F12); color: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .4), inset 0 0 0 1.5px rgba(120, 40, 0, .6);
+}
+@media (min-width: 900px){
+    #llOkulPopup .okul-kapi-yuva.tabelali{ gap: 7px; }
+    #llOkulPopup .okul-kapi-yuva.tabelali > .okul-kapi-tabela{ font-size: 21px; padding: 2px 6px 3px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(15, 27, 38, .72); }
+    #llOkulPopup .okul-kapi-yuva.tabelali > .okul-kapi-tabela.aktif{ box-shadow: 0 2px 4px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(120, 40, 0, .6); }
+}
