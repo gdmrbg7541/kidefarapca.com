@@ -6118,9 +6118,17 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
            videolar ana sitede değil, kidefarapca-materyal-10 deposunda (ana site
            GitHub Pages'in 1 GB sınırında).
            Önceki bağlantı: https://arapca.muallimun.net/flipbook/ihlar102026/ */
-        '10': { url: 'kitap/10-sinif-2026-2027/index.html', etiket: 'DİJİTAL KİTAP',
+        /* SEÇMELİ ARAPÇA (03.12.2026): 10. sınıfın ikinci kitabı da sitede — kitap/10-sinif-secmeli/ (sayfaları
+           kidefarapca-materyal-10 deposunda; _kaynak/uretici/kitapSec10Sayfa.py + kitapSec10Kur.py). Seçmeli seçiliyken
+           kart artık gizlenmiyor, Seçmeli Arapça kitabına gidiyor. */
+        '10': {
+          '2026-2027': { url: 'kitap/10-sinif-2026-2027/index.html', etiket: 'DİJİTAL KİTAP',
                 ipucu: '10. sınıf Arapça ders kitabı (2026-2027, Anadolu İmam Hatip Lisesi) — ' +
-                       'sayfa çevirmeli kitap; sesler ve videolar içinde; yeni sekmede açılır' }
+                       'sayfa çevirmeli kitap; sesler ve videolar içinde; yeni sekmede açılır' },
+          'secmeli': { url: 'kitap/10-sinif-secmeli/index.html', etiket: 'DİJİTAL KİTAP',
+                ipucu: '10. sınıf Seçmeli Arapça ders kitabı (Ortaöğretim, MEB Devlet Kitapları) — ' +
+                       'sayfa çevirmeli kitap; yeni sekmede açılır' }
+        }
       };
       function kitapKarti(sinif) {
         var k = DERS_KITABI[sinif]; if (!k) return null;
@@ -6135,24 +6143,27 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          bi yıl kitabı kullanılabilir, her zaman tüm kitaplara ulaşılabilmeli». Sınıfın Ders Kitabı kartı seçili kitaba
          gider (eskisi gibi); yanına o sınıfın ÖBÜR baskıları da birer Ders Kitabı olarak dizilir. Birden çok baskısı olan
          sınıfta kartın altındaki yazı «DİJİTAL KİTAP» yerine baskının adıdır. Yeni baskı eklenince buraya bir satır:
-         [adres, kart yazısı, ipucundaki ad]. Gizli kitap (7 · 2027-2028) burada yok. */
+         [adres, kart yazısı, ipucundaki ad, (dış bağlantıysa) kapak resmi]. Dış bağlantının kapağı kitap/kapaklar/ altında
+         (6 · 2025-2026: MEB PDF'inin ilk sayfası; renkli dış kapak PDF'te yok). Gizli kitap (7 · 2027-2028) burada yok. */
       var DERS_BASKILARI = {
         '5': [['kitap/5-sinif-2026-2027/index.html', '2026-2027', 'Maarif kitabı, 2026-2027'],
               ['kitap/5-sinif-2025-2026/index.html', '2025-2026', 'Maarif kitabı, 2025-2026 baskısı'],
               ['kitap/5-sinif-2024-2025/index.html', '2024-2025', 'önceki kitap, 2024-2025']],
         '6': [['kitap/6-sinif-2026-2027/index.html', '2026-2027', '2026-2027 kitabı'],
-              [KITAP_PORTAL, 'PORTAL 2025-26', '2025-2026 kitabı, Arapça Ders Kitapları Portalı (muallimun.net)']],
+              [KITAP_PORTAL, 'PORTAL 2025-26', '2025-2026 kitabı, Arapça Ders Kitapları Portalı (muallimun.net)', 'kitap/kapaklar/6-sinif-2025-2026.webp']],
         '7': [['kitap/7-sinif-devlet-2026-2027/index.html', 'DEVLET 2026-27', 'MEB Devlet Kitapları, 2026-2027'],
               ['kitap/7-sinif-2026-2027/index.html', 'MEKTEP 2025-26', 'Mektep Yayınları, 2025-2026'],
-              ['kitap/7-sinif-mektep-2024-2025/index.html', 'MEKTEP 2024-25', 'Mektep Yayınları, 2024-2025']]
+              ['kitap/7-sinif-mektep-2024-2025/index.html', 'MEKTEP 2024-25', 'Mektep Yayınları, 2024-2025']],
+        '10': [['kitap/10-sinif-2026-2027/index.html', 'MAARİF 2026-27', 'Anadolu İmam Hatip Lisesi, Maarif kitabı, 2026-2027'],
+               ['kitap/10-sinif-secmeli/index.html', 'SEÇMELİ', 'Ortaöğretim Seçmeli Arapça']]
       };
       function kitapKartlari(sinif) {
         var ana = kitapKarti(sinif); if (!ana) return [];
         var B = DERS_BASKILARI[String(sinif)]; if (!B || B.length < 2) return [ana];
         var ob = [];
         B.forEach(function (b) {
-          if (b[0] === ana.bag) { ana.etiket = b[1]; return; }
-          ob.push({ ad: 'Ders Kitabı', renk: '#D97706', ikon: 'kitap', bag: b[0], kapak: kitapKapagi(b[0]), etiket: b[1],
+          if (b[0] === ana.bag) { ana.etiket = b[1]; if (b[3]) ana.kapak = b[3]; return; }
+          ob.push({ ad: 'Ders Kitabı', renk: '#D97706', ikon: 'kitap', bag: b[0], kapak: b[3] || kitapKapagi(b[0]), etiket: b[1],
                     antet: sinif + '. SINIF · KİTAP', baskiEk: true,
                     ipucu: sinif + '. sınıf Arapça ders kitabı (' + b[2] + '); yeni sekmede açılır' });
         });
@@ -6268,7 +6279,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       function ihdocKur(mount) {
         var sinif = mount.getAttribute('data-sinif');
         var sec = (sinif === '10' && seciliKitap('10') === 'secmeli');
-        var kk = sec ? null : kitapKarti(sinif);
+        var kk = kitapKarti(sinif);   /* Seçmeli Arapça da sitede (03.12.2026): kart gizlenmez */
         var turler = sinifTurleri(sinif);
         /* Ders kitabının hemen yanında Kidef Arapça kitabı (26.10.2026), onun yanında Metinlerle
            Arapça kitabı (18.11.2026), sonra sınıf defteri. */
@@ -6624,7 +6635,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       window.ihKitapKur = function (mount, sinif, ek) {
         if (!mount) return false;
         var s = String(sinif);
-        var kk = (s === '10' && seciliKitap('10') === 'secmeli') ? null : kitapKarti(s);
+        var kk = kitapKarti(s);   /* Seçmeli Arapça da sitede (03.12.2026) */
         var mk = metinKarti(s);
         var od = (ek && ek.ogretmen) ? ogtDefterKarti(ek.ogretmen) : null;
         var kc = (ek && Array.isArray(ek.kitapciklar)) ? ek.kitapciklar.slice(-40).map(kitapcikKarti).filter(Boolean) : [];

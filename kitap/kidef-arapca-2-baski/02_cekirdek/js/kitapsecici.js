@@ -92,6 +92,10 @@
        kitabı. Sayfaları, sesleri ve videoları kidefarapca-materyal-10 deposunda. */
     { id: '10-sinif-2026-2027',   ad: 'Arapça 10',    alt: 'Anadolu İmam Hatip Lisesi · 2026-2027',
       renk: '#C0392B', im: '10', guncel: true },
+    /* 10. sınıf SEÇMELİ ARAPÇA (03.12.2026): Ortaöğretim seçmeli kitabı (MEB Devlet Kitapları). Sayfaları
+       kidefarapca-materyal-10 deposunda (10-sinif-secmeli); ses/video yok. */
+    { id: '10-sinif-secmeli',     ad: 'Seçmeli Arapça 10', alt: 'Ortaöğretim Seçmeli · 2026-2027',
+      renk: '#A93226', im: '10', guncel: true },
     /* KİDEF'LE! (14.11.2026): 5-10. sınıf ders kitaplarının uzun diyalog ve metinleri — kelime kelime Türkçesi, kök çalışması */
     { id: 'metinlerle-arapca',    ad: 'Metinlerle Arapça', alt: 'Metin tahlilleri · 5-10. sınıf',
       renk: '#17817E', im: 'M' },
