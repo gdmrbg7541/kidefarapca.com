@@ -6134,6 +6134,32 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         return { ad: 'Ders Kitabı', renk: '#D97706', ikon: 'kitap', bag: k.url,
                  etiket: k.etiket, ipucu: k.ipucu, antet: sinif + '. SINIF · KİTAP' };
       }
+      /* BÜTÜN BASKILAR (03.12.2026) — öğretmen: «bi öğretmen 5. sınıfta başka bi yılın kitabı 6. sınıfta başka 7 de başka
+         bi yıl kitabı kullanılabilir, her zaman tüm kitaplara ulaşılabilmeli». Sınıfın Ders Kitabı kartı seçili kitaba
+         gider (eskisi gibi); yanına o sınıfın ÖBÜR baskıları da birer Ders Kitabı olarak dizilir. Birden çok baskısı olan
+         sınıfta kartın altındaki yazı «DİJİTAL KİTAP» yerine baskının adıdır. Yeni baskı eklenince buraya bir satır:
+         [adres, kart yazısı, ipucundaki ad]. Gizli kitap (7 · 2027-2028) burada yok. */
+      var DERS_BASKILARI = {
+        '5': [['kitap/5-sinif-2026-2027/index.html', '2026-2027', 'Maarif kitabı, 2026-2027'],
+              ['kitap/5-sinif-2025-2026/index.html', '2025-2026', 'Maarif kitabı, 2025-2026 baskısı'],
+              ['kitap/5-sinif-2024-2025/index.html', '2024-2025', 'önceki kitap, 2024-2025']],
+        '6': [['kitap/6-sinif-2026-2027/index.html', '2026-2027', '2026-2027 kitabı'],
+              [KITAP_PORTAL, 'PORTAL 2025-26', '2025-2026 kitabı, Arapça Ders Kitapları Portalı (muallimun.net)']],
+        '7': [['kitap/7-sinif-devlet-2026-2027/index.html', 'DEVLET 2026-27', 'MEB Devlet Kitapları, 2026-2027'],
+              ['kitap/7-sinif-2026-2027/index.html', 'MEKTEP 2025-26', 'Mektep Yayınları, 2025-2026'],
+              ['kitap/7-sinif-mektep-2024-2025/index.html', 'MEKTEP 2024-25', 'Mektep Yayınları, 2024-2025']]
+      };
+      function kitapKartlari(sinif) {
+        var ana = kitapKarti(sinif); if (!ana) return [];
+        var B = DERS_BASKILARI[String(sinif)]; if (!B || B.length < 2) return [ana];
+        var L = [ana];
+        B.forEach(function (b) {
+          if (b[0] === ana.bag) { ana.etiket = b[1]; return; }
+          L.push({ ad: 'Ders Kitabı', renk: '#D97706', ikon: 'kitap', bag: b[0], etiket: b[1], antet: sinif + '. SINIF · KİTAP',
+                   ipucu: sinif + '. sınıf Arapça ders kitabı (' + b[2] + '); yeni sekmede açılır' });
+        });
+        return L;
+      }
       /* KİDEF ARAPÇA KİTABI (26.10.2026) — öğretmen: "kidef arapça kitap flipbooku
          ders kitabının yanında kart olarak değil ders kitabı tasarımına benzer ama
          üstünde kidef arapça yazan güzel bi animasyonlu svg olarak yazılsın" ·
@@ -6231,7 +6257,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
            Arapça kitabı (18.11.2026), sonra sınıf defteri. */
         var mk = metinKarti(sinif);
         /* KİTAPÇIK (30.11.2026): öğretmen ve yöneticide Sınıf Defteri'nin yanında «Kitapçık» (hazırlama) */
-        var liste = (kk ? [kk] : []).concat([kidefKarti()], mk ? [mk] : [], [defterKarti(sinif)],
+        var liste = (kk ? kitapKartlari(sinif) : []).concat([kidefKarti()], mk ? [mk] : [], [defterKarti(sinif)],   /* BÜTÜN BASKILAR (03.12.2026) */
                                             kitapcikOgretmenMi() ? [kitapcikHazirlaKarti(sinif)] : [], turler);
         a4IzgaraKur(mount, sinif + '. SINIF · BELGE', 'sinif', liste, function (t) {
           if (sec && SEC10_PDF[t.ad]) return SEC10_PDF[t.ad];
@@ -6585,7 +6611,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         var mk = metinKarti(s);
         var od = (ek && ek.ogretmen) ? ogtDefterKarti(ek.ogretmen) : null;
         var kc = (ek && Array.isArray(ek.kitapciklar)) ? ek.kitapciklar.slice(-40).map(kitapcikKarti).filter(Boolean) : [];
-        a4IzgaraKur(mount, s + '. SINIF · KİTAP', 'sinif', (kk ? [kk] : []).concat([kidefKarti()], mk ? [mk] : [], od ? [od] : [], kc, [ogrDefterKarti(s)]),
+        a4IzgaraKur(mount, s + '. SINIF · KİTAP', 'sinif', (kk ? kitapKartlari(s) : []).concat([kidefKarti()], mk ? [mk] : [], od ? [od] : [], kc, [ogrDefterKarti(s)]),   /* BÜTÜN BASKILAR: öğrenci de kendi sınıfının bütün baskılarını açar */
           function () { return []; });
         return true;
       };
