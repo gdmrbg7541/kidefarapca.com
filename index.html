@@ -1191,7 +1191,11 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          (04.10.2026 — öğretmen: "boyut küçük foto gibi olsun, foto alanı
          da sabit olacak"). İkisi de bu boyda; içerik ne olursa olsun
          bölümün yüksekliği değişmiyor. */
-      #guncellemeler{ margin:0 0 10px; --gd-boy:280px; }
+      #guncellemeler{ margin:0 0 10px; --gd-boy:260px; --gd-kagit:330px; }
+      /* SINIFTA YENİ GENİŞ (03.12.2026) — öğretmen: "sınıfta yeni kısmı masaüstünde daha büyük yer kaplasın galeri daha
+         küçük olsun, sınıfta yeni kısmındaki yazı boyutunu daha küçük yap ki scroll yapmadan daha fazla şey okunabilsin".
+         Masaüstünde Sınıfta Yeni 2/3, Galeri 1/3; kâğıdın boyu --gd-kagit (330 px), fotoğraf çerçevesininki --gd-boy
+         (260 px). Telefonda ikisi de 240 px, alt alta. Betik: _kaynak/uretici/siniftaYeniDuzen.py */
       /* YALNIZ GİRİŞ YAPANA (17.10.2026) — öğretmen: "sınıfta yeni kısmı ve
          galeri kısmı sadece hesaba giriş yapanlar tarafından görülsün".
          <html>'e kd-girisli'yi bölümün altındaki küçük betik koyar;
@@ -1201,7 +1205,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          bölüm yalnız öğretmen/yönetici hesabında (html.kd-ogretmen, aynı betik koyar). */
       html:not(.kd-ogretmen) #guncellemeler{ display:none !important; }
       #guncellemeler .gd-kutu{
-        display:grid; grid-template-columns:1fr 1fr; gap:20px;
+        display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:20px;
         background:linear-gradient(140deg,#FBFDFC,#FFFFFF 58%);
         border:2px solid #E3E8EF; border-radius:20px;
         padding:16px 18px 14px; box-shadow:0 8px 24px rgba(31,36,48,.07);
@@ -1297,7 +1301,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          kayıyor; bant ile solma kaydırma kutusunun dışında kaldığı için
          kırpılmıyor. Bölümün boyu duyuru uzunluğundan etkilenmiyor. */
       #guncellemeler .gd-duyuru{
-        position:relative; flex:0 0 auto; height:var(--gd-boy);
+        position:relative; flex:0 0 auto; height:var(--gd-kagit, var(--gd-boy));
         background:#fff; border:1px solid #E6E9EE; border-radius:5px;
         box-shadow:0 1px 2px rgba(31,36,48,.06), 0 14px 30px rgba(31,36,48,.11);
       }
@@ -1319,13 +1323,13 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       /* KÂĞIT GÖRÜNÜMÜ (04.10.2026, öğretmen isteği): duyuru bir sayfanın
          üstünde duruyor — ince kenarlık, iki katmanlı gölge, solda kenar
          boşluğu çizgisi, metnin arkasında defter çizgileri. Çizgiler satır
-         yüksekliğiyle birebir hizalı (metin 28 px · satır 40 px · çizgi
-         her 40 px'te), bu yüzden p'nin line-height'ı px olarak sabit. */
+         yüksekliğiyle birebir hizalı (metin 17 px · satır 26 px · çizgi
+         her 26 px'te; 03.12.2026'ya dek 28/40), bu yüzden p'nin line-height'ı px olarak sabit. */
       /* yazı kâğıdın içinde kayar; kenar boşluğu çizgisi metinle birlikte
          (background-attachment:local) */
       #guncellemeler .gd-kayit{
         height:100%; overflow-y:auto; overscroll-behavior:contain;
-        padding:22px 26px 34px 60px; border-radius:5px;
+        padding:16px 24px 30px 60px; border-radius:5px;
         background-image:linear-gradient(90deg,
           transparent 0 46px, rgba(224,83,59,.30) 46px 47.5px, transparent 47.5px);
         background-attachment:local;
@@ -1340,7 +1344,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       @keyframes gdGir{ from{ opacity:0; transform:translateX(10px); } to{ opacity:1; transform:none; } }
       @media (prefers-reduced-motion:reduce){ #guncellemeler .gd-gir{ animation:none; } }
       #guncellemeler .gd-ust{ display:flex; align-items:center; gap:8px; margin-bottom:4px; }
-      #guncellemeler .gd-tarih{ font-size:1rem; font-weight:700; color:#8A93A0; }
+      #guncellemeler .gd-tarih{ font-size:.9rem; font-weight:700; color:#8A93A0; }
       /* fikrin türü (Ders başı, Ölçme, Farklılaştırma…) */
       #guncellemeler .gd-etiket{
         font-size:.82rem; font-weight:800; letter-spacing:.02em; color:#8A6412;
@@ -1354,13 +1358,15 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       #guncellemeler .gd-rozet[hidden]{ display:none; }
       /* Okları kenardan alınca genişleyen yer yazıya verildi (03.10.2026) */
       /* 04.10.2026 — öğretmen: "başlık 30 px metin 28 px olsun".
-         rem değil px: verilen ölçü birebir uygulansın. */
-      #guncellemeler .gd-kayit h4{ margin:0 0 10px; font-size:30px; font-weight:800;
+         rem değil px: verilen ölçü birebir uygulansın.
+         03.12.2026 — öğretmen: "yazı boyutunu daha küçük yap ki scroll yapmadan daha fazla şey okunabilsin":
+         başlık 21 px, metin 17 px (satır ve defter çizgisi 26 px). */
+      #guncellemeler .gd-kayit h4{ margin:0 0 8px; font-size:21px; font-weight:800;
         color:#1F2430; line-height:1.25; }
       #guncellemeler .gd-kayit p{
-        margin:0; font-size:28px; color:#4A535F; line-height:40px;
+        margin:0; font-size:17px; color:#4A535F; line-height:26px;
         background:repeating-linear-gradient(180deg,
-          transparent 0 38.5px, #E7EDF4 38.5px 40px);
+          transparent 0 24.5px, #E7EDF4 24.5px 26px);
       }
 
       /* ---- sağ: tek fotoğraf ---- */
@@ -1402,22 +1408,41 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
 
       @media (max-width:860px){
         #guncellemeler .gd-kutu{ grid-template-columns:minmax(0,1fr); gap:16px; padding:14px 14px 12px; }
-        #guncellemeler{ --gd-boy:240px; }
+        #guncellemeler{ --gd-boy:240px; --gd-kagit:240px; }
         #guncellemeler .gd-ok{ width:40px; height:40px; }
         #guncellemeler .gd-ok svg{ width:22px; height:22px; }
         /* telefonda 30/28 px taşıyor: okunur ama sığan ölçüye iniyor.
-           Defter çizgisi de satır yüksekliğiyle birlikte 30 px'e iner. */
-        #guncellemeler .gd-kayit{ padding:18px 14px 30px 42px;
+           Defter çizgisi de satır yüksekliğiyle birlikte 30 px'e iner.
+           03.12.2026: başlık 18 px, metin 15 px, satır ve çizgi 23 px. */
+        #guncellemeler .gd-kayit{ padding:14px 12px 26px 42px;
           background-image:linear-gradient(90deg,
             transparent 0 30px, rgba(224,83,59,.28) 30px 31.5px, transparent 31.5px); }
         #guncellemeler .gd-duyuru::before{ left:22px; width:78px; height:16px; top:-7px; }
-        #guncellemeler .gd-kayit h4{ font-size:22px; }
-        #guncellemeler .gd-kayit p{ font-size:20px; line-height:30px;
+        #guncellemeler .gd-kayit h4{ font-size:18px; }
+        #guncellemeler .gd-kayit p{ font-size:15px; line-height:23px;
           background:repeating-linear-gradient(180deg,
-            transparent 0 28.5px, #E7EDF4 28.5px 30px); }
+            transparent 0 21.5px, #E7EDF4 21.5px 23px); }
         #guncellemeler .gd-govde{ gap:6px; }
         #guncellemeler .gd-kare{ max-width:100%; }
       }
+
+      /* SINIFTA YENİ GÖRSELLERİ KÜÇÜK (03.12.2026) — öğretmen: "svg leri de daha küçük yap". Bölümdeki animasyonlu
+         görsel, adımlar ve çipler yalnız burada küçülür; «Site özellikleri» kartında aynı görseller büyük kalır. */
+      #guncellemeler .ty-svg, #guncellemeler .gy-kutu .ty-svg{ max-width:250px; flex-basis:250px; }
+      #guncellemeler .ty-kutu{ gap:8px 14px; }
+      #guncellemeler .ty-vurgu{ font-size:15px; }
+      #guncellemeler .gy-yan{ flex:0 0 auto; font-size:14px; gap:2px; }
+      #guncellemeler .gy-kutu .gy-cipler{ flex:1 1 220px; }        /* geniş kâğıtta çipler adımların yanına */
+      #guncellemeler .ty-vurgu svg{ width:17px; height:17px; }
+      #guncellemeler .gy-ok{ margin-inline-start:12px; }
+      #guncellemeler .gy-ok svg{ width:14px; height:14px; }
+      #guncellemeler [class*="-adim"], #guncellemeler .ty-d, #guncellemeler .ty-sabit{ padding:3px 9px 3px 7px; gap:5px; }
+      #guncellemeler .ty-cipler{ gap:6px; }
+      #guncellemeler .ty-cip{ font-size:13px; padding:3px 10px 3px 7px; gap:5px; }
+      #guncellemeler .ty-cip svg{ width:16px; height:16px; }
+      @media (max-width:860px){ #guncellemeler .ty-svg, #guncellemeler .gy-kutu .ty-svg{ max-width:230px; flex-basis:230px; } }
+      /* orta genişlikte (861–1199 px) galeri fazla daralmasın: 3:2 */
+      @media (min-width:861px) and (max-width:1199px){ #guncellemeler .gd-kutu{ grid-template-columns:minmax(0,3fr) minmax(0,2fr); } }
 
       /* ---- büyüteç (lightbox) ---- */
       .gd-buyut{
@@ -8522,7 +8547,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          görev ayarı ayarlar/aylikYarisma, sayfa aylikyarisma.html -->
     <script defer src="sistem/aylikkart.js?v=f7bf99a7"></script>
     <script src="sistem/galeriveri.js?v=b5d6af07"></script>
-    <script src="sistem/galeri.js?v=ca829a59"></script>
+    <script src="sistem/galeri.js?v=f8c494a1"></script>
     <script src="hesap/listelerim.js?v=29dea9c7"></script>
     <!-- SAAT İLK (02.12.2026): Sınıf Araçları › Saat (saniyeli saat, bitişe kalan, ders saatleri) -->
     <script src="sistem/sinifsaat.js?v=768fa73d"></script>
