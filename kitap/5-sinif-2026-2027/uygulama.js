@@ -85,8 +85,9 @@
   /* ---------- flipbook ---------- */
   var flip = new window.Flip($('#ayna'), {
     toplam: TOPLAM, oran: K.oran, rtl: true,
-    gorselYolu: function (no) { return 'sayfa/' + ('00' + no).slice(-3) + '.webp'; },
-    kucukYolu: function (no) { return 'sayfa/k/' + ('00' + no).slice(-3) + '.webp'; },
+    /* SAYFA SÜRÜMÜ (03.12.2026): sayfa silinip/taşınınca resim adları aynı kalıyor; tarayıcı eski resmi göstermesin diye veri.js'teki sayfaV adrese eklenir */
+    gorselYolu: function (no) { return 'sayfa/' + ('00' + no).slice(-3) + '.webp' + (K.sayfaV ? '?v=' + K.sayfaV : ''); },
+    kucukYolu: function (no) { return 'sayfa/k/' + ('00' + no).slice(-3) + '.webp' + (K.sayfaV ? '?v=' + K.sayfaV : ''); },
     katmanKur: katmanKur,
     degisti: degisti
   });
