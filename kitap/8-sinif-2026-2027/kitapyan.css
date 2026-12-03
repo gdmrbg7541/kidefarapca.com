@@ -353,3 +353,55 @@ html.yanli .yan-ilerleme .git label { flex: 1 1 auto; min-width: 0 }
 .git .git-tus:active { transform: translateY(1px) }
 .git .git-tus svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
 #tIndir.pasif, #tIndir:disabled { opacity: .38; filter: grayscale(1); pointer-events: none; cursor: default }
+
+/* 8. SINIF KAREKOD (03.12.2026) — 9. sınıftan */
+/* KAREKOD ŞEFFAF (25.11.2026) — öğretmen: "şeffaf olacaklar ve tam karekod üstünde olacaklar, hem karekod görünecek hem
+   tıklanınca bi içeriğin açılacağı": simge / yazı yok, karekod görünür; türünün renginde ince soluk çerçeve */
+.nokta.kz-qr { background: transparent !important; border: 0 !important; box-shadow: none !important; color: transparent !important; padding: 0 !important;
+  border-radius: 7px !important; transform: none !important; animation: none; cursor: pointer; }
+.nokta.kz-qr > svg, .nokta.kz-qr > b, .nokta.kz-qr .ipucu { display: none !important; }
+.nokta.kz-qr::after { content: '' !important; display: block !important; position: absolute; inset: -3px; border-radius: 9px; pointer-events: none;
+  border: 2px solid var(--renk, #16A085); opacity: .38; transition: opacity .18s ease, background-color .18s ease, box-shadow .18s ease; }
+.nokta.kz-qr:hover::after, .nokta.kz-qr:focus-visible::after { opacity: 1; background: color-mix(in srgb, var(--renk, #16A085) 10%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--renk, #16A085) 18%, transparent); }
+.nokta.kz-qr:active::after, .nokta.kz-qr.basili::after { opacity: 1; background: color-mix(in srgb, var(--renk, #16A085) 22%, transparent); }
+.nokta.kz-qr.calan::after, .nokta.kz-qr.md-calan::after { opacity: 1; animation: kzQrNabiz 1.6s ease-in-out infinite; }
+.nokta.kz-qr.calan, .nokta.kz-qr.md-calan { background: transparent !important; animation: none !important; }
+@keyframes kzQrNabiz { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--renk, #16A085) 25%, transparent); } }
+body.ipuclari-kapali .nokta.kz-qr { opacity: 1 !important; }
+body.ipuclari-kapali .nokta.kz-qr::after { opacity: 0; }
+body.ipuclari-kapali .nokta.kz-qr:hover::after { opacity: 1; }
+
+/* KAREKOD ANİMASYONU (25.11.2026) — sayfa açılınca: tarama çizgisi + esneyen çerçeve + ışık halkası */
+.nokta.kz-qr { overflow: visible; }
+.nokta.kz-qr::before { content: '' !important; display: block !important; position: absolute !important; left: 4%; right: 4%; top: 0; height: 3px; inset: auto 4% auto 4%;
+  border-radius: 3px; pointer-events: none; opacity: 0; z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--renk, #16A085) 18%, #fff 50%, var(--renk, #16A085) 82%, transparent);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--renk, #16A085) 40%, transparent); }
+/* KAREKOD ANİMASYONU SADE (25.11.2026): bir tarama + kısa dokunma vurgusu, sayfa başına bir kez */
+.nokta.kz-qr.kz-qr-oyna::before { animation: kzQrTara .7s cubic-bezier(.4, 0, .6, 1) calc(var(--kz-qr-i, 0) * 60ms) 1 both; }
+.nokta.kz-qr.kz-qr-oyna::after { animation: kzQrDokun .45s ease-out calc(var(--kz-qr-i, 0) * 60ms + .7s) 1 both; }
+@keyframes kzQrDokun {
+  0% { transform: scale(1); opacity: .38; box-shadow: 0 0 0 0 color-mix(in srgb, var(--renk, #16A085) 35%, transparent); }
+  40% { transform: scale(1.04); opacity: .9; background: color-mix(in srgb, var(--renk, #16A085) 8%, transparent); }
+  100% { transform: scale(1); opacity: .38; box-shadow: 0 0 0 6px transparent; background: transparent; } }
+/* üstüne gelince yeniden tarama yok (KAREKOD ANİMASYONU SADE) */
+@keyframes kzQrTara {
+  0% { top: 2%; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { top: calc(98% - 3px); opacity: 0; } }
+@keyframes kzQrEsne {
+  0% { transform: scale(1); opacity: .38; box-shadow: 0 0 0 0 color-mix(in srgb, var(--renk, #16A085) 45%, transparent); }
+  35% { transform: scale(1.14); opacity: 1; background: color-mix(in srgb, var(--renk, #16A085) 12%, transparent); }
+  60% { transform: scale(.95); opacity: 1; box-shadow: 0 0 0 12px color-mix(in srgb, var(--renk, #16A085) 0%, transparent); }
+  80% { transform: scale(1.03); }
+  100% { transform: scale(1); opacity: .38; box-shadow: 0 0 0 0 transparent; background: transparent; } }
+body.ipuclari-kapali .nokta.kz-qr::before, body.ipuclari-kapali .nokta.kz-qr.kz-qr-oyna::after { animation: none !important; opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .nokta.kz-qr::before, .nokta.kz-qr.kz-qr-oyna::after { animation: none !important; } }
+
+/* KAREKOD DALGA (25.11.2026) — kutular birlikte bir kez taranır; büyüyüp küçülme yok, ortadan soluk bir dokunma dalgası yayılır */
+.nokta.kz-qr.kz-qr-oyna::before { animation: kzQrTara .7s cubic-bezier(.4, 0, .6, 1) 0s 1 both !important; }
+.nokta.kz-qr.kz-qr-oyna::after { animation: kzQrDalga .55s ease-out .68s 1 both !important; transform: none !important; }
+@keyframes kzQrDalga {
+  0% { opacity: .38; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--renk, #16A085) 30%, transparent) 0, color-mix(in srgb, var(--renk, #16A085) 30%, transparent) 30%, transparent 31%) center / 0% 0% no-repeat; }
+  25% { opacity: .9; }
+  100% { opacity: .38; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--renk, #16A085) 0%, transparent) 0, color-mix(in srgb, var(--renk, #16A085) 0%, transparent) 30%, transparent 31%) center / 260% 260% no-repeat; } }
+html.ds-ders .nokta.kz-qr::before, html.ds-ders .nokta.kz-qr::after { animation: none !important; }   /* sunum (ders) modunda vurgu yok */

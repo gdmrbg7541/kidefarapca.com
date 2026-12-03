@@ -2037,3 +2037,6 @@ html.ds-ders .ds-ebd > .ds-yon.aktif:not(.kisimli) { background: transparent; ou
 
 /* YÖNERGE ZAMANI (02.12.2026): sessiz etkinliğin yönerge kutusu şeritteki süresi dışında gizli */
 html.ds-ders .ds-ebd > .ds-yon.zgizli { display: none; }
+
+/* CEVAPLAR KIRMIZI (03.12.2026) */
+.yuz > .ds-cevap.ds-rkm .ds-ar, .yuz > .ds-cevap.ds-rkm .ds-tr { color: var(--rk); }

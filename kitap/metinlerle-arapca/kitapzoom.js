@@ -4388,6 +4388,9 @@
 
     /* CEVAP RENGİ (11.11.2026) — cevabın rengi: rk "#rrggbb"; resim SVG süzgeciyle o renge boyanır */
     function rkGecer(c) { return /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? String(c).toLowerCase() : ''; }
+    var DS_RK_VARS = '';                                   /* CEVAPLAR KIRMIZI (03.12.2026): kitabın varsayılan cevap rengi */
+    function dsRk(a) { return rkGecer(a && a.rk) || rkGecer(DS_RK_VARS); }
+
     function rkSuzgec(c) {
       c = rkGecer(c); if (!c) return 'none';
       var id = 'rkf-' + c.slice(1);
@@ -4424,7 +4427,7 @@
       if (!h && !cz) return false;
       var k = document.createElement('div');
       k.className = 'ds-cevap ds-vek'; k.setAttribute('data-ds', String(j)); k.setAttribute('aria-hidden', 'true');
-      if (rkGecer(a && a.rk)) { k.classList.add('ds-rk'); k.style.setProperty('--rk', rkGecer(a.rk)); }   /* CEVAP RENGİ */
+      if (dsRk(a)) { k.classList.add('ds-rk'); k.style.setProperty('--rk', dsRk(a)); if (!rkGecer(a && a.rk)) k.classList.add('ds-rkv'); }   /* CEVAP RENGİ */
       k.innerHTML = (cz ? '<svg class="cv-cizgi" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + cz + '</svg>' : '') + h;
       DS_CVA[y.getAttribute('data-sayfa') + ':' + j] = [];               /* CEVAP VURGU: yeni kurulan cevap kapalı (vurgulu kipte) */
       if (dsCvVurguMu(a) && !dsIzleyen()) [].forEach.call(k.querySelectorAll('[data-bs]'), function (e) { e.classList.add('ds-kapali'); });
@@ -5492,6 +5495,7 @@
       var cvq = dsCevapVeri(a); if (cvq && dsCevapVekKur(y, cvq, j, a)) return;   /* CEVAP YAZI: yazısı varsa resim yok */
       var k = document.createElement('div'), yer = dsCevapYeri(a);
       k.className = 'ds-cevap' + (yer ? ' ds-yerli' : '') + (a.ar && /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(a.ar) ? ' ds-arli' : '') + (a.res ? ' ds-resli' : '') + (a.res && a.sef ? ' ds-sef' : ''); k.setAttribute('data-ds', String(j));   /* CEVAP RESMİ (02.11.2026) */
+      if (dsRk(a)) { k.classList.add('ds-rkm'); k.style.setProperty('--rk', dsRk(a)); }   /* CEVAPLAR KIRMIZI (03.12.2026) */
       if (yer) {                                                /* öğretmenin çizdiği yer: yazı oraya sığar */
         k.style.left = yer.x1 + '%'; k.style.width = (yer.x2 - yer.x1) + '%';
         k.style.top = yer.y1 + '%'; k.style.height = (yer.y2 - yer.y1) + '%';
@@ -5503,7 +5507,7 @@
       var h = '';
       if (a.ar) h += '<div class="ds-ar" dir="rtl" lang="ar">' + kkEsc(a.ar).replace(/\n/g, '<br>') + '</div>';
       if (a.tr) h += '<div class="ds-tr">' + kkEsc(a.tr).replace(/\n/g, '<br>') + '</div>';
-      if (a.res) h = '<img class="ds-res" alt="Cevap" draggable="false" src="' + kkEsc(String(a.res)) + '"' + (rkGecer(a.rk) && /_k\.webp$/i.test(String(a.res)) ? ' style="filter:' + rkSuzgec(a.rk) + '"' : '') + '>' + h;   /* CEVAP RENGİ */   /* CEVAP RESMİ: cevap anahtarının parçası */
+      if (a.res) h = '<img class="ds-res" alt="Cevap" draggable="false" src="' + kkEsc(String(a.res)) + '"' + (dsRk(a) && /_k\.webp$/i.test(String(a.res)) ? ' style="filter:' + rkSuzgec(dsRk(a)) + '"' : '') + '>' + h;   /* CEVAP RENGİ */   /* CEVAP RESMİ: cevap anahtarının parçası */
       if (!h) return;                                           /* yazısız cevap: sayfaya bir şey yazılmaz */
       k.innerHTML = '<div class="ds-yazi">' + h + '</div>';
       ['pointerdown', 'touchstart'].forEach(function (t) { k.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
