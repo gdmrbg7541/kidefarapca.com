@@ -1043,6 +1043,12 @@
       if (CIHAZ === 'tahta' && !CANLI_OGR && !bayatBakildi) {
         bayatBakildi = true;
         if (bayatOturum(u)) {
+          /* bildirim (03.12.2026): kabuk giriş için ana sayfaya gönderir; oradaki koruma nedenini söyler */
+          try {
+            var kg = JSON.parse(localStorage.getItem('kg_giris_gunu') || 'null');
+            sessionStorage.setItem('kg_cikis_neden', (kg && kg.uid === u.uid && kg.gun !== gunMetni(Date.now())) ? 'gun' : 'bosta');
+          } catch (e) { }
+          try { localStorage.removeItem('kg_giris_gunu'); localStorage.removeItem('kg_son_hareket'); } catch (e) { }
           try { auth.signOut(); } catch (e) { }
           bekleGoster('giris'); return;
         }
@@ -1111,12 +1117,35 @@
     bekleGoster('ogrenci');
   }
   var bayatBakildi = false;
+  /* CİHAZA ÖZEL GİRİŞ KAYDI (03.12.2026) — öğretmen: "bilgisayar veya akıllı tahtalardan öğretmen girişi
+     yapılmışsa ... başka bi gün o cihaza giriş yapıldığında tekrar şifre istemeli, ... çıkış yapılmadan da
+     kapatılsa tarayıcı yine de giriş istemeli". hesap/oturumguvenlik.js ile aynı kural: lastSignInTime HESABIN
+     son girişi (öğretmen sabah telefondan girince dünkü tahta oturumu «yeni» sayılıyordu) — artık bu cihazın
+     giriş kaydı (kg_giris_gunu = {uid, gun, giris}) ve açılıştaki son hareket (sistem/kapi.js <head>'de alır:
+     window.__kgIlk; bu sayfadaki dokunuş onu tazelemeden önce). Kayıt başka güne aitse ya da son hareketin ve
+     girişin üstünden 40 dk geçtiyse çıkış. Kaydı olmayan (bu sürümden önceki) oturum yalnız az önce giriş
+     yapıldıysa ya da cihaz son 40 dk'da kullanıldıysa sürer. */
+  var ILK_HAREKET = (function () {
+    try {
+      if (window.__kgIlk && typeof window.__kgIlk === 'object') return parseInt(window.__kgIlk.h || '0', 10) || 0;
+      return parseInt(localStorage.getItem('kg_son_hareket') || '0', 10) || 0;
+    } catch (e) { return 0; }
+  })();
+  function gunMetni(z) { var d = new Date(z); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function bayatOturum(u) {
-    var giris = 0, son = 0;
+    var simdi = Date.now(), k = null, giris = 0;
+    try { k = JSON.parse(localStorage.getItem('kg_giris_gunu') || 'null'); } catch (e) { k = null; }
+    if (k && u && k.uid === u.uid) {
+      if (k.gun !== gunMetni(simdi)) return true;
+      return simdi - Math.max(ILK_HAREKET, +k.giris || 0) >= 40 * 60000;
+    }
     try { giris = Date.parse((u && u.metadata && u.metadata.lastSignInTime) || '') || 0; } catch (e) { }
-    if (!giris || Date.now() - giris < 2 * 60000) return false;
-    try { son = parseInt(localStorage.getItem('kg_son_hareket') || '0', 10) || 0; } catch (e) { }
-    return Date.now() - Math.max(son, giris) >= 40 * 60000;
+    var yaz = function (z) {
+      try { localStorage.setItem('kg_giris_gunu', JSON.stringify({ uid: u.uid, gun: gunMetni(z), giris: z })); } catch (e) { }
+    };
+    if (giris && Math.abs(simdi - giris) < 2 * 60000) { yaz(simdi); return false; }
+    if (ILK_HAREKET && simdi - ILK_HAREKET < 40 * 60000 && gunMetni(ILK_HAREKET) === gunMetni(simdi)) { yaz(ILK_HAREKET); return false; }
+    return true;
   }
   /* bağlantı koparsa yansıtmayı yalnız LİDER kapatır (izleyenin kopması oturumu bitirmez) */
   function kopmaKur() {

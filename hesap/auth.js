@@ -72,7 +72,12 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
        onAuthStateChanged'den ayrıldı — var olan hesaba yeniden kayıtta (belge
        zaten varsa) ve «Kaydı tamamla» penceresinden de buradan geçilir. */
     function oturumBelgesiniIsle(user) {
+            /* GEÇ GELEN BELGE (03.12.2026): belge okunurken oturum kapandıysa (hesap/oturumguvenlik.js açılışta günü
+               geçmiş ya da 40 dk'dan eski oturumu kapatır; başka cihazdan çıkış yaptırılır) sonradan gelen belge girişi
+               geri getirmesin — ekranda girişli öğretmen, Firebase'de oturum yok kalıyordu. */
+            const halaAyni = () => { try { const c = firebase.auth().currentUser; return !!(c && c.uid === user.uid); } catch (e) { return true; } };
             db.collection('kullanicilar').doc(user.uid).get().then(doc => {
+                if (!halaAyni()) return;
                 const data = doc.exists ? doc.data() : { role: 'student', packages: [], phone: '', name: '' };
                 /* KAYDI EKSİK (26.10.2026): hesap var, site kaydı yok (yönetici silmiş ya da
                    kayıt yarım kalmış) → «Kaydını tamamla» penceresi (hesap/kayittamamla.js);
@@ -119,6 +124,7 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
 
                 basariliGiris(user.email || "anonim", data.phone || "", finalName);
             }).catch(err => {
+                if (!halaAyni()) return;
                 console.error("Firestore okuma hatası:", err);
                 const fallbackName = user.isAnonymous && appState.currentUserName && appState.currentUserName !== "Misafir Öğrenci" ? appState.currentUserName : (user.displayName || "Öğrenci");
                 basariliGiris(user.email || "anonim", "", fallbackName);

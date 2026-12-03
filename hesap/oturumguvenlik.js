@@ -16,6 +16,42 @@
       gece yarısı, kapalıysa ertesi gün site ilk açıldığında. Akıllı tahta
       ve bilgisayarda 40 dakika kuralı aynen sürer.
 
+   1b) CİHAZA ÖZEL GİRİŞ KAYDI — GÜN VE KAPALI TARAYICI (03.12.2026)
+      Öğretmen: "bilgisayar veya akıllı tahtalardan öğretmen girişi
+      yapılmışsa, windows, linux, macos farketmez, başka bi gün o cihaza
+      giriş yapıldığında tekrar şifre istemeli, zaten 40 dakka sınırı
+      olduğu için çıkış yapılmadan da kapatılsa tarayıcı yine de giriş
+      istemeli".
+      NEDEN TUTMUYORDU (21.10.2026 denetimi):
+        · Ana sayfada denetim hiç işlemiyordu: ilk oturum olayında
+          appState henüz "Misafir Öğrenci" (hesap belgesi okunmadan) →
+          girisliMi() yanlış → denetim atlanıp sayaç sıfırlanıyordu.
+        · Giriş zamanı Firebase'in lastSignInTime'ıydı: HESABIN son girişi.
+          Öğretmen sabah telefondan girince dünden kalan tahta oturumu
+          "yeni giriş" sayılıyordu.
+        · Açılışta Firebase oturumu getirmeden yapılan ilk dokunuş sayacı
+          tazeliyordu; uykudan uyanan cihazda da ilk dokunuş öyle.
+        · Defter, kitaplar, oyunlar, tahta kabuğu bu dosyayı yüklemiyordu.
+      ŞİMDİ:
+        · Girişin günü ve anı BU CİHAZDA tutulur (localStorage
+          kg_giris_gunu = { uid, gun, giris }) — yalnız sayfa açıkken
+          (bu ya da başka sekmede) yapılan girişte yazılır.
+        · Sayfa saklanan oturumla açılınca (bilgisayar, tahta): kayıt
+          başka güne aitse ya da son hareketin (açılıştaki değer: sayfadaki
+          hiçbir betik yazmadan önce — sistem/kapi.js <head>'de alır) ve
+          girişin üstünden 40 dk geçtiyse hemen çıkış. Kaydı olmayan oturum
+          (bu sürümden önce açılmış) yalnız cihaz son 40 dk'da kullanıldıysa
+          sürer. Telefonda eskisi gibi yalnız gün.
+        · Sayfa açıkken gün değişirse çıkış (bilgisayarda da); o an
+          çalışılıyorsa önce 60 sn'lik «Yeni gün başladı» uyarısı.
+        · 40 dk dolduktan sonraki ilk dokunuş (uyku, kapalı ekran) oturumu
+          tazelemez, kapatır.
+        · Kendiliğinden çıkıştan sonra kısa bir bildirim nedenini söyler.
+        · sistem/kapi.js bu dosyayı kendi etiketiyle yüklemeyen her
+          sayfaya HAFİF olarak ekler (data-kg-hafif: switchTab/behKaydet
+          sarılmaz). Aynı sitenin çerçevesinde, üst sayfada da koruma
+          varsa kararları o verir; çerçevedeki kopya yalnız hareketi yazar.
+
    2) DUYARLI İŞLEMDE DOĞRULAMA — ÖNCE TELEFON, YEDEK PIN
       Not girişi ve öğrenci verisi, son doğrulamanın üstünden 15 dakika
       geçtiyse ya da masadan 3 dakika uzaklaşıldıysa yeniden doğrulama
@@ -57,8 +93,25 @@
     var YANLIS_HAK = 3;
 
     var HAREKET_ANAHTAR = 'kg_son_hareket';
-    var GUN_ANAHTAR = 'kg_giris_gunu';     /* telefonda: { uid, gun } — girişin yapıldığı gün */
+    var GUN_ANAHTAR = 'kg_giris_gunu';     /* bu cihazdaki giriş: { uid, gun, giris } (03.12.2026: her cihazda) */
+    var NEDEN_ANAHTAR = 'kg_cikis_neden';  /* sessionStorage: kendiliğinden çıkışın nedeni (bildirim için) */
     function pinAnahtar(uid) { return 'kg_pin_' + (uid || 'yerel'); }
+
+    /* Nasıl yüklendi (03.12.2026)? Sayfanın kendi etiketiyle TAM; sistem/kapi.js'in eklediği kopya HAFİF
+       (data-kg-hafif): başka sayfalarda aynı adlı switchTab/behKaydet başka iş görür, sarılmaz. */
+    var BETIK = document.currentScript || null;
+    var HAFIF = false;
+    try { HAFIF = !!(BETIK && BETIK.hasAttribute && BETIK.hasAttribute('data-kg-hafif')); } catch (e) { }
+    /* Aynı sitenin çerçevesindeyse ve üst sayfada da İŞLEYEN koruma varsa (oturumu izliyor: Firebase o sayfada
+       yüklü) kararları o verir. */
+    function ustKoruma() {
+        try {
+            if (window.top === window.self) return null;
+            var g = window.top.KidefGuvenlik;
+            return (g && g.etkin) ? g : null;
+        } catch (e) { return null; }
+    }
+    var etkin = false;                      /* bu sayfada oturum izleniyor mu (Firebase var) */
 
     /* Telefon / tablet mi? (hesap/karekodokut.js'teki ölçüyle aynı: Android
        akıllı tahtanın ekranı büyük, tablet sayılmaz; "bu cihaz tahta"
@@ -77,10 +130,23 @@
 
     /* ---------------- durum ---------------- */
     var sonHareketZ = Date.now();
+    var sonGercekZ = 0;                     /* bu sayfada son dokunuş/tuş (oynayan medya sayılmaz) */
     var sonDogrulama = 0;
-    var uyariAcik = false, uyariKalan = 0, uyariSayac = null;
+    var uyariAcik = false, uyariKalan = 0, uyariSayac = null, gunUyari = false;
     var yanlis = 0;
     var perde = null;
+    /* Açılış kararı: '' bekleniyor · 'gecerli' · 'kapandi' · 'bos' (girişsiz) · 'cerceve' (üst sayfa karar verir).
+       Karar çıkmadan bu sayfa son hareketi YAZMAZ: açılışta yapılan dokunuş eski oturumu tazelemesin. */
+    var karar = '';
+    var cikiliyor = 0;
+    /* Açılıştaki son hareket — sayfadaki hiçbir betik yazmadan önceki değer (sistem/kapi.js <head>'in başında
+       window.__kgIlk'e alır; ana sayfada kapı yok, bu dosya yüklenirken alınır). */
+    var ILK_HAREKET = (function () {
+        try {
+            if (window.__kgIlk && typeof window.__kgIlk === 'object') return parseInt(window.__kgIlk.h || '0', 10) || 0;
+            return parseInt(localStorage.getItem(HAREKET_ANAHTAR) || '0', 10) || 0;
+        } catch (e) { return 0; }
+    })();
 
     function suan() { return Date.now(); }
     function dk(n) { return n * 60000; }
@@ -105,9 +171,27 @@
     }
 
     /* ---------------- hareket takibi (sekmeler arası ortak) ---------------- */
+    function yazabilir() {
+        if (karar === 'gecerli' || karar === 'bos') return true;
+        if (karar === 'cerceve') {
+            var g = ustKoruma();
+            return !g || !('karar' in g) || g.karar === 'gecerli' || g.karar === 'bos';
+        }
+        return false;
+    }
     function hareketYaz() {
         sonHareketZ = suan();
+        if (!yazabilir()) return;
         try { localStorage.setItem(HAREKET_ANAHTAR, String(sonHareketZ)); } catch (e) { }
+    }
+    /* Dokunuş/tuş. 40 dk dolduktan sonraki ilk dokunuş (uyku, kapalı ekran) oturumu tazelemez, kapatır. */
+    function hareketGeldi() {
+        if (uyariAcik) return;
+        sonGercekZ = suan();
+        if (karar === 'gecerli' && girisliMi() && !mobilMi() && suan() - sonHareket() >= dk(BOSTA_DK)) { cik('bosta'); return; }
+        /* çerçevede: önce üst sayfa denetlesin (süresi dolduysa o kapatır, bu dokunuş yazılmaz) */
+        if (karar === 'cerceve') { var g = ustKoruma(); if (g && typeof g._denetle === 'function') { try { g._denetle(); } catch (e) { } } }
+        hareketYaz();
     }
     function sonHareket() {
         var y = 0;
@@ -122,7 +206,7 @@
         return false;
     }
     ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input'].forEach(function (t) {
-        document.addEventListener(t, function () { if (!uyariAcik) hareketYaz(); }, { passive: true, capture: true });
+        document.addEventListener(t, hareketGeldi, { passive: true, capture: true });
     });
     window.addEventListener('storage', function (e) {
         if (e && e.key === HAREKET_ANAHTAR) {
@@ -132,9 +216,14 @@
     });
 
     /* ---------------- çıkış ---------------- */
-    function cik() {
+    /* neden (03.12.2026): 'bosta' · 'gun' — kendiliğinden çıkışta bildirim için; elle çıkışta yok. */
+    function cik(neden) {
+        if (cikiliyor && suan() - cikiliyor < 4000) return;
+        cikiliyor = suan();
         uyariKapat();
         sonDogrulama = 0;
+        kararVer('kapandi');
+        if (neden === 'bosta' || neden === 'gun') { try { sessionStorage.setItem(NEDEN_ANAHTAR, neden); } catch (e) { } }
         try { localStorage.removeItem(HAREKET_ANAHTAR); } catch (e) { }
         gunSil();
         try {
@@ -142,12 +231,21 @@
             else if (window.firebase && firebase.auth) firebase.auth().signOut();
         } catch (e) { }
     }
+    function kararVer(k) {
+        if (karar === k) return;
+        karar = k;
+        try { if (window.KidefGuvenlik) window.KidefGuvenlik.karar = k; } catch (e) { }
+        try { document.dispatchEvent(new CustomEvent('kg:karar', { detail: k })); } catch (e) { }
+    }
 
     /* ---------------- perde (ortak pencere) ---------------- */
+    /* KİMLİK ÇAKIŞMASI (03.12.2026): hesap/kapigiydirme.js (okul binasının kapı giydirmeleri) de 'kgStil' kimliğiyle stil
+       ekliyordu; öğretmende o önce yüklenince bu dosya kendi stilini hiç eklemiyor, 40 dk uyarısı ve telefon/PIN onayı
+       sayfanın en altında biçimsiz (görünmez) kalıyordu. Kendi kimliği artık kgGuvenlikStil. */
     function stilKur() {
-        if (document.getElementById('kgStil')) return;
+        if (document.getElementById('kgGuvenlikStil')) return;
         var st = document.createElement('style');
-        st.id = 'kgStil';
+        st.id = 'kgGuvenlikStil';
         st.textContent = [
             '.kg-perde{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;',
             'background:rgba(16,22,30,.62);backdrop-filter:blur(4px);padding:18px;font-family:inherit}',
@@ -185,7 +283,17 @@
             '.kg-kod b{font-size:1.3rem;letter-spacing:.18em;color:#1F2430;margin-inline-start:6px}',
             '.kg-kod small{display:block;font-size:.77rem;color:#8A94A3;margin-top:3px}',
             '.kg-not{font-size:.8rem;color:#9A6A00;background:#FFF6E5;border:1px solid #FBE3B4;border-radius:10px;',
-            'padding:8px 10px;margin:0 0 12px;line-height:1.45;text-align:start}'
+            'padding:8px 10px;margin:0 0 12px;line-height:1.45;text-align:start}',
+            /* kendiliğinden çıkış bildirimi (03.12.2026) */
+            '.kg-bildirim{position:fixed;top:14px;left:0;right:0;margin:0 auto;z-index:99998;width:calc(100% - 28px);',
+            'max-width:460px;display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #F3D9A6;',
+            'border-radius:16px;box-shadow:0 14px 38px rgba(0,0,0,.22);padding:14px 14px 12px;font-family:inherit;',
+            'animation:kgGel .22s ease both;box-sizing:border-box}',
+            '.kg-bildirim .kg-ikon{flex:none;width:40px;height:40px;margin:0}',
+            '.kg-bildirim .kg-ikon svg{width:22px;height:22px}',
+            '.kg-bildirim p{margin:0 0 10px;font-size:.93rem;line-height:1.5;color:#1F2430;text-align:start}',
+            '.kg-bildirim .kg-tus{justify-content:flex-start}',
+            '.kg-bildirim .kg-tus button{padding:9px 16px;font-size:.9rem}'
         ].join('');
         document.head.appendChild(st);
     }
@@ -221,18 +329,81 @@
             '<button class="kg-ikincil" id="kgSimdiCik">Şimdi çık</button>' +
             '</div>'
         );
-        document.getElementById('kgDevam').onclick = function () { hareketYaz(); uyariKapat(); };
+        document.getElementById('kgDevam').onclick = function () { sonGercekZ = suan(); hareketYaz(); uyariKapat(); };
         document.getElementById('kgSimdiCik').onclick = function () { cik(); };
         uyariSayac = setInterval(function () {
             uyariKalan--;
             var el = document.getElementById('kgSayac');
             if (el) el.textContent = uyariKalan;
-            if (uyariKalan <= 0) cik();
+            if (uyariKalan <= 0) cik('bosta');
+        }, 1000);
+    }
+    /* Sayfa açıkken gün değişti, o an çalışılıyor (03.12.2026): «Devam et» yok — giriş o gün için geçerli. */
+    function gunUyariAc() {
+        if (gunUyari) return;
+        uyariKapat();
+        uyariAcik = true; gunUyari = true;
+        uyariKalan = UYARI_SN;
+        perdeAc(
+            SAAT_IKON +
+            '<p class="kg-bas">Yeni gün başladı</p>' +
+            '<p class="kg-alt">Bilgisayarda ve akıllı tahtada giriş yalnız yapıldığı gün geçerli. Güvenlik için oturum kapanacak; ' +
+            'yeniden giriş yaparak devam edebilirsin.</p>' +
+            '<div class="kg-sayac" id="kgSayac">' + uyariKalan + '</div>' +
+            '<div class="kg-tus"><button class="kg-ana" id="kgSimdiCik">Şimdi çık</button></div>'
+        );
+        document.getElementById('kgSimdiCik').onclick = function () { cik('gun'); };
+        uyariSayac = setInterval(function () {
+            uyariKalan--;
+            var el = document.getElementById('kgSayac');
+            if (el) el.textContent = uyariKalan;
+            if (uyariKalan <= 0) cik('gun');
         }, 1000);
     }
     function uyariKapat() {
         if (uyariSayac) { clearInterval(uyariSayac); uyariSayac = null; }
+        gunUyari = false;
         if (uyariAcik) { uyariAcik = false; perdeKapat(); }
+    }
+
+    /* Kendiliğinden çıkıştan sonra kısa bildirim (03.12.2026): neden çıkıldığı ve yeniden giriş. Çerçevede değil
+       (üst sayfa söyler). Ana sayfada «Giriş yap» giriş penceresini açar. */
+    var BILDIRIM = {
+        bosta: 'Güvenlik için oturum kapandı: 40 dakikadan uzun süre işlem yapılmadı. Devam etmek için yeniden giriş yap.',
+        gun: 'Güvenlik için oturum kapandı: bilgisayarda ve akıllı tahtada giriş yalnız yapıldığı gün geçerli. Devam etmek için yeniden giriş yap.',
+        gece: 'Oturum gece yarısı kapandı. Devam etmek için yeniden giriş yap.'
+    };
+    function nedenBildir() {
+        if (ustKoruma()) return;
+        var n = '';
+        try { n = sessionStorage.getItem(NEDEN_ANAHTAR) || ''; sessionStorage.removeItem(NEDEN_ANAHTAR); } catch (e) { }
+        if (!BILDIRIM[n]) return;
+        if (n === 'gun' && mobilMi()) n = 'gece';
+        setTimeout(function () { bildirimGoster(BILDIRIM[n]); }, 350);
+    }
+    function bildirimGoster(metin) {
+        try {
+            stilKur();
+            var eski = document.getElementById('kgBildirim');
+            if (eski && eski.parentNode) eski.parentNode.removeChild(eski);
+            var b = document.createElement('div');
+            b.id = 'kgBildirim';
+            b.className = 'kg-bildirim';
+            b.setAttribute('role', 'status');
+            var girisVar = typeof window.showLoginModal === 'function';
+            b.innerHTML = KILIT_IKON + '<div><p></p><div class="kg-tus">' +
+                (girisVar ? '<button class="kg-ana" data-kg="giris">Giriş yap</button>' : '') +
+                '<button class="kg-ikincil" data-kg="tamam">Tamam</button></div></div>';
+            b.querySelector('p').textContent = metin;
+            b.addEventListener('click', function (e) {
+                var t = e.target && e.target.closest ? e.target.closest('[data-kg]') : null;
+                if (!t) return;
+                if (b.parentNode) b.parentNode.removeChild(b);
+                if (t.getAttribute('data-kg') === 'giris') { try { window.showLoginModal(); } catch (x) { } }
+            });
+            document.body.appendChild(b);
+            setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 15000);
+        } catch (e) { }
     }
 
     /* ---------------- 2) PIN ---------------- */
@@ -514,39 +685,58 @@
         return false;
     }
 
-    /* ---------------- telefon: gece 00:00'da çıkış ---------------- */
-    function bugun() {
-        var d = new Date();
+    /* ---------------- gün: giriş yalnız yapıldığı gün geçerli ----------------
+       Telefonda 17.10.2026'dan beri; bilgisayarda ve akıllı tahtada da 03.12.2026'dan beri. */
+    function gunMetni(z) {
+        var d = new Date(z);
         return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
     }
+    function bugun() { return gunMetni(suan()); }
     function gunOku() { try { return JSON.parse(localStorage.getItem(GUN_ANAHTAR) || 'null'); } catch (e) { return null; } }
-    function gunYaz(uid) { try { localStorage.setItem(GUN_ANAHTAR, JSON.stringify({ uid: uid, gun: bugun() })); } catch (e) { } }
+    function gunYaz(uid, giris) {
+        var z = giris || suan();
+        try { localStorage.setItem(GUN_ANAHTAR, JSON.stringify({ uid: uid, gun: gunMetni(z), giris: z })); } catch (e) { }
+    }
     function gunSil() { try { localStorage.removeItem(GUN_ANAHTAR); } catch (e) { } }
-    /* Girişin günü yazılı değilse (yeni giriş ya da bu sürümden önce açılmış
-       oturum) bugün yazılır; gün değişmişse (gece yarısı geçti) çıkış. */
-    function geceDenetle() {
-        var u = kullanici();
-        if (!u) return;
+    /* Sayfa açıkken: kayıt yoksa (silinmiş) bugün sayılır; gün değişmişse çıkış. Bilgisayarda o an
+       çalışılıyorsa önce 60 sn'lik uyarı; telefonda doğrudan (gece yarısı). true: çıkış başladı. */
+    function gunDenetle(u) {
         var g = gunOku();
-        if (!g || g.uid !== u.uid) { gunYaz(u.uid); return; }
-        if (g.gun !== bugun()) cik();
+        if (!g || g.uid !== u.uid) { gunYaz(u.uid); return false; }
+        if (g.gun === bugun()) return false;
+        if (mobilMi() || !sonGercekZ || suan() - sonGercekZ > dk(2)) cik('gun');
+        else gunUyariAc();
+        return true;
     }
 
-    /* ---------------- saat: boşta kalma denetimi ---------------- */
-    setInterval(function () {
+    /* ---------------- saat: boşta kalma ve gün denetimi ---------------- */
+    function denetle() {
         if (!girisliMi()) { uyariKapat(); return; }
+        if (karar === 'cerceve') { if (ustKoruma()) return; kararVer('gecerli'); }     /* üst sayfa gitti: bu sayfa üstlenir */
+        if (karar !== 'gecerli') return;          /* açılış kararı bekleniyor ya da çıkılıyor */
+        var u = kullanici();
+        if (!u) return;
+        if (gunUyari) return;                     /* «Yeni gün» uyarısı sayıyor */
+        if (gunDenetle(u)) return;
         /* telefonda/tablette 40 dakika kuralı yok: gece 00:00'da çıkış */
-        if (mobilMi()) { uyariKapat(); geceDenetle(); return; }
-        if (medyaOynuyor()) hareketYaz();
+        if (mobilMi()) { uyariKapat(); return; }
         var gecen = suan() - sonHareket();
-        if (gecen >= dk(BOSTA_DK)) { cik(); return; }
+        /* süre dolduysa oynayan medya da kurtarmaz (uykudan uyanan cihaz): önce bakılır */
+        if (gecen >= dk(BOSTA_DK)) { cik('bosta'); return; }
+        if (medyaOynuyor()) { hareketYaz(); gecen = 0; }
         if (gecen >= dk(BOSTA_DK) - UYARI_SN * 1000) uyariAc();
         else if (uyariAcik) uyariKapat();
-    }, 2000);
+    }
+    setInterval(denetle, 2000);
+    /* uykudan/arka plandan dönünce 2 sn beklemeden */
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) denetle(); });
+    window.addEventListener('pageshow', denetle);
+    window.addEventListener('focus', denetle);
 
     /* ---------------- duyarlı işlemleri sar ---------------- */
     var DUYARLI_SEKME = [0, 1, 2, 3, 11];   /* Öğrenciler · Performans · Sınavlar · Genel Sonuç · Etkinlikler */
     function sar() {
+        if (HAFIF) return;                  /* kapının eklediği kopya: yalnız oturum kuralları (03.12.2026) */
         if (typeof window.switchTab === 'function' && !window.switchTab.__kg) {
             var eskiSekme = window.switchTab;
             var yeniSekme = function (idx) {
@@ -585,32 +775,72 @@
        başlıyordu. Şimdi: girişin üstünden 2 dakikadan çok geçmişse (yeni
        giriş değil, saklanan oturum) ve son hareketin — ya da girişin —
        üstünden BOSTA_DK geçmişse oturum açılışta hemen kapanır. Yeni giriş
-       (şifre, karekod) etkilenmez; telefon/tablette gece yarısı kuralı sürer. */
-    function depodakiHareket() {
-        try { return parseInt(localStorage.getItem(HAREKET_ANAHTAR) || '0', 10) || 0; } catch (e) { return 0; }
-    }
-    function bayatOturum(u) {
+       (şifre, karekod) etkilenmez; telefon/tablette gece yarısı kuralı sürer.
+       03.12.2026: bu denetim artık lastSignInTime'a (hesabın başka cihazdaki girişi de
+       onu tazeliyor) ve appState'e (açılışta henüz misafir) bakmıyor — bkz. baştaki 1b. */
+    function gunAyni(a, b) { return gunMetni(a) === gunMetni(b); }
+    /* Saklanan oturumla açılış: '' sürer · 'gun' · 'bosta' (çıkış nedeni). */
+    function acilisDenetle(u) {
+        var simdi = suan(), k = gunOku(), mobil = mobilMi();
+        if (k && k.uid === u.uid) {
+            if (k.gun !== bugun()) return 'gun';
+            if (mobil) return '';
+            var son = Math.max(ILK_HAREKET, +k.giris || 0);
+            return (simdi - son >= dk(BOSTA_DK)) ? 'bosta' : '';
+        }
+        /* Bu cihazda bu hesabın giriş kaydı yok: bu sürümden önce açılmış oturum ya da az önce
+           kaydı yazamayan bir sayfada yapılmış giriş. Telefonda eskisi gibi bugün sayılır. */
+        if (mobil) { gunYaz(u.uid); return ''; }
         var giris = 0;
-        try { giris = Date.parse((u && u.metadata && u.metadata.lastSignInTime) || '') || 0; } catch (e) { }
-        if (!giris || suan() - giris < 2 * 60000) return false;
-        var son = Math.max(depodakiHareket(), giris);
-        return suan() - son >= dk(BOSTA_DK);
+        try { giris = Date.parse((u.metadata && u.metadata.lastSignInTime) || '') || 0; } catch (e) { }
+        if (giris && Math.abs(simdi - giris) < 2 * 60000) { gunYaz(u.uid, simdi); return ''; }          /* az önce giriş */
+        if (ILK_HAREKET && simdi - ILK_HAREKET < dk(BOSTA_DK) && gunAyni(ILK_HAREKET, simdi)) {        /* cihaz şu an kullanılıyor */
+            gunYaz(u.uid, ILK_HAREKET); return '';
+        }
+        return (ILK_HAREKET && !gunAyni(ILK_HAREKET, simdi)) ? 'gun' : 'bosta';
     }
+    var izlemeDeneme = 0;
     function girisiIzle() {
         try {
-            if (!window.firebase || !firebase.auth) { setTimeout(girisiIzle, 600); return; }
-            var ilk = true;
-            firebase.auth().onAuthStateChanged(function (u) {
+            if (!window.firebase || !firebase.auth || !firebase.apps || !firebase.apps.length) {
+                /* Firebase'i hiç yüklemeyen sayfada boşuna dönmesin: önce sık, sonra seyrek */
+                izlemeDeneme++;
+                setTimeout(girisiIzle, izlemeDeneme < 50 ? 600 : 5000);
+                return;
+            }
+            var ilk = true, onceki = null;
+            var izle = firebase.auth();
+            etkin = true;
+            try { if (window.KidefGuvenlik) window.KidefGuvenlik.etkin = true; } catch (e) { }
+            izle.onAuthStateChanged(function (u) {
                 var ilkOlay = ilk; ilk = false;
-                if (u) {
-                    if (ilkOlay && !mobilMi() && girisliMi() && bayatOturum(u)) {
-                        try { console.info('Oturum güvenliği: eski oturum kapatıldı (hareketsizlik).'); } catch (e) { }
-                        cik(); return;
-                    }
-                    sonDogrulama = suan(); yanlis = 0; hareketYaz();
-                    if (mobilMi() && girisliMi()) geceDenetle();
+                var uid = (u && !u.isAnonymous) ? u.uid : null;
+                var yeniGiris = !ilkOlay && !!uid && uid !== onceki;          /* sayfa açıkken giriş (bu ya da başka sekme) */
+                onceki = uid;
+                if (!uid) {
+                    kararVer('bos');
+                    sonDogrulama = 0; uyariKapat(); gunSil();
+                    nedenBildir();
+                    return;
                 }
-                else { sonDogrulama = 0; uyariKapat(); gunSil(); }
+                if (yeniGiris) {
+                    /* bu cihazda giriş: günü ve anı yazılır */
+                    gunYaz(uid);
+                    cikiliyor = 0;
+                    kararVer('gecerli');
+                    sonDogrulama = suan(); yanlis = 0; hareketYaz();
+                    return;
+                }
+                if (!ilkOlay) return;
+                /* saklanan oturumla açılış */
+                if (ustKoruma()) { kararVer('cerceve'); hareketYaz(); return; }
+                var neden = acilisDenetle(u);
+                if (neden) {
+                    try { console.info('Oturum güvenliği: eski oturum kapatıldı (' + (neden === 'gun' ? 'başka gün' : 'hareketsizlik') + ').'); } catch (e) { }
+                    cik(neden); return;
+                }
+                kararVer('gecerli');
+                sonDogrulama = suan(); yanlis = 0; hareketYaz();
             });
         } catch (e) { setTimeout(girisiIzle, 800); }
     }
@@ -635,6 +865,13 @@
             return true;
         },
         _hareketYaz: hareketYaz,
-        _sonHareket: sonHareket
+        _sonHareket: sonHareket,
+        /* 03.12.2026: açılış kararı (hesap/cihazlar.js kayıt yazmadan önce bakar; çerçevedeki kopya da) */
+        karar: karar,
+        etkin: etkin,
+        hafif: HAFIF,
+        _ilk: ILK_HAREKET,
+        _kayit: gunOku,
+        _denetle: denetle
     };
 })();

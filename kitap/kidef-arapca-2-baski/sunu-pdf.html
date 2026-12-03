@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<script src="../../sistem/kapi.js?v=0edf1840"></script>
+<script src="../../sistem/kapi.js?v=f5c33fca"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sunu — Kidef Arapça</title>
 <!--
@@ -15,8 +15,12 @@
   ok sağda alt alta (üstte İLERİ, altta GERİ), parmakla kaydırma, ekranın sağına/soluna
   dokunma, klavye ve sunum kumandası (← → ↑ ↓ Boşluk PageUp/PageDown Home End F H).
   3 sn dokunulmazsa çubuklar kaybolur; tuşla ilerlenince oklar da kaybolur.
-  PDF parça parça yüklenir (Range): ilk slayt hemen gelir, büyük desteler bütünüyle inmez;
-  sonraki iki slayt arkada hazırlanır.
+  PDF parça parça yüklenir (Range): ilk slayt hemen gelir.
+  ARKADA HAZIR (03.12.2026, öğretmen: "ilerle tuşuna basınca sonraki sayfa geç geliyor, sunum açıldığında
+  hepsi arkaplanda hazır olsun ki ilerlendikçe aksın, çünkü slaytlar pdf ve animasyon efekti için diğer
+  sayfanın hemen gelmesi lazım"): ilk slayt görünür görünmez PDF'in kalanı arkada baştan sona iner
+  (pdf.js'e sırayla verilir), sıradaki slaytlar (ekrana göre 6–24 tane; çoğu ileride) önceden çizilir.
+  İlerledikçe pencere kayar: basınca slayt bellekten gelir, ağ ve çizim beklenmez.
   Adres:  sunu-pdf.html?pdf=<PDF adresi>&a=<sunu adı>&s=<slayt>
   PDF yalnız sitenin kendi depolarından açılır (kidefarapca.com/kidefarapca-materyal-…,
   gdmrbg7541.github.io/kidefarapca-materyal-… ya da sitedeki göreli bir yol).
@@ -159,6 +163,8 @@
   if (!window.pdfjsLib) { hata('Sunu göstericisi yüklenemedi.', 'Sayfayı yenileyin.', true); return; }
   pdfjsLib.GlobalWorkerOptions.workerSrc = '02_cekirdek/js/pdfjs/pdf.worker.min.js?v=4d4106b4';
   var PARCA = 65536, ILK = 262144;         /* 64 KB'lık parçalar; ilk istek 256 KB */
+  var arkadaBasla = null, kapandi = false, toplamBoy = 0, inenBoy = 0;
+  window.addEventListener('pagehide', function () { kapandi = true; });
 
   function parcaAl(url, bas, son) {         /* son dahil */
     return fetch(url, { headers: { Range: 'bytes=' + bas + '-' + son }, credentials: 'omit', cache: 'default' })
@@ -209,8 +215,27 @@
           };
           dene(2);
         };
+        /* ARKADA HAZIR: kalan dosya sırayla (512 KB'lık parçalar) iner, pdf.js'e «akış» olarak verilir; istenen
+           slaytın parçası henüz inmemişse eskisi gibi ayrıca istenir. Veri tasarrufu açıksa arkada indirilmez. */
+        var tasarruf = false;
+        try { tasarruf = !!(navigator.connection && navigator.connection.saveData); } catch (e) {}
+        function arkada(bas) {
+          if (butun || tasarruf || kapandi) return;
+          if (bas >= boy) { try { tasi.onDataProgressiveDone(); } catch (e) {} inenBoy = boy; return; }
+          var son = Math.min(boy, bas + 524288);
+          parcaAl(url, bas, son - 1).then(function (x) {
+            if (butun || kapandi) return;
+            if (x.durum === 200 && x.veri.length === boy) x.veri = x.veri.subarray(bas, son);
+            if (x.veri.length !== son - bas) throw new Error('parça boyu tutmuyor');
+            tasi.onDataProgressiveRead(x.veri); inenBoy = son;
+            arkada(son);
+          }).catch(function (e) { console.warn('arkada indirme durdu', bas, e); setTimeout(function () { arkada(bas); }, 4000); });
+        }
+        var ilkBoy = Math.min(boy, ILK);                         /* p.veri pdf.js'e devredilince boşalır: boyu şimdi al */
+        arkadaBasla = function () { arkadaBasla = null; arkada(ilkBoy); };
+        toplamBoy = boy; inenBoy = ilkBoy;
         return pdfjsLib.getDocument({ range: tasi, length: boy, rangeChunkSize: PARCA,
-          disableAutoFetch: true, disableStream: true, isEvalSupported: false }).promise;
+          disableAutoFetch: true, disableStream: false, isEvalSupported: false }).promise;
       });
     });
   }
@@ -257,14 +282,24 @@
     }).then(function (c) { delete cizim[n]; return c; }, function (e) { delete cizim[n]; throw e; });
     return cizim[n];
   }
-  /* en çok 6 çizilmiş slayt bellekte; ekrandaki ve yeni çizilen atılmaz */
+  /* ARKADA HAZIR: bellekte tutulan çizilmiş slayt sayısı ekrana göre (≈ 42 milyon piksel): 1080p tahtada 20, 4K'da 6.
+     Çoğu İLERİDE (geride 2). Yer açılırken ekrandakine EN UZAK slayt atılır (gerideki bir slayt ilerideki iki slayt sayılır). */
+  function pencere() {
+    var c = onbellek[gosterilen] || onbellek[i], px = c ? c.width * c.height : 2.1e6;
+    return Math.max(6, Math.min(24, Math.floor(42e6 / px)));
+  }
   function sakla(n, c) {
     onbellek[n] = c;
     sira = sira.filter(function (x) { return x !== n; }); sira.push(n);
-    var fazla = sira.length - 6;
-    for (var k = 0; k < sira.length && fazla > 0;) {
-      if (sira[k] !== gosterilen && sira[k] !== n) { delete onbellek[sira[k]]; sira.splice(k, 1); fazla--; }
-      else k++;
+    var uzak = function (x) { return x >= i ? x - i : (i - x) * 2 + 3; };
+    while (sira.length > pencere()) {
+      var en = -1, enU = -1;
+      for (var k = 0; k < sira.length; k++) {
+        if (sira[k] === gosterilen || sira[k] === n || sira[k] === i) continue;
+        if (uzak(sira[k]) > enU) { enU = uzak(sira[k]); en = k; }
+      }
+      if (en < 0) break;
+      delete onbellek[sira[en]]; sira.splice(en, 1);
     }
   }
   var istek = 0;
@@ -289,17 +324,25 @@
     });
     try { var u = new URLSearchParams(location.search); u.set('s', i); history.replaceState(null, '', '?' + u); } catch (e) {}
   }
-  var oncedenZ = 0;
+  /* ARKADA HAZIR: tek bir çizim kuyruğu durmadan sıradaki eksik slaytı çizer (i+1, i+2, i−1, i+3 … pencere dolana kadar);
+     her çizimden sonra «şimdi neredeyiz»e yeniden bakar → hızlı ilerlenince de hep önde gider. */
+  var kosuyor = false;
+  function siradaki() {
+    var P = pencere() - 3, sirayla = [i + 1, i + 2, i - 1];
+    for (var k = 3; k <= P; k++) sirayla.push(i + k);
+    sirayla.push(i - 2);
+    for (var m = 0; m < sirayla.length; m++) { var n = sirayla[m]; if (n >= 1 && n <= adet && !onbellek[n]) return n; }
+    return 0;
+  }
   function onceden() {
-    clearTimeout(oncedenZ);
-    oncedenZ = setTimeout(function () {
-      var j = i, adim = function (k) {
-        if (k > 2 || j + k > adet) return;
-        hazirla(j + k).then(function () { if (j === i) adim(k + 1); }, function () {});
-      };
-      adim(1);
-      if (i > 1 && !onbellek[i - 1]) setTimeout(function () { if (j === i) hazirla(i - 1).catch(function () {}); }, 400);
-    }, 120);
+    if (arkadaBasla) arkadaBasla();
+    if (kosuyor || !belge) return;
+    kosuyor = true;
+    (function adim() {
+      var n = belge ? siradaki() : 0;
+      if (!n) { kosuyor = false; return; }
+      hazirla(n).then(function () { setTimeout(adim, 0); }, function (e) { console.warn('önceden çizilemedi', n, e); kosuyor = false; setTimeout(onceden, 1500); });
+    })();
   }
   function sayacYaz() {
     $('#sayac').textContent = i + ' / ' + (adet || '–');
@@ -406,7 +449,9 @@
     yukle(0).then(function (b) {
       belge = b; adet = b.numPages; olcuAnahtar = anahtar();
       if (i > adet) i = 1;
-      window.KidefSunu = { adet: adet, slayt: function () { return i; }, cizili: function () { return gosterilen; }, git: goster };
+      window.KidefSunu = { adet: adet, slayt: function () { return i; }, cizili: function () { return gosterilen; }, git: goster,
+        hazir: function () { return Object.keys(onbellek).map(Number).sort(function (a, b) { return a - b; }); },
+        inen: function () { return toplamBoy ? inenBoy / toplamBoy : 1; } };
       goster(i);
     }).catch(function (e) {
       hata('Sunu açılamadı.', navigator.onLine === false ? 'İnternet bağlantısı yok.' : 'Bağlantınızı denetleyip yeniden deneyin.', true);

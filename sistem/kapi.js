@@ -68,6 +68,16 @@
      Ana sayfadaki «Ders Sunumları» şeridi ve Sınıfım'daki sunu kartları index.html'de gizlenir
      (html.kd-ogrenci). Flipbook motoruna dokunulmadı.
 
+   OTURUM GÜVENLİĞİ HER SAYFADA (03.12.2026)
+     Öğretmen: "bilgisayar veya akıllı tahtalardan öğretmen girişi yapılmışsa ... başka bi gün o
+     cihaza giriş yapıldığında tekrar şifre istemeli, ... çıkış yapılmadan da kapatılsa tarayıcı yine
+     de giriş istemeli". (1) Açılıştaki son hareket (localStorage kg_son_hareket) sayfadaki hiçbir
+     betik yazmadan önce alınır: window.__kgIlk — açılışta yapılan dokunuş eski oturumu tazelemesin.
+     (2) hesap/oturumguvenlik.js kendi etiketiyle yüklenmeyen her sayfaya HAFİF olarak eklenir
+     (kitaplar, defter, oyunlar, tahta kabuğu…; data-kg-hafif): 40 dk ve gün kuralı orada da işler,
+     çerçevedeki sayfada yalnız hareketi yazar. Karekodla yarışmaya katılımda (?oda=) ve canlı derste
+     eklenmez. Damgayı surumle.py tazeler.
+
    DÜRÜSTLÜK NOTU: site statik barındırıldığı için bu da bir kapı
    perdesidir; normal ziyaretçiyi durdurur, tarayıcı ayarıyla aşılabilir.
    Asıl veri koruması Firestore kurallarındadır.
@@ -76,6 +86,28 @@
     'use strict';
     if (window.KidefKapi) return;
     var Z = window.KidefKapi = { surum: '2026-10-26' };
+
+    /* OTURUM GÜVENLİĞİ HER SAYFADA (03.12.2026) — bkz. baştaki not. Aşağıdaki erken çıkışlardan ÖNCE. */
+    try { if (!window.__kgIlk) window.__kgIlk = { h: localStorage.getItem('kg_son_hareket') }; } catch (e) { }
+    try {
+        var _gs = document.currentScript && document.currentScript.src;
+        var _gCanli = false;
+        try {
+            var _gt = window.top.location;
+            _gCanli = /(^|\/)tahta\.html$/i.test(_gt.pathname) && /[?&]canli=/.test(_gt.search);
+        } catch (e) { }
+        if (_gs && /sistem\/kapi\.js/.test(_gs) && !_gCanli && !/[?&]oda=/.test(location.search)) {
+            var _gYukle = function () {
+                if (window.KidefGuvenlik || document.getElementById('kidefGuvenlikJs')) return;
+                var _ge = document.createElement('script');
+                _ge.id = 'kidefGuvenlikJs';
+                _ge.setAttribute('data-kg-hafif', '1');
+                _ge.src = _gs.replace(/sistem\/kapi\.js[\s\S]*$/, 'hesap/oturumguvenlik.js?v=b2fd4f17');
+                (document.head || document.documentElement).appendChild(_ge);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _gYukle); else _gYukle();
+        }
+    } catch (e) { }
 
     /* SİTEDE GEÇİRİLEN SÜRE HER SAYFADA (02.11.2026) — yönetici: "öğretmenlerin sitede geçirdiği
        tüm zamandan sızan gözümüzden kaçan bi şey varsa ara bul". Süre yalnız ana sayfada ve
