@@ -25,6 +25,31 @@
 
     /* EN YENİSİ EN ÜSTTE */
     var LISTE = [
+        /* SINIFTA YENİ 03.12.2026 (öğretmen defteri, kitapçık): ana sayfadaki g 'ogtdefter' ve g 'kitapcik' sayfalarıyla aynı */
+        {
+            id: 42,
+            tarih: '2026-12-03',
+            baslik: 'Derste yazdığın defter öğrencinin önünde',
+            metin: 'Bir şubenin defterine yazdıkların, o şubedeki öğrencilerinin ekranında «Öğretmen Defteri» olarak açılır; yalnız okurlar. ' +
+                   'Bir şey yapman gerekmez: şubenin defterine yazınca kendiliğinden gider. ' +
+                   'Öğrenci, Sınıfım\'daki «Öğretmen Defteri» kitabına dokunur; sayfalar arasında gezer. ' +
+                   'Öğrenci deftere yazamaz, silemez, sayfa ekleyemez. ' +
+                   'Sen yazdıkça öğrencinin ekranındaki sayfa yenilenir. ' +
+                   'Bir defteri öğrencilere kapatmak için defter menüsünde «Öğrenciler: Görmesin»e dokun. ' +
+                   'Genel defterin yalnız sende kalır; «Öğrenci görünümü» ile öğrencinin gördüğünü açıp bakarsın.'
+        },
+        {
+            id: 41,
+            tarih: '2026-12-03',
+            baslik: 'Kitaptan, defterden, sınavdan tek kitapçık',
+            metin: 'Ders kitabından seçtiğin sayfaları, defterindeki sayfaları, sitede hazırladığın sınavı ve kendi belgeni bir kitapçıkta toplarsın; öğrencilerinin kitaplığına düşer. ' +
+                   'Sınıf belgelerinde Sınıf Defteri\'nin yanındaki «Kitapçık» kartına dokun. ' +
+                   'Ders kitabından: üniteyi aç, sayfalara dokun ya da numaralarını yaz (14, 17, 23-25). ' +
+                   'Defterinden istediğin sayfaları, hazırladığın sınavı, PDF ya da resim olarak kendi belgeni ekle. ' +
+                   'Sayfaları sırala; «Öğrencilere aç» ile şubeni seç. ' +
+                   'Öğrenci, Sınıfım\'daki kitaplığında kitapçığı görür; yalnız okur, sayfalar arasında gezer. ' +
+                   '«Yazdır» ile çıktısını alırsın; çıktıyı yalnız sen alabilirsin.'
+        },
         /* SINIFTA YENİ 23.11.2026 (canlı ders): ana sayfadaki g 'canliders' sayfasıyla aynı */
         {
             id: 40,

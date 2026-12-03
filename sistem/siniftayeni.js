@@ -34,6 +34,32 @@
    (öğretmen profilindeki "yenilik" şeridi).
    =========================================================================== */
 window.KIDEF_SINIFTA_YENI = [
+  /* SINIFTA YENİ 03.12.2026 — öğretmen: "sınıfta yeni kısmına öğretmen defteri ve kitapçık hazırlama kısımlarını
+     animasyonlu svg lerle ekle, svg tezgahından varsa gerekli svg ler ordan al". Görselleri dosyanın sonunda: g 'ogtdefter',
+     'kitapcik' (simgeler SVG kütüphanesinden). Metinler «Site özellikleri»ndekiyle (sistem/ozellikler.js) aynı. Liste en
+     fazla 20 kayıt tutar: bu iki kayıt başa eklenince en eski iki kayıt (27.10.2026 «Dijital kitap», 26.10.2026 «Defter») silindi. */
+  { t: '2026-12-03', e: 'Defter', g: 'ogtdefter', b: 'Derste yazdığın defter öğrencinin önünde',
+    m: 'Bir şubenin defterine yazdıkların, o şubedeki öğrencilerinin ekranında «Öğretmen Defteri» olarak açılır; yalnız okurlar.',
+    L: [
+      'Bir şey yapman gerekmez: şubenin defterine yazınca kendiliğinden gider.',
+      'Öğrenci, Sınıfım\'daki «Öğretmen Defteri» kitabına dokunur; sayfalar arasında gezer.',
+      'Öğrenci deftere yazamaz, silemez, sayfa ekleyemez.',
+      'Sen yazdıkça öğrencinin ekranındaki sayfa yenilenir.',
+      'Bir defteri öğrencilere kapatmak için defter menüsünde «Öğrenciler: Görmesin»e dokun.',
+      'Genel defterin yalnız sende kalır; «Öğrenci görünümü» ile öğrencinin gördüğünü açıp bakarsın.'
+    ] },
+
+  { t: '2026-12-03', e: 'Kitapçık', g: 'kitapcik', b: 'Kitaptan, defterden, sınavdan tek kitapçık',
+    m: 'Ders kitabından seçtiğin sayfaları, defterindeki sayfaları, sitede hazırladığın sınavı ve kendi belgeni bir kitapçıkta toplarsın; öğrencilerinin kitaplığına düşer.',
+    L: [
+      'Sınıf belgelerinde Sınıf Defteri\'nin yanındaki «Kitapçık» kartına dokun.',
+      'Ders kitabından: üniteyi aç, sayfalara dokun ya da numaralarını yaz (14, 17, 23-25).',
+      'Defterinden istediğin sayfaları, hazırladığın sınavı, PDF ya da resim olarak kendi belgeni ekle.',
+      'Sayfaları sırala; «Öğrencilere aç» ile şubeni seç.',
+      'Öğrenci, Sınıfım\'daki kitaplığında kitapçığı görür; yalnız okur, sayfalar arasında gezer.',
+      '«Yazdır» ile çıktısını alırsın; çıktıyı yalnız sen alabilirsin.'
+    ] },
+
   /* SINIFTA YENİ 23.11.2026 — yönetici: "canlı ders özelliğini de aktif edelim, sadece destek verenler kullanabilecek, ayrıca
      sitede yeni kısmına bu özelliği ekleyelim". Görseli dosyanın sonunda: g 'canliders'. Liste en fazla 20 kayıt tutar:
      bu kayıt başa eklenince en eski kayıt (26.10.2026 «Akıllı tahta») silindi. */
@@ -234,26 +260,6 @@ window.KIDEF_SINIFTA_YENI = [
       'Sınıf kapıları 20 ayrı giydirmeyle: harfler, âyet ve hadisler, büyük şahsiyetler.',
       'Öğrencin Sınıfım bölümünde aynı kitaplığı görür.',
       '«Nerde Kalmıştık?» raporu kalınan sayfayı ve oyunları gösterir, kitabı oradan açar.'
-    ] },
-
-  { t: '2026-10-27', e: 'Dijital kitap', b: 'Kitabın üstüne yaz, kaldığın sayfayı iple işaretle',
-    L: [
-      'Kalem düğmesiyle sayfaya yaz; yazdığın sayfaya yapışır, büyütünce onunla gider.',
-      'Yüzen şeritte 5 renk, silgi, geri al ve imleç var; şeridi istediğin yere taşırsın.',
-      'Silgiye ikinci kez dokun: dokunduğu yeri ya da bütün çizgiyi siler.',
-      'Sayfanın üstündeki gri ize dokun: kırmızı ip o sayfada kalır, kitapta tek ip olur.',
-      'İp başka sayfadaysa cildin üstündeki kırmızı uçla o sayfaya dönersin.',
-      'Yazılar her büyütmede keskin, Safari\'de de; iki parmakla akıcı yakınlaşır.'
-    ] },
-
-  { t: '2026-10-26', e: 'Defter', b: 'Defterde sınıf sınıf yazı çalışması',
-    L: [
-      'Sağ üstteki defter adından genel defterle sınıf defterleri arasında geçersin.',
-      'Defter hep kaldığın yerden açılır; kalem daha doğal yazar.',
-      '«Silik yazı» ile dersin kelimeleri gri yazılır, öğrenci üstünden geçer.',
-      'Harfin dört yazılışı ve yazılış animasyonu defterde; tahtada da görünür.',
-      'Sınıf materyallerindeki «Yazı Çalışması» kartını öğrenci kendi cihazında da açar.',
-      '«Kalemle Üzerinden Geç» PDF\'i Alfabe\'de: 5–10. sınıf konuşma metinleri gri yazıyla.'
     ] }
 ];
 /* NOT (15.11.2026): g 'tahta' kaydı listeden silindi ama aşağıdaki «tahta» görsel bloğu SİLİNMEMELİ — öteki
@@ -1568,3 +1574,317 @@ window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
   } catch (e) { }
 })();
 /* <<< canliders-gorsel <<< */
+/* >>> defter-kitapcik-gorsel (03.12.2026) >>> */
+/* ---------------------------------------------------------------------------
+   ÖĞRETMEN DEFTERİ VE KİTAPÇIK GÖRSELLERİ (03.12.2026) — öğretmen: "sınıfta yeni kısmına öğretmen defteri ve
+   kitapçık hazırlama kısımlarını animasyonlu svg lerle ekle, svg tezgahından varsa gerekli svg ler ordan al … mümkünse
+   sitede svg ler hep aynı olsun aynı şey için iki farklı svg olmasın".
+     g: 'ogtdefter' — soldaki tahtada öğretmen deftere yazar; yazdığı sayfa buluttan geçip iki öğrencinin telefonuna
+                      gider, orada «Öğretmen Defteri» olarak açılır ve yazı belirir; öğretmen yazmayı sürdürünce sayfa
+                      yine yenilenir; göz = yalnız okur, oklar = sayfalar arasında gezer (12 sn döngü)
+     g: 'kitapcik'  — ders kitabı, defter, sınav ve kendi belgenden sayfalar sırayla kitapçığa uçar; kitapçık
+                      öğrencinin Sınıfım rafına, Öğretmen Defteri ile Defterim'in arasına düşer; öğrenci dokunup okur;
+                      yazıcı çıktıyı verir (12 sn döngü)
+   SİMGELER sitenin SVG kütüphanesinden (veri/veri_svg.js) — ana sayfa kartlarındaki «Öğretmen Defteri», «Defterim»,
+   «Kitapçık», «Ders Kitabı», «Sınavlar» simgeleriyle aynı çizim. «Site özellikleri»nde de bu iki görsel kullanılır
+   (sistem/ozellikler.js aynı adlı görsel varsa kendininkini kurmaz). Simgeleri bu bloğa
+   _kaynak/uretici/siniftaYeniDefterKitapcik.py gömer (700 KB'lık kütüphane ana sayfaya yüklenmesin); kütüphanede bir
+   simge düzeltilirse betik yeniden çalıştırılır. Kaynağı: _kaynak/uretici/defterKitapcikGorsel.js.
+   Biçim öteki görsellerle ortak (.ty-kutu, .ty-svg, .ty-cipler, .ty-cip, .ty-vurgu, .gy-kutu, .gy-yan, .gy-ok);
+   bu iki görsele özgü olanlar dk- önekli. Görselde yazı yok: anlatım maddelerde. «Hareketi azalt»ta ve sitenin düşük
+   güç kipinde son hâl durağan.
+   --------------------------------------------------------------------------- */
+(function () {
+  var G = window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
+  /* ---- kütüphaneden gömülü simgeler (siniftaYeniDefterKitapcik.py yazar) ---- */
+  var SVG = {"belge-yukle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><style>@keyframes ks-belge-yukle-k1{0%,42%,100%{transform:none;opacity:1}58%{transform:translateY(-3.2px);opacity:0}59%{transform:translateY(3.2px);opacity:0}76%{transform:none;opacity:1}}@keyframes ks-belge-yukle-k2{0%,100%{transform:none}50%{transform:scale(1.06)}}@media (prefers-reduced-motion:reduce){[style*=\"ks-belge-yukle-k\"]{animation:none!important}}html.dusuk-guc [style*=\"ks-belge-yukle-k\"]{animation:none!important}</style><path d=\"M15.4 8 h13.8 l7.8 7.8 V41 a2.4 2.4 0 0 1 -2.4 2.4 H15.4 Z\" fill=\"#1E3A8A\" opacity=\".2\"/><path d=\"M11 5 h15 l9 9 v27 a2.4 2.4 0 0 1 -2.4 2.4 H11 a2.4 2.4 0 0 1 -2.4 -2.4 V7.4 A2.4 2.4 0 0 1 11 5 Z\" fill=\"#FFFFFF\" stroke=\"#2563EB\" stroke-width=\"2\"/><path d=\"M26 5 l9 9 h-9 Z\" fill=\"#DBEAFE\"/><path d=\"M26 5 v9 h9\" fill=\"none\" stroke=\"#2563EB\" stroke-width=\"2\" stroke-linejoin=\"round\"/><rect x=\"12.4\" y=\"16.4\" width=\"13.6\" height=\"6.8\" rx=\"1.8\" fill=\"#E11D48\"/><text x=\"19.2\" y=\"21.6\" text-anchor=\"middle\" font-family=\"Segoe UI, Arial, sans-serif\" font-size=\"5\" font-weight=\"800\" fill=\"#FFFFFF\">PDF</text><g fill=\"#2563EB\"><rect x=\"12.4\" y=\"27\" width=\"13\" height=\"2.4\" rx=\"1.2\" opacity=\".45\"/><rect x=\"12.4\" y=\"32\" width=\"9\" height=\"2.4\" rx=\"1.2\" opacity=\".3\"/></g><g style=\"transform-box:fill-box;transform-origin:50% 50%;animation-name:ks-belge-yukle-k2;animation-duration:2.4s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"><circle cx=\"34\" cy=\"35.4\" r=\"8.6\" fill=\"#2563EB\" stroke=\"#FFFFFF\" stroke-width=\"1.6\"/></g><path d=\"M34 40 V31.2 M30.4 34.8 l3.6 -3.6 l3.6 3.6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"animation-name:ks-belge-yukle-k1;animation-duration:2.4s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"/></svg>", "bulut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><circle cx=\"60\" cy=\"60\" r=\"54\" fill=\"#38BDF8\" opacity=\".22\"/><g><animateTransform attributeName=\"transform\" type=\"translate\" values=\"-6 0;8 0;-6 0\" dur=\"6s\" repeatCount=\"indefinite\"/><path transform=\"translate(54 54) scale(1.25)\" d=\"M-22 8 q-10 0-10-9 q0-9 10-9 q2-11 14-11 q9 0 13 7 q3-2 7-2 q10 0 11 10 q9 1 9 8 q0 7-9 7 Z\" fill=\"#BAE6FD\"/><path transform=\"translate(52 50) scale(1.25)\" d=\"M-22 8 q-10 0-10-9 q0-9 10-9 q2-11 14-11 q9 0 13 7 q3-2 7-2 q10 0 11 10 q9 1 9 8 q0 7-9 7 Z\" fill=\"#fff\"/></g><g><animateTransform attributeName=\"transform\" type=\"translate\" values=\"8 0;-6 0;8 0\" dur=\"7s\" repeatCount=\"indefinite\"/><path transform=\"translate(72 81) scale(1)\" d=\"M-22 8 q-10 0-10-9 q0-9 10-9 q2-11 14-11 q9 0 13 7 q3-2 7-2 q10 0 11 10 q9 1 9 8 q0 7-9 7 Z\" fill=\"#BAE6FD\"/><path transform=\"translate(70 78) scale(1)\" d=\"M-22 8 q-10 0-10-9 q0-9 10-9 q2-11 14-11 q9 0 13 7 q3-2 7-2 q10 0 11 10 q9 1 9 8 q0 7-9 7 Z\" fill=\"#F0F9FF\"/></g><g><animateTransform attributeName=\"transform\" type=\"translate\" values=\"0 0;10 0;0 0\" dur=\"8s\" repeatCount=\"indefinite\"/><path transform=\"translate(30 86) scale(0.6)\" d=\"M-22 8 q-10 0-10-9 q0-9 10-9 q2-11 14-11 q9 0 13 7 q3-2 7-2 q10 0 11 10 q9 1 9 8 q0 7-9 7 Z\" fill=\"#F0F9FF\"/></g></svg>", "defter": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" style=\"overflow:visible;\"><rect x=\"7\" y=\"7\" width=\"50\" height=\"50\" rx=\"6\" fill=\"#fff\" stroke=\"#16A085\" stroke-width=\"2.6\"/><path d=\"M50 8.5v47\" stroke=\"#F2A0A0\" stroke-width=\"1.6\"/><path d=\"M11 17h35M11 43h35\" stroke=\"#D2D8E0\" stroke-width=\"1.3\"/><path d=\"M11 26.5h35\" stroke=\"#B4BDC9\" stroke-width=\"1.3\" stroke-dasharray=\"2.4 2\"/><path d=\"M11 35h35\" stroke=\"#8D99A8\" stroke-width=\"2.2\"/><path d=\"M11 50.5h20\" stroke=\"#D2D8E0\" stroke-width=\"1.3\"/><path d=\"M43 25c0 6.6-4.8 10-14.5 10S14 31.8 14 26.6\" fill=\"none\" stroke=\"#B7C0CB\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-dasharray=\"2.4 3\"/><circle cx=\"28.6\" cy=\"40.6\" r=\"2\" fill=\"#B7C0CB\"/><path d=\"M43 25c0 6.6-4.8 10-14.5 10S14 31.8 14 26.6\" fill=\"none\" stroke=\"#1E5BD8\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-dasharray=\"40\" stroke-dashoffset=\"40\"><animate attributeName=\"stroke-dashoffset\" values=\"40;0;0;40\" keyTimes=\"0;.55;.85;1\" dur=\"3.6s\" repeatCount=\"indefinite\"/></path><g><path d=\"M0 0l1.3-4.8 8-8 3.5 3.5-8 8z\" fill=\"#F39C12\" stroke=\"#B9650A\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><animateMotion dur=\"3.6s\" repeatCount=\"indefinite\" keyPoints=\"0;1;1;0\" keyTimes=\"0;.55;.85;1\" calcMode=\"linear\" path=\"M43 25c0 6.6-4.8 10-14.5 10S14 31.8 14 26.6\"/></g></svg>", "ders-kitabi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><style>@keyframes ks-ders-kitabi-k1{0%,12%{opacity:0;transform:translateX(-9px)}26%,74%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateX(-9px)}}@keyframes ks-ders-kitabi-k2{0%,18%{transform:rotateY(0deg);opacity:1}48%{transform:rotateY(-96deg);opacity:.9}72%,100%{transform:rotateY(-176deg);opacity:0}}@media (prefers-reduced-motion:reduce){[style*=\"ks-ders-kitabi-k\"]{animation:none!important}}html.dusuk-guc [style*=\"ks-ders-kitabi-k\"]{animation:none!important}</style><path d=\"M4 8 h12 a8 8 0 0 1 8 8 v25 a6 6 0 0 0 -6 -5 H4 Z\" fill=\"#FEF3E2\" stroke=\"#D97706\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M44 8 h-12 a8 8 0 0 0 -8 8 v25 a6 6 0 0 1 6 -5 h14 Z\" fill=\"#FEF3E2\" stroke=\"#D97706\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><g style=\"transform-box:fill-box;transform-origin:center;animation-name:ks-ders-kitabi-k1;animation-duration:5.4s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\" fill=\"#D97706\"><rect x=\"8.5\" y=\"15\" width=\"11\" height=\"2.6\" rx=\"1.3\" opacity=\".5\"/><rect x=\"8.5\" y=\"21\" width=\"8\" height=\"2.6\" rx=\"1.3\" opacity=\".34\"/><rect x=\"28.5\" y=\"15\" width=\"11\" height=\"2.6\" rx=\"1.3\" opacity=\".5\"/><rect x=\"28.5\" y=\"21\" width=\"8.5\" height=\"2.6\" rx=\"1.3\" opacity=\".34\"/></g><path style=\"transform-box:fill-box;transform-origin:0% 50%;animation-name:ks-ders-kitabi-k2;animation-duration:5.2s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\" d=\"M24 16 a8 8 0 0 1 8 -8 h8 v25 h-8 a7 7 0 0 0 -8 5 Z\" fill=\"#FDE6C4\" stroke=\"#D97706\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>", "goz": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><circle cx=\"60\" cy=\"60\" r=\"54\" fill=\"#2563EB\" opacity=\".10\"/><g transform=\"translate(60 60)\"><g><animateTransform attributeName=\"transform\" type=\"scale\" values=\"1 1;1 1;1 .06;1 1;1 1\" dur=\"4s\" keyTimes=\"0;.9;.94;.98;1\" repeatCount=\"indefinite\"/><g transform=\"translate(-60 -60)\"><path d=\"M16 60 Q60 20 104 60 Q60 100 16 60 Z\" fill=\"#fff\" stroke=\"#1E3A8A\" stroke-width=\"3.4\"/><g><animateTransform attributeName=\"transform\" type=\"translate\" values=\"-12 0;-12 0;12 0;12 0;-12 0\" dur=\"5s\" keyTimes=\"0;.2;.4;.7;1\" repeatCount=\"indefinite\"/><circle cx=\"60\" cy=\"60\" r=\"17\" fill=\"#2563EB\"/><circle cx=\"60\" cy=\"60\" r=\"8\" fill=\"#0F172A\"/><circle cx=\"64\" cy=\"55\" r=\"3.6\" fill=\"#fff\"/></g></g></g></g><path d=\"M36 33 l-4-8 M50 27 l-2-9 M70 27 l2-9 M84 33 l4-8\" stroke=\"#1E3A8A\" stroke-width=\"3.4\" stroke-linecap=\"round\"/></svg>", "kitapcik": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><style>@keyframes ks-kitapcik-k1{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}@keyframes ks-kitapcik-k2{0%,56%{opacity:1}60%{opacity:.12}72%,100%{opacity:1}}@keyframes ks-kitapcik-k3{0%,52%,100%{transform:none}60%{transform:translateX(1.4px)}68%{transform:none}}@media (prefers-reduced-motion:reduce){[style*=\"ks-kitapcik-k\"]{animation:none!important}}html.dusuk-guc [style*=\"ks-kitapcik-k\"]{animation:none!important}</style><path d=\"M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z\" fill=\"#EDE4FE\" stroke=\"#5B21B6\" stroke-width=\"1.6\" stroke-linejoin=\"round\" opacity=\".9\" style=\"animation-name:ks-kitapcik-k3;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"/><path d=\"M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z\" fill=\"#7C3AED\" stroke=\"#5B21B6\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9 5 h5.5 v38 H9 Z\" fill=\"#5B21B6\"/><g fill=\"#EDE4FE\" opacity=\".9\"><circle cx=\"11.7\" cy=\"13\" r=\"1.25\"/><circle cx=\"11.7\" cy=\"24\" r=\"1.25\"/><circle cx=\"11.7\" cy=\"35\" r=\"1.25\"/></g><rect x=\"18\" y=\"12\" width=\"15\" height=\"19\" rx=\"2\" fill=\"#FFFFFF\" stroke=\"#5B21B6\" stroke-width=\"1.4\"/><g fill=\"none\" stroke=\"#7C3AED\" stroke-width=\"1.5\" stroke-linecap=\"round\"><path d=\"M21 17 h4.5\" style=\"animation-name:ks-kitapcik-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"/><path d=\"M21 21.5 h9\" style=\"animation-name:ks-kitapcik-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-delay:.3s;animation-iteration-count:infinite;\"/><path d=\"M21 26 h9\" style=\"animation-name:ks-kitapcik-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-delay:.6s;animation-iteration-count:infinite;\"/></g><path d=\"M27.5 12 v7.5 l2 -1.7 l2 1.7 V12 Z\" fill=\"#FBBF24\" stroke=\"#5B21B6\" stroke-width=\"1\" stroke-linejoin=\"round\" style=\"transform-box:fill-box;transform-origin:50% 0%;animation-name:ks-kitapcik-k1;animation-duration:3s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"/><g fill=\"#EDE4FE\" opacity=\".75\"><rect x=\"18\" y=\"35\" width=\"15\" height=\"2\" rx=\"1\"/><rect x=\"18\" y=\"39\" width=\"10\" height=\"2\" rx=\"1\"/></g></svg>", "ogrenci-defteri": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><style>@keyframes ks-ogrenci-defteri-k1{0%,100%{transform:none}14%{transform:translate(-.9px,.5px) rotate(-5deg)}28%{transform:translate(.3px,-.2px)}42%{transform:translate(-.7px,.4px) rotate(-3deg)}56%,100%{transform:none}}@keyframes ks-ogrenci-defteri-k2{0%,54%{transform:scaleX(1)}58%{transform:scaleX(0)}86%,100%{transform:scaleX(1)}}@media (prefers-reduced-motion:reduce){[style*=\"ks-ogrenci-defteri-k\"]{animation:none!important}}html.dusuk-guc [style*=\"ks-ogrenci-defteri-k\"]{animation:none!important}</style><path d=\"M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z\" fill=\"#D5F0EA\" stroke=\"#0E7C66\" stroke-width=\"1.6\" stroke-linejoin=\"round\" opacity=\".9\"/><path d=\"M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z\" fill=\"#16A085\" stroke=\"#0E7C66\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9 5 h5.5 v38 H9 Z\" fill=\"#0E7C66\"/><g fill=\"#D5F0EA\" opacity=\".9\"><circle cx=\"11.7\" cy=\"13\" r=\"1.25\"/><circle cx=\"11.7\" cy=\"24\" r=\"1.25\"/><circle cx=\"11.7\" cy=\"35\" r=\"1.25\"/></g><rect x=\"18\" y=\"13\" width=\"15\" height=\"16\" rx=\"2\" fill=\"#FFFFFF\" stroke=\"#0E7C66\" stroke-width=\"1.4\"/><g style=\"transform-box:fill-box;transform-origin:0% 100%;animation-name:ks-ogrenci-defteri-k1;animation-duration:4.6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"><path d=\"M20.9 26.1l.9-3.5 6.5-6.5a1.5 1.5 0 0 1 2.1 0l.5.5a1.5 1.5 0 0 1 0 2.1l-6.5 6.5z\" fill=\"#FBBF24\" stroke=\"#0E7C66\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M27.2 17.2l2.6 2.6\" stroke=\"#0E7C66\" stroke-width=\"1.1\"/></g><g fill=\"#D5F0EA\" opacity=\".75\"><rect x=\"18\" y=\"33\" width=\"15\" height=\"2\" rx=\"1\" style=\"transform-box:fill-box;transform-origin:100% 50%;animation-name:ks-ogrenci-defteri-k2;animation-duration:4.6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"/><rect x=\"18\" y=\"37.5\" width=\"10\" height=\"2\" rx=\"1\"/></g></svg>", "ogretmen-defteri": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><style>@keyframes ks-ogretmen-defteri-k1{0%,34%{stroke-dashoffset:0;opacity:1}38%{stroke-dashoffset:0;opacity:0}39%{stroke-dashoffset:15;opacity:0}40%{stroke-dashoffset:15;opacity:1}58%,100%{stroke-dashoffset:0;opacity:1}}@keyframes ks-ogretmen-defteri-k2{0%,34%{stroke-dashoffset:0;opacity:1}38%{stroke-dashoffset:0;opacity:0}39%{stroke-dashoffset:12;opacity:0}58%{stroke-dashoffset:12;opacity:1}76%,100%{stroke-dashoffset:0;opacity:1}}@keyframes ks-ogretmen-defteri-k3{0%,58%,100%{transform:none}64%{transform:translateY(-1.4px)}70%{transform:none}}@media (prefers-reduced-motion:reduce){[style*=\"ks-ogretmen-defteri-k\"]{animation:none!important}}html.dusuk-guc [style*=\"ks-ogretmen-defteri-k\"]{animation:none!important}</style><path d=\"M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z\" fill=\"#DCE5F2\" stroke=\"#1F3A68\" stroke-width=\"1.6\" stroke-linejoin=\"round\" opacity=\".9\"/><path d=\"M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z\" fill=\"#1F3A68\" stroke=\"#13284A\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9 5 h5.5 v38 H9 Z\" fill=\"#13284A\"/><g fill=\"#DCE5F2\" opacity=\".9\"><circle cx=\"11.7\" cy=\"13\" r=\"1.25\"/><circle cx=\"11.7\" cy=\"24\" r=\"1.25\"/><circle cx=\"11.7\" cy=\"35\" r=\"1.25\"/></g><rect x=\"18\" y=\"13\" width=\"15\" height=\"16\" rx=\"2\" fill=\"#FFFFFF\" stroke=\"#13284A\" stroke-width=\"1.4\"/><path d=\"M20.6 18.6c1.5-2.1 2.6 1.5 4.1 0s2.3-2 3.5-.3 1.5.7 2.2-.4\" fill=\"none\" stroke=\"#C0392B\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke-dasharray:15;animation-name:ks-ogretmen-defteri-k1;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"/><path d=\"M20.6 24.1c1.5-1.7 2.5 1.3 3.9 0s2-1.5 3.1-.2\" fill=\"none\" stroke=\"#C0392B\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke-dasharray:12;animation-name:ks-ogretmen-defteri-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"/><g fill=\"#DCE5F2\" opacity=\".75\"><rect x=\"18\" y=\"33\" width=\"15\" height=\"2\" rx=\"1\"/><rect x=\"18\" y=\"37.5\" width=\"10\" height=\"2\" rx=\"1\"/></g></svg>", "sinav": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><style>@keyframes ks-sinav-k1{0%,12%{opacity:0;transform:translateX(-9px)}26%,74%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateX(-9px)}}@keyframes ks-sinav-k2{0%,10%{opacity:0;transform:scale(2) rotate(16deg)}24%{opacity:1;transform:scale(1) rotate(-11deg)}30%{transform:scale(1.1) rotate(-11deg)}36%,86%{transform:scale(1) rotate(-11deg);opacity:1}100%{opacity:0}}@media (prefers-reduced-motion:reduce){[style*=\"ks-sinav-k\"]{animation:none!important}}html.dusuk-guc [style*=\"ks-sinav-k\"]{animation:none!important}</style><path d=\"M15.4 8 h13.8 l7.8 7.8 V41 a2.4 2.4 0 0 1 -2.4 2.4 H15.4 Z\" fill=\"#0B6A58\" opacity=\".2\"/><path d=\"M11 5 h15 l9 9 v27 a2.4 2.4 0 0 1 -2.4 2.4 H11 a2.4 2.4 0 0 1 -2.4 -2.4 V7.4 A2.4 2.4 0 0 1 11 5 Z\" fill=\"#FFFFFF\" stroke=\"#0E9E86\" stroke-width=\"2\"/><path d=\"M26 5 l9 9 h-9 Z\" fill=\"#CFEDE4\"/><path d=\"M26 5 v9 h9\" fill=\"none\" stroke=\"#0E9E86\" stroke-width=\"2\" stroke-linejoin=\"round\"/><g style=\"transform-box:fill-box;transform-origin:center;animation-name:ks-sinav-k1;animation-duration:5.4s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\" fill=\"#0E9E86\"><rect x=\"14.5\" y=\"19\" width=\"14\" height=\"2.6\" rx=\"1.3\" opacity=\".45\"/><rect x=\"14.5\" y=\"25\" width=\"10\" height=\"2.6\" rx=\"1.3\" opacity=\".3\"/></g><g style=\"transform-box:fill-box;transform-origin:center;animation-name:ks-sinav-k2;animation-duration:5.6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\" fill=\"none\" stroke=\"#EE5253\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"29\" cy=\"32\" r=\"9.4\" stroke-width=\"2.4\"/><path d=\"M24.6 32.2 l3.2 3.2 l6 -6.8\" stroke-width=\"2.6\"/></g></svg>", "yazici": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><style>@keyframes ks-yazici-k1{0%,30%{transform:none}38%,44%{transform:translateY(-11px)}80%,100%{transform:none}}@keyframes ks-yazici-k2{0%,100%{opacity:1}50%{opacity:.3}}@media (prefers-reduced-motion:reduce){[style*=\"ks-yazici-k\"]{animation:none!important}}html.dusuk-guc [style*=\"ks-yazici-k\"]{animation:none!important}</style><rect x=\"9.4\" y=\"19.4\" width=\"35\" height=\"17\" rx=\"4\" fill=\"#0F172A\" opacity=\".18\"/><rect x=\"14\" y=\"5\" width=\"20\" height=\"14\" rx=\"1.6\" fill=\"#FFFFFF\" stroke=\"#94A3B8\" stroke-width=\"1.6\"/><path d=\"M17.5 9.5h13M17.5 13h9\" stroke=\"#CBD5E1\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><g style=\"animation-name:ks-yazici-k1;animation-duration:5s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"><rect x=\"14\" y=\"28\" width=\"20\" height=\"16\" rx=\"1.6\" fill=\"#FFFFFF\" stroke=\"#94A3B8\" stroke-width=\"1.6\"/><path d=\"M17.5 34h13M17.5 38h9.5\" stroke=\"#16A085\" stroke-width=\"2\" stroke-linecap=\"round\"/></g><rect x=\"6\" y=\"16\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#475569\"/><path d=\"M10 16 h28 a4 4 0 0 1 4 4 v2.6 H6 V20 a4 4 0 0 1 4 -4 Z\" fill=\"#64748B\"/><rect x=\"12\" y=\"27.4\" width=\"24\" height=\"3.2\" rx=\"1.6\" fill=\"#1E293B\"/><circle cx=\"36.6\" cy=\"22.4\" r=\"1.7\" fill=\"#22C55E\" style=\"animation-name:ks-yazici-k2;animation-duration:1.4s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;\"/><rect x=\"8.4\" y=\"18.6\" width=\"2\" height=\"11.6\" rx=\"1\" fill=\"#FFFFFF\" opacity=\".2\"/></svg>"};
+  var no = 0;
+  /* kütüphane simgesini sahneye koyar; kimlikler her kullanımda benzersiz olur */
+  function sim(id, x, y, w, h) {
+    var s = SVG[id];
+    if (!s) return '';
+    var n = ++no;
+    return s.split('ks-' + id + '-i').join('ks-' + id + '-dk' + n + 'i')
+      .replace(/^<svg\b/, '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" aria-hidden="true" focusable="false"');
+  }
+  /* «hareketi azalt» ya da düşük güç kipi (kütüphanedeki KidefSvg ile aynı ölçüt) */
+  function hareketYok() {
+    try {
+      return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+        document.documentElement.classList.contains('dusuk-guc');
+    } catch (e) { return false; }
+  }
+  /* Kütüphanenin bazı simgeleri SMIL'le (<animate…>) oynar; onu CSS durduramaz. Hareket istenmiyorsa görsel bu
+     etiketler çıkarılmış hâliyle verilir (simgenin ilk çizimi kalır). Görsel her çizildiğinde o anki ayara bakılır. */
+  function durgun(s) {
+    return s.replace(/<(animate|animateTransform|animateMotion|animateColor|set)\b[^>]*\/>/g, '')
+      .replace(/<(animate|animateTransform|animateMotion|animateColor|set)\b[^>]*>[\s\S]*?<\/\1>/g, '');
+  }
+  function tanimla(ad, html) {
+    var d = null;
+    try {
+      Object.defineProperty(G, ad, {
+        configurable: true, enumerable: true, set: function () { },
+        get: function () { return hareketYok() ? (d || (d = durgun(html))) : html; }
+      });
+    } catch (e) { G[ad] = html; }
+  }
+  var SIM = function (ic) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg>'; };
+  var CIP = function (ic, yazi) { return '<span class="ty-cip">' + SIM(ic) + yazi + '</span>'; };
+  var OK = '<span class="gy-ok" aria-hidden="true">' + SIM('<path class="ty-okc" d="M3 12h15"/><path d="M14 7l5 5-5 5"/>') + '</span>';
+  var ADIM = function (sinif, ic, yazi) { return '<span class="dk-adim ' + sinif + '">' + SIM(ic) + yazi + '</span>'; };
+  /* çizgi simgeler: «Site özellikleri»ndeki ve kitapçık sayfasındaki (sistem/kitapcik.js) düğmelerle aynı */
+  var C = {
+    kalem: '<path d="M15.2 4.8l4 4L8.4 19.6 3.6 20.4l.8-4.8z"/><path d="M13.6 6.4l4 4"/>',
+    bulut: '<path d="M7.4 18.4h9.4a4.3 4.3 0 0 0 .5-8.6 5.8 5.8 0 0 0-11.2 1.4 3.6 3.6 0 0 0 1.3 7.2z"/>',
+    goz: '<path d="M2.6 12S6 5.6 12 5.6 21.4 12 21.4 12 18 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.9"/>',
+    yenile: '<path d="M19.6 12.4a7.6 7.6 0 1 1-2.3-5.6"/><path d="M19.8 3.8v3.6h-3.6"/>',
+    izgara: '<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
+    gozKapali: '<path d="M4 4l16 16"/><path d="M9.8 6a9.4 9.4 0 0 1 2.2-.4c6 0 9.4 6.4 9.4 6.4a16.6 16.6 0 0 1-2.6 3.4"/><path d="M6.3 7.3A15.4 15.4 0 0 0 2.6 12S6 18.4 12 18.4a9.3 9.3 0 0 0 3.7-.8"/>',
+    kitap: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 21H20v-3M8 7.5h8M8 11h6"/>',
+    defter: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7.5h4M3 12h4M3 16.5h4M12.5 8.5h4.5M12.5 12h4.5"/>',
+    sinav: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12.5l1.4 1.4 2.8-3M10 17.5h6"/>',
+    dosya: '<path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 15v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15"/>',
+    yazici: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+    kitapcik: '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M4 7h2M4 12h2M4 17h2M10 8h6M10 12h6M10 16h3.5"/>',
+    sec: '<path d="M9 4.5v11l3-3 2.2 5 2.2-1-2.2-5h4.3z"/>',
+    tel: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M10.6 18.6h2.8"/>'
+  };
+  var ZEMIN = '<rect x="0" y="0" width="480" height="214" rx="16" fill="#F4F8FB"/>' +
+    '<path d="M0 176H480V198a16 16 0 0 1-16 16H16a16 16 0 0 1-16-16Z" fill="#E7F2EF"/><path d="M0 176H480" stroke="#CFE3DD" stroke-width="2"/>';
+  var EL_YAZI = function (sinif, d, renk) {
+    return '<path class="' + sinif + '" d="' + d + '" fill="none" stroke="' + renk + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  };
+
+  /* ======================================================== ÖĞRETMEN DEFTERİ */
+  /* öğrencinin telefonu (78 × 152): üstte «Öğretmen Defteri» ve göz (yalnız okur), ortada defter sayfası (yazı sağdan
+     sola belirir), altta sayfa okları */
+  var TEL = function (x, y, sinif) {
+    return '<g class="dk-tel ' + sinif + '" transform="translate(' + x + ' ' + y + ')">' +
+      '<rect width="78" height="152" rx="15" fill="#1F2937"/>' +
+      '<rect x="5" y="6" width="68" height="140" rx="11" fill="#fff"/>' +
+      '<rect x="27" y="9.5" width="24" height="3.2" rx="1.6" fill="#E2E8F0"/>' +
+      sim('ogretmen-defteri', 8, 16, 22, 22) +
+      '<rect x="32" y="21" width="22" height="4" rx="2" fill="#CBD5E1"/><rect x="32" y="28.4" width="14" height="3.2" rx="1.6" fill="#E2E8F0"/>' +
+      '<g class="dk-goz">' + sim('goz', 54, 17, 18, 18) + '</g>' +
+      '<rect x="10" y="41" width="58" height="78" rx="5" fill="#FFFDF8" stroke="#E7E0D2"/>' +
+      '<path d="M62 41v78" stroke="#F5C2C2" stroke-width="1.2"/>' +
+      '<path d="M14 56h44M14 70h44M14 84h44M14 98h44M14 112h44" stroke="#E2E8F0" stroke-width="1"/>' +
+      EL_YAZI('dk-yazi1', 'M57 52c-3-3-5 2-8 0s-4-3-7-.5-3 1.4-5-.2-4-1-6 .6', '#C0392B') +
+      EL_YAZI('dk-yazi2', 'M57 66c-2.6-2.4-4.6 1.8-7.4 0s-3.6-2.6-6.2-.3-3.4.9-5.4-.6', '#C0392B') +
+      EL_YAZI('dk-yazi3', 'M57 80c-3-2.8-5 1.6-8 .2s-4-2.6-7-.2-3.6 1-5.8-.2', '#1E5BD8') +
+      '<circle class="dk-nokta" cx="47" cy="87" r="1.5" fill="#1E5BD8"/>' +
+      '<g class="dk-ok"><circle cx="27" cy="132" r="7.5" fill="#E8F6F2"/><path d="M23.6 133.6l3.4-3.4 3.4 3.4" fill="none" stroke="#16A085" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="51" cy="132" r="7.5" fill="#E8F6F2"/><path d="M47.6 130.4l3.4 3.4 3.4-3.4" fill="none" stroke="#16A085" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '</g>';
+  };
+  /* yazılan sayfa: tahtadan buluta, buluttan telefona uçar */
+  var YAPRAK = function (sinif) {
+    return '<g class="dk-yaprak ' + sinif + '"><rect x="-8" y="-10" width="16" height="20" rx="2.4" fill="#fff" stroke="#E7E0D2"/>' +
+      '<path d="M4.5 -4c-2-2-3.4 1.2-5.2 0s-2.6-1.8-4 0" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<path d="M4.5 2c-2-1.6-3.4 1-5.2 0s-2.4-1.4-3.6 0" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-linecap="round"/></g>';
+  };
+  var OD_SAHNE =
+    '<div class="ty-kutu gy-kutu"><svg class="ty-svg dk-od" viewBox="0 0 480 214" role="img" aria-label="Öğretmen tahtada deftere yazıyor; yazdığı sayfa kendiliğinden öğrencilerin telefonuna gidiyor, orada Öğretmen Defteri olarak açılıyor; öğrenciler yalnız okuyor">' +
+    ZEMIN +
+    /* ayaklı akıllı tahta; içinde kütüphanenin «defter»i — öğretmen yazar */
+    '<path d="M62 150v26M170 150v26" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/>' +
+    '<rect x="16" y="16" width="200" height="134" rx="11" fill="#1F2937"/>' +
+    '<rect x="23" y="23" width="186" height="120" rx="6" fill="#fff"/>' +
+    '<path d="M23 29a6 6 0 0 1 6-6h174a6 6 0 0 1 6 6v8H23z" fill="#E8F6F2"/>' +
+    '<circle cx="32" cy="30" r="3" fill="#16A085"/><rect x="39" y="28" width="30" height="4" rx="2" fill="#A9DFCB"/>' +
+    '<rect x="171" y="28" width="30" height="4" rx="2" fill="#A9DFCB"/>' +
+    sim('defter', 68, 39, 100, 100) +
+    '<rect x="44" y="150" width="144" height="6" rx="3" fill="#CBD5E1"/>' +
+    '<rect x="150" y="145.5" width="20" height="4.5" rx="2" fill="#E74C3C"/><rect x="126" y="145.5" width="20" height="4.5" rx="2" fill="#1E5BD8"/>' +
+    /* akış: tahta → bulut → telefonlar */
+    '<g class="dk-akis" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path class="dk-ip" d="M216 84C232 40 268 32 298 70" stroke="#16A085" stroke-width="3"/>' +
+      '<path d="M289.6 64.6l8.6 6.2-10.2 2.4" stroke="#16A085" stroke-width="3"/>' +
+    '</g>' +
+    '<g class="dk-bulut">' + sim('bulut', 224, 4, 66, 66) + '</g>' +
+    TEL(306, 30, 'dk-t1') + TEL(392, 30, 'dk-t2') +
+    YAPRAK('dk-y1') + YAPRAK('dk-y2') + YAPRAK('dk-y3') + YAPRAK('dk-y4') +
+    '</svg>';
+  var OD_VURGU = '<div class="ty-vurgu gy-vurgu gy-yan"><span class="ty-gizli">Sen deftere yazarsın; sayfa kendiliğinden öğrencine gider; öğrencin yalnız okur</span>' +
+    ADIM('dk-od1', C.kalem, 'Sen yazarsın') + OK + ADIM('dk-od2', C.bulut, 'Kendiliğinden gider') + OK + ADIM('dk-od3', C.goz, 'Öğrencin okur') + '</div>';
+  var OD_CIPLER = '<div class="ty-cipler gy-cipler">' +
+    CIP(C.goz, 'Yalnız okur') + CIP(C.yenile, 'Yazdıkça yenilenir') + CIP(C.izgara, 'Sayfa sayfa gezer') + CIP(C.gozKapali, 'İstersen kapatırsın') + '</div>';
+  tanimla('ogtdefter', OD_SAHNE + OD_VURGU + OD_CIPLER + '</div>');
+
+  /* ======================================================== KİTAPÇIK */
+  var KAYNAK = [['ders-kitabi', '#D97706'], ['defter', '#16A085'], ['sinav', '#0E9E86'], ['belge-yukle', '#2563EB']];
+  var KY = function (i) { return 12 + i * 46; };          /* kaynak kutusunun üstü (kutu 44 × 40) */
+  var HX = 218, HY = 84;                                    /* sayfaların kitapçıkta indiği yer */
+  var kaynaklar = '', ucanlar = '', noktalar = '';
+  for (var i = 0; i < 4; i++) {
+    kaynaklar += '<g class="dk-kay dk-kay' + i + '"><rect x="14" y="' + KY(i) + '" width="44" height="40" rx="10" fill="#fff" stroke="#E2E8F0" stroke-width="1.4"/>' +
+      '<rect class="dk-kayh" x="12" y="' + (KY(i) - 2) + '" width="48" height="44" rx="12" fill="none" stroke="' + KAYNAK[i][1] + '" stroke-width="2.4"/>' +
+      sim(KAYNAK[i][0], 18, KY(i) + 2, 36, 36) + '</g>';
+    ucanlar += '<g transform="translate(64 ' + (KY(i) + 20) + ')"><g class="dk-sy dk-sy' + i + '"><rect x="-8" y="-10" width="16" height="20" rx="2.4" fill="#fff" stroke="#CBD5E1"/>' +
+      '<rect x="-5" y="-6" width="10" height="2.6" rx="1.3" fill="' + KAYNAK[i][1] + '"/><rect x="-5" y="-1" width="7" height="2.2" rx="1.1" fill="#CBD5E1"/>' +
+      '<rect x="-5" y="3.4" width="9" height="2.2" rx="1.1" fill="#E2E8F0"/></g></g>';
+    noktalar += '<circle class="dk-nok dk-nok' + i + '" cx="' + (HX - 21 + i * 14) + '" cy="160" r="4.6"/>';
+  }
+  var KT_SAHNE =
+    '<div class="ty-kutu gy-kutu"><svg class="ty-svg dk-kt" viewBox="0 0 480 214" role="img" aria-label="Ders kitabından, defterden, sınavdan ve kendi belgenden sayfalar bir kitapçıkta toplanıyor; kitapçık öğrencinin kitaplığına düşüyor, öğrenci açıp okuyor; öğretmen çıktısını alıyor">' +
+    ZEMIN + kaynaklar +
+    /* ortada büyük kitapçık, altında gelen sayfaları sayan dört nokta, tamam rozeti */
+    '<g class="dk-kitap">' + sim('kitapcik', 160, 26, 116, 116) + '</g>' +
+    '<g class="dk-tamam"><circle cx="262" cy="42" r="10" fill="#22C55E" stroke="#fff" stroke-width="2"/>' +
+      '<path d="M257.2 42.2l3.2 3.2 6.2-6.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+    noktalar + ucanlar +
+    /* kitapçık → öğrencinin telefonu */
+    '<g class="dk-gonder" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path class="dk-ip" d="M272 66C292 44 314 44 332 58" stroke="#7C3AED" stroke-width="3"/>' +
+      '<path d="M323.4 52.4l8.8 5.6-10 2.8" stroke="#7C3AED" stroke-width="3"/></g>' +
+    /* kitapçık → yazıcı: çıktıyı öğretmen alır */
+    '<g class="dk-cikti" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path class="dk-ip" d="M256 140C262 156 270 162 282 164" stroke="#64748B" stroke-width="2.6"/>' +
+      '<path d="M274.6 158.4l7.6 5.6-8 3.6" stroke="#64748B" stroke-width="2.6"/></g>' +
+    '<g class="dk-yazici">' + sim('yazici', 284, 136, 48, 48) + '</g>' +
+    /* öğrencinin telefonu: Sınıfım rafı — Öğretmen Defteri · Kitapçık · Defterim; sonra kitapçık açılır */
+    '<g transform="translate(340 12)">' +
+      '<rect width="102" height="190" rx="18" fill="#1F2937"/><rect x="6" y="7" width="90" height="176" rx="13" fill="#fff"/>' +
+      '<rect x="37" y="11" width="28" height="3.6" rx="1.8" fill="#E2E8F0"/>' +
+      '<rect x="12" y="22" width="78" height="14" rx="7" fill="#E8F6F2"/><rect x="18" y="27" width="34" height="4" rx="2" fill="#16A085"/>' +
+      sim('ogretmen-defteri', 12, 46, 26, 26) +
+      '<g class="dk-yeni">' + sim('kitapcik', 38, 45, 27, 27) + '<circle class="dk-yeni-nok" cx="61.5" cy="48" r="3.6" fill="#22C55E" stroke="#fff" stroke-width="1.2"/></g>' +
+      sim('ogrenci-defteri', 64, 46, 26, 26) +
+      '<path d="M12 76h78" stroke="#D6B98C" stroke-width="3" stroke-linecap="round"/>' +
+      '<rect x="14" y="88" width="74" height="10" rx="5" fill="#F1F5F9"/><rect x="14" y="104" width="56" height="10" rx="5" fill="#F1F5F9"/>' +
+      '<rect x="14" y="120" width="66" height="10" rx="5" fill="#F1F5F9"/><rect x="14" y="136" width="48" height="10" rx="5" fill="#F1F5F9"/>' +
+      '<circle class="dk-dokun" cx="51.5" cy="59" r="9" fill="none" stroke="#7C3AED" stroke-width="2.2"/>' +
+      /* kitapçık açılır: sayfa, yalnız okur gözü, sayfa okları */
+      '<g class="dk-oku">' +
+        '<rect x="6" y="20" width="90" height="163" fill="#fff"/>' +
+        '<rect x="12" y="22" width="78" height="17" rx="8.5" fill="#EDE4FE"/>' + sim('kitapcik', 14, 22.5, 16, 16) +
+        '<rect x="33" y="28.4" width="30" height="4.4" rx="2.2" fill="#7C3AED" opacity=".55"/>' +
+        sim('goz', 68, 22, 18, 18) +
+        '<rect x="14" y="45" width="74" height="104" rx="5" fill="#FFFDF8" stroke="#E7E0D2"/>' +
+        '<path d="M20 59h62M20 73h62M20 87h62M20 101h62M20 115h62M20 129h62" stroke="#E2E8F0" stroke-width="1"/>' +
+        '<rect x="44" y="52" width="38" height="4.6" rx="2.3" fill="#D97706" opacity=".7"/><rect x="54" y="66" width="28" height="4.2" rx="2.1" fill="#CBD5E1"/>' +
+        '<rect x="36" y="80" width="46" height="4.2" rx="2.1" fill="#CBD5E1"/><rect x="50" y="94" width="32" height="4.2" rx="2.1" fill="#CBD5E1"/>' +
+        '<rect x="42" y="108" width="40" height="4.2" rx="2.1" fill="#CBD5E1"/>' +
+        '<g class="dk-okc"><circle cx="35" cy="166" r="8" fill="#F3EEFF"/><path d="M31.4 167.8l3.6-3.6 3.6 3.6" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="67" cy="166" r="8" fill="#F3EEFF"/><path d="M63.4 164.2l3.6 3.6 3.6-3.6" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '</g>' +
+    '</g>' +
+    '</svg>';
+  var KT_VURGU = '<div class="ty-vurgu gy-vurgu gy-yan"><span class="ty-gizli">Sayfaları seçersin; kitapçık olur; öğrencilerine açarsın</span>' +
+    ADIM('dk-kt1', C.sec, 'Sayfaları seç') + OK + ADIM('dk-kt2', C.kitapcik, 'Kitapçık olur') + OK + ADIM('dk-kt3', C.tel, 'Öğrencine aç') + '</div>';
+  var KT_CIPLER = '<div class="ty-cipler gy-cipler">' +
+    CIP(C.kitap, 'Ders kitabı sayfası') + CIP(C.defter, 'Defter sayfası') + CIP(C.sinav, 'Sınav') + CIP(C.dosya, 'Kendi belgen') + CIP(C.yazici, 'Çıktı alırsın') + '</div>';
+  tanimla('kitapcik', KT_SAHNE + KT_VURGU + KT_CIPLER + '</div>');
+
+  /* ------------------------------------------------------------------ biçim */
+  var RENK = { tur: ['#FFF1D6', '#B45309', '#F6C878'], yesil: ['#E8F6F2', '#0E7C66', '#A9DFCB'], mor: ['#EDE4FE', '#5B21B6', '#C4B5FD'] };
+  var SONUK = 'background:#F1F5F9; color:#64748B; border-color:#E2E8F0; transform:none;';
+  var PARLAK = function (r) { return 'background:' + RENK[r][0] + '; color:' + RENK[r][1] + '; border-color:' + RENK[r][2] + '; transform:translateY(-2px);'; };
+  /* adım, a–b yüzdeleri arasında parlar (12 sn); ilk adım döngünün sonunda yumuşakça yeniden yanar */
+  var adimKf = function (ad, r, a, b) {
+    if (a === 0) return '@keyframes ' + ad + '{ 0%,' + (b - 2) + '%{ ' + PARLAK(r) + ' } ' + b + '%,96%{ ' + SONUK + ' } 100%{ ' + PARLAK(r) + ' } }';
+    return '@keyframes ' + ad + '{ 0%,' + (a - 1) + '%{ ' + SONUK + ' } ' + (a + 2) + '%,' + (b - 2) + '%{ ' + PARLAK(r) + ' } ' + b + '%,100%{ ' + SONUK + ' } }';
+  };
+  /* öğretmen defteri yaprağı: tahtadan (204,86) buluta (258,40), oradan telefon sayfasına (tx, 74); s başlangıç yüzdesi */
+  var yaprakKf = function (ad, s, tx, uzak) {
+    var A = 'translate(204px,86px)', B = 'translate(258px,40px)', C2 = uzak ? 'translate(372px,14px)' : 'translate(312px,40px)';
+    return '@keyframes ' + ad + '{ 0%,' + (s - 1) + '%{ opacity:0; transform:' + A + ' scale(.6); } ' +
+      s + '%{ opacity:1; transform:' + A + ' scale(1); } ' + (s + 6) + '%{ opacity:1; transform:' + B + ' scale(.9); } ' +
+      (s + 10) + '%{ opacity:1; transform:' + C2 + ' scale(.95); } ' + (s + 13) + '%{ opacity:1; transform:translate(' + tx + 'px,74px) scale(1); } ' +
+      (s + 15) + '%,100%{ opacity:0; transform:translate(' + tx + 'px,88px) scale(.5); } }';
+  };
+  /* kitapçık sayfası: kaynaktan kitapçığa; t0 → t1 yüzdeleri, ortada yukarı kavis */
+  var ucusKf = function (ad, dx, dy, t0, t1, kavis) {
+    var o = (t0 + t1) / 2;
+    return '@keyframes ' + ad + '{ 0%,' + t0 + '%{ opacity:0; transform:translate(0,0) scale(.6); } ' + (t0 + 1) + '%{ opacity:1; transform:translate(0,0) scale(1); } ' +
+      o + '%{ opacity:1; transform:translate(' + (dx / 2).toFixed(1) + 'px,' + (dy / 2 - kavis).toFixed(1) + 'px) scale(1); } ' +
+      (t1 - 1) + '%{ opacity:1; transform:translate(' + dx + 'px,' + dy + 'px) scale(.8); } ' + t1 + '%,100%{ opacity:0; transform:translate(' + dx + 'px,' + dy + 'px) scale(.5); } }';
+  };
+  var DONGU = ' 12s ease-in-out infinite both;';
+  var STIL = [
+    '.dk-adim{ display:inline-flex; align-items:center; gap:7px; padding:6px 12px 6px 9px; border-radius:12px; background:#F1F5F9; color:#64748B;',
+    '  border:1.5px solid #E2E8F0; animation-duration:12s; animation-timing-function:ease-in-out; animation-iteration-count:infinite; }',
+    '.dk-od .dk-ip, .dk-kt .dk-ip{ stroke-dasharray:3 9; animation:tyAkis 1s linear infinite; }',
+    /* ÖĞRETMEN DEFTERİ: yazarsın (0–18) → gider (18–33) → okur (33–96); 58'de ikinci sayfa (yazdıkça yenilenir) */
+    '.dk-od1{ animation-name:dkOdA1; } .dk-od2{ animation-name:dkOdA2; } .dk-od3{ animation-name:dkOdA3; }',
+    adimKf('dkOdA1', 'tur', 0, 18), adimKf('dkOdA2', 'yesil', 18, 33), adimKf('dkOdA3', 'mor', 33, 96),
+    '.dk-od .dk-akis{ opacity:.35; animation:dkAkis' + DONGU + ' }',
+    '@keyframes dkAkis{ 0%,15%{ opacity:.35; } 19%,34%{ opacity:1; } 38%,55%{ opacity:.35; } 59%,74%{ opacity:1; } 78%,100%{ opacity:.35; } }',
+    '.dk-bulut{ transform-box:fill-box; transform-origin:50% 60%; animation:dkBulut' + DONGU + ' }',
+    '@keyframes dkBulut{ 0%,21%,29%,61%,69%,100%{ transform:none; } 25%,65%{ transform:scale(1.12); } }',
+    '.dk-yaprak{ opacity:0; }',
+    '.dk-y1{ animation:dkY1' + DONGU + ' } .dk-y2{ animation:dkY2' + DONGU + ' } .dk-y3{ animation:dkY3' + DONGU + ' } .dk-y4{ animation:dkY4' + DONGU + ' }',
+    yaprakKf('dkY1', 18, 345, false), yaprakKf('dkY2', 19, 431, true), yaprakKf('dkY3', 58, 345, false), yaprakKf('dkY4', 59, 431, true),
+    /* telefonda yazı sağdan sola belirir: iki satır ilk sayfayla, üçüncüsü ikinci sayfayla; ikinci telefon biraz sonra */
+    '.dk-yazi1, .dk-yazi2, .dk-yazi3{ stroke-dasharray:48; }',
+    '.dk-yazi1{ animation:dkYazi1' + DONGU + ' } .dk-yazi2{ animation:dkYazi2' + DONGU + ' } .dk-yazi3{ animation:dkYazi3' + DONGU + ' }',
+    '.dk-nokta{ opacity:0; animation:dkNokta' + DONGU + ' }',
+    '.dk-t2 .dk-yazi1, .dk-t2 .dk-yazi2, .dk-t2 .dk-yazi3, .dk-t2 .dk-nokta{ animation-delay:.25s; }',
+    '@keyframes dkYazi1{ 0%,31%{ stroke-dashoffset:48; opacity:1; } 38%,95%{ stroke-dashoffset:0; opacity:1; } 99%,100%{ stroke-dashoffset:0; opacity:0; } }',
+    '@keyframes dkYazi2{ 0%,35%{ stroke-dashoffset:48; opacity:1; } 42%,95%{ stroke-dashoffset:0; opacity:1; } 99%,100%{ stroke-dashoffset:0; opacity:0; } }',
+    '@keyframes dkYazi3{ 0%,71%{ stroke-dashoffset:48; opacity:0; } 72%{ stroke-dashoffset:48; opacity:1; } 79%,95%{ stroke-dashoffset:0; opacity:1; } 99%,100%{ stroke-dashoffset:0; opacity:0; } }',
+    '@keyframes dkNokta{ 0%,78%{ opacity:0; } 80%,95%{ opacity:1; } 99%,100%{ opacity:0; } }',
+    /* yalnız okur: göz arada bir büyür; sayfa okları basılır */
+    '.dk-goz{ transform-box:fill-box; transform-origin:50% 50%; animation:dkGoz' + DONGU + ' }',
+    '@keyframes dkGoz{ 0%,42%,52%,100%{ transform:none; } 47%{ transform:scale(1.3); } }',
+    '.dk-ok{ animation:dkOk' + DONGU + ' }',
+    '@keyframes dkOk{ 0%,84%,92%,100%{ opacity:.55; } 87%,89%{ opacity:1; } }',
+    /* KİTAPÇIK: seç (0–46) → kitapçık olur (46–58) → öğrencine aç (58–96) */
+    '.dk-kt1{ animation-name:dkKtA1; } .dk-kt2{ animation-name:dkKtA2; } .dk-kt3{ animation-name:dkKtA3; }',
+    adimKf('dkKtA1', 'tur', 0, 46), adimKf('dkKtA2', 'mor', 46, 58), adimKf('dkKtA3', 'yesil', 58, 96),
+    /* kaynaklar sırayla parlar; her birinden bir sayfa kitapçığa uçar, kitapçık sıçrar, nokta dolar */
+    '.dk-kayh{ opacity:0; animation:dkKayh' + DONGU + ' }',
+    '.dk-kay1 .dk-kayh{ animation-delay:1.2s; } .dk-kay2 .dk-kayh{ animation-delay:2.4s; } .dk-kay3 .dk-kayh{ animation-delay:3.6s; }',
+    '@keyframes dkKayh{ 0%,3%{ opacity:0; } 5%,10%{ opacity:1; } 13%,100%{ opacity:0; } }',
+    '.dk-sy{ opacity:0; }',
+    '.dk-sy0{ animation:dkSy0' + DONGU + ' } .dk-sy1{ animation:dkSy1' + DONGU + ' } .dk-sy2{ animation:dkSy2' + DONGU + ' } .dk-sy3{ animation:dkSy3' + DONGU + ' }',
+    ucusKf('dkSy0', HX - 64, HY - (KY(0) + 20), 4, 14, 24), ucusKf('dkSy1', HX - 64, HY - (KY(1) + 20), 14, 24, 18),
+    ucusKf('dkSy2', HX - 64, HY - (KY(2) + 20), 24, 34, 12), ucusKf('dkSy3', HX - 64, HY - (KY(3) + 20), 34, 44, 8),
+    '.dk-kitap{ transform-box:fill-box; transform-origin:50% 90%; animation:dkKitap' + DONGU + ' }',
+    '@keyframes dkKitap{ 0%,13%,17%,23%,27%,33%,37%,43%,47%,100%{ transform:none; } 15%,25%,35%,45%{ transform:scale(1.05); } }',
+    '.dk-nok{ fill:#E2E8F0; animation:dkNok' + DONGU + ' }',
+    '.dk-nok1{ animation-delay:1.2s; } .dk-nok2{ animation-delay:2.4s; } .dk-nok3{ animation-delay:3.6s; }',
+    '@keyframes dkNok{ 0%,13%{ fill:#E2E8F0; } 15%,93%{ fill:#7C3AED; } 97%,100%{ fill:#E2E8F0; } }',
+    '.dk-tamam{ opacity:0; transform-box:fill-box; transform-origin:50% 50%; animation:dkTamam' + DONGU + ' }',
+    '@keyframes dkTamam{ 0%,45%{ opacity:0; transform:scale(.3); } 49%{ opacity:1; transform:scale(1.2); } 52%,94%{ opacity:1; transform:none; } 98%,100%{ opacity:0; transform:scale(.3); } }',
+    /* öğrencine aç: ok belirir; kitapçık rafa düşer, öğrenci dokunur, kitapçık açılır */
+    '.dk-gonder{ opacity:0; animation:dkGonder' + DONGU + ' }',
+    '@keyframes dkGonder{ 0%,48%{ opacity:0; } 52%,64%{ opacity:1; } 68%,100%{ opacity:0; } }',
+    '.dk-yeni{ opacity:0; transform-box:fill-box; transform-origin:50% 100%; animation:dkYeni 12s ease-out infinite both; }',
+    '@keyframes dkYeni{ 0%,53%{ opacity:0; transform:translateY(-14px) scale(.4); } 58%{ opacity:1; transform:translateY(2px) scale(1.12); } 61%,96%{ opacity:1; transform:none; } 99%,100%{ opacity:0; transform:none; } }',
+    '.dk-yeni-nok{ transform-box:fill-box; transform-origin:50% 50%; animation:dkYeniNok 1.4s ease-in-out infinite; }',
+    '@keyframes dkYeniNok{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.3); } }',
+    '.dk-dokun{ opacity:0; transform-box:fill-box; transform-origin:50% 50%; animation:dkDokun 12s ease-out infinite both; }',
+    '@keyframes dkDokun{ 0%,65%{ opacity:0; transform:scale(.4); } 66%{ opacity:.9; transform:scale(.8); } 71%,100%{ opacity:0; transform:scale(2.2); } }',
+    '.dk-oku{ opacity:0; animation:dkOku' + DONGU + ' }',
+    '@keyframes dkOku{ 0%,70%{ opacity:0; } 74%,95%{ opacity:1; } 99%,100%{ opacity:0; } }',
+    '.dk-okc{ animation:dkOk' + DONGU + ' }',
+    /* çıktı: kitapçıktan yazıcıya ok; yazıcı belirginleşir */
+    '.dk-cikti{ opacity:0; animation:dkCikti' + DONGU + ' }',
+    '@keyframes dkCikti{ 0%,77%{ opacity:0; } 81%,94%{ opacity:1; } 98%,100%{ opacity:0; } }',
+    '.dk-yazici{ opacity:.45; animation:dkYazici' + DONGU + ' }',
+    '@keyframes dkYazici{ 0%,78%{ opacity:.45; } 82%,94%{ opacity:1; } 98%,100%{ opacity:.45; } }'
+  ];
+  /* «hareketi azalt» ve düşük güç kipi: son hâl durağan (öğretmen defteri: yazılar telefonda; kitapçık: rafta) */
+  var DUR = [
+    [['.dk-od *', '.dk-kt *', '.dk-adim'], 'animation:none !important;'],
+    [['.dk-od .dk-yaprak', '.dk-kt .dk-sy', '.dk-kt .dk-kayh', '.dk-kt .dk-dokun', '.dk-kt .dk-oku'], 'opacity:0 !important;'],
+    [['.dk-od .dk-akis', '.dk-od .dk-nokta', '.dk-kt .dk-gonder', '.dk-kt .dk-cikti', '.dk-kt .dk-yeni', '.dk-kt .dk-tamam', '.dk-kt .dk-yazici'], 'opacity:1 !important; transform:none !important;'],
+    [['.dk-od .dk-yazi1', '.dk-od .dk-yazi2', '.dk-od .dk-yazi3'], 'stroke-dashoffset:0 !important; opacity:1 !important;'],
+    [['.dk-kt .dk-nok'], 'fill:#7C3AED !important;']
+  ];
+  var kurallar = function (on) {
+    return DUR.map(function (d) { return d[0].map(function (s) { return on + s; }).join(', ') + '{ ' + d[1] + ' }'; }).join('\n');
+  };
+  STIL.push('@media (prefers-reduced-motion:reduce){\n' + kurallar('') + '\n}', kurallar('html.dusuk-guc '));
+  try {
+    if (!document.getElementById('dkStil')) {
+      var s = document.createElement('style');
+      s.id = 'dkStil';
+      s.textContent = STIL.join('\n');
+      (document.head || document.documentElement).appendChild(s);
+    }
+  } catch (e) { }
+})();
+/* <<< defter-kitapcik-gorsel <<< */

@@ -1789,7 +1789,7 @@
        son 30 günün en çok kullanan ilk 3'ü (altın / gümüş / bronz; sıra: mufredat/_destek.enCok)
        ve destekçi (rozetHtml ile aynı kural). Çizimler SVG kütüphanesinden; kütüphane yalnız
        rozeti olan öğretmenin profilinde yüklenir, yüklenemezse küçük yedek simge kalır. */
-    var SVG_YOL = 'veri/veri_svg.js?v=54636074';
+    var SVG_YOL = 'veri/veri_svg.js?v=109e4604';
     var _svgSoz = null;
     function svgYukle() {
         if (window.KidefSvg) return Promise.resolve(window.KidefSvg);

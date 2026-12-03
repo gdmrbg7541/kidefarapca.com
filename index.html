@@ -5672,75 +5672,32 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
           '<path d="M3.4 8.6 L8.6 3.4 M4.6 3.4 h4 v4" fill="none" stroke="currentColor" ' +
           'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       }
+      /* DEFTER VE KİTAPÇIK KART SİMGELERİ (03.12.2026) — öğretmen: "mümkünse sitede svg ler hep aynı olsun aynı şey için
+         iki farklı svg olmasın". Aşağıdaki dört işlev SVG kütüphanesindeki (veri/veri_svg.js) kayıtlarla birebir aynı
+         işaretlemeyi verir (çizim ve küçük hareketler): a4IkonDefter → sinif-defteri (rakam sınıfa göre), a4IkonDefterim →
+         ogrenci-defteri, a4IkonOgtDefter → ogretmen-defteri, a4IkonKitapcik → kitapcik. «Sınıfta Yeni» ve «Site
+         özellikleri» görselleri de bu kayıtları kullanır. Kütüphanede biri düzeltilirse
+         _kaynak/uretici/siniftaYeniDefterKitapcik.py yeniden çalıştırılır (işlevlerin gövdesini o yazar). */
       /* SINIF DEFTERİ İKONU (15.10.2026) — öğretmen: "döküman svg si gibi
          olsun, üstünde o seviyenin rakamı olsun, sınıf defterine benzesin".
          Dikişli sırt + sayfa kenarları + ortada etiket; etikette sınıfın
          rakamı. Rakam SVG metni olduğu için her ölçekte net çıkıyor. */
       function a4IkonDefter(sinif) {
         var n = String(sinif || '').replace(/[^0-9]/g, '') || '?';
-        return (
-          /* arkadaki sayfa kenarları */
-          '<path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#DCE5F2" stroke="#1F3A68" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>' +
-          /* kapak */
-          '<path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#1F3A68" stroke="#13284A" stroke-width="1.8" stroke-linejoin="round"/>' +
-          /* sırt + dikişler */
-          '<path d="M9 5 h5.5 v38 H9 Z" fill="#13284A"/>' +
-          '<g fill="#DCE5F2" opacity=".9">' +
-            '<circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/>' +
-            '<circle cx="11.7" cy="35" r="1.25"/></g>' +
-          /* etiket */
-          '<rect x="18" y="13" width="15" height="16" rx="2" fill="#FFFFFF" stroke="#13284A" stroke-width="1.4"/>' +
-          '<text x="25.5" y="25.4" text-anchor="middle" font-family="Marhey, Segoe UI, sans-serif"' +
-          ' font-size="' + (n.length > 1 ? '10.5' : '13') + '" font-weight="800" fill="#1F3A68">' + n + '</text>' +
-          /* etiket altı satırlar */
-          '<g fill="#DCE5F2" opacity=".75">' +
-            '<rect x="18" y="33" width="15" height="2" rx="1"/>' +
-            '<rect x="18" y="37.5" width="10" height="2" rx="1"/></g>'
-        );
+        return '<style>@keyframes ks-sinif-defteri-k1{0%,100%{opacity:1}20%{opacity:.35}40%{opacity:1}}@keyframes ks-sinif-defteri-k2{0%,70%,100%{transform:none}78%{transform:scale(1.16)}86%{transform:none}}@media (prefers-reduced-motion:reduce){[style*="ks-sinif-defteri-k"]{animation:none!important}}html.dusuk-guc [style*="ks-sinif-defteri-k"]{animation:none!important}</style><path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#DCE5F2" stroke="#1F3A68" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/><path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#1F3A68" stroke="#13284A" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 5 h5.5 v38 H9 Z" fill="#13284A"/><g fill="#DCE5F2" opacity=".9"><circle cx="11.7" cy="13" r="1.25" style="animation-name:ks-sinif-defteri-k1;animation-duration:3.6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"/><circle cx="11.7" cy="24" r="1.25" style="animation-name:ks-sinif-defteri-k1;animation-duration:3.6s;animation-timing-function:ease-in-out;animation-delay:.4s;animation-iteration-count:infinite;"/><circle cx="11.7" cy="35" r="1.25" style="animation-name:ks-sinif-defteri-k1;animation-duration:3.6s;animation-timing-function:ease-in-out;animation-delay:.8s;animation-iteration-count:infinite;"/></g><rect x="18" y="13" width="15" height="16" rx="2" fill="#FFFFFF" stroke="#13284A" stroke-width="1.4"/><text x="25.5" y="25.4" text-anchor="middle" font-family="Marhey, Segoe UI, sans-serif" ' + 'font-size="' + (n.length > 1 ? '10.5' : '13') + '"' +
+          ' font-weight="800" fill="#1F3A68" style="transform-box:fill-box;transform-origin:50% 50%;animation-name:ks-sinif-defteri-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"' + '>' + n + '</text>' +
+          '<g fill="#DCE5F2" opacity=".75"><rect x="18" y="33" width="15" height="2" rx="1"/><rect x="18" y="37.5" width="10" height="2" rx="1"/></g>';
       }
       window.a4IkonDefter = a4IkonDefter;
       /* ÖĞRENCİ DEFTERİ (30.11.2026) — öğrencinin Sınıfım'daki «Defterim» kitabının ikonu: Sınıf Defteri ikonunun biçimi
          (dikişli sırt, sayfa kenarları, etiket); kapak sitenin yeşili, etikette kalem. */
-      function a4IkonDefterim() {
-        return (
-          '<path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#D5F0EA" stroke="#0E7C66" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>' +
-          '<path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#16A085" stroke="#0E7C66" stroke-width="1.8" stroke-linejoin="round"/>' +
-          '<path d="M9 5 h5.5 v38 H9 Z" fill="#0E7C66"/>' +
-          '<g fill="#D5F0EA" opacity=".9"><circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/><circle cx="11.7" cy="35" r="1.25"/></g>' +
-          '<rect x="18" y="13" width="15" height="16" rx="2" fill="#FFFFFF" stroke="#0E7C66" stroke-width="1.4"/>' +
-          '<path d="M20.9 26.1l.9-3.5 6.5-6.5a1.5 1.5 0 0 1 2.1 0l.5.5a1.5 1.5 0 0 1 0 2.1l-6.5 6.5z" fill="#FBBF24" stroke="#0E7C66" stroke-width="1.2" stroke-linejoin="round"/>' +
-          '<path d="M27.2 17.2l2.6 2.6" stroke="#0E7C66" stroke-width="1.1"/>' +
-          '<g fill="#D5F0EA" opacity=".75"><rect x="18" y="33" width="15" height="2" rx="1"/><rect x="18" y="37.5" width="10" height="2" rx="1"/></g>'
-        );
-      }
+      function a4IkonDefterim() { return '<style>@keyframes ks-ogrenci-defteri-k1{0%,100%{transform:none}14%{transform:translate(-.9px,.5px) rotate(-5deg)}28%{transform:translate(.3px,-.2px)}42%{transform:translate(-.7px,.4px) rotate(-3deg)}56%,100%{transform:none}}@keyframes ks-ogrenci-defteri-k2{0%,54%{transform:scaleX(1)}58%{transform:scaleX(0)}86%,100%{transform:scaleX(1)}}@media (prefers-reduced-motion:reduce){[style*="ks-ogrenci-defteri-k"]{animation:none!important}}html.dusuk-guc [style*="ks-ogrenci-defteri-k"]{animation:none!important}</style><path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#D5F0EA" stroke="#0E7C66" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/><path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#16A085" stroke="#0E7C66" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 5 h5.5 v38 H9 Z" fill="#0E7C66"/><g fill="#D5F0EA" opacity=".9"><circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/><circle cx="11.7" cy="35" r="1.25"/></g><rect x="18" y="13" width="15" height="16" rx="2" fill="#FFFFFF" stroke="#0E7C66" stroke-width="1.4"/><g style="transform-box:fill-box;transform-origin:0% 100%;animation-name:ks-ogrenci-defteri-k1;animation-duration:4.6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"><path d="M20.9 26.1l.9-3.5 6.5-6.5a1.5 1.5 0 0 1 2.1 0l.5.5a1.5 1.5 0 0 1 0 2.1l-6.5 6.5z" fill="#FBBF24" stroke="#0E7C66" stroke-width="1.2" stroke-linejoin="round"/><path d="M27.2 17.2l2.6 2.6" stroke="#0E7C66" stroke-width="1.1"/></g><g fill="#D5F0EA" opacity=".75"><rect x="18" y="33" width="15" height="2" rx="1" style="transform-box:fill-box;transform-origin:100% 50%;animation-name:ks-ogrenci-defteri-k2;animation-duration:4.6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"/><rect x="18" y="37.5" width="10" height="2" rx="1"/></g>'; }
       /* ÖĞRETMEN DEFTERİ (30.11.2026) — öğrencinin Sınıfım'ındaki «Öğretmen Defteri» kitabının ikonu: Sınıf Defteri
          ikonunun biçimi ve laciverdi; etikette öğretmenin kırmızı kalemle yazdığı satır. */
-      function a4IkonOgtDefter() {
-        return (
-          '<path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#DCE5F2" stroke="#1F3A68" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>' +
-          '<path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#1F3A68" stroke="#13284A" stroke-width="1.8" stroke-linejoin="round"/>' +
-          '<path d="M9 5 h5.5 v38 H9 Z" fill="#13284A"/>' +
-          '<g fill="#DCE5F2" opacity=".9"><circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/><circle cx="11.7" cy="35" r="1.25"/></g>' +
-          '<rect x="18" y="13" width="15" height="16" rx="2" fill="#FFFFFF" stroke="#13284A" stroke-width="1.4"/>' +
-          '<path d="M20.6 18.6c1.5-2.1 2.6 1.5 4.1 0s2.3-2 3.5-.3 1.5.7 2.2-.4" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
-          '<path d="M20.6 24.1c1.5-1.7 2.5 1.3 3.9 0s2-1.5 3.1-.2" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
-          '<g fill="#DCE5F2" opacity=".75"><rect x="18" y="33" width="15" height="2" rx="1"/><rect x="18" y="37.5" width="10" height="2" rx="1"/></g>'
-        );
-      }
+      function a4IkonOgtDefter() { return '<style>@keyframes ks-ogretmen-defteri-k1{0%,34%{stroke-dashoffset:0;opacity:1}38%{stroke-dashoffset:0;opacity:0}39%{stroke-dashoffset:15;opacity:0}40%{stroke-dashoffset:15;opacity:1}58%,100%{stroke-dashoffset:0;opacity:1}}@keyframes ks-ogretmen-defteri-k2{0%,34%{stroke-dashoffset:0;opacity:1}38%{stroke-dashoffset:0;opacity:0}39%{stroke-dashoffset:12;opacity:0}58%{stroke-dashoffset:12;opacity:1}76%,100%{stroke-dashoffset:0;opacity:1}}@keyframes ks-ogretmen-defteri-k3{0%,58%,100%{transform:none}64%{transform:translateY(-1.4px)}70%{transform:none}}@media (prefers-reduced-motion:reduce){[style*="ks-ogretmen-defteri-k"]{animation:none!important}}html.dusuk-guc [style*="ks-ogretmen-defteri-k"]{animation:none!important}</style><path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#DCE5F2" stroke="#1F3A68" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/><path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#1F3A68" stroke="#13284A" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 5 h5.5 v38 H9 Z" fill="#13284A"/><g fill="#DCE5F2" opacity=".9"><circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/><circle cx="11.7" cy="35" r="1.25"/></g><rect x="18" y="13" width="15" height="16" rx="2" fill="#FFFFFF" stroke="#13284A" stroke-width="1.4"/><path d="M20.6 18.6c1.5-2.1 2.6 1.5 4.1 0s2.3-2 3.5-.3 1.5.7 2.2-.4" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:15;animation-name:ks-ogretmen-defteri-k1;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"/><path d="M20.6 24.1c1.5-1.7 2.5 1.3 3.9 0s2-1.5 3.1-.2" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:12;animation-name:ks-ogretmen-defteri-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"/><g fill="#DCE5F2" opacity=".75"><rect x="18" y="33" width="15" height="2" rx="1"/><rect x="18" y="37.5" width="10" height="2" rx="1"/></g>'; }
       /* KİTAPÇIK (30.11.2026) — öğretmenin hazırladığı kitapçığın ikonu (öğretmende «Kitapçık» kartı, öğrencinin
          kitaplığında her kitapçık): defter ikonlarının biçimi, mor; etikette satırlar ve sarı ayraç. */
-      function a4IkonKitapcik() {
-        return (
-          '<path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#EDE4FE" stroke="#5B21B6" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>' +
-          '<path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#7C3AED" stroke="#5B21B6" stroke-width="1.8" stroke-linejoin="round"/>' +
-          '<path d="M9 5 h5.5 v38 H9 Z" fill="#5B21B6"/>' +
-          '<g fill="#EDE4FE" opacity=".9"><circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/><circle cx="11.7" cy="35" r="1.25"/></g>' +
-          '<rect x="18" y="12" width="15" height="19" rx="2" fill="#FFFFFF" stroke="#5B21B6" stroke-width="1.4"/>' +
-          '<g fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-linecap="round"><path d="M21 17 h4.5"/><path d="M21 21.5 h9"/><path d="M21 26 h9"/></g>' +
-          '<path d="M27.5 12 v7.5 l2 -1.7 l2 1.7 V12 Z" fill="#FBBF24" stroke="#5B21B6" stroke-width="1" stroke-linejoin="round"/>' +
-          '<g fill="#EDE4FE" opacity=".75"><rect x="18" y="35" width="15" height="2" rx="1"/><rect x="18" y="39" width="10" height="2" rx="1"/></g>'
-        );
-      }
+      function a4IkonKitapcik() { return '<style>@keyframes ks-kitapcik-k1{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}@keyframes ks-kitapcik-k2{0%,56%{opacity:1}60%{opacity:.12}72%,100%{opacity:1}}@keyframes ks-kitapcik-k3{0%,52%,100%{transform:none}60%{transform:translateX(1.4px)}68%{transform:none}}@media (prefers-reduced-motion:reduce){[style*="ks-kitapcik-k"]{animation:none!important}}html.dusuk-guc [style*="ks-kitapcik-k"]{animation:none!important}</style><path d="M14 7 h24 a2 2 0 0 1 2 2 v31 a2 2 0 0 1 -2 2 H14 Z" fill="#EDE4FE" stroke="#5B21B6" stroke-width="1.6" stroke-linejoin="round" opacity=".9" style="animation-name:ks-kitapcik-k3;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"/><path d="M9 5 h25 a3 3 0 0 1 3 3 v32 a3 3 0 0 1 -3 3 H9 Z" fill="#7C3AED" stroke="#5B21B6" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 5 h5.5 v38 H9 Z" fill="#5B21B6"/><g fill="#EDE4FE" opacity=".9"><circle cx="11.7" cy="13" r="1.25"/><circle cx="11.7" cy="24" r="1.25"/><circle cx="11.7" cy="35" r="1.25"/></g><rect x="18" y="12" width="15" height="19" rx="2" fill="#FFFFFF" stroke="#5B21B6" stroke-width="1.4"/><g fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-linecap="round"><path d="M21 17 h4.5" style="animation-name:ks-kitapcik-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"/><path d="M21 21.5 h9" style="animation-name:ks-kitapcik-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-delay:.3s;animation-iteration-count:infinite;"/><path d="M21 26 h9" style="animation-name:ks-kitapcik-k2;animation-duration:6s;animation-timing-function:ease-in-out;animation-delay:.6s;animation-iteration-count:infinite;"/></g><path d="M27.5 12 v7.5 l2 -1.7 l2 1.7 V12 Z" fill="#FBBF24" stroke="#5B21B6" stroke-width="1" stroke-linejoin="round" style="transform-box:fill-box;transform-origin:50% 0%;animation-name:ks-kitapcik-k1;animation-duration:3s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;"/><g fill="#EDE4FE" opacity=".75"><rect x="18" y="35" width="15" height="2" rx="1"/><rect x="18" y="39" width="10" height="2" rx="1"/></g>'; }
       function a4IkonOzel(ad, cls) {
         var p = String(ad || '').split(':');
         var ic = (p[0] === 'kitap') ? a4IkonKitap()
@@ -8535,7 +8492,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          5 deneme hakkı, bir kez (kartta 5 → 4; 25.10.2026'ya dek haftalıktı);
          Kelime Çarkı 25.10.2026'dan beri ücretsiz; durumu destek.js yazar -->
     <script src="sistem/hak.js?v=54160f2f"></script>
-    <script src="hesap/destek.js?v=164c9889"></script>
+    <script src="hesap/destek.js?v=e76c237d"></script>
     <!-- MAĞAZA (02.12.2026): ana sayfadaki raf + sipariş penceresi (IBAN'ı hesap/checkout.js'ten okur) -->
     <script src="sistem/magaza.js?v=5638bd60"></script>
     <script src="sistem/alarm.js?v=5af5693a"></script>
@@ -8547,7 +8504,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- Haftalık plan tavsiyesi verisi (Yöneticinin tavsiyesi penceresi) -->
     <script src="sistem/kazanimoneri.js?v=82c9b3e7"></script>
     <!-- Öğretmen profilindeki "sitede yenilikler" şeridi -->
-    <script src="sistem/yenilikler.js?v=a1f8f6e6"></script>
+    <script src="sistem/yenilikler.js?v=39839737"></script>
     <!-- HAYIRLI CUMALAR (13.11.2026) — öğretmen: "Cuma günleri sitede hayırlı cumalar adında bi vugun veya bildirim
          yanıp sönebilir, cuma ile ilgili ayet verilebilir". Cuma günü (Türkiye saatiyle) sol altta yanıp sönen
          «Hayırlı Cumalar» düğmesi; basınca Cuma Suresi âyeti. Başka günlerde sayfaya hiçbir şey eklenmez.
@@ -8555,12 +8512,12 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script src="sistem/cuma.js?v=52cd6032"></script>
     <!-- Güncellemeler ve Galeri bölümü: liste galeriYenile.py'den,
          duyurular yukarıdaki yenilikler.js'ten gelir. -->
-    <script src="sistem/siniftayeni.js?v=9ab82c48"></script>
+    <script src="sistem/siniftayeni.js?v=691fc7f5"></script>
     <!-- SİTE ÖZELLİKLERİ (30.11.2026) — yönetici: "sitede yeni kısmında … eklediğimiz tüm animasyonlu svg ve
          açıklamaları sitenin solunda açılan sosyal hesaplar kısmına ekleyelim, … defter özelliklerini de site
          özelliklerine ekleyelim". Sosyal penceresindeki «Site özellikleri» satırı ve kartı; görseller yukarıdaki
          siniftayeni.js'ten, defter görselleri ve kalıcı liste bu dosyada. «Sınıfta Yeni» yerinde durur. -->
-    <script src="sistem/ozellikler.js?v=ca1d96fd"></script>
+    <script src="sistem/ozellikler.js?v=8ce18e60"></script>
     <!-- AYLIK YARIŞMA (24.10.2026) — ana sayfanın başındaki geri sayım kartı (#aylikYarisma);
          görev ayarı ayarlar/aylikYarisma, sayfa aylikyarisma.html -->
     <script defer src="sistem/aylikkart.js?v=f7bf99a7"></script>
