@@ -51,14 +51,17 @@
     /* 5. sınıfın üç kitabı (02.10.2026): yeni Maarif kitabı asıl,
        2025-2026 baskısı ve 2024-2025 kitabı seçenek olarak duruyor. */
     /* guncel: bu öğretim yılında okutulan kitap — yılı renkli yazılır */
+    /* ders: kitapta Ders (sunum) Modu var — panelde «Ders modu» işareti çıkar (03.12.2026,
+       öğretmen: «flipbook motorunda sunum modu olan kitaplarda işaret olsun»). Bir kitaba
+       Ders Modu kurulunca (dersModuSiteKur*.py) satırına ders: true ekle. sunu: hazır sunuları olan kitap. */
     { id: '5-sinif-2026-2027',    ad: 'Arapça 5',     alt: 'Maarif kitabı · 2026-2027',
-      renk: '#16A085', im: '5', guncel: true },
+      renk: '#16A085', im: '5', guncel: true, ders: true },
     { id: '5-sinif-2025-2026',    ad: 'Arapça 5',     alt: 'Maarif kitabı · 2025-2026 baskısı',
       renk: '#13907A', im: '5' },
     { id: '5-sinif-2024-2025',    ad: 'Arapça 5',     alt: 'Önceki kitap · 2024-2025',
       renk: '#0E7C66', im: '5' },
     { id: '6-sinif-2026-2027',    ad: 'Arapça 6',     alt: 'Dijital ders kitabı · 2026-2027',
-      renk: '#F39C12', im: '6', guncel: true },
+      renk: '#F39C12', im: '6', guncel: true, ders: true },
     /* 7. sınıf (04.11.2026): MEB Devlet Kitapları'nın kitabı — bu yıl okutulan kitap.
        Sayfaları ve sesleri kidefarapca-materyal-7 deposunda (7-sinif-devlet-2026-2027). */
     { id: '7-sinif-devlet-2026-2027', ad: 'Arapça 7', alt: 'Devlet Kitapları · 2026-2027',
@@ -67,7 +70,7 @@
        olarak duruyor (klasörü 7-sinif-2026-2027 adıyla kaldı). Sayfaları ve sesleri
        kidefarapca-materyal-7 deposunda. */
     { id: '7-sinif-2026-2027',    ad: 'Arapça 7',     alt: 'Mektep Yayınları · 2025-2026',
-      renk: '#2471A3', im: '7' },
+      renk: '#2471A3', im: '7', ders: true },
     /* 7. sınıf Mektep Yayınları'nın 2024-2025 kitabı (22.11.2026): aynı kitabın ön/arka kapaklı paketi +
        ünite testleri, sunular, cevap anahtarı. Sayfaları kidefarapca-materyal-7 deposunda
        (7-sinif-mektep-2024-2025); sesleri 2025-2026 kitabının klasöründen çalar. */
@@ -81,7 +84,7 @@
     /* 8. sınıf (17.10.2026): İmam Hatip Ortaokulu, MEB'in 2026-2027 kitabı.
        Sayfaları, sesleri ve videoları kidefarapca-materyal-8 deposunda. */
     { id: '8-sinif-2026-2027',    ad: 'Arapça 8',     alt: 'İmam Hatip Ortaokulu · 2026-2027',
-      renk: '#6D4C41', im: '8', guncel: true },
+      renk: '#6D4C41', im: '8', guncel: true, ders: true },
     /* 9. sınıf (17.10.2026): Anadolu İmam Hatip Lisesi, MEB'in güncel 2026-2027 kitabı */
     { id: '9-sinif-2026-2027',    ad: 'Arapça 9',     alt: 'Anadolu İmam Hatip Lisesi · 2026-2027',
       renk: '#8E44AD', im: '9', guncel: true },
@@ -93,7 +96,7 @@
     { id: 'metinlerle-arapca',    ad: 'Metinlerle Arapça', alt: 'Metin tahlilleri · 5-10. sınıf',
       renk: '#17817E', im: 'M' },
     { id: 'kidef-arapca-2-baski', ad: 'Kidef Arapça', alt: '2. Baskı · flipbook',
-      renk: '#E3A02A', im: 'K', asil: 'FLIPBOOK' }
+      renk: '#E3A02A', im: 'K', asil: 'FLIPBOOK', sunu: true }
   ];
   var SITE = 'https://kidefarapca.com/kitap/';
   var SITE_ANA = 'https://kidefarapca.com/';
@@ -116,6 +119,17 @@
     return null;
   }
 
+  /* sunum perdesi + oynat üçgeni: Ders (sunum) Modu işareti */
+  var IK_DERS =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M10.2 7.6v4.8l4-2.4z" fill="currentColor" stroke="none"/>' +
+    '<path d="M12 16v3M8.5 20h7"/></svg>';
+  function dersIsareti(k) {
+    if (!k.ders && !k.sunu) return '';
+    return '<span class="ks-ders" title="' + (k.ders ? 'Bu kitapta Ders Modu var: alıştırmalar adım adım, sesli ve cevaplı sunulur' : 'Bu kitabın hazır sunuları var') + '">' +
+      IK_DERS + (k.ders ? 'Ders modu' : 'Sunular') + '</span>';
+  }
   var IK_KITAPLAR =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -295,6 +309,11 @@
       '.ks-rozet{display:inline-block;margin-top:6px;font-size:.68rem;font-weight:800;' +
         'letter-spacing:.07em;text-transform:uppercase;padding:3px 9px;border-radius:99px;' +
         'background:var(--ksr);color:#fff;}' +
+      /* Ders (sunum) Modu işareti: ince çerçeveli, kitabın renginde; kalın yazı yok */
+      '.ks-ders{display:inline-flex;align-items:center;gap:5px;margin:6px 6px 0 0;padding:2px 9px 2px 7px;' +
+        'border-radius:99px;border:1.3px solid var(--ksr);color:var(--ksr);background:#fff;' +
+        'font-size:.74rem;font-weight:400;line-height:1.5;white-space:nowrap;vertical-align:middle;}' +
+      '.ks-ders svg{width:14px;height:14px;flex:none;}' +
       '.ks-git{flex:none;color:var(--ksr);font-size:1.25rem;font-weight:800;padding-right:4px;}' +
       '.ks-not{margin:14px 2px 0;font-size:.8rem;line-height:1.5;color:#8A5A00;background:#FFF6E5;' +
         'border:1px solid #F3DCB2;border-radius:10px;padding:9px 11px;}' +
@@ -378,7 +397,7 @@
       var bu = simdi && k.id === simdi.id;
       var ic = '<span class="ks-kapak"><span class="ks-harf">' + k.im + '</span>' +
         '<img alt="" loading="lazy" src="' + kapak(k) + '"></span>' +
-        '<span class="ks-mt"><b></b><small></small>' +
+        '<span class="ks-mt"><b></b><small></small>' + dersIsareti(k) +
         (bu ? '<span class="ks-rozet">şu an açık</span>' : '') + '</span>' +
         (bu ? '' : '<span class="ks-git">→</span>');
       h += bu
