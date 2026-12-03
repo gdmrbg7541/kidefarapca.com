@@ -112,8 +112,8 @@
     var c = [
       /* sütun */
       P + '{max-width:none; margin-left:0; margin-right:0;}',
-      /* profil açıkken masaüstünde sayfanın tüm genişliği kullanılır (03.12.2026): .container 1280 px sınırı ve yan boşluk kalkar */
-      '@media (min-width:621px){html.pg-profil-acik .container{max-width:none !important; padding-left:0 !important; padding-right:0 !important; margin-left:0 !important; margin-right:0 !important;}}',
+      /* profil açıkken masaüstünde sayfanın tüm genişliği kullanılır (03.12.2026): .container 1280 px sınırı kalkar; iki yanda 22 px pay kalır (aynı gün: «azıcık boşluk bırak») */
+      '@media (min-width:621px){html.pg-profil-acik .container{max-width:none !important; padding-left:22px !important; padding-right:22px !important; margin-left:0 !important; margin-right:0 !important;}}',
       P + ' > .pg-oge, ' + P + ' > .glass-card, ' + P + ' > details{margin:0 0 12px !important;}',
       P + ' > #gvProfilKart{margin:0 !important;}',
       P + ' #gvProfilKart > *{margin:0 0 12px !important;}',

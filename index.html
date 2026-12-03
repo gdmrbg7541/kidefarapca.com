@@ -3703,6 +3703,15 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       #imam-hatip.ih-odak > h2 { position:static; }
 
       .a4-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:20px 16px; }
+      /* KİTAP KAPAKLARI (03.12.2026): ders kitabı kartında kitabın gerçek kapağı; öbür baskılar «Öbür baskılar» kartıyla açılır */
+      .a4-kapakli .a4-ikon, .a4-kapakli .a4-satirlar { display:none !important; }
+      .a4-kapak { position:relative; z-index:1; flex:1 1 auto; min-height:0; max-width:92%; width:auto; height:auto;
+        object-fit:contain; margin:6px 0 5px; border-radius:3px; box-shadow:0 3px 9px rgba(16,42,67,.22); background:#fff; }
+      .a4-kapakli .a4-sayac { flex-shrink:0; }
+      .a4-kapakli .a4-ad { flex-shrink:0; }
+      .a4-grid:not(.baski-acik) > .a4-baski-ek { display:none; }
+      .a4-baski-tus .a4-sheet { background:repeating-linear-gradient(180deg,#FFFBF3 0 10px,#FFF6E6 10px 11px); }
+      .a4-baski-tus.acik .a4-ikon { opacity:.55; }
 
       .a4-kart { -webkit-appearance:none; appearance:none; border:0; background:transparent; padding:0 7px 7px 0; margin:0;
                  cursor:pointer; font-family:inherit; display:block; width:100%; text-align:center; color:inherit; }
@@ -5779,18 +5788,21 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         var sy = t.etiket ? { yazi: t.etiket, bos: false } : a4Sayac(ds);
         /* t.tikla → kart panel AÇMAZ, verilen işi yapar (15.10.2026:
            Sınıf Defteri kartı doğrudan pencere açıyor). */
+        var ek = (t.kapak ? ' a4-kapakli' : '') + (t.baskiEk ? ' a4-baski-ek' : '') + (t.baskiTus ? ' a4-baski-tus' : '');
         var bas = t.bag
-          ? '<a class="a4-kart a4-bag" style="--a4c:' + t.renk + '" href="' + t.bag + '"' +
+          ? '<a class="a4-kart a4-bag' + ek + '" style="--a4c:' + t.renk + '" href="' + t.bag + '"' +
             /* sitedeki kitap (kitap/…) rel=opener: kitaptaki «siteye dön» sekmeyi kapatıp siteye döner (23.10.2026) */
             ' target="_blank" rel="' + (/^kitap\//.test(t.bag) ? 'opener' : 'noopener') + '"' + (t.ipucu ? ' title="' + t.ipucu + '"' : '') + '>'
           : t.tikla
-          ? '<button type="button" class="a4-kart a4-tikla" style="--a4c:' + t.renk + '" onclick="' +
-            t.tikla + '"' + (t.ipucu ? ' title="' + t.ipucu + '"' : '') + '>'
+          ? '<button type="button" class="a4-kart a4-tikla' + ek + '" style="--a4c:' + t.renk + '" onclick="' +
+            t.tikla + '"' + (t.baskiTus ? ' aria-expanded="false"' : '') + (t.ipucu ? ' title="' + t.ipucu + '"' : '') + '>'
           : '<button type="button" class="a4-kart" style="--a4c:' + t.renk + '" onclick="a4Toggle(this)" aria-expanded="false">';
         return bas +
           '<span class="a4-sheet">' +
             '<span class="a4-serit"></span><span class="a4-kivrim"></span>' +
             '<span class="a4-antet"><i class="uzun"></i>' + (t.antet || antet) + '<i class="kisa"></i></span>' +
+            (t.kapak ? '<img class="a4-kapak" src="' + t.kapak + '" alt="" loading="lazy" decoding="async"' +
+                       ' onerror="this.parentNode.parentNode.classList.remove(\'a4-kapakli\');this.remove()">' : '') +
             a4IkonAl(set, ik, 'a4-ikon') +
             '<span class="a4-ad">' + t.ad + '</span>' +
             '<span class="a4-satirlar"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span>' +
@@ -6116,7 +6128,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
            seçim okunamazsa tablodaki ilk kitap varsayılandır. */
         if (!k.url) k = k[seciliKitap(sinif)] || k[Object.keys(k)[0]];
         if (!k) return null;
-        return { ad: 'Ders Kitabı', renk: '#D97706', ikon: 'kitap', bag: k.url,
+        return { ad: 'Ders Kitabı', renk: '#D97706', ikon: 'kitap', bag: k.url, kapak: kitapKapagi(k.url),
                  etiket: k.etiket, ipucu: k.ipucu, antet: sinif + '. SINIF · KİTAP' };
       }
       /* BÜTÜN BASKILAR (03.12.2026) — öğretmen: «bi öğretmen 5. sınıfta başka bi yılın kitabı 6. sınıfta başka 7 de başka
@@ -6137,14 +6149,34 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       function kitapKartlari(sinif) {
         var ana = kitapKarti(sinif); if (!ana) return [];
         var B = DERS_BASKILARI[String(sinif)]; if (!B || B.length < 2) return [ana];
-        var L = [ana];
+        var ob = [];
         B.forEach(function (b) {
           if (b[0] === ana.bag) { ana.etiket = b[1]; return; }
-          L.push({ ad: 'Ders Kitabı', renk: '#D97706', ikon: 'kitap', bag: b[0], etiket: b[1], antet: sinif + '. SINIF · KİTAP',
-                   ipucu: sinif + '. sınıf Arapça ders kitabı (' + b[2] + '); yeni sekmede açılır' });
+          ob.push({ ad: 'Ders Kitabı', renk: '#D97706', ikon: 'kitap', bag: b[0], kapak: kitapKapagi(b[0]), etiket: b[1],
+                    antet: sinif + '. SINIF · KİTAP', baskiEk: true,
+                    ipucu: sinif + '. sınıf Arapça ders kitabı (' + b[2] + '); yeni sekmede açılır' });
         });
-        return L;
+        if (!ob.length) return [ana];
+        /* KİTAP KAPAKLARI (03.12.2026): seçili baskı hep önde; öbürleri bu kartın arkasında, dokununca yerinde açılır */
+        return [ana, { ad: 'Öbür baskılar', renk: '#D97706', ikon: 'kitap', etiket: ob.length + ' BASKI',
+                       antet: sinif + '. SINIF · KİTAP', tikla: 'a4BaskiAc(this)', baskiTus: true,
+                       ipucu: sinif + '. sınıfın öbür ders kitabı baskıları — dokununca açılır, yine dokununca kapanır' }].concat(ob);
       }
+      /* KİTAP KAPAKLARI (03.12.2026): sitedeki kitabın klasöründeki kapak.webp; dış bağlantının kapağı yok */
+      function kitapKapagi(url) {
+        var m = /^(kitap\/[^\/]+\/)index\.html$/.exec(url || '');
+        return m ? m[1] + 'kapak.webp' : '';
+      }
+      window.a4BaskiAc = function (btn) {
+        var g = btn.closest('.a4-grid'); if (!g) return;
+        var ac = !g.classList.contains('baski-acik');
+        g.classList.toggle('baski-acik', ac);
+        btn.classList.toggle('acik', ac);
+        btn.setAttribute('aria-expanded', ac ? 'true' : 'false');
+        var n = g.querySelectorAll('.a4-baski-ek').length;
+        var sy = btn.querySelector('.a4-sayac'); if (sy) sy.firstChild.nodeValue = ac ? 'GİZLE' : n + ' BASKI';
+        try { window.dispatchEvent(new Event('resize')); } catch (e) { }
+      };
       /* KİDEF ARAPÇA KİTABI (26.10.2026) — öğretmen: "kidef arapça kitap flipbooku
          ders kitabının yanında kart olarak değil ders kitabı tasarımına benzer ama
          üstünde kidef arapça yazan güzel bi animasyonlu svg olarak yazılsın" ·
@@ -8589,7 +8621,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- PROFİL GÖRÜNÜMÜ (15.11.2026) — öğretmen: "profile tıklayınca daha profesyonel toplu ve bol svg lim animasyonlar
          olsun". Profil sayfasına (öğrenci / öğretmen / yönetici) üst kart, SVG simgeli düzgün satırlar ve giriş animasyonu
          katar; sitenin kendi profil kodunu değiştirmez. Kapatmak: adrese ?profil=eski — sistem/profilgorunum.js -->
-    <script src="sistem/profilgorunum.js?v=c725112a"></script>
+    <script src="sistem/profilgorunum.js?v=ed5e8563"></script>
 
     <!-- CHECKOUT GİRİŞ İÇİN KÜÇÜK YARDIMCI SCRIPT -->
     <script>
