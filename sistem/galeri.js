@@ -160,29 +160,29 @@
   /* GRUPLU DUYURU (27.10.2026) — öğretmen: "bu duyuruları kısa cümlelerle ve
      guruplayarak yayınlayalım, yani benzer konudaki örneğin 5 duyuruyu 5 cümle olarak
      tek sayfaya ekle". Kayıtta L (cümle dizisi) varsa her cümle bir madde: liste
-     defter çizgisiyle hizalı (17/26 px, telefonda 15/23 px; 03.12.2026'ya dek 28/40 ve
-     20/30 — öğretmen: "yazı boyutunu daha küçük yap"), başında renkli nokta.
+     defter çizgisiyle hizalı (19/29 px, telefonda 16/24 px; 03.12.2026'ya dek 28/40 ve
+     20/30 — öğretmen: "yazı boyutunu daha küçük yap", akşam "yazıları biraz daha büyük olsun"), başında renkli nokta.
      L yoksa kayıt eskisi gibi paragraf. Biçim burada bir kez eklenir. */
   function maddeStil() {
     if (document.getElementById('gdMaddeCss')) return;
     var s = document.createElement('style');
     s.id = 'gdMaddeCss';
     s.textContent =
-      '#guncellemeler .gd-kayit ul.gd-madde{ list-style:none; margin:0; padding:0; font-size:17px; color:#4A535F; line-height:26px;' +
-      ' background:repeating-linear-gradient(180deg, transparent 0 24.5px, #E7EDF4 24.5px 26px); }' +
+      '#guncellemeler .gd-kayit ul.gd-madde{ list-style:none; margin:0; padding:0; font-size:19px; color:#4A535F; line-height:29px;' +
+      ' background:repeating-linear-gradient(180deg, transparent 0 27.5px, #E7EDF4 27.5px 29px); }' +
       '#guncellemeler .gd-kayit ul.gd-madde[hidden]{ display:none; }' +
       '#guncellemeler .gd-kayit ul.gd-madde li{ position:relative; margin:0; padding-inline-start:22px; overflow-wrap:anywhere; }' +
-      '#guncellemeler .gd-kayit ul.gd-madde li::before{ content:""; position:absolute; inset-inline-start:3px; top:8.5px;' +
+      '#guncellemeler .gd-kayit ul.gd-madde li::before{ content:""; position:absolute; inset-inline-start:3px; top:10px;' +
       ' width:9px; height:9px; border-radius:50%; background:var(--gdm, #16A085); box-shadow:0 0 0 2.5px var(--gdm-a, #E3F5F0); }' +
       '#guncellemeler .gd-kayit ul.gd-madde li:nth-child(5n+2){ --gdm:#F39C12; --gdm-a:#FDF1D9; }' +
       '#guncellemeler .gd-kayit ul.gd-madde li:nth-child(5n+3){ --gdm:#2563EB; --gdm-a:#E4ECFD; }' +
       '#guncellemeler .gd-kayit ul.gd-madde li:nth-child(5n+4){ --gdm:#7C3AED; --gdm-a:#EEE7FB; }' +
       '#guncellemeler .gd-kayit ul.gd-madde li:nth-child(5n){ --gdm:#EE5253; --gdm-a:#FDE6E6; }' +
       '@media (max-width:860px){' +
-      ' #guncellemeler .gd-kayit ul.gd-madde{ font-size:15px; line-height:23px;' +
-      '  background:repeating-linear-gradient(180deg, transparent 0 21.5px, #E7EDF4 21.5px 23px); }' +
+      ' #guncellemeler .gd-kayit ul.gd-madde{ font-size:16px; line-height:24px;' +
+      '  background:repeating-linear-gradient(180deg, transparent 0 22.5px, #E7EDF4 22.5px 24px); }' +
       ' #guncellemeler .gd-kayit ul.gd-madde li{ padding-inline-start:18px; }' +
-      ' #guncellemeler .gd-kayit ul.gd-madde li::before{ top:7.5px; inset-inline-start:2px; width:8px; height:8px; box-shadow:0 0 0 2px var(--gdm-a, #E3F5F0); }' +
+      ' #guncellemeler .gd-kayit ul.gd-madde li::before{ top:8px; inset-inline-start:2px; width:8px; height:8px; box-shadow:0 0 0 2px var(--gdm-a, #E3F5F0); }' +
       '}';
     (document.head || document.documentElement).appendChild(s);
   }

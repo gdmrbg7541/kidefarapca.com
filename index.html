@@ -1191,11 +1191,13 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          (04.10.2026 — öğretmen: "boyut küçük foto gibi olsun, foto alanı
          da sabit olacak"). İkisi de bu boyda; içerik ne olursa olsun
          bölümün yüksekliği değişmiyor. */
-      #guncellemeler{ margin:0 0 10px; --gd-boy:260px; --gd-kagit:330px; }
+      #guncellemeler{ margin:0 0 10px; --gd-boy:340px; --gd-kagit:420px; }
       /* SINIFTA YENİ GENİŞ (03.12.2026) — öğretmen: "sınıfta yeni kısmı masaüstünde daha büyük yer kaplasın galeri daha
          küçük olsun, sınıfta yeni kısmındaki yazı boyutunu daha küçük yap ki scroll yapmadan daha fazla şey okunabilsin".
          Masaüstünde Sınıfta Yeni 2/3, Galeri 1/3; kâğıdın boyu --gd-kagit (330 px), fotoğraf çerçevesininki --gd-boy
-         (260 px). Telefonda ikisi de 240 px, alt alta. Betik: _kaynak/uretici/siniftaYeniDuzen.py */
+         (260 px). Telefonda ikisi de 240 px, alt alta. Betik: _kaynak/uretici/siniftaYeniDuzen.py
+         AKŞAM (03.12.2026) — öğretmen: "sınıfta yeni ve galeri kısmını dikey olarak daha büyük yap, yazıları biraz
+         daha büyük olsun": kâğıt 420 px, fotoğraf 340 px; telefonda kâğıt 300, fotoğraf 240 px (siniftaYeniBoy.py). */
       /* YALNIZ GİRİŞ YAPANA (17.10.2026) — öğretmen: "sınıfta yeni kısmı ve
          galeri kısmı sadece hesaba giriş yapanlar tarafından görülsün".
          <html>'e kd-girisli'yi bölümün altındaki küçük betik koyar;
@@ -1323,12 +1325,12 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       /* KÂĞIT GÖRÜNÜMÜ (04.10.2026, öğretmen isteği): duyuru bir sayfanın
          üstünde duruyor — ince kenarlık, iki katmanlı gölge, solda kenar
          boşluğu çizgisi, metnin arkasında defter çizgileri. Çizgiler satır
-         yüksekliğiyle birebir hizalı (metin 17 px · satır 26 px · çizgi
-         her 26 px'te; 03.12.2026'ya dek 28/40), bu yüzden p'nin line-height'ı px olarak sabit. */
+         yüksekliğiyle birebir hizalı (metin 19 px · satır 29 px · çizgi
+         her 29 px'te; 03.12.2026'ya dek 28/40, aynı gün öğleden sonra 17/26), bu yüzden p'nin line-height'ı px olarak sabit. */
       /* yazı kâğıdın içinde kayar; kenar boşluğu çizgisi metinle birlikte
          (background-attachment:local) */
       #guncellemeler .gd-kayit{
-        height:100%; overflow-y:auto; overscroll-behavior:contain;
+        height:100%; overflow-y:auto; overscroll-behavior:auto;     /* sonuna gelince sayfa kaymaya devam eder (03.12.2026) */
         padding:16px 24px 30px 60px; border-radius:5px;
         background-image:linear-gradient(90deg,
           transparent 0 46px, rgba(224,83,59,.30) 46px 47.5px, transparent 47.5px);
@@ -1360,13 +1362,14 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       /* 04.10.2026 — öğretmen: "başlık 30 px metin 28 px olsun".
          rem değil px: verilen ölçü birebir uygulansın.
          03.12.2026 — öğretmen: "yazı boyutunu daha küçük yap ki scroll yapmadan daha fazla şey okunabilsin":
-         başlık 21 px, metin 17 px (satır ve defter çizgisi 26 px). */
-      #guncellemeler .gd-kayit h4{ margin:0 0 8px; font-size:21px; font-weight:800;
+         başlık 21 px, metin 17 px (satır ve defter çizgisi 26 px). Akşam: "yazıları biraz daha büyük olsun" →
+         başlık 24 px, metin 19 px (satır ve çizgi 29 px). */
+      #guncellemeler .gd-kayit h4{ margin:0 0 8px; font-size:24px; font-weight:800;
         color:#1F2430; line-height:1.25; }
       #guncellemeler .gd-kayit p{
-        margin:0; font-size:17px; color:#4A535F; line-height:26px;
+        margin:0; font-size:19px; color:#4A535F; line-height:29px;
         background:repeating-linear-gradient(180deg,
-          transparent 0 24.5px, #E7EDF4 24.5px 26px);
+          transparent 0 27.5px, #E7EDF4 27.5px 29px);
       }
 
       /* ---- sağ: tek fotoğraf ---- */
@@ -1408,20 +1411,20 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
 
       @media (max-width:860px){
         #guncellemeler .gd-kutu{ grid-template-columns:minmax(0,1fr); gap:16px; padding:14px 14px 12px; }
-        #guncellemeler{ --gd-boy:240px; --gd-kagit:240px; }
+        #guncellemeler{ --gd-boy:240px; --gd-kagit:300px; }
         #guncellemeler .gd-ok{ width:40px; height:40px; }
         #guncellemeler .gd-ok svg{ width:22px; height:22px; }
         /* telefonda 30/28 px taşıyor: okunur ama sığan ölçüye iniyor.
            Defter çizgisi de satır yüksekliğiyle birlikte 30 px'e iner.
-           03.12.2026: başlık 18 px, metin 15 px, satır ve çizgi 23 px. */
+           03.12.2026: başlık 18 px, metin 15 px, satır ve çizgi 23 px; akşam 19 / 16 / 24 px. */
         #guncellemeler .gd-kayit{ padding:14px 12px 26px 42px;
           background-image:linear-gradient(90deg,
             transparent 0 30px, rgba(224,83,59,.28) 30px 31.5px, transparent 31.5px); }
         #guncellemeler .gd-duyuru::before{ left:22px; width:78px; height:16px; top:-7px; }
-        #guncellemeler .gd-kayit h4{ font-size:18px; }
-        #guncellemeler .gd-kayit p{ font-size:15px; line-height:23px;
+        #guncellemeler .gd-kayit h4{ font-size:19px; }
+        #guncellemeler .gd-kayit p{ font-size:16px; line-height:24px;
           background:repeating-linear-gradient(180deg,
-            transparent 0 21.5px, #E7EDF4 21.5px 23px); }
+            transparent 0 22.5px, #E7EDF4 22.5px 24px); }
         #guncellemeler .gd-govde{ gap:6px; }
         #guncellemeler .gd-kare{ max-width:100%; }
       }
@@ -8547,8 +8550,8 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          görev ayarı ayarlar/aylikYarisma, sayfa aylikyarisma.html -->
     <script defer src="sistem/aylikkart.js?v=f7bf99a7"></script>
     <script src="sistem/galeriveri.js?v=b5d6af07"></script>
-    <script src="sistem/galeri.js?v=f8c494a1"></script>
-    <script src="hesap/listelerim.js?v=29dea9c7"></script>
+    <script src="sistem/galeri.js?v=0436a6ee"></script>
+    <script src="hesap/listelerim.js?v=50e65a3c"></script>
     <!-- SAAT İLK (02.12.2026): Sınıf Araçları › Saat (saniyeli saat, bitişe kalan, ders saatleri) -->
     <script src="sistem/sinifsaat.js?v=768fa73d"></script>
     <!-- LİSTEDEN ÖĞRENCİ EKLE (01.11.2026): Listelerim'e (ve anasayfadaki Sınıflarım okuluna) PDF / Word / TXT /
@@ -8586,7 +8589,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- PROFİL GÖRÜNÜMÜ (15.11.2026) — öğretmen: "profile tıklayınca daha profesyonel toplu ve bol svg lim animasyonlar
          olsun". Profil sayfasına (öğrenci / öğretmen / yönetici) üst kart, SVG simgeli düzgün satırlar ve giriş animasyonu
          katar; sitenin kendi profil kodunu değiştirmez. Kapatmak: adrese ?profil=eski — sistem/profilgorunum.js -->
-    <script src="sistem/profilgorunum.js?v=e10fcb3d"></script>
+    <script src="sistem/profilgorunum.js?v=c725112a"></script>
 
     <!-- CHECKOUT GİRİŞ İÇİN KÜÇÜK YARDIMCI SCRIPT -->
     <script>

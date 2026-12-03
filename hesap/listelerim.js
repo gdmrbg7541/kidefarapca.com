@@ -6125,32 +6125,8 @@ function renderTeacherProfile(deneme) {
     html += llDonemKarti();
 
     /* --- BILDIRIM: ogrenci gorev tamamlayinca profilin tepesinde serit --- */
-    /* --- YENİLİKLER ŞERİDİ: sitede ne değiştiyse öğretmen burada görür ---
-       Kaynak: sistem/yenilikler.js. Okundu bilgisi cihazda tutulur. */
-    try {
-        var yn = (window.KidefYenilikler && KidefYenilikler.yeniler()) || [];
-        if (yn.length) {
-            var kayitlar = yn.slice(0, 4).map(function (y) {
-                return '<li style="margin-bottom:9px; line-height:1.5;">' +
-                       '<b style="color:#6C3483;">' + behKacis(y.baslik) + '</b>' +
-                       '<span style="color:#9B8AA8; font-size:.85rem;"> · ' + behKacis(y.tarih) + '</span>' +
-                       '<span style="display:block; color:#5A4034;">' + behKacis(y.metin) + '</span></li>';
-            }).join('');
-            html += '<div id="tpYenilik" class="glass-card"' +
-                ' style="margin-bottom:25px; border-left:5px solid #8E44AD;">' +
-                '<div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:10px;">' +
-                  '<span style="display:inline-flex; width:40px; height:40px; border-radius:50%; background:#F4ECFA;' +
-                  ' align-items:center; justify-content:center; font-size:1.3rem; flex:none;">✨</span>' +
-                  '<b style="flex:1; min-width:180px; color:#6C3483;">Sitede yenilikler' +
-                  (yn.length > 4 ? ' (' + yn.length + ' kayıt)' : '') + '</b>' +
-                  '<button type="button" onclick="llYenilikOkundu()" style="padding:9px 17px; border:none;' +
-                  ' border-radius:10px; background:#8E44AD; color:#fff; font-weight:700; cursor:pointer;' +
-                  ' font-family:inherit;">Okudum</button>' +
-                '</div>' +
-                '<ul style="margin:0; padding-inline-start:20px;">' + kayitlar + '</ul>' +
-                '</div>';
-        }
-    } catch (e) { /* yenilik şeridi düşerse profil yine açılsın */ }
+    /* «Sitede yenilikler» şeridi profilden kaldırıldı (03.12.2026): öğretmen yenilikleri ana ekrandaki
+       «Sınıfta Yeni»den görüyor, profilde ayrıca bildirime gerek yok. */
 
     var yb = window._gvYeniSonuc;
     if (yb && ((yb.n || 0) + (yb.etk || 0)) > 0) {

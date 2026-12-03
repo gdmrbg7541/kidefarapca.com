@@ -21,7 +21,7 @@
         başlık, rozetler, özel ok. Açılınca vurgulanır, içeriği yumuşakça gelir. Emoji yerine SVG.
      3. SİTEDE YENİLİKLER — ilk kayıt açık, ötekiler tek satır (başlığa dokunca açılır).
      4. GİRİŞ — profil açılırken kartlar sırayla belirir (yalnız o açılışta).
-     5. SÜTUN — içerik en çok 980 px'lik ortalı sütunda; telefonda tam genişlik.
+     5. SÜTUN — masaüstünde sayfanın tüm genişliği, yan boşluk yok (03.12.2026; önce 980 px ortalı); telefonda tam genişlik.
    SVG'ler veri/veri_svg.js kütüphanesinden alınır (ogrenci, ogretmen, odev, kupa …): bu dosya onları
    _kaynak/uretici/profilGorunumKur.py ile içine gömer; kütüphanede bir SVG düzeltilirse betik yeniden
    çalıştırılır. «Hareketi azalt» açıksa ya da sitenin düşük güç kipinde (html.dusuk-guc) bütün
@@ -111,7 +111,9 @@
     var P = '#student-profile-section.pg';
     var c = [
       /* sütun */
-      P + '{max-width:980px; margin-left:auto; margin-right:auto;}',
+      P + '{max-width:none; margin-left:0; margin-right:0;}',
+      /* profil açıkken masaüstünde sayfanın tüm genişliği kullanılır (03.12.2026): .container 1280 px sınırı ve yan boşluk kalkar */
+      '@media (min-width:621px){html.pg-profil-acik .container{max-width:none !important; padding-left:0 !important; padding-right:0 !important; margin-left:0 !important; margin-right:0 !important;}}',
       P + ' > .pg-oge, ' + P + ' > .glass-card, ' + P + ' > details{margin:0 0 12px !important;}',
       P + ' > #gvProfilKart{margin:0 !important;}',
       P + ' #gvProfilKart > *{margin:0 0 12px !important;}',
@@ -491,6 +493,7 @@
     var simdi = gorunur(s);
     if (simdi && !onceGorunur) girisBaslat(s);
     onceGorunur = simdi;
+    document.documentElement.classList.toggle('pg-profil-acik', simdi);
     if (!simdi) return;
     stil();
     if (!s.classList.contains('pg')) s.classList.add('pg');
