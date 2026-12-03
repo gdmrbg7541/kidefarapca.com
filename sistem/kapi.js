@@ -78,6 +78,22 @@
      çerçevedeki sayfada yalnız hareketi yazar. Karekodla yarışmaya katılımda (?oda=) ve canlı derste
      eklenmez. Damgayı surumle.py tazeler.
 
+   ÖĞRETMEN BÖLÜMLERİ VE ÖĞRENCİ KİLİDİ (03.12.2026)
+     Yönetici: "hala öğrenci giriş yaptığında sınıfiçi materyaller kısmını görüyorlar bu kategori sadece öğretmenlere
+     ve yöneticiye açık olacak, etkileşimli kitaplar kategorisi de aynı şekilde, öğrencide öğretmenin defterine ulaşmak,
+     öğretmenin oluşturduğu kitapçığa ulaşmak, defter kullanmak gibi şeylerde kilit olsun, bunları kullanmak isterse
+     destek versin, dönemlik öğretmenle aynı ücret". Kim öğrenci: ÖĞRENCİ KİTABI'ndaki gibi (ogrOku) ve bu tarayıcıdaki
+     oturum o hesabın olmalı. Çerçevedeki sayfada (gömülü Arapça klavye, canlı ders) bir şey yapılmaz.
+     · ÖĞRETMEN BÖLÜMÜ SAYFASI — Etkileşimli Kitaplar (Pratik Sayfalar, YDT Arapça) ve Sınıfiçi Materyaller (Kelime
+       Serüveni, Soru Hazırla, Arapça Klavye, Pano): görünmeden sistem/ogretmenozel.html'e gider («Bu bölüm öğretmenler
+       içindir»). Kidef Arapça kitabı açık (öğrencinin Sınıfım'ında da var); YDT oyunları kitap etkinliklerinde de
+       kullanıldığı için açık.
+     · KİLİTLİ ÖZELLİK — Defterim (defter.html?ogrenci=1), Öğretmen Defteri (defter.html?izle=1&o=…), kitapçık
+       (kitapcik.html?izle=…): bu dönemin desteği yoksa (kidefDestekDurum.ogr.acik değil; hesap/destek.js yazar) ana
+       sayfaya gider: index.html?ogrkilit=<özellik>&geri=<bu sayfa>. Ana sayfa durumu buluttan tazeler; açıksa geri
+       getirir, değilse «destekle açılır» penceresi (sistem/hak.js). Öğretmenin öğrenci görünümü (defter.html?izle=1&l=…)
+       ve Yazı Çalışması (defter.html?yazi=N) etkilenmez. Veri silinmez.
+
    DÜRÜSTLÜK NOTU: site statik barındırıldığı için bu da bir kapı
    perdesidir; normal ziyaretçiyi durdurur, tarayıcı ayarıyla aşılabilir.
    Asıl veri koruması Firestore kurallarındadır.
@@ -574,6 +590,47 @@
         return true;
     }
 
+    /* ------------------------------------- ÖĞRETMEN BÖLÜMLERİ VE ÖĞRENCİ KİLİDİ (03.12.2026)
+       Bkz. baştaki not. Çerçevede (gömülü klavye, soru hazırlama) bir şey yapılmaz: buraya yalnız en üstteki sayfa gelir. */
+    var OGT_SAYFA = /(^|\/)(sinav\.html|sorukagidi\.html|pano\.html|arapcaklavye\.html|kssi\.html|ydtarapca\.html|flipbooks\/pratiksayfalar\/[^\/]+)$/i;
+    function ogrKilitOz() {
+        var y = _syol, q = location.search;
+        if (/(^|\/)defter\.html$/i.test(y)) {
+            if (/[?&]ogrenci=1(&|$)/.test(q)) return 'defterim';
+            if (/[?&]izle=1(&|$)/.test(q) && /[?&]o=[^&]/.test(q)) return 'ogtDefter';
+            return null;
+        }
+        if (/(^|\/)kitapcik\.html$/i.test(y) && /[?&]izle=[^&]/.test(q)) return 'kitapcik';
+        return null;
+    }
+    function ogrOzel() {
+        if (yabanciCerceve) return null;
+        var o = null;
+        try { o = ogrOku(); } catch (e) { o = null; }
+        if (!o) return null;
+        if (OGT_SAYFA.test(_syol)) return { uid: o.uid, tur: 'sayfa' };
+        var oz = ogrKilitOz();
+        if (!oz) return null;
+        var d = null;
+        try { d = JSON.parse(yerelAl('kidefDestekDurum') || 'null'); } catch (e) { d = null; }
+        var g = (d && d.uid === o.uid && d.ogr && typeof d.ogr === 'object') ? d.ogr : null;
+        if (g && g.acik && !(+g.bit && +g.bit <= Date.now())) return null;      /* bu dönem destekli: açık */
+        return { uid: o.uid, tur: 'kilit', oz: oz };
+    }
+    Z.ogrOzel = ogrOzel;
+    function ogrOzelYonlendir(o) {
+        var k = (_ms && /sistem\/kapi\.js/.test(_ms)) ? _ms.replace(/sistem\/kapi\.js[\s\S]*$/, '') : '/';
+        if (o.tur === 'sayfa') { location.replace(k + 'sistem/ogretmenozel.html'); return true; }
+        var s = null;
+        try { s = JSON.parse(sessionStorage.getItem('kidefKapiOgrKilit') || 'null'); } catch (e) { }
+        if (!s || Date.now() - s.t > 60000) s = { n: 0, t: Date.now() };
+        if (s.n >= 3) return false;                                   /* döngü kalkanı */
+        s.n++;
+        try { sessionStorage.setItem('kidefKapiOgrKilit', JSON.stringify(s)); } catch (e) { }
+        location.replace(k + 'index.html?ogrkilit=' + o.oz + '&geri=' + encodeURIComponent(location.pathname + location.search));
+        return true;
+    }
+
     /* ------------------------------------------------------------ akış */
     function akis() {
         var kilit = yerelAl(KILIT);
@@ -614,6 +671,7 @@
     }
     var _dk = donemKilidi();
     var _ob = _dk ? null : ogrBaska();
+    var _oo = (_dk || _ob) ? null : ogrOzel();                       /* ÖĞRETMEN BÖLÜMLERİ VE ÖĞRENCİ KİLİDİ (03.12.2026) */
     if (_dk) {
         gizle();
         oturumUid(function (uid) {
@@ -624,6 +682,12 @@
         gizle();
         oturumUidTek(function (uid) {
             if (uid && _ogr && uid === _ogr.uid && ogrYonlendir(_ob)) { yonlendi = true; return; }
+            akis();
+        });
+    } else if (_oo) {
+        gizle();
+        oturumUidTek(function (uid) {
+            if (uid && uid === _oo.uid && ogrOzelYonlendir(_oo)) { yonlendi = true; return; }
             akis();
         });
     } else akis();

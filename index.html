@@ -1699,6 +1699,14 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
        yok; Sarf Motoru düğmesi yerinde (yönetici: "kalsın"). Sayfaların kendisi açık: öğretmenin gönderdiği görevler
        (sistem/gorev.js › «Beceri • Öğretmen Özel») bu sayfalarla çözülüyor. */
     html.kd-ogrenci #temel-beceriler{ display:none !important; }
+    /* ÖĞRETMEN BÖLÜMLERİ ÖĞRENCİYE KAPALI (03.12.2026) — yönetici: "hala öğrenci giriş yaptığında sınıfiçi materyaller
+       kısmını görüyorlar bu kategori sadece öğretmenlere ve yöneticiye açık olacak, etkileşimli kitaplar kategorisi de aynı
+       şekilde". Öğrenci hesabında «Etkileşimli Kitaplar» ve «Sınıfiçi Materyaller» (ve ikisinin yan yana durduğu sarmal)
+       yok; Site Kitaplığı'nda da (sistem/sinifmateryal.js). Sayfaların kendisi öğrenciye sistem/kapi.js'te kapalı
+       (sistem/ogretmenozel.html). Kidef Arapça kitabı öğrencinin Sınıfım'ında duruyor. Öğretmen, yönetici ve giriş
+       yapmamış ziyaretçide değişiklik yok. */
+    html.kd-ogrenci #etkilesimli-kitaplar, html.kd-ogrenci #sinifici-materyaller,
+    html.kd-ogrenci .ikili-bolum:has(> #etkilesimli-kitaplar){ display:none !important; }
     </style>
     <script>
     /* SINIFTA YENİ + GALERİ YALNIZ GİRİŞ YAPANA (17.10.2026): hesapla giriş
@@ -5750,6 +5758,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         if (p[0] === 'metin') cls += ' ' + cls.split(' ')[0] + '-metin';
         return '<svg class="' + cls + '" viewBox="0 0 48 48" aria-hidden="true">' + ic + '</svg>';
       }
+      window.a4IkonOzel = a4IkonOzel;     /* ÖĞRENCİ KİLİDİ (03.12.2026): profildeki «Defterler ve Kitapçık» aynı simgeler (hesap/destek.js) */
       /* ik = {ozel:'kitap'} ya da {i:sıra} */
       function a4IkonAl(set, ik, cls) {
         if (ik && ik.ozel) return a4IkonOzel(ik.ozel, cls);
@@ -6572,11 +6581,26 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
                  tikla: 'ogrDefterAc(' + (parseInt(sinif, 10) || 0) + ')',
                  ipucu: 'Arapça defterin — kalemle yazarsın, sayfaların bu cihazda saklanır; ayrı sekmede açılır' };
       }
+      /* ÖĞRENCİ KİLİDİ (03.12.2026) — yönetici: "öğrencide öğretmenin defterine ulaşmak, öğretmenin oluşturduğu kitapçığa
+         ulaşmak, defter kullanmak gibi şeylerde kilit olsun, bunları kullanmak isterse destek versin, dönemlik öğretmenle aynı
+         ücret". Defterim, Öğretmen Defteri ve kitapçıklar öğrencide bu dönemin desteği onaylanınca açılır. Karar
+         sistem/hak.js'te (KidefHak.ogrKarar → 'acik' | 'kilitli' | 'bekle'): kilitliyse «destekle açılır» penceresi, durum bu
+         tarayıcıda henüz yoksa kısa bekleme (hesap/destek.js tazeler). Öğretmen ve yönetici için hep 'acik'. Öbür sayfalardan
+         doğrudan giriş: sistem/kapi.js. */
+      function ogrKapiAc(oz, url, ad) {
+        function ac() {
+          var w = null;
+          try { w = window.open(url, ad); } catch (e) { w = null; }
+          if (!w) { location.href = url; return; }
+          try { w.focus(); } catch (e) { }
+        }
+        var H = window.KidefHak, k = (H && typeof H.ogrKarar === 'function') ? H.ogrKarar(oz) : 'acik';
+        if (k === 'acik') { ac(); return; }
+        if (k === 'kilitli') { H.ogrPencere(oz); return; }
+        H.ogrBekle(oz, 8000).then(function (acik) { if (acik) ac(); });
+      }
       window.ogrDefterAc = function (n) {
-        var url = 'defter.html?ogrenci=1' + (n ? '&n=' + n : ''), w = null;
-        try { w = window.open(url, 'kidefDefter'); } catch (e) { w = null; }
-        if (!w) { location.href = url; return; }
-        try { w.focus(); } catch (e) { }
+        ogrKapiAc('defterim', 'defter.html?ogrenci=1' + (n ? '&n=' + n : ''), 'kidefDefter');
       };
       /* ÖĞRETMEN DEFTERİ (30.11.2026) — yönetici: "kendi öğretmeninin defterine de bakabilsin ama … sadece görebilecek
          … öğretmen defteri olarak kitaplar ve belgeler kısmında metinlerle arapça flipbookun yanında olsun". Öğrenci bir
@@ -6590,11 +6614,8 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
                  tikla: 'ogtDefterAc(\'' + uid + '\')',
                  ipucu: 'Öğretmeninin sınıf defteri — yalnız okursun, sayfalar arasında gezersin; ayrı sekmede açılır' };
       }
-      window.ogtDefterAc = function (uid) {
-        var url = 'defter.html?izle=1&o=' + encodeURIComponent(String(uid || '')), w = null;
-        try { w = window.open(url, 'kidefOgretmenDefteri'); } catch (e) { w = null; }
-        if (!w) { location.href = url; return; }
-        try { w.focus(); } catch (e) { }
+      window.ogtDefterAc = function (uid) {                         /* ÖĞRENCİ KİLİDİ (03.12.2026) */
+        ogrKapiAc('ogtDefter', 'defter.html?izle=1&o=' + encodeURIComponent(String(uid || '')), 'kidefOgretmenDefteri');
       };
       /* KİTAPÇIK (30.11.2026) — yönetici: "sınav yaklaştı öğretmen kitap ve defter, hatta kendi hazırladığı bi sınav vs
          bi kitap gibi hazırlayıp öğrencinin kitaplar ve belgeler kısmına ekleyebilsin, hatta çıktı da alabilsin".
@@ -6612,11 +6633,8 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
                  tikla: 'kitapcikAc(\'' + id + '\')',
                  ipucu: 'Öğretmeninin hazırladığı kitapçık — yalnız okursun, sayfalar arasında gezersin; ayrı sekmede açılır' };
       }
-      window.kitapcikAc = function (id) {
-        var url = 'kitapcik.html?izle=' + encodeURIComponent(String(id || '')), w = null;
-        try { w = window.open(url, 'kidefKitapcikIzle'); } catch (e) { w = null; }
-        if (!w) { location.href = url; return; }
-        try { w.focus(); } catch (e) { }
+      window.kitapcikAc = function (id) {                           /* ÖĞRENCİ KİLİDİ (03.12.2026) */
+        ogrKapiAc('kitapcik', 'kitapcik.html?izle=' + encodeURIComponent(String(id || '')), 'kidefKitapcikIzle');
       };
       function kitapcikOgretmenMi() {
         try { return typeof appState !== 'undefined' && !!appState && (appState.userRole === 'teacher' || appState.userRole === 'admin'); } catch (e) { return false; }
@@ -8532,7 +8550,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- SINIF MATERYALLERİ SEKMESİ (06.10.2026): açık sınıfın seviyesine
          ait İmam Hatip belgeleri ve etkinlik kartları, sınıfın kendi
          panelinde. Kopya değil, aynı kaynaktan çizim. -->
-    <script src="sistem/sinifmateryal.js?v=42457149"></script>
+    <script src="sistem/sinifmateryal.js?v=93f2b020"></script>
     <!-- OKUL KİTAPLIĞI (26.10.2026): İmam Hatip bölümü kalktı; okul penceresinin
          üst satırındaki rakamlar o sınıfın kitaplığını açar. listelerim.js'ten
          SONRA (llOkulPopupAc'ı kanca ile tazeler). -->
@@ -8562,10 +8580,10 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- DENEME HAKLARI (24.10.2026): destek vermeyen öğretmene bazı araçlarda
          5 deneme hakkı, bir kez (kartta 5 → 4; 25.10.2026'ya dek haftalıktı);
          Kelime Çarkı 25.10.2026'dan beri ücretsiz; durumu destek.js yazar -->
-    <script src="sistem/hak.js?v=54160f2f"></script>
-    <script src="hesap/destek.js?v=e76c237d"></script>
+    <script src="sistem/hak.js?v=68342062"></script>
+    <script src="hesap/destek.js?v=8a49e3e6"></script>
     <!-- MAĞAZA (02.12.2026): ana sayfadaki raf + sipariş penceresi (IBAN'ı hesap/checkout.js'ten okur) -->
-    <script src="sistem/magaza.js?v=5638bd60"></script>
+    <script src="sistem/magaza.js?v=bcc720fe"></script>
     <script src="sistem/alarm.js?v=5af5693a"></script>
     <script src="hesap/live-lesson.js?v=663be102"></script>
     <!-- CANLI DERS: öğretmen ↔ kendi öğrencisi, site içi çağrı (05.11.2026) -->

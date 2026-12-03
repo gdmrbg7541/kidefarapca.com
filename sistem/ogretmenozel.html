@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Bu bölüm öğretmenler içindir — Kidef Arapça</title>
+<!-- ÖĞRETMEN BÖLÜMLERİ ÖĞRENCİYE KAPALI (03.12.2026) — yönetici: "hala öğrenci giriş yaptığında sınıfiçi materyaller
+     kısmını görüyorlar bu kategori sadece öğretmenlere ve yöneticiye açık olacak, etkileşimli kitaplar kategorisi de aynı
+     şekilde". Öğrenci hesabıyla açılan Etkileşimli Kitaplar (Pratik Sayfalar, YDT Arapça) ve Sınıfiçi Materyaller (Kelime
+     Serüveni, Soru Hazırla, Arapça Klavye, Pano) sayfası buraya gelir: sistem/kapi.js. Bu sayfada kapı yok (döngü
+     olmasın). Çizim: SVG kütüphanesindeki «ogretmen» (veri/veri_svg.js, olduğu gibi) + küçük kilit (sunukapali.html'deki). -->
+<style>
+  html, body { margin: 0; min-height: 100%; background: #F3F7FF; }
+  body {
+    display: flex; align-items: center; justify-content: center; min-height: 100vh;
+    padding: 24px; box-sizing: border-box; color: #3B4A5E; text-align: center;
+    font-family: 'Arakom', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .kutu { max-width: 520px; }
+  .gorsel { position: relative; width: min(200px, 60vw); margin: 0 auto 20px; }
+  .gorsel > svg:first-child { width: 100%; height: auto; display: block; }
+  .gorsel .kilit { position: absolute; right: 2px; top: 0; width: 52px; height: auto; display: block; }
+  h1 { font-size: 1.5rem; font-weight: 400; margin: 0 0 10px; color: #1F3A68; }
+  p { font-size: 1.06rem; line-height: 1.65; margin: 0 0 24px; }
+  a.don {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 28px;
+    border-radius: 16px; background: #2563EB; color: #fff; text-decoration: none; font-size: 1.06rem;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  a.don:active { transform: scale(.97); }
+  a.don svg { width: 22px; height: 22px; display: block; }
+  html.cerceve a.don { display: none; }
+  html.cerceve, html.cerceve body { background: #fff; }
+</style>
+<link rel="stylesheet" href="../arakom.css?v=896e5892">
+</head>
+<body>
+<div class="kutu" role="status">
+  <div class="gorsel" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#2563EB" opacity=".10"/><rect x="26" y="30" width="68" height="48" rx="4" fill="#1F3A5F"/><rect x="26" y="30" width="68" height="48" rx="4" fill="none" stroke="#2563EB" stroke-width="4"/><path d="M38 50 h40" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="40" stroke-dashoffset="40"><animate attributeName="stroke-dashoffset" values="40;0;0;40" dur="3.2s" repeatCount="indefinite"/></path><path d="M38 62 h26" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75" stroke-dasharray="26" stroke-dashoffset="26"><animate attributeName="stroke-dashoffset" values="26;26;0;26" dur="3.2s" repeatCount="indefinite"/></path><rect x="24" y="78" width="72" height="6" rx="3" fill="#2563EB"/><path d="M40 84 l-6 14 M80 84 l6 14" stroke="#2563EB" stroke-width="5" stroke-linecap="round"/><rect x="52" y="86" width="14" height="4" rx="2" fill="#fff" opacity=".9"/><circle cx="86" cy="62" r="5" fill="#FFD166"><animate attributeName="cx" values="40;86;86;40" dur="3.2s" repeatCount="indefinite"/></circle></svg>
+    <svg class="kilit" viewBox="0 0 40 44" aria-hidden="true">
+      <path d="M11 20v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#B34700" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="4" y="19" width="32" height="23" rx="6" fill="#D35400"/>
+      <circle cx="20" cy="29" r="3.5" fill="#fff"/>
+      <path d="M20 31v5" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <h1>Bu bölüm öğretmenler içindir</h1>
+  <p>Etkileşimli Kitaplar ve Sınıfiçi Materyaller, öğretmenlerin derste kullandığı araçlar; öğrenci hesabıyla açılmaz.
+     Kitapların, ödevlerin ve oyunların ana sayfanda, Sınıfım'da.</p>
+  <a class="don" href="../index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
+    Ana sayfaya dön
+  </a>
+</div>
+<script>
+  try { if (window.top !== window.self) document.documentElement.classList.add('cerceve'); }
+  catch (e) { document.documentElement.classList.add('cerceve'); }
+  /* hareket azaltılmışsa SVG'nin kendi (SMIL) hareketi durur */
+  try {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var s = document.querySelector('.gorsel > svg');
+      if (s && s.pauseAnimations) s.pauseAnimations();
+    }
+  } catch (e) { }
+</script>
+</body>
+</html>

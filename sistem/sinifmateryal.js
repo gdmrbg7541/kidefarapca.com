@@ -57,7 +57,9 @@
     var SEVIYELER = [5, 6, 7, 8, 9, 10];
     /* SİTE KİTAPLIĞI (02.12.2026): ana sayfadaki bölümler (index.html id'leri), bu sırayla raf olur */
     var SITE_RAFLAR = ['temel-beceriler', 'oyunlar', 'etkilesimli-kitaplar', 'sinifici-materyaller', 'degerler-egitimi'];
-    var OGRETMEN_OZEL = ['temel-beceriler'];          /* öğrenciye çizilmez (index.html: html.kd-ogrenci #temel-beceriler) */
+    /* öğrenciye çizilmez (index.html: html.kd-ogrenci #temel-beceriler …). 03.12.2026 — yönetici: "sınıfiçi materyaller …
+       bu kategori sadece öğretmenlere ve yöneticiye açık olacak, etkileşimli kitaplar kategorisi de aynı şekilde" */
+    var OGRETMEN_OZEL = ['temel-beceriler', 'etkilesimli-kitaplar', 'sinifici-materyaller'];
     var STIL_KOPYA = ['sunumSatir'];                  /* biçimi id'ye yazılı öğe: kuralları kopyasına taşınır */
     var OKUL_KITABI = /(?:^|\/)kitap\/\d+-sinif-/;   /* MEB ders kitabı klasörü (kitap/5-sinif-…/) */
 

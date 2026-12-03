@@ -75,6 +75,15 @@
      ?donemkilit=<sayfa> ile gelir). Hiçbir veri silinmez. «Destek isteğe bağlıdır» notları kalktı.
      KİDEF KİTABI DA KİLİTLİ (03.11.2026) — yönetici: "kidef flipbook u da kilitli olsun 2. dönem destek
      vermeyene": kitap/kidef-arapca-2-baski/ kilitli öğretmene kapalı; MEB ders kitapları ve Pratik Sayfalar açık.
+   ÖĞRENCİ KİLİDİ (03.12.2026)
+     Yönetici: "öğrencide öğretmenin defterine ulaşmak, öğretmenin oluşturduğu kitapçığa ulaşmak, defter kullanmak
+     gibi şeylerde kilit olsun, bunları kullanmak isterse destek versin, dönemlik öğretmenle aynı ücret". Seçimler:
+     hemen kilitli · yalnız bu üçü. Öğrenci hesabında Öğretmen Defteri (ogtDefter), kitapçıklar (kitapcik) ve Defterim
+     (defterim) bu dönemin desteği onaylanınca açılır; deneme hakkı yok. Durumu hesap/destek.js yazar
+     (kidefDestekDurum.ogr = {acik, durum, pay, kisi, verilen, eksik, bekleyen, bit, …}).
+     KidefHak.ogrKarar(oz) → 'acik' | 'kilitli' | 'bekle' (öğrencinin durumu bu tarayıcıda henüz yok) ·
+     ogrPencere(oz) «destekle açılır» · ogrBekle(oz, ms) → Promise<bool>. Ana sayfadaki kartlarda kilit rozeti;
+     index.html kartı açmadan önce sorar, öbür sayfaları sistem/kapi.js kapatır. Öğretmen ve yönetici etkilenmez.
    ===================================================================== */
 (function () {
   'use strict';
@@ -154,6 +163,7 @@
     return { H: H, r: r };
   }
   function kalan(oz) {
+    if (OGR_AD[oz]) return ogrKarar(oz) === 'kilitli' ? 0 : Infinity;     /* ÖĞRENCİ KİLİDİ (03.12.2026): yalnız rozet */
     if (YALNIZ[oz]) return payli() ? Infinity : 0;
     var d = durum();
     if (!d.sinirli) return Infinity;
@@ -263,6 +273,7 @@
     var sn = sinirsizNotu();
     var ic = k > 0 ? '<b>' + k + '</b>' : KILIT, t = k > 0 ? k + ' deneme hakkın kaldı (' + sn + ')' : 'Deneme hakların bitti — ' + sn;
     if (YALNIZ[r.getAttribute('data-kh')]) t = 'Kidef\'i destekleyen öğretmenlere açık';
+    else if (OGR_AD[r.getAttribute('data-kh')]) t = OGR_AD[r.getAttribute('data-kh')] + ' destekle açılır';      /* ÖĞRENCİ KİLİDİ */
     else if (durum().kilit && !KITAP_ARAC[r.getAttribute('data-kh')]) t = '2. dönemde desteğinle açılır';   /* 2. DÖNEM KİLİDİ */
     if (r.getAttribute('data-k') === String(k)) return;             /* değişmediyse DOM'a dokunma (gözlemci döngüsü olmasın) */
     r.setAttribute('data-k', String(k));
@@ -338,7 +349,8 @@
     p.addEventListener('click', function (e) { if (e.target === p || (e.target.closest && e.target.closest('.kh-kapat'))) kapat(); });
     var dk = p.querySelector('.kh-destek');
     if (dk) dk.addEventListener('click', function (e) {
-      if (typeof window.KidefHak.destekAc === 'function') { e.preventDefault(); kapat(); window.KidefHak.destekAc(); }
+      var f = dk.classList.contains('kh-ogr') ? window.KidefHak.ogrDestekAc : window.KidefHak.destekAc;     /* ÖĞRENCİ KİLİDİ (03.12.2026) */
+      if (typeof f === 'function') { e.preventDefault(); kapat(); f(); }
     });
     document.addEventListener('keydown', escK, true);
     document.body.appendChild(p);
@@ -437,6 +449,61 @@
       '<p class="kh-yesil"><b>Flipbooklar ücretsiz:</b> kitabı okumaya her zaman devam edersin.</p>' +       /* 03.11.2026: «isteğe bağlı» notu kalktı */
       '<div class="kh-tus"><a class="kh-destek" href="' + esc(_destekAdres) + '">' + KALP + 'Giriş yap, destek ol</a>' +
       '<button type="button" class="kh-kapat">Kapat</button></div>', ad + ' için destek');
+  }
+
+  /* ---------------- ÖĞRENCİ KİLİDİ (03.12.2026) — bkz. baştaki not ---------------- */
+  var OGR_AD = { ogtDefter: 'Öğretmen Defteri', kitapcik: 'Kitapçık', defterim: 'Defterim' };
+  /* durum yazılmadan önce: bu sayfa öğrenci hesabıyla mı açık (rol kesinse appState, değilse ana sayfanın kd-ogrenci'si) */
+  function ogrenciGibi() {
+    try {
+      if (typeof appState !== 'undefined' && appState && appState.userRole === 'student' &&
+          appState.currentUser && appState.currentUser !== 'Misafir Öğrenci') return true;
+    } catch (e) { }
+    return document.documentElement.classList.contains('kd-ogrenci');
+  }
+  function ogrKarar(oz) {
+    var uid = oturumUid();
+    if (uid === '') return 'acik';                                    /* oturum kapalı: kilit girişli öğrenci için */
+    var d = al(K_DURUM, null), bu = !!(d && d.uid && (!uid || d.uid === uid));
+    if (bu && d.rol !== 'student') return 'acik';                     /* öğretmen, yönetici */
+    if (!bu) return ogrenciGibi() ? 'bekle' : 'acik';
+    var o = d.ogr;
+    if (!o || typeof o !== 'object') return 'bekle';
+    return (o.acik && !(+o.bit && +o.bit <= Date.now())) ? 'acik' : 'kilitli';
+  }
+  function tlYaz(n) { return Math.round(+n || 0).toLocaleString('tr-TR') + ' TL'; }
+  function ogrPencere(oz) {
+    var d = al(K_DURUM, null) || {}, o = (d.rol === 'student' && d.ogr && typeof d.ogr === 'object') ? d.ogr : {};
+    var ad = OGR_AD[oz] || 'Bu bölüm', pay = +o.kisi > 0 ? +o.kisi : +o.pay;
+    return pencere('<div class="kh-ik">' + KILIT + '</div>' +
+      '<h3>' + esc(ad) + ' destekle açılır</h3>' +
+      '<p>Öğretmeninin defteri, hazırladığı kitapçıklar ve kendi Arapça defterin, Kidef\'e destek veren öğrencilere açık. ' +
+        (pay > 0 ? 'Bu dönemin payı <b>' + esc(tlYaz(pay)) + '</b>, öğretmenlerle aynı.' : 'Dönem payı öğretmenlerle aynı.') + '</p>' +
+      (o.bekleyen ? '<p class="kh-yesil">Ödeme bildirimin yöneticide; onaylanınca kendiliğinden açılır.</p>'
+        : (+o.verilen > 0 ? '<p class="kh-yesil">Bu dönem verdiğin <b>' + esc(tlYaz(o.verilen)) + '</b> · kalan <b>' + esc(tlYaz(o.eksik)) + '</b>.</p>' : '')) +
+      '<div class="kh-tus"><a class="kh-destek kh-ogr" href="' + esc(_destekAdres) + '">' + KALP + 'Destek ver</a>' +
+      '<button type="button" class="kh-kapat">Kapat</button></div>' +
+      '<small>Ödevler, oyunlar, ders kitapların ve canlı derse katılım ücretsiz. Verilerin silinmez; destek onaylanınca kaldığın yerden sürersin.</small>',
+      ad + ' destekle açılır');
+  }
+  /* durum bu tarayıcıda henüz yoksa hesap/destek.js'in yazmasını bekler; kilitliyse ya da süre dolunca pencere */
+  function ogrBekle(oz, ms) {
+    var bas = Date.now(), sinir = +ms > 0 ? +ms : 8000;
+    try {
+      var D = window.KidefDestek, u = oturumUid();
+      if (u && D && typeof D.ogrTazele === 'function') D.ogrTazele(u, false);
+    } catch (e) { }
+    return new Promise(function (bitir) {
+      (function bak() {
+        var k = ogrKarar(oz);
+        if (k === 'acik') { bitir(true); return; }
+        if (k === 'kilitli' || Date.now() - bas > sinir) {
+          if (document.body) ogrPencere(oz); else document.addEventListener('DOMContentLoaded', function () { ogrPencere(oz); });
+          bitir(false); return;
+        }
+        setTimeout(bak, 250);
+      })();
+    });
   }
 
   /* ---------------- 2. DÖNEM KİLİDİ (03.11.2026) ----------------
@@ -813,6 +880,9 @@
   bagla(VARSAYILAN);
   rozetBagla({ '#tIndir': 'kitapIndir' });
   rozetBagla({ '#tab-canli': 'canli', '#kcdListeTus': 'canli' });         /* canlı ders düğmeleri (hesap/canliders.js): kilit rozeti */
+  /* ÖĞRENCİ KİLİDİ (03.12.2026): Sınıfım'daki kartlarda kilit rozeti (tıklamayı index.html'deki ogrKapiAc karşılar) */
+  rozetBagla({ 'button.a4-tikla[onclick^="ogtDefterAc("]': 'ogtDefter', 'button.a4-tikla[onclick^="kitapcikAc("]': 'kitapcik',
+               'button.a4-tikla[onclick^="ogrDefterAc("]': 'defterim' });
   TUSLAR.push({ tus: ['p', 'P'], s: '#tKalem', oz: 'kitapKalem', kosul: VARSAYILAN['#tKalem'].kosul });
 
   window.KidefHak = {
@@ -830,7 +900,8 @@
     destekAdresi: function (a) { if (a) _destekAdres = a; return _destekAdres; },
     girisIste: girisPencere,
     destekAc: null,
-    kilitli: function () { return !!durum().kilit; }, kilitPencere: kilitPencere      /* 2. DÖNEM KİLİDİ */
+    kilitli: function () { return !!durum().kilit; }, kilitPencere: kilitPencere,     /* 2. DÖNEM KİLİDİ */
+    ogrKarar: ogrKarar, ogrPencere: ogrPencere, ogrBekle: ogrBekle, OGR_AD: OGR_AD, ogrDestekAc: null     /* ÖĞRENCİ KİLİDİ (03.12.2026) */
   };
   kilitDonusu();
 })();
