@@ -7312,6 +7312,15 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     </script>
 
 
+    <!-- MAĞAZA (02.12.2026) — öğretmen: "mağaza diye bi şey ekleyelim, bi kartla açılsın, şimdilik elimde kidefarapça 1. baskı
+         kitabı var, ücreti kargo dahil 300 tl, ilerde başka şeyler de ekleyeceğim". Ayrı bölüm; rafı (ürün kartları) ve
+         penceresi (sipariş, Siparişlerim, Yönetim) sistem/magaza.js. Ürünler: ayarlar/magaza · siparişler: siparisler tur:'magaza'.
+         TL ve kargo Türkiye'ye özel → data-kd-yalniz-tr (başka dil seçilince bölüm gizlenir, sistem/dil.js). -->
+    <section id="magaza" class="content-section" data-kd-yalniz-tr>
+      <h2><svg class="kbas" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 26h44v28a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#FFF6EC" stroke="#D35400" stroke-width="2.6"/><path class="mgz-tente" d="M8 14h48l-3 12a6 6 0 0 1-11 1 6 6 0 0 1-11 0 6 6 0 0 1-11 0 6 6 0 0 1-11-1z" fill="#16A085" stroke="#0E7C66" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.3 14l-2.3 13M30.7 14l-.6 13M41.7 14l1.4 13" stroke="#fff" stroke-width="2.6" opacity=".85"/><rect x="16" y="34" width="13" height="23" rx="1.5" fill="#F2B705" stroke="#D35400" stroke-width="2.2"/><g class="mgz-kitap"><rect x="34" y="34" width="14" height="17" rx="1.8" fill="#F2B705" stroke="#2c3e50" stroke-width="2"/><path d="M37.5 39h7M37.5 43h5" stroke="#2c3e50" stroke-width="1.8" stroke-linecap="round"/></g></svg> <span>Mağaza</span></h2>
+      <div id="mgzRaf"><p style="margin:0;color:#7A8794;">Mağaza yükleniyor…</p></div>
+    </section>
+
     <section id="degerler-egitimi" class="content-section">
       <h2><svg class="kbas" viewBox="0 0 64 64" aria-hidden="true"><path class="kb-kalpp" d="M32 8 c-3 -3 -7.8 -.8 -7.8 2.8 0 3 3.4 5.2 7.8 9 4.4 -3.8 7.8 -6 7.8 -9 0 -3.6 -4.8 -5.8 -7.8 -2.8 Z" fill="#EE5253"/><path d="M8 52 V26 q12 -6 24 0 q12 -6 24 0 v26 q-12 -5 -24 0 q-12 -5 -24 0 Z" fill="#fff" stroke="#16A085" stroke-width="2.8"/><line x1="32" y1="25" x2="32" y2="52" stroke="#16A085" stroke-width="2.2"/></svg> <span data-i18n="blm.degerler">Değerler Eğitimi</span></h2>
       <div class="game-grid mobile-scroll-grid-single">
@@ -8501,6 +8510,8 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          Kelime Çarkı 25.10.2026'dan beri ücretsiz; durumu destek.js yazar -->
     <script src="sistem/hak.js?v=54160f2f"></script>
     <script src="hesap/destek.js?v=164c9889"></script>
+    <!-- MAĞAZA (02.12.2026): ana sayfadaki raf + sipariş penceresi (IBAN'ı hesap/checkout.js'ten okur) -->
+    <script src="sistem/magaza.js?v=5638bd60"></script>
     <script src="sistem/alarm.js?v=5af5693a"></script>
     <script src="hesap/live-lesson.js?v=663be102"></script>
     <!-- CANLI DERS: öğretmen ↔ kendi öğrencisi, site içi çağrı (05.11.2026) -->
