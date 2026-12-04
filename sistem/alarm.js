@@ -277,6 +277,9 @@ function loadMufredat(){
 window.saveMufredat = saveMufredat;
 window.loadMufredat = loadMufredat;
 
+/* YÖNETİCİ PANELİ SİMGELERİ (04.12.2026) — yönetici: "orada çok fazla emoji var, hepsini svg lerle güncelle": müfredat
+   yönetiminde emoji yerine çizgi SVG (hesap/teacher-admin.js › KidefAdminIkon; yüklü değilse simgesiz). */
+function _almIkon(ad, sinif) { try { return window.KidefAdminIkon ? window.KidefAdminIkon(ad, sinif) : ''; } catch (e) { return ''; } }
 function renderKazanimStepsHTML(pkgId, pkgName) {
     let pkgData = appState.kazanimData[pkgId] || { total: 5, steps: {} };
     let totalCount = pkgData.total;
@@ -293,7 +296,7 @@ function renderKazanimStepsHTML(pkgId, pkgName) {
                         <label style="margin: 0; font-size:0.7rem;">Adım:</label>
                         <input type="number" id="kazanim-total-${pkgId}" value="${totalCount}" style="width: 35px; padding: 2px; border: 1px solid #ccc; border-radius: 4px; font-size:0.7rem;">
                         <button class="btn btn-sm btn-primary" style="padding: 2px 5px; font-size:0.7rem;" onclick="updateTotalKazanimCount(${pkgId})">Uygula</button>
-                        <button class="btn btn-sm" style="padding: 2px 5px; font-size:0.7rem; background:#8e44ad; color:white; border:none;" onclick="previewPackage(${pkgId}, '${(pkgName).replace(/'/g, "\\'")}')">👁️ Önizle</button>
+                        <button class="btn btn-sm" style="padding: 2px 5px; font-size:0.7rem; background:#8e44ad; color:white; border:none;" onclick="previewPackage(${pkgId}, '${(pkgName).replace(/'/g, "\\'")}')">${_almIkon('goz')}Önizle</button>
                     </div>
                 </div>
                 <div style="background: white; border-radius: 6px; border: 1px solid #eee; padding: 5px; max-height: 150px; overflow-y: auto;">
@@ -301,11 +304,11 @@ function renderKazanimStepsHTML(pkgId, pkgName) {
     
     for (let i = 1; i <= totalCount; i++) {
         let stepData = pkgData.steps[i] || {};
-        let isConfigured = Object.keys(stepData).length > 0 ? "<span style='color:green;'>✅</span>" : "<span style='color:orange;'>⚠️</span>";
+        let isConfigured = Object.keys(stepData).length > 0 ? "<span style='color:green;'>" + _almIkon('tik', 'tek') + "</span>" : "<span style='color:orange;'>" + _almIkon('uyari', 'tek') + "</span>";
         html += `
             <div style="display:flex; justify-content:space-between; align-items:center; border: 1px solid #eee; padding: 3px 6px; border-radius: 4px; margin-bottom: 3px; background: #fafafa;">
                 <span style="font-size:0.75rem;"><strong style="color: #2980b9;">Adım ${i}</strong> ${isConfigured}</span>
-                <button class="btn btn-sm" style="background:#f39c12; color:white; border:none; padding: 2px 6px; font-size:0.7rem; border-radius:3px;" onclick="openKazanimStepModal(${pkgId}, ${i})">✏️ Düzenle</button>
+                <button class="btn btn-sm" style="background:#f39c12; color:white; border:none; padding: 2px 6px; font-size:0.7rem; border-radius:3px;" onclick="openKazanimStepModal(${pkgId}, ${i})">${_almIkon('kalem')}Düzenle</button>
             </div>
         `;
     }
@@ -400,7 +403,7 @@ window.renderCMSModal = function() {
             return `
                 <div style="border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; border-radius: 4px; background: #fff;">
                     <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
-                        <strong style="font-size:0.8rem; color:#555;">📝 Metin Bloğu</strong>
+                        <strong style="font-size:0.8rem; color:#555;">${_almIkon('yazi')}Metin Bloğu</strong>
                         <button onclick="removeCMSBlock(${idx})" style="color:red; background:none; border:none; cursor:pointer; font-size:0.8rem;">Sil</button>
                     </div>
                     <textarea oninput="appState.currentCMSStepData.contentBlocks[${idx}].content = this.value; this.style.height='auto'; this.style.height=this.scrollHeight+'px';" style="width:100%; border:1px solid #ccc; font-size:0.8rem; padding:5px; resize:none; overflow-y:hidden;">${block.content || ''}</textarea>
@@ -410,7 +413,7 @@ window.renderCMSModal = function() {
             return `
                 <div style="border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; border-radius: 4px; background: #fff;">
                     <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
-                        <strong style="font-size:0.8rem; color:#555;">🖼️ Görsel (URL)</strong>
+                        <strong style="font-size:0.8rem; color:#555;">${_almIkon('resim')}Görsel (URL)</strong>
                         <button onclick="removeCMSBlock(${idx})" style="color:red; background:none; border:none; cursor:pointer; font-size:0.8rem;">Sil</button>
                     </div>
                     <input type="text" placeholder="Görsel linkini yapıştırın (https://...)" oninput="appState.currentCMSStepData.contentBlocks[${idx}].url = this.value; document.getElementById('cms-img-prev-${idx}').src=this.value;" value="${block.url || ''}" style="width:100%; border:1px solid #ccc; font-size:0.8rem; padding:5px; margin-bottom:5px;">
@@ -423,7 +426,7 @@ window.renderCMSModal = function() {
     let q = data.question;
     let qHtml = `
         <div style="margin-top: 20px; border-top: 2px solid #eee; padding-top: 15px;">
-            <h4 style="margin-top:0; font-size:0.9rem;">❓ Soru / Test Bloğu</h4>
+            <h4 style="margin-top:0; font-size:0.9rem;">${_almIkon('soru')}Soru / Test Bloğu</h4>
             <select onchange="appState.currentCMSStepData.question.type = this.value; renderCMSModal();" style="width:100%; padding:5px; margin-bottom:10px; font-size:0.8rem;">
                 <option value="none" ${q.type === 'none' ? 'selected' : ''}>-- Soru Ekleme --</option>
                 <option value="multiple_choice" ${q.type === 'multiple_choice' ? 'selected' : ''}>Çoktan Seçmeli (5 Şıkka Kadar)</option>
@@ -611,7 +614,7 @@ window.previewPackage = function(pkgId, pkgName) {
         modal.innerHTML = `
             <div style="max-width:800px; margin: 0 auto; padding: 20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <h2 style="margin:0; color:#2c3e50; font-size:1.5rem;">👁️ Önizleme: ${pkgName}</h2>
+                    <h2 style="margin:0; color:#2c3e50; font-size:1.5rem;">${_almIkon('goz')}Önizleme: ${pkgName}</h2>
                     <button class="btn btn-danger" onclick="document.getElementById('preview-modal').style.display='none'">Kapat</button>
                 </div>
                 ${progressHtml}

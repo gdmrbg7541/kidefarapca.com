@@ -810,7 +810,7 @@
         d.id = 'ka-yonetici';
         d.setAttribute('name', 'admin-accordion');
         d.innerHTML =
-            '<summary class="admin-summary">📋 Kayıt Anketi <span id="ka-y-rozet"></span></summary>' +
+            '<summary class="admin-summary">' + (window.KidefAdminIkon ? KidefAdminIkon('liste') : '') + 'Kayıt Anketi <span id="ka-y-rozet"></span></summary>' +
             '<div style="padding:10px 0;">' +
             '<p style="font-size:.86rem;color:#7f8c8d;margin:0 0 12px;">' +
             'Kayıt olurken sorulan sorulara verilen cevaplar. Rol sorusu zorunlu olduğu için ' +
@@ -819,7 +819,7 @@
             '<button data-f="hepsi" class="sec">Hepsi</button>' +
             '<button data-f="teacher">Öğretmenler</button>' +
             '<button data-f="student">Öğrenciler</button>' +
-            '<button data-f="yenile" style="margin-inline-start:auto;">🔄 Yenile</button>' +
+            '<button data-f="yenile" style="margin-inline-start:auto;">' + (window.KidefAdminIkon ? KidefAdminIkon('yenile') : '') + 'Yenile</button>' +
             '</div><div id="ka-y-liste">Bölümü açınca yüklenir…</div></div>';
         kart.appendChild(d);
 

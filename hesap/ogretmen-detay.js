@@ -340,6 +340,9 @@
         var tel = b.tel && b.tel !== 'Belirtilmedi' ? b.tel : '';
         var say = b.ogrenci || {};
         var kul = b.kullanim || {};
+        /* YÖNETİCİ PANELİ SİMGELERİ · MADDE MADDE (04.12.2026): çiplerde çizgi simge (hesap/teacher-admin.js › KidefAdminIkon);
+           öğrenci ve sınıf ayrı çipler (eskiden tek çipte «·» ile yan yanaydı) */
+        var ik = function (a) { try { return window.KidefAdminIkon ? window.KidefAdminIkon(a, 'tek') : ''; } catch (e) { return ''; } };
         var islem = acik
             ? '<button type="button" class="ogd-tus kaldir" data-ogd="durum" data-onay="0">Onayı kaldır</button>'
             : '<button type="button" class="ogd-tus onay" data-ogd="durum" data-onay="1">Onayla</button>' +
@@ -355,9 +358,10 @@
               '<div class="ogd-cipler">' +
                 (tel ? ((window.KidefTelKopya && KidefTelKopya.rozet) ? KidefTelKopya.rozet(tel) : '<span class="ogd-cip">' + esc(tel) + '</span>') : '') +
                 (b.kod ? '<span class="ogd-cip">Kod <b style="font-family:monospace;">' + esc(b.kod) + '</b></span>' : '') +
-                '<span class="ogd-cip">Kayıt <b>' + esc(gun(doc.createdAt)) + '</b></span>' +
-                '<span class="ogd-cip"><b>' + (say.ogrenci || 0) + '</b> öğrenci · <b>' + (say.sinif || 0) + '</b> sınıf</span>' +
-                '<span class="ogd-cip">Sitede <b>' + esc(sure(kul.toplamSn)) + '</b></span>' +
+                '<span class="ogd-cip">' + ik('takvim') + 'Kayıt <b>' + esc(gun(doc.createdAt)) + '</b></span>' +
+                '<span class="ogd-cip">' + ik('ogrenci') + '<b>' + (say.ogrenci || 0) + '</b> öğrenci</span>' +
+                '<span class="ogd-cip">' + ik('sinif') + '<b>' + (say.sinif || 0) + '</b> sınıf</span>' +
+                '<span class="ogd-cip">' + ik('saat') + 'Sitede <b>' + esc(sure(kul.toplamSn)) + '</b></span>' +
               '</div>' +
             '</div>' +
             '<div class="ogd-islem">' + islem +
@@ -510,7 +514,7 @@
         var ort = document.createElement('div');
         ort.id = 'ogdOrt';
         ort.innerHTML = '<div id="ogdKutu" role="dialog" aria-modal="true" style="height:auto; max-height:88vh;">' +
-            '<div class="ogd-bas" style="align-items:center;"><div class="ogd-kim"><div class="ogd-ad">📋 Tüm kayıt anketleri</div>' +
+            '<div class="ogd-bas" style="align-items:center;"><div class="ogd-kim"><div class="ogd-ad">' + (window.KidefAdminIkon ? KidefAdminIkon('liste', 'tek') : '') + 'Tüm kayıt anketleri</div>' +
             '<div class="ogd-eposta">Öğretmenlerin ve öğrencilerin kayıt olurken verdiği cevaplar</div></div>' +
             '<button type="button" class="ogd-kapat" aria-label="Kapat">&times;</button></div>' +
             '<div class="ogd-govde" id="ogd-anketler" style="padding:6px 20px 16px;"></div></div>';

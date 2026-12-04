@@ -11,6 +11,122 @@ function taBagKimlik(ogrenciUid, ogretmenUid) {
     try { if (window.OH && OH.bagId) return OH.bagId(ogrenciUid, ogretmenUid); } catch (e) { }
     return String(ogrenciUid || '') + '__' + String(ogretmenUid || '');
 }
+/* ==========================================================================
+   YÖNETİCİ PANELİ SİMGELERİ (04.12.2026) — yönetici: "orada çok fazla emoji var, hepsini svg lerle güncelle".
+   Panelde emoji yok: bütün simgeler tek biçimde çizgi SVG (24 × 24, yalnız kontur, rengi bulunduğu yazıdan alır).
+   _aik('saat') → '<svg class="aik aik-saat" …>'; ikinci değişken ek sınıf ('tek': yanında yazı yok / kap boşluğu veriyor).
+   Öbür dosyalar (hesap/destek.js, hesap/kayitanketi.js, hesap/ogretmen-detay.js, sistem/alarm.js) aynı kümeyi
+   window.KidefAdminIkon ile kullanır. Yeni simge gerekirse buraya eklenir; panele emoji YAZILMAZ.
+   ========================================================================== */
+var _AIK = {
+    ogretmen: '<rect x="9" y="3.4" width="12" height="8.6" rx="1.4"/><path d="M12.4 6.6h5.2M12.4 9h3.2"/><circle cx="5.8" cy="9.6" r="2.3"/><path d="M2.2 20.6v-3.4a3.6 3.6 0 0 1 3.6-3.6h.6a3.6 3.6 0 0 1 3.6 3.6v3.4M10 15.4l3.4-2.2"/>',
+    ogrenci: '<path d="M12 4.2 22 8.6l-10 4.4L2 8.6Z"/><path d="M6.4 10.8v4.4c0 1.8 2.6 3.2 5.6 3.2s5.6-1.4 5.6-3.2v-4.4"/><path d="M20.6 9.4v5"/>',
+    kisiler: '<circle cx="9" cy="8.2" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16.2 5.4a3.2 3.2 0 0 1 0 6.2M17.4 14.6A5.6 5.6 0 0 1 21 20"/>',
+    kisi: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20.4a7 7 0 0 1 14 0"/>',
+    yonetici: '<path d="M12 3.2 19.4 6v5.4c0 4.6-3.2 7.9-7.4 9.4-4.2-1.5-7.4-4.8-7.4-9.4V6z"/><path d="m8.8 12 2.3 2.3 4.2-4.6"/>',
+    sinif: '<path d="M6 20.8V4.8a1.6 1.6 0 0 1 1.6-1.6h8.8A1.6 1.6 0 0 1 18 4.8v16M3.4 20.8h17.2"/><path d="M14.4 12.2v.6"/>',
+    saat: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 1.9"/>',
+    oturum: '<path d="M13.6 4.2h4.2a1.8 1.8 0 0 1 1.8 1.8v12a1.8 1.8 0 0 1-1.8 1.8h-4.2"/><path d="M4.4 12h10.2M11 8.2l3.8 3.8-3.8 3.8"/>',
+    tahta: '<rect x="2.8" y="3.6" width="18.4" height="12" rx="2"/><path d="M12 15.6v2.6M8 21l4-2.8 4 2.8"/><path d="m8 11.4 2.6-2.8 2.2 1.8 3.2-3.4"/>',
+    kumanda: '<rect x="8.2" y="2.8" width="7.6" height="18.4" rx="2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 12.6v.2M12 16.4v.2"/>',
+    takvim: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="2.2"/><path d="M3.6 9.8h16.8M8 3.2v3.4M16 3.2v3.4"/>',
+    goz: '<path d="M2.6 12s3.4-6.2 9.4-6.2 9.4 6.2 9.4 6.2-3.4 6.2-9.4 6.2S2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.6"/>',
+    yenile: '<path d="M19.6 12a7.6 7.6 0 1 1-2.5-5.6"/><path d="M19.8 4.4v4.2h-4.2"/>',
+    tik: '<circle cx="12" cy="12" r="8.6"/><path d="m8.2 12.2 2.6 2.6 5-5.4"/>',
+    carpi: '<circle cx="12" cy="12" r="8.6"/><path d="m9 9 6 6M15 9l-6 6"/>',
+    yasak: '<circle cx="12" cy="12" r="8.6"/><path d="M7.6 12h8.8"/>',
+    kumsaati: '<path d="M7 3.4h10M7 20.6h10"/><path d="M8.2 3.4v3c0 2.4 3.8 3.6 3.8 5.6s-3.8 3.2-3.8 5.6v3M15.8 3.4v3c0 2.4-3.8 3.6-3.8 5.6s3.8 3.2 3.8 5.6v3"/>',
+    liste: '<rect x="5" y="4.4" width="14" height="16.6" rx="2"/><path d="M9 3h6v3H9zM8.6 10.4h6.8M8.6 13.8h6.8M8.6 17.2h4"/>',
+    anket: '<path d="M13.6 3.6H6.4A1.8 1.8 0 0 0 4.6 5.4v13.2a1.8 1.8 0 0 0 1.8 1.8h6"/><path d="M8 8h6M8 11.6h6M8 15.2h3"/><path d="m17.6 13.6 2.8 2.8-4 4h-2.8v-2.8Z"/>',
+    kart: '<rect x="2.8" y="5.4" width="18.4" height="13.2" rx="2.2"/><path d="M2.8 10h18.4M6.4 14.8h3.6"/>',
+    mektup: '<rect x="3" y="5.4" width="18" height="13.2" rx="2.2"/><path d="m3.6 7 8.4 6.2L20.4 7"/>',
+    bag: '<path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.1-1.1"/>',
+    ara: '<circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.6 4.6"/>',
+    kutu: '<path d="M3.6 7.6 12 3.4l8.4 4.2v8.8L12 20.6l-8.4-4.2z"/><path d="M3.6 7.6 12 11.8l8.4-4.2M12 11.8v8.8"/>',
+    kamera: '<rect x="2.8" y="6.4" width="12.6" height="11.2" rx="2.2"/><path d="m15.4 10.6 5.8-3.2v9.2l-5.8-3.2"/>',
+    kalp: '<path d="M12 20.2S3.6 15 3.6 9.2A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8.4 1.8c0 5.8-8.4 11-8.4 11z"/>',
+    ayar: '<path d="M4 7h9M17.6 7H20M4 12h3.4M12 12h8M4 17h11M19.6 17h.4"/><circle cx="15.2" cy="7" r="2.2"/><circle cx="9.6" cy="12" r="2.2"/><circle cx="17.2" cy="17" r="2.2"/>',
+    kaydet: '<path d="M5 3.6h11.4l4 4V19a1.4 1.4 0 0 1-1.4 1.4H5A1.4 1.4 0 0 1 3.6 19V5A1.4 1.4 0 0 1 5 3.6z"/><path d="M7.6 3.6v4.8h7.2V3.6M7.4 20.4v-6.2h9.2v6.2"/>',
+    cop: '<path d="M4 6.6h16M9.4 6.6V4.4h5.2v2.2"/><path d="m6.4 6.6.9 12.4a1.6 1.6 0 0 0 1.6 1.5h6.2a1.6 1.6 0 0 0 1.6-1.5l.9-12.4M10 10.6v6M14 10.6v6"/>',
+    dongu: '<path d="M4.6 10A7.6 7.6 0 0 1 18 7.4l1.8 2.2M19.4 14A7.6 7.6 0 0 1 6 16.6l-1.8-2.2"/><path d="M20 5.2v4.4h-4.4M4 18.8v-4.4h4.4"/>',
+    canta: '<rect x="3" y="7.4" width="18" height="12" rx="2"/><path d="M9 7.4V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.8M3 12.6h18"/>',
+    kahve: '<path d="M5 9h11v5.4a4.4 4.4 0 0 1-4.4 4.4H9.4A4.4 4.4 0 0 1 5 14.4zM16 10.4h1.4a2.4 2.4 0 0 1 0 4.8H16M8.4 3.4v2.6M12.4 3.4v2.6"/>',
+    hedef: '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r=".8"/>',
+    telefon: '<rect x="7" y="2.6" width="10" height="18.8" rx="2.4"/><path d="M10.6 5.6h2.8M12 17.8v.2"/>',
+    onay: '<circle cx="9.6" cy="8" r="3.4"/><path d="M3.2 20a6.4 6.4 0 0 1 10.6-4.8"/><path d="m14.8 17.4 2.3 2.3 4-4.4"/>',
+    kalem: '<path d="m4 20 .9-4.2L15.6 5.1a1.9 1.9 0 0 1 2.7 0l.6.6a1.9 1.9 0 0 1 0 2.7L8.2 19.1z"/><path d="m14 6.7 3.3 3.3"/>',
+    resim: '<rect x="3" y="4.6" width="18" height="14.8" rx="2.2"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m3.6 17.4 4.8-4.8 3.4 3.2 3-2.8 5.6 5.2"/>',
+    soru: '<circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.7a2.5 2.5 0 1 1 3.7 2.2c-.8.5-1.3 1-1.3 2"/><path d="M12 16.7v.2"/>',
+    uyari: '<path d="M12 4.2 21 19.4H3z"/><path d="M12 10.2v4.2M12 16.9v.2"/>',
+    yazi: '<path d="M5 6.4h14M5 10.4h14M5 14.4h14M5 18.4h8"/>',
+    ok: '<path d="m9 5.6 6.4 6.4L9 18.4"/>'
+};
+var _aikStilVar = false;
+function _aik(ad, sinif) {
+    var ic = _AIK[ad];
+    if (!ic) return '';
+    if (!_aikStilVar) { _aikStilVar = true; try { _aikStil(); } catch (e) { } }
+    return '<svg class="aik aik-' + ad + (sinif ? ' ' + sinif : '') + '" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" ' +
+           'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + ic + '</svg>';
+}
+window.KidefAdminIkon = _aik;
+/* simgelerin ve madde madde listelerin biçimi — ilk simge istenince bir kez eklenir */
+function _aikStil() {
+    if (document.getElementById('aik-stil')) return;
+    var st = document.createElement('style');
+    st.id = 'aik-stil';
+    st.textContent = [
+        '.aik{display:inline-block; width:1.15em; height:1.15em; vertical-align:-.2em; flex:0 0 auto; margin-inline-end:.36em;}',
+        '.aik.tek{margin-inline-end:0;}',
+        '.aik-kalp{color:#DFA000; fill:rgba(244,186,32,.26);}',
+        '.dst-rozet .aik-kalp{color:inherit; fill:rgba(255,255,255,.3);}',
+        /* akordiyon başlıkları: emoji gibi çizilen «▶» yerine çizgi ok (yalnız yönetici panelinde ve «Tüm kayıt anketleri» penceresinde) */
+        '#admin-section .admin-summary::before, #ogdOrt .admin-summary::before{content:""; display:inline-block; box-sizing:border-box; width:.56em; height:.56em;',
+        '  margin:0 14px 0 3px; border-right:2.6px solid #F39C12; border-bottom:2.6px solid #F39C12; border-radius:1px; transform:rotate(-45deg);',
+        '  transition:transform .25s; flex:0 0 auto; font-size:1rem;}',
+        '#admin-section .admin-details[open] > .admin-summary::before, #ogdOrt .admin-details[open] > .admin-summary::before{transform:rotate(45deg) translate(-2px,-2px);}',
+        '#admin-section .admin-summary .aik, #ogdOrt .admin-summary .aik{width:20px; height:20px; vertical-align:-3px; margin-inline-end:6px;}',
+        '#admin-onay-details .aog-bolum > summary .aik{margin-inline-end:0;}',
+        '#admin-onay-details .aon-alt-baslik .aik{width:1.2em; height:1.2em;}',
+        /* MADDE MADDE (04.12.2026) — yönetici: "her öğretmenin öğrenci sınıf saat oturum vs bilgileri madde madde olsun,
+           öğrencilerle ilgili bilgiler de benzer şekilde": kartta her bilgi kendi satırında, simgesiyle */
+        '.aog-mad{display:flex; flex-direction:column; gap:3px; margin-top:4px;}',
+        /* kart içeriği üste hizalı (aynı satırdaki kartların boyu farklı olunca baş harf kutusu ile ad aynı hizada kalsın); ok ortada */
+        '#aogGrid .aog-kart, #aosGrid .aog-kart{align-items:flex-start;}',
+        '#aogGrid .aog-ok, #aosGrid .aog-ok{align-self:center;}',
+        '.aog-m{display:flex; align-items:flex-start; gap:6px; min-width:0; line-height:1.35;}',
+        '.aog-m .aik{width:1.1em; height:1.1em; margin:.12em 0 0; color:#7C93B5;}',
+        '.aos-kart .aog-m .aik{color:#63AD99;}',
+        '.aog-m > span{min-width:0; overflow-wrap:anywhere;}',
+        '.aog-m.soluk{color:#A9B2BD;} .aog-m.soluk .aik{color:#C3CAD3;}',
+        '.aog-m small{color:#8A94A3; font-weight:700;} .aog-m i{color:#A9B2BD;}',
+        /* kayıt tarihi ve «o gün» maddeleri yalnız kendi sıralamalarında (eski kuralların madde hâli) */
+        '#aogGrid.aog-sira-kayit .aog-mad .aog-m.aog-kayit, #aosGrid.aog-sira-kayit .aog-mad .aog-m.aog-kayit{display:flex;}',
+        '#aogGrid.aog-sira-son .aog-mad .aog-m.aog-gunsure, #aosGrid.aog-sira-son .aog-mad .aog-m.aog-gunsure{display:flex;}',
+        '.aog-m.aog-gunsure .aik{color:inherit;}',
+        /* sayaç kutusu, öğrenci penceresi, çipler */
+        '.ogs-simge .aik{width:1.05em; height:1.05em; margin:0;}',
+        '.ogs-ogt .ogs-simge{color:#1B4F9C;} .ogs-ogr .ogs-simge{color:#0E7C66;}',
+        '#student-card-overlay .sc-simge .aik{width:1.1em; height:1.1em; margin:0; vertical-align:middle;}',
+        '.sc-mad{display:grid; grid-template-columns:1fr; gap:7px; margin:0; padding:0; list-style:none;}',
+        '.sc-mad > li{display:flex; align-items:center; gap:8px; font-size:.86rem; color:#55606D; min-width:0;}',
+        '.sc-mad > li .aik{margin:0; color:#16A085; width:1.15em; height:1.15em;} .sc-mad > li b{color:#1F2430; font-weight:700;}',
+        '.sc-mad > li.genis{align-items:flex-start;} .sc-mad > li.genis .aik{margin-top:.1em;}',
+        '#ogdKutu .ogd-cip .aik{color:#8A94A3;}',
+        /* öğretmen penceresi › Ücret: dönem, pay, kayıt, etkinlik, açıklama kodu alt alta (hesap/destek.js) */
+        '.dst-y-mad{list-style:none; margin:10px 0 0; padding:0; display:grid; grid-template-columns:1fr; gap:5px; font-size:.84rem; color:#6B7684; line-height:1.45;}',
+        '.dst-y-mad > li{display:flex; align-items:center; gap:8px; min-width:0; flex-wrap:wrap;}',
+        '.dst-y-mad > li .aik{color:#B8892B; width:1.15em; height:1.15em;} .dst-y-mad > li b{color:#1F2430;}',
+        '#admin-supheli .asp-cip .aik{width:1.05em; height:1.05em; margin-inline-end:.3em; vertical-align:-.16em;}',
+        '.slot .aik{width:1.05em; height:1.05em; margin-inline-end:.2em;}',
+        '.ab-simge{flex:0 0 auto; color:#8A94A3; font-size:1.1rem; line-height:1;}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(st);
+}
+/* MADDE (04.12.2026): öğretmen ve öğrenci kartlarında bir bilgi — simge + yazı. sinif: 'soluk' | 'genis' | ek sınıf */
+function _aogMadde(ikon, yazi, sinif) {
+    return '<span class="aog-m' + (sinif ? ' ' + sinif : '') + '">' + _aik(ikon, 'tek') + '<span>' + yazi + '</span></span>';
+}
 /* ==========================================
    YÖNETİCİ YAN PANELİ (kalıcı dock)
    ========================================== */
@@ -20,7 +136,7 @@ function ensureAdminDock() {
         dock.id = 'admin-dock';
         dock.innerHTML =
             '<div class="dock-title">' +
-                '<h3>👨‍💼 Yönetici Paneli</h3>' +
+                '<h3>' + _aik('yonetici') + 'Yönetici Paneli</h3>' +
                 '<button id="admin-dock-close" title="Paneli gizle" onclick="toggleAdminDock(false)">&times;</button>' +
             '</div>' +
             '<div id="admin-dock-body"></div>';
@@ -28,7 +144,7 @@ function ensureAdminDock() {
 
         const tab = document.createElement('div');
         tab.id = 'admin-dock-tab';
-        tab.innerHTML = '⚙️ Panel';
+        tab.innerHTML = _aik('ayar') + 'Panel';
         tab.onclick = function(){ toggleAdminDock(true); };
         document.body.appendChild(tab);
 
@@ -151,12 +267,12 @@ function renderAdminPanel() {
                  öğretmen listesi (açınca okunur, 10 dk önbellek; akordiyonun parçası). -->
             ${_aonYoneticiMi() ? `
             <details class="admin-details aon-ust" id="admin-onay-details" open ontoggle="if(this.open) _aonTik()">
-                <summary class="admin-summary">👨‍🏫 Öğretmenler ve Öğrenciler <span id="admin-onay-badge"></span></summary>
+                <summary class="admin-summary">${_aik('ogretmen')}Öğretmenler ve Öğrenciler <span id="admin-onay-badge"></span></summary>
                 <div style="padding:10px 0 4px;">
                     <!-- AÇIKLAMALAR KALKTI (02.11.2026) — yönetici: "bu açıklamalar olmasın" -->
-                    <div class="aon-alt-baslik" style="margin-bottom:10px;">🧑‍🏫 Öğretmen Onayları</div>
+                    <div class="aon-alt-baslik" style="margin-bottom:10px;">${_aik('onay')}Öğretmen Onayları</div>
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                        <button class="btn" onclick="loadOgretmenOnaylari()" style="font-size:0.9rem;">🔄 Yenile</button>
+                        <button class="btn" onclick="loadOgretmenOnaylari()" style="font-size:0.9rem;">${_aik('yenile')}Yenile</button>
                         <span id="admin-onay-zaman" class="aon-zaman">Canlı: yeni kayıt anında düşer</span>
                     </div>
                     <div id="admin-onay-list" style="max-height:400px; overflow-y:auto;">Yükleniyor…</div>
@@ -170,14 +286,14 @@ function renderAdminPanel() {
                      Geniş ekranda bu sarmalayıcı iki eşit sütunlu ızgara olur (_aonIkiKur); dar ekranda düz blok, eski görünüm. -->
                 <div class="aog-iki">
                 <details class="aog-bolum" id="admin-ogretmen-liste" name="admin-accordion" ontoggle="if(this.open) renderAdminTeacherList('onbellek')">
-                    <summary>👥 Öğretmen listesi <small>arama · süzgeç · sıralama</small></summary>
+                    <summary>${_aik('kisiler')}Öğretmen listesi <small>arama · süzgeç · sıralama</small></summary>
                     <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                         <button class="btn" onclick="adminAdlariDuzelt()" title="Küçük harfle yazılmış ad ve soyadların baş harflerini büyütür (öğretmen ve öğrenci kayıtlarının hepsinde)"
                                 style="background:#EAF4FF; color:#1f5f99; border:1px solid #CFE3F7; border-radius:9px; padding:8px 16px; font-size:.9rem; font-weight:700;">
                             Adları düzelt</button>
                         <button class="btn" onclick="if(window.KidefOgretmenDetay) KidefOgretmenDetay.anketlerAc()"
                                 style="background:#F4F0FF; color:#5B3FA8; border:1px solid #E1D8FA; border-radius:9px; padding:8px 16px; font-size:.9rem; font-weight:700;">
-                            📋 Tüm kayıt anketleri</button>
+                            ${_aik('liste')}Tüm kayıt anketleri</button>
                     </div>
                     <div id="admin-teacher-list" style="margin-top: 15px; margin-bottom: 10px; max-height: 560px; overflow-y: auto;">Bölümü açınca yüklenir…</div>
                 </details>
@@ -188,7 +304,7 @@ function renderAdminPanel() {
                      (bağ durumu, öğretmen), sıralama; kartta bağlı öğretmen + sınıf, kullanım süresi, son görülme,
                      gün sayısı. Açılınca okunur (kullanicilar + ogrenciBaglari), 10 dk önbellek. -->
                 <details class="aog-bolum" id="admin-ogrenci-liste" name="admin-accordion" ontoggle="if(this.open) renderAdminStudentList('onbellek')">
-                    <summary>🎓 Öğrenci listesi <small>arama · süzgeç · sıralama</small></summary>
+                    <summary>${_aik('ogrenci')}Öğrenci listesi <small>arama · süzgeç · sıralama</small></summary>
                     <div id="admin-student-list" style="margin-top: 15px; margin-bottom: 10px; max-height: 560px; overflow-y: auto;">Bölümü açınca yüklenir…</div>
                 </details>
                 </div>
@@ -210,9 +326,9 @@ function renderAdminPanel() {
             </div>
 
             <details class="admin-details" name="admin-accordion" id="admin-orders-details" ontoggle="if(this.open) loadPaymentOrders()">
-                <summary class="admin-summary">💳 Ödeme Onayları <span id="admin-orders-badge"></span><span id="admin-destek-badge-odeme"></span></summary>
+                <summary class="admin-summary">${_aik('kart')}Ödeme Onayları <span id="admin-orders-badge"></span><span id="admin-destek-badge-odeme"></span></summary>
                 <div style="padding:10px 0;">
-                    <button class="btn" onclick="loadPaymentOrders()" style="margin-bottom:10px; font-size:0.9rem;">🔄 Yenile</button>
+                    <button class="btn" onclick="loadPaymentOrders()" style="margin-bottom:10px; font-size:0.9rem;">${_aik('yenile')}Yenile</button>
                     <!-- BEKLENEN DESTEK (19.10.2026): öğretmenlerin "ödedim"
                          bildirimleri burada da listelenir (hesap/destek.js). -->
                     <div id="admin-destek-bekleyen"></div>
@@ -221,9 +337,9 @@ function renderAdminPanel() {
             </details>
 
             <details class="admin-details" name="admin-accordion" id="admin-messages-details" ontoggle="if(this.open) loadAdminFeedback()">
-                <summary class="admin-summary">📨 Gelen Öneriler / Mesajlar</summary>
+                <summary class="admin-summary">${_aik('mektup')}Gelen Öneriler / Mesajlar</summary>
                 <div style="padding:10px 0;">
-                    <button class="btn" onclick="loadAdminFeedback()" style="margin-bottom:10px; font-size:0.9rem;">🔄 Yenile</button>
+                    <button class="btn" onclick="loadAdminFeedback()" style="margin-bottom:10px; font-size:0.9rem;">${_aik('yenile')}Yenile</button>
                     <div id="admin-feedback-list" style="max-height:340px; overflow-y:auto;">Bölümü açınca yüklenir…</div>
                 </div>
             </details>
@@ -239,7 +355,7 @@ function renderAdminPanel() {
 
 
             <details class="admin-details" name="admin-accordion" id="admin-baglama-details" ontoggle="if(this.open) adminBaglamaYukle()">
-                <summary class="admin-summary">🔗 Öğrenciyi Öğretmene Tanımla <span id="admin-baglama-badge"></span></summary>
+                <summary class="admin-summary">${_aik('bag')}Öğrenciyi Öğretmene Tanımla <span id="admin-baglama-badge"></span></summary>
                 <div style="padding:10px 0;">
                     <p style="font-size:0.86rem; color:#7f8c8d; margin:0 0 12px;">
                         Sisteme e-posta ile giriş yapmış öğrencileri seç, bir öğretmen (istersen sınıfını da) seç
@@ -256,7 +372,7 @@ function renderAdminPanel() {
             <!-- ÖĞRETMEN OLABİLECEK ÖĞRENCİLER (02.11.2026): öğretmen gibi kullanan öğrenci hesapları; açınca okunur -->
             ${_aonYoneticiMi() ? `
             <details class="admin-details" name="admin-accordion" id="admin-supheli-details" ontoggle="if(this.open) adminSupheliYukle()">
-                <summary class="admin-summary">🔍 Öğretmen olabilecek öğrenciler <span id="admin-supheli-badge"></span></summary>
+                <summary class="admin-summary">${_aik('ara')}Öğretmen olabilecek öğrenciler <span id="admin-supheli-badge"></span></summary>
                 <div id="admin-supheli" style="margin-top:12px; margin-bottom:10px; max-height:560px; overflow-y:auto;">Bölümü açınca yüklenir…</div>
             </details>` : ''}
 
@@ -270,7 +386,7 @@ function renderAdminPanel() {
             <details class="admin-details" name="admin-accordion">
                 <summary class="admin-summary">
                     <span style="display: inline-flex; align-items: center;">
-                        Sistemdeki Tüm Randevu Talepleri
+                        ${_aik('takvim')}Sistemdeki Tüm Randevu Talepleri
                         ${(appState.pendingLessons && appState.pendingLessons.length > 0) ? `
                             <svg style="width:24px; height:24px; fill:#e74c3c; margin-left: 10px;" viewBox="0 0 24 24">
                                 <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
@@ -285,12 +401,12 @@ function renderAdminPanel() {
                  en altta kendi akordiyonunda (ÖĞRETMENLER BİR ARADA, 02.11.2026). -->
 
             <details class="admin-details" name="admin-accordion">
-                <summary class="admin-summary">📦 Çevrimdışı Paketler ve Müfredat</summary>
+                <summary class="admin-summary">${_aik('kutu')}Çevrimdışı Paketler ve Müfredat</summary>
                 <div id="admin-offline-packages" style="margin-top: 15px; margin-bottom: 10px; max-height: 500px; overflow-y: auto;"></div>
             </details>
 
             <details class="admin-details" name="admin-accordion">
-                <summary class="admin-summary">🎥 Canlı Ders Paketleri ve Müfredat</summary>
+                <summary class="admin-summary">${_aik('kamera')}Canlı Ders Paketleri ve Müfredat</summary>
                 <div id="admin-online-packages" style="margin-top: 15px; margin-bottom: 10px; max-height: 500px; overflow-y: auto;"></div>
             </details>
 
@@ -299,7 +415,7 @@ function renderAdminPanel() {
                  çizer (panel çizilince loadPaymentOrders → rozetleriYenile → ayarCiz). -->
             <details class="admin-details" name="admin-accordion" id="admin-destek-details"
                      ontoggle="if(this.open &amp;&amp; window.KidefDestek &amp;&amp; KidefDestek.ayarCiz &amp;&amp; !document.querySelector('#admin-destek-ayar > *')) KidefDestek.ayarCiz()">
-                <summary class="admin-summary">💛 Beklenen Destek <span id="admin-destek-badge"></span></summary>
+                <summary class="admin-summary">${_aik('kalp')}Beklenen Destek <span id="admin-destek-badge"></span></summary>
                 <div id="admin-destek-ayar"></div>
             </details>
 
@@ -379,7 +495,7 @@ function loadPaymentOrders() {
                 var o = x.m;
                 var slotsHtml = '';
                 if (o.type === 'online' && o.slots && o.slots.length) {
-                    slotsHtml = '<div style="font-size:0.82rem; color:#555; margin-top:6px;">🗓️ ' + o.slots.length + ' ders saati: ' + o.slots.map(function (s) { return _fbEsc(s); }).join(' &nbsp;•&nbsp; ') + '</div>';
+                    slotsHtml = '<div style="font-size:0.82rem; color:#555; margin-top:6px;">' + _aik('takvim') + o.slots.length + ' ders saati: ' + o.slots.map(function (s) { return _fbEsc(s); }).join(' &nbsp;•&nbsp; ') + '</div>';
                 }
                 html += '<div style="border:1px solid #E9EEF5; border-radius:10px; padding:12px; margin-bottom:12px; background:#fff;">' +
                     '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
@@ -391,7 +507,7 @@ function loadPaymentOrders() {
                     slotsHtml +
                     '<div style="margin-top:6px; font-weight:bold; color:#20C997;">Tutar: ' + ((o.total || 0).toLocaleString('tr-TR')) + ' ₺</div>' +
                     '<div style="display:flex; gap:8px; margin-top:10px;">' +
-                        '<button class="btn btn-success" style="padding:7px 16px;" onclick="onaylaSiparis(\'' + x.id + '\')">✅ Onayla</button>' +
+                        '<button class="btn btn-success" style="padding:7px 16px;" onclick="onaylaSiparis(\'' + x.id + '\')">' + _aik('tik') + 'Onayla</button>' +
                         '<button class="btn btn-danger" style="padding:7px 16px;" onclick="reddetSiparis(\'' + x.id + '\')">Reddet</button>' +
                     '</div>' +
                 '</div>';
@@ -429,7 +545,7 @@ function onaylaSiparis(orderId) {
         userRef.set(payload, { merge: true }).then(function () {
             return ref.update({ status: 'approved', approvedAt: firebase.firestore.FieldValue.serverTimestamp() });
         }).then(function () {
-            showCustomAlert("Onaylandı ✅ Öğrencinin hesabına tanımlandı.");
+            showCustomAlert("Onaylandı. Öğrencinin hesabına tanımlandı.");
             loadPaymentOrders();
         }).catch(function (e) { showCustomAlert("Onaylanamadı: " + (e.message || e)); });
     }).catch(function (e) { showCustomAlert("Hata: " + (e.message || e)); });
@@ -592,12 +708,12 @@ function getTeacherCalendarEditorHtml(teacherId, isAdmin) {
                         durumStr = bookedLesson.studentName || "Öğrenci";
                     }
 
-                    if (s.isBreak) return `<div class="slot break" style="margin-bottom: 8px;">☕ ${s.time}</div>`;
+                    if (s.isBreak) return `<div class="slot break" style="margin-bottom: 8px;">${_aik('kahve')}${s.time}</div>`;
                     
                     const isDolu = durumStr !== "musait" || isPastDay || !!bookedLesson;
                     const cName = isPastDay ? "dolu" : (isDolu ? "dolu" : "musait");
                     const label = isPastDay ? "Geçmiş" : (isDolu ? (durumStr === "musait" ? "Dolu" : `Dolu (${durumStr})`) : "Müsait");
-                    const icon = isPastDay ? "⏳" : (isDolu ? "❌" : "✅");
+                    const icon = _aik(isPastDay ? 'kumsaati' : (isDolu ? 'carpi' : 'tik'));
                     
                     const isStudentBooked = !!bookedLesson;
                     const clickAttr = isPastDay ? '' : `onclick="toggleSlotStatus('${teacherId}', '${group.name}', '${s.time}', this, ${isStudentBooked})"`;
@@ -928,7 +1044,7 @@ function renderAdminStudentList(kaynak) {
         _aosHazirla(kap, L, r[1], ogtAd, ogtSinif);
     }).catch(function (e) {
         kap.innerHTML = '<p style="color:#EF5350;">' + _fbEsc(_abHataMetni(e)) + '</p>' +
-            '<button class="btn" onclick="renderAdminStudentList()" style="margin-top:10px; font-size:.9rem;">🔄 Yenile</button>';
+            '<button class="btn" onclick="renderAdminStudentList()" style="margin-top:10px; font-size:.9rem;">' + _aik('yenile') + 'Yenile</button>';
     });
 }
 
@@ -1016,25 +1132,31 @@ function _aosRozet(durum) {
     return '<span class="aos-rozet" style="display:inline-block; padding:3px 10px; border-radius:999px; font-size:.78rem; font-weight:700; color:' +
            r.renk + '; background:' + r.zemin + ';">' + r.ad + '</span>';
 }
-function _aosOgtYazi(o) {
-    if (_aos.bagYok) return '<i>bağ bilgisi okunamadı</i>';
-    if (!o.baglar.length) return 'öğretmene bağlı değil';
-    var b = o.baglar[0], yer = b.seviye + (b.sinif ? ' / ' + b.sinif : '');
-    var y = '👨‍🏫 <b>' + _fbEsc(b.ad) + '</b>' + (yer ? ' · ' + _fbEsc(yer) : '') + (b.durum === 'bekliyor' ? ' · onay bekliyor' : '');
-    /* SINIF SEÇİMİ (05.11.2026): bekleyen istekte önerilen sınıf ve yönetici onayı */
-    if (b.durum === 'bekliyor' && !yer && b.onerilenAd) y += ' · <i>' + _fbEsc(b.onerilenAd) + '</i>';
-    if (b.durum === 'bekliyor' && b.yoneticiOnay) y += ' · <i>yönetici onayladı</i>';
-    if (o.baglar.length > 1) y += ' <small>+' + (o.baglar.length - 1) + ' öğretmen</small>';
-    return y;
+/* MADDE MADDE (04.12.2026) — yönetici: "her öğretmenin öğrenci sınıf saat oturum vs bilgileri madde madde olsun, öğrencilerle
+   ilgili bilgiler de benzer şekilde". Öğrenci kartında öğretmen, sınıf, bekleyen onay, süre, gün ve son görülme ayrı
+   maddeler (eskiden iki satırda «·» ile yan yanaydı). */
+function _aosMaddeler(o) {
+    var M = [];
+    if (_aos.bagYok) M.push(_aogMadde('bag', '<i>bağ bilgisi okunamadı</i>', 'soluk'));
+    else if (!o.baglar.length) M.push(_aogMadde('bag', 'öğretmene bağlı değil', 'soluk'));
+    else {
+        var b = o.baglar[0], yer = b.seviye + (b.sinif ? ' / ' + b.sinif : '');
+        M.push(_aogMadde('ogretmen', '<b>' + _fbEsc(b.ad) + '</b>' + (o.baglar.length > 1 ? ' <small>+' + (o.baglar.length - 1) + ' öğretmen</small>' : '')));
+        /* SINIF SEÇİMİ (05.11.2026): bekleyen istekte önerilen sınıf ve yönetici onayı */
+        if (yer) M.push(_aogMadde('sinif', _fbEsc(yer)));
+        else if (b.durum === 'bekliyor' && b.onerilenAd) M.push(_aogMadde('sinif', '<i>' + _fbEsc(b.onerilenAd) + '</i>'));
+        if (b.durum === 'bekliyor') M.push(_aogMadde('kumsaati', 'onay bekliyor' + (b.yoneticiOnay ? ' · <i>yönetici onayladı</i>' : '')));
+    }
+    if (o.sure) M.push(_aogMadde('saat', 'sitede <b>' + _sureBicim(o.sure) + '</b>'));
+    if (o.gun) M.push(_aogMadde('takvim', '<b>' + o.gun + '</b> gün girdi'));
+    if (o.son) M.push(_aogMadde('goz', 'son görülme ' + _aogGun(o.son)));
+    if (!o.sure && !o.gun && !o.son) M.push(_aogMadde('saat', 'kullanım kaydı yok', 'soluk'));
+    return M;
 }
 function _aosKart(o) {
     var ton = (window.KidefOgretmenDetay && KidefOgretmenDetay.renkTonu) ? KidefOgretmenDetay.renkTonu(o.uid) : 160;
     var harf = (window.KidefOgretmenDetay && KidefOgretmenDetay.basHarf) ? KidefOgretmenDetay.basHarf(o.ad, o.email)
              : (o.ad || o.email || '?').charAt(0).toLocaleUpperCase('tr-TR');
-    var kul = [];
-    if (o.sure) kul.push('<b>' + _sureBicim(o.sure) + '</b>');
-    if (o.gun) kul.push(o.gun + ' gün');
-    if (o.son) kul.push('son ' + _aogGun(o.son));
     var ara = (o.ad + ' ' + o.email + ' ' + o.tel + ' ' +
                o.baglar.map(function (b) { return b.ad + ' ' + b.seviye + ' ' + b.sinif; }).join(' ')).toLocaleLowerCase('tr-TR');
     /* isimsizler en sonda, «#» başlığı altında (U+FFFF her harften sonra dizilir) */
@@ -1051,10 +1173,10 @@ function _aosKart(o) {
             '<span class="aog-ust"><span class="aog-ad">' + _fbEsc(o.ad || '(isim yok)') + '</span>' + _aosRozet(o.durum) +
               (window.KidefEngel ? KidefEngel.rozetHtml(o.uid, o.doc && o.doc.engel) : '') + '</span>' +          /* HESAP ENGELİ (04.12.2026) */
             '<span class="aog-eposta">' + _fbEsc(o.email || '—') + '</span>' +
-            '<span class="aog-alt aos-ogt-satir">' + _aosOgtYazi(o) + '</span>' +
-            '<span class="aog-alt aos-kul-satir">' + (kul.length ? kul.join(' · ') : 'kullanım kaydı yok') + '</span>' +
-            '<span class="aog-kayit">' + (o.kayit ? 'kayıt ' + _aogGun(o.kayit) : 'kayıt tarihi yok') + '</span>' +
-            '<span class="aog-gunsure">' + (o.gunSn ? 'o gün <b>' + _sureBicim(o.gunSn) + '</b>' : '') + '</span>' +
+            '<span class="aog-alt aog-mad">' + _aosMaddeler(o).join('') +                     /* MADDE MADDE (04.12.2026) */
+              _aogMadde('takvim', o.kayit ? 'kayıt ' + _aogGun(o.kayit) : 'kayıt tarihi yok', 'aog-kayit') +
+              (o.gunSn ? _aogMadde('saat', 'o gün <b>' + _sureBicim(o.gunSn) + '</b>', 'aog-gunsure') : '<span class="aog-gunsure"></span>') +
+            '</span>' +
           '</span>' +
           '<span class="aog-ok" aria-hidden="true">›</span>' +
         '</button>';
@@ -1063,7 +1185,7 @@ function _aosCiz(kap) {
     var L = _aos.L;
     if (!L.length) {
         kap.innerHTML = '<p style="color:#7f8c8d;">Kayıtlı öğrenci yok.</p>' +
-            '<button class="btn" onclick="renderAdminStudentList()" style="margin-top:10px; font-size:.9rem;">🔄 Yenile</button>';
+            '<button class="btn" onclick="renderAdminStudentList()" style="margin-top:10px; font-size:.9rem;">' + _aik('yenile') + 'Yenile</button>';
         return;
     }
     var s = { bagli: 0, bekliyor: 0, bagsiz: 0, hafta: 0, hic: 0, sure: 0 };
@@ -1083,7 +1205,7 @@ function _aosCiz(kap) {
     };
     var ogtler = Object.keys(_aos.ogt).map(function (u) { return { uid: u, ad: _aos.ogt[u].ad, n: _aos.ogt[u].n, bek: _aos.ogt[u].bek }; })
         .sort(function (a, b) { return a.ad.localeCompare(b.ad, 'tr'); });
-    var ogtOpt = '<option value="">👨‍🏫 Öğretmen: hepsi</option>' + ogtler.map(function (t) {
+    var ogtOpt = '<option value="">Öğretmen: hepsi</option>' + ogtler.map(function (t) {
         return '<option value="' + _aosAttr(t.uid) + '"' + (_aos.ogtSec === t.uid ? ' selected' : '') + '>' + _fbEsc(t.ad) +
                ' (' + t.n + (t.bek ? ' + ' + t.bek + ' bekleyen' : '') + ')</option>';
     }).join('');
@@ -1097,7 +1219,7 @@ function _aosCiz(kap) {
               '<span class="aog-sayi bek' + (s.bekliyor ? '' : ' sifir') + '"><b>' + s.bekliyor + '</b><small>onay bekliyor</small></span>' +
               '<span class="aog-sayi gri' + (s.bagsiz ? '' : ' sifir') + '"><b>' + s.bagsiz + '</b><small>bağlı değil</small></span>') +
           '<span class="aog-sayi-ek">Σ ' + _sureBicim(s.sure) + ' · son 7 günde ' + s.hafta + ' · kullanım kaydı yok ' + s.hic + '</span>' +
-          '<button class="btn" onclick="renderAdminStudentList()" style="margin-inline-start:auto; align-self:center; font-size:.85rem;">🔄 Yenile</button>' +
+          '<button class="btn" onclick="renderAdminStudentList()" style="margin-inline-start:auto; align-self:center; font-size:.85rem;">' + _aik('yenile') + 'Yenile</button>' +
         '</div>' +
         '<div class="aog-ara">' +
           '<input type="search" id="aosAra" placeholder="Ad, e-posta, telefon, öğretmen ya da sınıf ara…" oninput="adminOgrenciSuz()">' +
@@ -1270,7 +1392,7 @@ function openStudentCard(uidEnc) {
     if (!o) return;
     _aosStil();
     var e = _fbEsc;
-    var simge = o.cinsiyet === 'kadin' ? '👩‍🎓' : (o.cinsiyet === 'erkek' ? '👨‍🎓' : '🎓');
+    var simge = _aik('ogrenci', 'tek');
     var kutu = function (b, s) { return '<div class="sc-k"><b>' + b + '</b><span>' + s + '</span></div>'; };
 
     var bag;
@@ -1278,7 +1400,7 @@ function openStudentCard(uidEnc) {
     else if (!o.baglar.length) bag = '<p class="sc-yok">Henüz bir öğretmene bağlı değil.</p>';
     else bag = o.baglar.map(function (b) {
         var yer = b.seviye + (b.sinif ? ' / ' + b.sinif : '');
-        var satir = '<div class="sc-bag"><span class="sc-bag-ad">👨‍🏫 ' + e(b.ad) + '</span>' +
+        var satir = '<div class="sc-bag"><span class="sc-bag-ad">' + _aik('ogretmen') + e(b.ad) + '</span>' +
                (yer ? '<span class="sc-bag-yer">' + e(yer) + '</span>' : '') +
                _aosRozet(b.durum === 'onayli' ? 'bagli' : 'bekliyor') +
                (b.t ? '<span class="sc-bag-t">' + _aogGun(b.t) + '</span>' : '') + '</div>';
@@ -1292,7 +1414,7 @@ function openStudentCard(uidEnc) {
             ? (b.onerenOgrenci ? 'Öğrencinin seçtiği sınıf: <b>' + e(b.onerilenAd) + '</b>' : 'Önerilen sınıf: <b>' + e(b.onerilenAd) + '</b>')
             : (b.satirVar ? 'Kendi koduyla geldi; satırı ' + e(yer || 'listede') + ' sınıfında' : 'Sınıf seçilmedi');
         var durumYazi = b.yoneticiOnay
-            ? '<span class="sc-onay-ok">✅ Yönetici onayladı' + (b.onerilenAd ? ' · ' + e(b.onerilenAd) : '') + ' — öğretmen siteye girince eklenir</span>'
+            ? '<span class="sc-onay-ok">' + _aik('tik') + 'Yönetici onayladı' + (b.onerilenAd ? ' · ' + e(b.onerilenAd) : '') + ' — öğretmen siteye girince eklenir</span>'
             : '';
         var secim = (!b.satirVar && S.length)
             ? '<select id="sc-bag-sec-' + e(b.ogt) + '" class="sc-bag-sec"><option value="">— sınıf seç —</option>' +
@@ -1305,7 +1427,7 @@ function openStudentCard(uidEnc) {
                '<div class="sc-bag-onay"><span class="sc-bag-kaynak">' + kaynak + '</span>' + durumYazi +
                  '<div class="sc-bag-tus">' + secim +
                    '<button type="button" class="sc-onayla" onclick="adminBagOnayla(\'' + encodeURIComponent(o.uid) + '\',\'' + encodeURIComponent(b.ogt) + '\')">' +
-                   (b.yoneticiOnay ? '🔁 Sınıfı güncelle' : '✅ Öğretmen adına onayla') + '</button>' +
+                   (b.yoneticiOnay ? _aik('dongu') + 'Sınıfı güncelle' : _aik('tik') + 'Öğretmen adına onayla') + '</button>' +
                  '</div></div></div>';
     }).join('');
 
@@ -1321,14 +1443,15 @@ function openStudentCard(uidEnc) {
     var kul = (o.sure || o.gun)
         ? '<div class="sc-kutular">' + kutu(e(_sureBicim(o.sure)), 'toplam süre') + kutu(o.gun, 'gün girdi') +
           kutu(e(_sureBicim(o.hafta)), 'son 7 gün') + (o.oturum ? kutu(o.oturum, 'ziyaret') : '') + '</div>' +
-          '<div class="sc-satir">Son görülme: <b>' + e(sonYazi) + '</b></div>' +
+          '<ul class="sc-mad sc-satir"><li>' + _aik('goz') + '<span>Son görülme: <b>' + e(sonYazi) + '</b></span></li></ul>' +
           (alan ? '<div class="sc-alan">' + alan + '</div>' : '')
         : '<p class="sc-yok">Kullanım kaydı yok — siteyi henüz kullanmamış.</p>';
 
     var anket = _aosAnketYazi(o.anket);
-    var bilgi = '<div class="sc-bilgi"><span>📅 <b>Kayıt:</b> ' + (o.kayit ? _aogGun(o.kayit) : '—') + '</span>' +
-                '<span>📦 <b>Paket:</b> ' + o.paket + '</span>' +
-                (anket ? '<span>📝 <b>Anket:</b> ' + e(anket) + '</span>' : '') + '</div>';
+    /* MADDE MADDE (04.12.2026): kayıt, paket, anket alt alta maddeler */
+    var bilgi = '<ul class="sc-mad"><li>' + _aik('takvim') + '<span><b>Kayıt:</b> ' + (o.kayit ? _aogGun(o.kayit) : '—') + '</span></li>' +
+                '<li>' + _aik('kutu') + '<span><b>Paket:</b> ' + o.paket + '</span></li>' +
+                (anket ? '<li class="genis">' + _aik('anket') + '<span><b>Anket:</b> ' + e(anket) + '</span></li>' : '') + '</ul>';
 
     var sec = function (v, y) { return '<option value="' + v + '"' + (o.cinsiyet === v ? ' selected' : '') + '>' + y + '</option>'; };
     var duzen =
@@ -1338,8 +1461,8 @@ function openStudentCard(uidEnc) {
           '<div><label for="sc-meslek">Meslek</label><input id="sc-meslek" value="' + e(o.meslek).replace(/"/g, '&quot;') + '" placeholder="Belirtilmedi"></div>' +
           '<div><label for="sc-cins">Cinsiyet</label><select id="sc-cins">' + sec('', 'Belirtilmedi') + sec('erkek', 'Erkek') + sec('kadin', 'Kadın') + '</select></div>' +
           '<div class="sc-tus">' +
-            '<button type="button" class="sc-kaydet" onclick="saveStudentCard(\'' + encodeURIComponent(uid) + '\')">💾 Kaydet</button>' +
-            '<button type="button" class="sc-sil" onclick="deleteStudentCard(\'' + encodeURIComponent(uid) + '\')">🗑️ Sil</button>' +
+            '<button type="button" class="sc-kaydet" onclick="saveStudentCard(\'' + encodeURIComponent(uid) + '\')">' + _aik('kaydet') + 'Kaydet</button>' +
+            '<button type="button" class="sc-sil" onclick="deleteStudentCard(\'' + encodeURIComponent(uid) + '\')">' + _aik('cop') + 'Sil</button>' +
             (window.KidefEngel ? KidefEngel.tusHtml(uid, o.doc && o.doc.engel, 'sc-engel', { ad: o.ad || o.email, email: o.email, rol: 'student',
                 ogtler: (o.baglar || []).map(function (b) { return b.ogt; }) }) : '') +                     /* HESAP ENGELİ (04.12.2026) */
           '</div>' +
@@ -1357,8 +1480,8 @@ function openStudentCard(uidEnc) {
             '<div class="sc-bas-yazi"><div class="sc-ad">' + e(o.ad || 'İsimsiz Öğrenci') + '</div><div class="sc-ep">' + e(o.email || '—') + '</div></div>' +
             '<button type="button" class="sc-kapat" onclick="document.getElementById(\'student-card-overlay\').remove()" aria-label="Kapat">&times;</button>' +
           '</div>' +
-          '<div class="sc-bol"><h4>🔗 Öğretmen bağı</h4>' + bag + '</div>' +
-          '<div class="sc-bol"><h4>⏱ Site kullanımı</h4>' + kul + '</div>' +
+          '<div class="sc-bol"><h4>' + _aik('bag') + 'Öğretmen bağı</h4>' + bag + '</div>' +
+          '<div class="sc-bol"><h4>' + _aik('saat') + 'Site kullanımı</h4>' + kul + '</div>' +
           '<div class="sc-bol">' + bilgi + '</div>' +
           '<div class="sc-bol">' + duzen + '</div>' +
         '</div>';
@@ -1563,7 +1686,7 @@ function _aonSaat(hata) {
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     var d = new Date(hata ? Date.now() : (_aon.son || Date.now()));
     var saat = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
-    z.textContent = hata ? 'Canlı bağlantı koptu (' + saat + ') — yeniden bağlanılacak; 🔄 Yenile ile de tazelenir'
+    z.textContent = hata ? 'Canlı bağlantı koptu (' + saat + ') — yeniden bağlanılacak; «Yenile» ile de tazelenir'
                          : 'Canlı · son güncelleme ' + saat;
     z.classList.toggle('aon-zaman-hata', !!hata);
 }
@@ -1675,7 +1798,7 @@ function loadOgretmenOnaylari(sessiz) {
         if (!k) return;
         if (sessiz && _aon.html) { _aon.son = Date.now(); _aonSaat(true); return; }   /* eski liste kalsın */
         k.innerHTML = '<p>' + _fbEsc(_abHataMetni(e)) + '</p>' +
-            '<button class="btn" onclick="loadOgretmenOnaylari()" style="margin-top:10px; font-size:.9rem;">🔄 Yenile</button>';
+            '<button class="btn" onclick="loadOgretmenOnaylari()" style="margin-top:10px; font-size:.9rem;">' + _aik('yenile') + 'Yenile</button>';
         k.removeAttribute('data-aon-imza');
         _aon.son = Date.now();
     });
@@ -1937,13 +2060,13 @@ function _aonCiz(liste, red, sessiz) {
         var rozet = document.getElementById('admin-onay-badge');
         if (rozet) rozet.innerHTML = rozetHtml;
         _onayBekleyen = {};
-        var html = _onayBaslik('⏳', 'Onay bekleyenler', liste.length, '#B5670A');
+        var html = _onayBaslik(_aik('kumsaati', 'tek'), 'Onay bekleyenler', liste.length, '#B5670A');
         if (!liste.length) html += '<p style="margin:0 0 6px;">Onay bekleyen öğretmen yok.</p>';
         var muk = _aonMukerrer(liste, red);              /* MÜKERRER ÖĞRETMEN KAYDI (04.12.2026) */
         _amkStil();
         liste.forEach(function (o) { html += _onaySatir(o, false, muk[o._id]); });
         html += '<div class="aon-red-bolum" style="margin-top:16px; padding-top:12px; border-top:1px dashed #E3C9C5;">' +
-                _onayBaslik('⛔', 'Reddedilenler', red.hata ? 0 : red.length, '#B03A2E');
+                _onayBaslik(_aik('yasak', 'tek'), 'Reddedilenler', red.hata ? 0 : red.length, '#B03A2E');
         if (red.hata) html += '<p style="margin:0; color:#B03A2E; font-size:0.85rem;">Reddedilenler alınamadı: ' + _fbEsc(red.hata) + '</p>';
         else if (!red.length) html += '<p style="margin:0; font-size:0.85rem; color:#9AA3AE;">Reddedilen öğretmen yok.</p>';
         else {
@@ -2260,8 +2383,10 @@ function _ogtStil() {
         '#admin-onay-details .aog-bolum > summary{cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px;',
         '  font-weight:800; font-size:1.08rem; color:#1f5f99; outline:none;}',
         '#admin-onay-details .aog-bolum > summary::-webkit-details-marker{display:none;}',
-        '#admin-onay-details .aog-bolum > summary::before{content:"\\25B6"; font-size:.8rem; color:#F39C12; transition:transform .3s;}',
-        '#admin-onay-details .aog-bolum[open] > summary::before{transform:rotate(90deg);}',
+        /* ok: emoji gibi çizilen «▶» yerine çizgi (04.12.2026) */
+        '#admin-onay-details .aog-bolum > summary::before{content:""; display:inline-block; box-sizing:border-box; width:.5em; height:.5em; margin:0 4px 0 2px;',
+        '  border-right:2.4px solid #F39C12; border-bottom:2.4px solid #F39C12; border-radius:1px; transform:rotate(-45deg); transition:transform .3s; flex:0 0 auto;}',
+        '#admin-onay-details .aog-bolum[open] > summary::before{transform:rotate(45deg);}',
         '#admin-onay-details .aog-bolum > summary small{font-weight:600; font-size:.78rem; color:#8A94A3;}',
         '#admin-ogrenci-liste > summary{color:#0E7C66;}',
         /* büyük sayılar (iki listede) */
@@ -2592,8 +2717,8 @@ function _ogsHtml() {
     _ogsStil(); _ogsDepoOku();
     var bilinen = _ogs.n != null || _ogs.o != null;
     return '<div class="ogs-kutu' + (bilinen ? '' : ' ogs-ilk') + '" id="ogs-kutu" role="status" aria-label="' + _ogsEtiket() + '">' +
-             _ogsOge('ogt', '👨‍🏫', 'ogs-sayi', _ogs.n, 'öğretmen') +
-             _ogsOge('ogr', '🎓', 'ogs-sayi-ogr', _ogs.o, 'öğrenci') +
+             _ogsOge('ogt', _aik('ogretmen', 'tek'), 'ogs-sayi', _ogs.n, 'öğretmen') +
+             _ogsOge('ogr', _aik('ogrenci', 'tek'), 'ogs-sayi-ogr', _ogs.o, 'öğrenci') +
            '</div>';
 }
 function _ogsZaman(f, ms) { var id = setTimeout(f, ms); _ogs.zam.push(id); return id; }
@@ -2795,7 +2920,7 @@ function renderAdminTeacherList(kaynak) {
             if (!liste.length) {
                 container.innerHTML = '<p style="color:#7f8c8d;">Kayıtlı öğretmen yok.</p>' +
                     '<button class="btn" onclick="renderAdminTeacherList()" ' +
-                    'style="margin-top:10px; font-size:.9rem;">🔄 Yenile</button>';
+                    'style="margin-top:10px; font-size:.9rem;">' + _aik('yenile') + 'Yenile</button>';
                 if (window.KidefDestek) KidefDestek.listeGeldi(liste);
                 return;
             }
@@ -2842,22 +2967,25 @@ function renderAdminTeacherList(kaynak) {
 
                 var ton = (window.KidefOgretmenDetay && KidefOgretmenDetay.renkTonu) ? KidefOgretmenDetay.renkTonu(uid) : 210;
                 var harf = (window.KidefOgretmenDetay && KidefOgretmenDetay.basHarf) ? KidefOgretmenDetay.basHarf(ad, o.email) : '?';
-                var ozet = [];
-                ozet.push(say.ogrenci ? '<b>' + say.ogrenci + '</b> öğrenci' : 'öğrenci yok');
-                if (say.sinif) ozet.push(say.sinif + ' sınıf');
-                if (kul.toplamSn) ozet.push('<b>' + _sureBicim(kul.toplamSn) + '</b>');
-                if (_aogOturumSayi(kul.oturum)) ozet.push(_aogOturumSayi(kul.oturum) + ' oturum');      /* OTURUM SÜZGECİ (08.11.2026) */
-                var kmd = _aogKumanda(kul);                                                              /* KUMANDA SÜZGECİ (04.12.2026) */
-                if (kmd.sn >= 60) ozet.push('tahta ' + _sureBicim(kmd.sn) + (kmd.gun ? ' · ' + kmd.gun + ' gün' : ''));
-                if (kul.sonGoruldu) ozet.push('son ' + _ogrTarih(kul.sonGoruldu));
-                /* CANLI DERS KULLANIMI (06.11.2026): bu ayki ders, süre, veri (hesap/canlikullanim.js) */
-                try { var _ckl = (window.KidefCanliKullanim && KidefCanliKullanim.satir) ? KidefCanliKullanim.satir(o) : ''; if (_ckl) ozet.push(_ckl); } catch (e) { }
-                var ara = (ad + ' ' + (o.email || '') + ' ' + kod + ' ' + (o.phone || '')).toLocaleLowerCase('tr-TR');
                 var sonMs = 0;
                 try { if (kul.sonGoruldu && kul.sonGoruldu.toDate) sonMs = kul.sonGoruldu.toDate().getTime() || 0; else if (typeof kul.sonGoruldu === 'number') sonMs = kul.sonGoruldu; } catch (e) { }
                 /* GÜNLÜK KULLANIM (26.11.2026): damga yoksa sitede görüldüğü son gün (öğrenci listesindeki gibi); o günün süresi */
                 if (!sonMs) sonMs = _aosSonGun(kul.gun);
                 var gunSn = sonMs ? (+((kul.gun || {})[_aosGunAd(sonMs)]) || 0) : 0;
+                /* MADDE MADDE (04.12.2026) — yönetici: "her öğretmenin öğrenci sınıf saat oturum vs bilgileri madde madde olsun":
+                   her bilgi kendi satırında, simgesiyle (_aogMadde); eskiden tek satırda «·» ile yan yanaydı. Son görülme, «Son
+                   kullanan» sırasının kullandığı değerdir (damga; yoksa sitede görüldüğü son gün). */
+                var ozet = [];
+                ozet.push(_aogMadde('ogrenci', say.ogrenci ? '<b>' + say.ogrenci + '</b> öğrenci' : 'öğrenci yok', say.ogrenci ? '' : 'soluk'));
+                if (say.sinif) ozet.push(_aogMadde('sinif', '<b>' + say.sinif + '</b> sınıf'));
+                if (kul.toplamSn) ozet.push(_aogMadde('saat', 'sitede <b>' + _sureBicim(kul.toplamSn) + '</b>'));
+                if (_aogOturumSayi(kul.oturum)) ozet.push(_aogMadde('oturum', '<b>' + _aogOturumSayi(kul.oturum) + '</b> oturum'));      /* OTURUM SÜZGECİ (08.11.2026) */
+                var kmd = _aogKumanda(kul);                                                              /* KUMANDA SÜZGECİ (04.12.2026) */
+                if (kmd.sn >= 60) ozet.push(_aogMadde('tahta', 'tahta <b>' + _sureBicim(kmd.sn) + '</b>' + (kmd.gun ? ' · ' + kmd.gun + ' gün' : '')));
+                if (sonMs) ozet.push(_aogMadde('goz', 'son görülme ' + _aogGun(sonMs)));
+                /* CANLI DERS KULLANIMI (06.11.2026): bu ayki ders, süre, veri (hesap/canlikullanim.js) */
+                try { var _ckl = (window.KidefCanliKullanim && KidefCanliKullanim.satir) ? KidefCanliKullanim.satir(o) : ''; if (_ckl) ozet.push(_aogMadde('kamera', _ckl, 'genis')); } catch (e) { }
+                var ara = (ad + ' ' + (o.email || '') + ' ' + kod + ' ' + (o.phone || '')).toLocaleLowerCase('tr-TR');
                 /* isimsizler en sonda, «#» başlığı altında (U+FFFF her harften sonra dizilir) */
                 var siraAd = ad ? ad.trim().toLocaleLowerCase('tr-TR') : ('￿' + (o.email || '').toLocaleLowerCase('tr-TR'));
                 var durumAd = onay === 'bekliyor' ? 'bekliyor' : (onay === 'reddedildi' ? 'reddedildi' : 'onayli');
@@ -2875,9 +3003,10 @@ function renderAdminTeacherList(kaynak) {
                         '<span class="aog-ust"><span class="aog-ad">' + _fbEsc(ad || '(isim yok)') + '</span>' + _ogrDurumRozet(onay) +
                           (window.KidefEngel ? KidefEngel.rozetHtml(uid, o.engel) : '') + '</span>' +          /* HESAP ENGELİ (04.12.2026) */
                         '<span class="aog-eposta">' + _fbEsc(o.email || '—') + '</span>' +
-                        '<span class="aog-alt">' + ozet.join(' · ') + '</span>' +
-                        '<span class="aog-kayit">' + (kayitMs ? 'kayıt ' + _aogGun(kayitMs) : 'kayıt tarihi yok') + '</span>' +
-                        '<span class="aog-gunsure">' + (gunSn ? 'o gün <b>' + _sureBicim(gunSn) + '</b>' : '') + '</span>' +
+                        '<span class="aog-alt aog-mad">' + ozet.join('') +                 /* MADDE MADDE (04.12.2026) */
+                          _aogMadde('takvim', kayitMs ? 'kayıt ' + _aogGun(kayitMs) : 'kayıt tarihi yok', 'aog-kayit') +
+                          (gunSn ? _aogMadde('saat', 'o gün <b>' + _sureBicim(gunSn) + '</b>', 'aog-gunsure') : '<span class="aog-gunsure"></span>') +
+                        '</span>' +
                         '<span data-dst-rozet="' + uid + '"></span>' +
                       '</span>' +
                       '<span class="aog-ok" aria-hidden="true">›</span>' +
@@ -2922,12 +3051,12 @@ function renderAdminTeacherList(kaynak) {
                   /* CANLI DERS KULLANIMI (06.11.2026): bu ayın toplamı ve ücretsiz paya göre durum */
                   ((window.KidefCanliKullanim && KidefCanliKullanim.toplamSatir) ? KidefCanliKullanim.toplamSatir(liste) : '') +
                   '<button class="btn" onclick="renderAdminTeacherList()" ' +
-                    'style="margin-inline-start:auto; align-self:center; font-size:.85rem;">🔄 Yenile</button>' +
+                    'style="margin-inline-start:auto; align-self:center; font-size:.85rem;">' + _aik('yenile') + 'Yenile</button>' +
                 '</div>' +
                 '<div class="aog-ara">' +
                   '<input type="search" id="aogAra" placeholder="Ad, e-posta, kod ya da telefon ara…" oninput="adminOgretmenSuz()">' +
                   suz('hepsi', 'Hepsi') + suz('onayli', 'Onaylı') + suz('bekliyor', 'Onay bekleyen') + suz('reddedildi', 'Reddedilen') +
-                  suz('destek', '💛 Destek bildirimi') + suz('kumanda', 'Kumandayla tahta') +              /* KUMANDA SÜZGECİ (04.12.2026) */
+                  suz('destek', _aik('kalp') + 'Destek bildirimi') + suz('kumanda', 'Kumandayla tahta') +              /* KUMANDA SÜZGECİ (04.12.2026) */
                   /* OTURUM SÜZGECİ (08.11.2026): ayrı satırda; durum süzgeciyle birlikte uygulanır */
                   '<span class="aog-sira-grup aog-oturum-grup"><span class="aog-sira" title="Oturum: siteye giriş sayısı — 30 dakikadan uzun aradan sonraki her giriş yeni oturum sayılır">Oturum:</span>' +
                   oturumCip('hepsi', 'Hepsi') + _AOG_OTURUM.map(function (d) { return oturumCip(d[0], d[1]); }).join('') + '</span>' +
@@ -2947,7 +3076,7 @@ function renderAdminTeacherList(kaynak) {
         .catch(function (e) {
             container.innerHTML = '<p style="color:#EF5350;">' + _fbEsc(_abHataMetni(e)) + '</p>' +
                 '<button class="btn" onclick="renderAdminTeacherList()" ' +
-                'style="margin-top:10px; font-size:.9rem;">🔄 Yenile</button>';
+                'style="margin-top:10px; font-size:.9rem;">' + _aik('yenile') + 'Yenile</button>';
         });
 }
 
@@ -2976,7 +3105,7 @@ function adminDemoTemizle(L) {
         }
         el.textContent = m;
     };
-    if (!yaz.length) { not('🧹 ' + atla + ' öğretmende demo sınıf var; şu an sitede olduğu için dokunulmadı — kendi tarayıcısı açılışta siler.'); return; }
+    if (!yaz.length) { not(atla + ' öğretmende demo sınıf var; şu an sitede olduğu için dokunulmadı — kendi tarayıcısı açılışta siler.'); return; }
     var db = firebase.firestore(), tamam = 0, hata = 0, toplamSube = 0;
     var isler = yaz.map(function (x) {
         return db.collection('kullanicilar').doc(x.uid).set({
@@ -2984,7 +3113,7 @@ function adminDemoTemizle(L) {
         }, { merge: true }).then(function () { tamam++; toplamSube += x.n; }, function () { hata++; });
     });
     Promise.all(isler).then(function () {
-        var m = '🧹 ' + tamam + ' öğretmende kalan demo sınıflar silindi (' + toplamSube + ' şube).';
+        var m = tamam + ' öğretmende kalan demo sınıflar silindi (' + toplamSube + ' şube).';
         if (hata) m += ' ' + hata + ' öğretmende yazılamadı.';
         if (atla) m += ' ' + atla + ' öğretmen şu an sitede, ona dokunulmadı (kendi tarayıcısı siler).';
         not(m);
@@ -3868,7 +3997,7 @@ async function toggleSlotStatus(teacherId, groupName, time, element, isStudentBo
     element.classList.add(newStatus);
     
     const label = newStatus === "dolu" ? "Dolu" : "Müsait";
-    const icon = newStatus === "dolu" ? "❌" : "✅";
+    const icon = _aik(newStatus === "dolu" ? 'carpi' : 'tik');
     element.innerHTML = `${icon} ${time}<br><small style="font-size:0.7rem;">${label}</small>`;
     
     saveTeacherSchedule(teacherId);
@@ -4007,7 +4136,7 @@ function adminBaglamaYukle(zorla) {
     }).catch(function (e) {
         kap.innerHTML = '<p style="color:#EF5350;">Liste alınamadı: ' +
             _fbEsc((e && (e.code || e.message)) || e) + '</p>' +
-            '<button class="btn" onclick="adminBaglamaYukle(true)" style="margin-top:10px; font-size:.9rem;">🔄 Yenile</button>';
+            '<button class="btn" onclick="adminBaglamaYukle(true)" style="margin-top:10px; font-size:.9rem;">' + _aik('yenile') + 'Yenile</button>';
     });
 }
 window.adminBaglamaYukle = adminBaglamaYukle;
@@ -4049,7 +4178,7 @@ function _abCiz() {
 
     if (!_abVeri.ogretmenler.length) {
         kap.innerHTML = '<p style="color:#7f8c8d;">Sistemde kayıtlı öğretmen yok.</p>' +
-            '<button class="btn" onclick="adminBaglamaYukle(true)" style="margin-top:10px; font-size:.9rem;">🔄 Yenile</button>';
+            '<button class="btn" onclick="adminBaglamaYukle(true)" style="margin-top:10px; font-size:.9rem;">' + _aik('yenile') + 'Yenile</button>';
         return;
     }
 
@@ -4090,7 +4219,7 @@ function _abCiz() {
             'style="flex:1 1 240px; min-width:0; ' + kut + '">' +
           '<button class="btn" onclick="_abHepsi(true)" style="font-size:.85rem;">Tümünü seç</button>' +
           '<button class="btn" onclick="_abHepsi(false)" style="font-size:.85rem;">Temizle</button>' +
-          '<button class="btn" onclick="adminBaglamaYukle(true)" style="font-size:.85rem;">🔄 Yenile</button>' +
+          '<button class="btn" onclick="adminBaglamaYukle(true)" style="font-size:.85rem;">' + _aik('yenile') + 'Yenile</button>' +
         '</div>' +
 
         '<div id="abListe" style="max-height:360px; overflow-y:auto; border:1px solid #E9EEF5; border-radius:12px; background:#fff;"></div>' +
@@ -4145,12 +4274,12 @@ function _abSuz() {
         if (q && metin.indexOf(q) === -1) return;
         n++;
         var d = _abDurum(o.uid);
-        var emj = o.cinsiyet === 'kadin' ? '👩‍🎓' : (o.cinsiyet === 'erkek' ? '👨‍🎓' : '👤');
+        var emj = _aik('kisi', 'tek');
         satir +=
             '<label style="display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid #F2F5F9; cursor:pointer;">' +
               '<input type="checkbox" class="ab-tik" value="' + _fbEsc(o.uid) + '" onchange="_abSayacYaz()"' +
                 (secili.indexOf(o.uid) > -1 ? ' checked' : '') + ' style="width:17px; height:17px; flex:0 0 auto;">' +
-              '<span style="flex:0 0 auto; font-size:1.05rem;">' + emj + '</span>' +
+              '<span class="ab-simge">' + emj + '</span>' +
               '<span style="flex:1 1 auto; min-width:0;">' +
                 '<b style="display:block; color:#2c3e50; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' +
                   _fbEsc(o.ad) + '</b>' +
@@ -4372,16 +4501,16 @@ function _aspSure(sn) {
 function _aspIsaretler(v, bagli) {
     var I = [], kul = v.kullanim || {}, alan = kul.alan || {};
     var tahta = (+alan.tahta || 0) + (+alan.kumanda || 0);          /* KUMANDA AYRI (04.12.2026): tahtanın iki yanı; canlı ders ayrı */
-    if (tahta >= 60) I.push({ p: 3, y: '📺 Tahtada ' + _aspSure(tahta) });
+    if (tahta >= 60) I.push({ p: 3, ik: 'tahta', y: 'Tahtada ' + _aspSure(tahta) });
     var meslek = String(v.meslek || '').trim();
-    if (meslek && ASP_MESLEK.test(meslek.toLocaleLowerCase('tr'))) I.push({ p: 3, y: '💼 ' + meslek });
+    if (meslek && ASP_MESLEK.test(meslek.toLocaleLowerCase('tr'))) I.push({ p: 3, ik: 'canta', y: meslek });
     var ep = String(v.email || '').toLowerCase(), m = ep.split('@')[0].match(/ogretmen|öğretmen|hoca|teacher/);
-    if (/@meb\.(gov|k12)\.tr$/.test(ep)) I.push({ p: 2, y: '✉️ ' + ep.split('@')[1] });
-    else if (m) I.push({ p: 2, y: '✉️ e-postada «' + m[0] + '»' });
-    if (v.anket && v.anket.sinif === 'yetiskin') I.push({ p: 1, y: '📝 Ankette: yetişkin' });
-    if (bagli === false) I.push({ p: 1, y: '🔗 Öğretmene bağlı değil' });
+    if (/@meb\.(gov|k12)\.tr$/.test(ep)) I.push({ p: 2, ik: 'mektup', y: ep.split('@')[1] });
+    else if (m) I.push({ p: 2, ik: 'mektup', y: 'e-postada «' + m[0] + '»' });
+    if (v.anket && v.anket.sinif === 'yetiskin') I.push({ p: 1, ik: 'anket', y: 'Ankette: yetişkin' });
+    if (bagli === false) I.push({ p: 1, ik: 'bag', y: 'Öğretmene bağlı değil' });
     var top = +kul.toplamSn || 0, gun = kul.gun ? Object.keys(kul.gun).length : 0;
-    if (top >= 3 * 3600 || gun >= 8) I.push({ p: 1, y: '⏱ Sitede ' + _aspSure(top) + (gun ? ' · ' + gun + ' gün' : '') });
+    if (top >= 3 * 3600 || gun >= 8) I.push({ p: 1, ik: 'saat', y: 'Sitede ' + _aspSure(top) + (gun ? ' · ' + gun + ' gün' : '') });
     return I;
 }
 function _aspBaglar(snap) {
@@ -4489,7 +4618,7 @@ function _aspKart(x) {
     return '<div class="asp-kart" data-asp-uid="' + _fbEsc(x.uid) + '">' +
         '<div class="asp-sol"><div class="asp-ad">' + _fbEsc(x.ad) + (window.KidefEngel ? KidefEngel.rozetHtml(x.uid, x.engel) : '') + '</div>' +
           '<div class="asp-alt">' + _fbEsc(x.email) + (x.kayit ? ' · kayıt ' + _aogGun(x.kayit) : '') + '</div>' +
-          '<div class="asp-cipler">' + x.I.map(function (i) { return '<span class="asp-cip' + s(i.p) + '">' + _fbEsc(i.y) + '</span>'; }).join('') + '</div>' +
+          '<div class="asp-cipler">' + x.I.map(function (i) { return '<span class="asp-cip' + s(i.p) + '">' + (i.ik ? _aik(i.ik) : '') + _fbEsc(i.y) + '</span>'; }).join('') + '</div>' +
         '</div>' +
         '<div class="asp-tus"><button type="button" class="asp-ogt" data-asp="ogt">Öğretmen yap</button>' +
           (x.ogrenci ? '' : '<button type="button" class="asp-ogr" data-asp="ogr">Öğrenci</button>') +
@@ -4505,7 +4634,7 @@ function _aspCiz() {
     if (rz) rz.innerHTML = acik.length ? '<span class="asp-rozet">' + acik.length + '</span>' : '';
     kap.innerHTML =
         '<div class="asp-ust"><span>' + (acik.length ? acik.length + ' hesap · en olası üstte' : 'Öğretmen gibi görünen öğrenci hesabı yok') + '</span>' +
-          '<button type="button" class="btn" data-asp="yenile" style="font-size:.85rem;">🔄 Yenile</button></div>' +
+          '<button type="button" class="btn" data-asp="yenile" style="font-size:.85rem;">' + _aik('yenile') + 'Yenile</button></div>' +
         acik.map(_aspKart).join('') +
         (gizli.length ? '<details class="asp-gizli"><summary>Öğrenci dediklerin (' + gizli.length + ')</summary>' +
                         gizli.map(_aspKart).join('') + '</details>' : '');

@@ -107,6 +107,9 @@
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
+    /* YÖNETİCİ PANELİ SİMGELERİ (04.12.2026) — yönetici: "orada çok fazla emoji var, hepsini svg lerle güncelle": yönetici
+       bölümlerinde emoji yerine çizgi SVG (hesap/teacher-admin.js › KidefAdminIkon; yüklü değilse simgesiz). */
+    function aik(ad, sinif) { try { return window.KidefAdminIkon ? window.KidefAdminIkon(ad, sinif) : ''; } catch (e) { return ''; } }
     function db() { try { return firebase.firestore(); } catch (e) { return null; } }
     function sunucuZamani() { return firebase.firestore.FieldValue.serverTimestamp(); }
     function benKim() { try { return firebase.auth().currentUser || null; } catch (e) { return null; } }
@@ -2401,7 +2404,7 @@
             el.__dstPay = dP ? dP.pay : 0;
             var simdikiPay = donemPayHesapla(A.toplam, A.aktif);
             el.innerHTML =
-                '<div class="dst-a-ust"><b>💛 Beklenen Destek</b>' +
+                '<div class="dst-a-ust"><b>' + aik('kalp') + 'Beklenen Destek</b>' +
                   '<span>Son 30 günde siteye giren: <b>' + A.aktif + '</b> öğretmen' + (A.onayli ? ' (onaylı ' + A.onayli + ')' : '') + '</span>' +
                   '<span>' + esc(dn.yilAd + ' · ' + dn.ad + ' (' + dn.aralik + ')') + ' payı: <b>' + esc(dP ? tl(dP.pay) : '—') + '</b>' +
                     (dP && dP.sabit ? ' <i class="dst-a-sabit">' + esc(gunYaz(new Date(dP.sabit))) + ' sabitlendi</i>' : '') + '</span>' +
@@ -2436,11 +2439,11 @@
                (innerHTML'e EKLEME yapılmaz: ekleme bütün çocukları yeniden
                kurar, yazılmakta olan toplam ve işaretler kaybolur.) */
             var L = oz.destekciler;
-            var koseHtml = '<details class="dst-a-kose"><summary>💛 Destekçiler köşesi (' + L.length + ')' +
+            var koseHtml = '<details class="dst-a-kose"><summary>' + aik('kalp') + 'Destekçiler köşesi (' + L.length + ')' +
                 '<small>ödeme onaylanınca adsız eklenir · ana sayfadaki şeritte ve destek kartında görünür</small></summary>' +
                 (L.length
                     ? '<div class="dst-a-kose-liste">' + L.map(function (x) {
-                        return '<span class="dst-a-dk"><b>💛</b><i>' + esc(ayAdi(x.ay)) + '</i>' +
+                        return '<span class="dst-a-dk"><b>' + aik('kalp', 'tek') + '</b><i>' + esc(ayAdi(x.ay)) + '</i>' +
                             (x.not ? '<q>' + esc(x.not) + '</q>' : '<i>cümle yok</i>') +
                             '<button type="button" data-dst="kose-sil" data-t="' + esc(x.t) + '" title="Köşeden kaldır" aria-label="' + esc(ayAdi(x.ay)) + ' kaydını köşeden kaldır">&times;</button></span>';
                       }).join('') + '</div>'
@@ -2521,7 +2524,7 @@
         var n = _bekleyen ? _bekleyen.length : 0;
         ['admin-destek-badge', 'admin-destek-badge-odeme'].forEach(function (id) {
             var b = document.getElementById(id);
-            if (b) b.innerHTML = n ? '<span class="dst-rozet" title="Onay bekleyen destek bildirimi">💛 ' + n + '</span>' : '';
+            if (b) b.innerHTML = n ? '<span class="dst-rozet" title="Onay bekleyen destek bildirimi">' + aik('kalp', 'tek') + ' ' + n + '</span>' : '';
         });
     }
 
@@ -2564,7 +2567,7 @@
                     var doc = bilgi.doc || {};
                     var html = '';
                     if (bekSay[uid]) {
-                        html = '<span class="dst-cip bekliyor">💛 ' + bekSay[uid] + ' bildirim</span>';
+                        html = '<span class="dst-cip bekliyor">' + aik('kalp', 'tek') + ' ' + bekSay[uid] + ' bildirim</span>';
                     } else if (onayliMi(doc) && oz.hazir) {
                         html = donemCipi(dagit((_kayitlar[uid] || []).map(kayitOdeme), kayitTarihi(doc), oz, null, doc.referans));
                     }
@@ -2584,7 +2587,7 @@
             (b.not ? '<span class="n" style="font-style:italic;">“' + esc(b.not) + '”</span>' : '') +
             '<span class="n">Öğretmen Defteri, kitapçıklar ve Defterim için</span>' +
             '<span class="bos"></span>' +
-            '<button type="button" class="dst-yb onay" data-dst="onayla" data-id="' + esc(b.id) + '">✅ Onayla</button>' +
+            '<button type="button" class="dst-yb onay" data-dst="onayla" data-id="' + esc(b.id) + '">' + aik('tik') + 'Onayla</button>' +
             '<button type="button" class="dst-yb red" data-dst="reddet" data-id="' + esc(b.id) + '">Reddet</button>' +
             '</div>';
         return '<div class="dst-y-sat">' +
@@ -2594,12 +2597,12 @@
             (b.not ? '<span class="n" style="font-style:italic;">“' + esc(b.not) + '”</span>' : '') +
             /* köşe: onaylanınca ne yayınlanacağı burada görünür (yönetici onaylamadan önce okur) */
             (b.koseGoster
-                ? '<span class="n dst-kose-on" title="Onaylanınca destekçiler köşesine adsız eklenir">💛 köşe (adsız)' +
+                ? '<span class="n dst-kose-on" title="Onaylanınca destekçiler köşesine adsız eklenir">' + aik('kalp', 'tek') + ' köşe (adsız)' +
                   (b.koseNot ? ': «' + esc(b.koseNot) + '»' : '') + '</span>'
                 : '<span class="n dst-kose-on">köşede görünmek istemiyor</span>') +
-            (b.refKod ? '<span class="n dst-ref-on" title="Onaylanınca kod sahibine sayılır">🔗 referans: <b>' + esc(b.refKod) + '</b></span>' : '') +
+            (b.refKod ? '<span class="n dst-ref-on" title="Onaylanınca kod sahibine sayılır">' + aik('bag', 'tek') + ' referans: <b>' + esc(b.refKod) + '</b></span>' : '') +
             '<span class="bos"></span>' +
-            '<button type="button" class="dst-yb onay" data-dst="onayla" data-id="' + esc(b.id) + '">✅ Onayla</button>' +
+            '<button type="button" class="dst-yb onay" data-dst="onayla" data-id="' + esc(b.id) + '">' + aik('tik') + 'Onayla</button>' +
             '<button type="button" class="dst-yb red" data-dst="reddet" data-id="' + esc(b.id) + '">Reddet</button>' +
             (adGoster ? '<button type="button" class="dst-yb ac" data-dst="ac" data-uid="' + esc(b.uid) + '">Öğretmeni aç</button>' : '') +
             '</div>';
@@ -2612,7 +2615,7 @@
         var L = _bekleyen || [];
         var od = el.querySelector('#dstOgrDefter'), og = ogrDefterHtml(!!(od && od.open));     /* ÖĞRENCİ DESTEK KİLİDİ (03.12.2026) */
         if (!L.length && !og) { el.innerHTML = ''; return; }
-        el.innerHTML = (L.length ? '<div class="dst-y dst-y-bekleyen"><b>💛 Destek bildirimleri (' + L.length + ')</b>' +
+        el.innerHTML = (L.length ? '<div class="dst-y dst-y-bekleyen"><b>' + aik('kalp') + 'Destek bildirimleri (' + L.length + ')</b>' +
             L.map(function (b) { return bekleyenSatir(b, true); }).join('') + '</div>' : '') + og;
     }
 
@@ -2645,13 +2648,17 @@
                 (h.ileri > 0 ? '<div class="dst-y-k odenen"><b>' + esc(tl(h.ileri)) + '</b><span>GELECEK DÖNEME</span></div>' : '') +
                 '<div class="dst-y-k"><b>' + esc(tl(odenen)) + '</b><span>TOPLAM ÖDENEN</span></div>' +
                 '</div>' +
-                '<p class="dst-y-bilgi">' + donemCipi(h) + ' ' + esc(dn.yilAd + ' · ' + dn.ad + ' (' + dn.aralik + ')') +
-                ' · dönem payı ' + esc(h.pay > 0 ? tl(h.pay) : '—') +
-                (h.kisi > 0 && h.kisi < h.pay ? ' (dönem ortasında katıldı: ' + esc(tl(h.kisi)) + ')' : '') +
-                ' · kayıt ' + esc(gunYaz(kayit)) +
-                (h.ilkAy ? ' · ilk ay ücretsiz (bitiş ' + esc(gunYaz(h.ilkAyBitis)) + ')' : '') +
-                ' · son 30 günde ' + (aktif ? '<b style="color:#1E8449;">aktif</b>' : '<b style="color:#A9B2BD;">aktif değil</b>') +
-                ' · açıklama kodu <b>' + esc(aciklamaMetni(uid)) + '</b></p>';
+                /* MADDE MADDE (04.12.2026) — yönetici: "her öğretmenin … bilgileri madde madde olsun": dönem, pay, kayıt, etkinlik
+                   ve açıklama kodu ayrı maddeler, simgeleriyle (eskiden tek satırda «·» ile yan yanaydı) */
+                '<ul class="dst-y-mad">' +
+                  '<li>' + aik('takvim', 'tek') + '<span>' + esc(dn.yilAd + ' · ' + dn.ad + ' (' + dn.aralik + ')') + '</span>' + donemCipi(h) + '</li>' +
+                  '<li>' + aik('kart', 'tek') + '<span>dönem payı <b>' + esc(h.pay > 0 ? tl(h.pay) : '—') + '</b>' +
+                    (h.kisi > 0 && h.kisi < h.pay ? ' (dönem ortasında katıldı: ' + esc(tl(h.kisi)) + ')' : '') + '</span></li>' +
+                  '<li>' + aik('onay', 'tek') + '<span>kayıt <b>' + esc(gunYaz(kayit)) + '</b>' +
+                    (h.ilkAy ? ' · ilk ay ücretsiz (bitiş ' + esc(gunYaz(h.ilkAyBitis)) + ')' : '') + '</span></li>' +
+                  '<li>' + aik('goz', 'tek') + '<span>son 30 günde ' + (aktif ? '<b style="color:#1E8449;">aktif</b>' : '<b style="color:#A9B2BD;">aktif değil</b>') + '</span></li>' +
+                  '<li>' + aik('yazi', 'tek') + '<span>açıklama kodu <b>' + esc(aciklamaMetni(uid)) + '</b></span></li>' +
+                '</ul>';
 
             s += '<h5>Onay bekleyen bildirimler (' + bekleyen.length + ')</h5>' +
                 (bekleyen.length ? bekleyen.map(function (b) { return bekleyenSatir(b, false); }).join('')
@@ -2873,7 +2880,7 @@
         var ad = kisaAd(rf.ad) || 'kod sahibi';
         if (rf.zaten) return '\nReferans ' + rf.kod + ' (' + ad + '): bu meslektaş bu yıl zaten sayılmış (' + rf.sayi + '/' + REF_TAM + ').';
         return '\nReferans ' + rf.kod + ' (' + ad + '): ' + rf.sayi + '/' + REF_TAM +
-            (rf.yeni ? (rf.d === 'tam' ? ' — artık ödenmiş sayılıyor 🎉' : ' — payı yarıya indi 🎉') + (rf.mesaj ? ' (mesaj gitti)' : '') : '') + '.';
+            (rf.yeni ? (rf.d === 'tam' ? ' — artık ödenmiş sayılıyor' : ' — payı yarıya indi') + (rf.mesaj ? ' (mesaj gitti)' : '') : '') + '.';
     }
     function refYonetici(uid, doc) {
         var r = (doc && doc.referans) || {}, yil = yilKodu(donemBul(new Date()));
@@ -2944,7 +2951,7 @@
     function refListeHtml() {
         var yil = yilKodu(donemBul(new Date()));
         var L = (_liste || []).filter(function (o) { return o && o.referans && o.referans.kod; });
-        return '<details class="dst-a-kose"><summary>🔗 Referans kodları (' + L.length + ')' +
+        return '<details class="dst-a-kose"><summary>' + aik('bag') + 'Referans kodları (' + L.length + ')' +
             '<small>öğretmen penceresinden (Ücret) verilir · ' + REF_YARIM + ' meslektaş destek verince payı yarıya iner, ' + REF_TAM + ' olunca ödenmiş sayılır (o öğretim yılı)</small></summary>' +
             (L.length
                 ? '<div class="dst-a-kose-liste">' + L.map(function (o) {
@@ -2964,15 +2971,17 @@
             if (!h || /^(#|javascript:|mailto:|tel:)/i.test(h) || gor[h]) return;
             gor[h] = 1;
             var t = a.querySelector('h3');
-            var ad = ((t ? t.textContent : a.textContent) || '').trim().replace(/\s+/g, ' ').slice(0, 50);
+            /* YÖNETİCİ PANELİ SİMGELERİ (04.12.2026): kart başlığındaki emoji seçenek adına (ve ondan dolan başlığa) geçmez */
+            var ad = ((t ? t.textContent : a.textContent) || '').replace(/(?:[\ud83c-\ud83e][\udc00-\udfff]|[\u2600-\u27bf\u2b00-\u2bff\ufe0f\u200d])/g, '')
+                .trim().replace(/\s+/g, ' ').slice(0, 50);
             out += '<option value="' + esc(h) + '">' + esc(ad) + '</option>';
         });
         return out;
     }
     function hedefAyarHtml(oz) {
         var L = oz.hedefIcerik || [], yuz = buDonemYuzde(oz);
-        return '<details class="dst-a-kose dst-a-hedef"><summary>🎯 Ortak hedefle açılacaklar (' + L.length + ')' +
-            '<small>seçtiğin içerik ortak hedef o yüzdeye varınca herkese açılır; o zamana kadar kartında 🎯 ve yüzde görünür, basınca açıklama çıkar</small></summary>' +
+        return '<details class="dst-a-kose dst-a-hedef"><summary>' + aik('hedef') + 'Ortak hedefle açılacaklar (' + L.length + ')' +
+            '<small>seçtiğin içerik ortak hedef o yüzdeye varınca herkese açılır; o zamana kadar kartında hedef simgesi ve yüzde görünür, basınca açıklama çıkar</small></summary>' +
             '<div class="dst-y" style="margin-top:8px;">' +
             (L.length
                 ? L.map(function (e) {
@@ -3092,7 +3101,7 @@
                     var rfS = ogr ? Promise.resolve(null) : referansIsle(b.refKod, b.uid, b.ad, b.tarih || new Date());     /* 24.10.2026 */
                     return Promise.all([kose, rfS]).then(function (sonuc) {
                         var eklendi = sonuc[0], rf = sonuc[1];
-                        uyar('Onaylandı ✅ ' + tl(b.tutar) + ' ' + kimAd + ' desteğine işlendi.' + refMetin(rf) +
+                        uyar('Onaylandı: ' + tl(b.tutar) + ' ' + kimAd + ' desteğine işlendi.' + refMetin(rf) +
                              (gitti ? '\nTeşekkür mesajı ' + kimAd + ' Mesajlar kutusuna yazıldı.' : '\nTeşekkür mesajı yazılamadı (mesaj kutusu izni).') +
                              (eklendi === true ? '\nDestekçiler köşesine eklendi (adsız).'
                               : eklendi === false ? '\nDestekçiler köşesine eklenemedi.' : '') +
@@ -3141,7 +3150,7 @@
                   var rfS = referansIsle(refKod, uid, bilgi.ad, tarih);
                   return Promise.all([kose, rfS]).then(function (sonuc) {
                       var eklendi = sonuc[0], rf = sonuc[1];
-                      uyar('Ödeme kaydedildi ✅' + refMetin(rf) + (gitti ? '\nTeşekkür mesajı öğretmenin Mesajlar kutusuna yazıldı.' : '\nTeşekkür mesajı yazılamadı (mesaj kutusu izni).') +
+                      uyar('Ödeme kaydedildi.' + refMetin(rf) + (gitti ? '\nTeşekkür mesajı öğretmenin Mesajlar kutusuna yazıldı.' : '\nTeşekkür mesajı yazılamadı (mesaj kutusu izni).') +
                            (eklendi === true ? '\nDestekçiler köşesine eklendi (adsız).' : eklendi === false ? '\nDestekçiler köşesine eklenemedi.' : '') +
                            engelMetin(egElle));
                       sonrasi();

@@ -404,7 +404,7 @@
       '<div class="thg-cihazlar ekran" id="thgECihaz" hidden></div>' +    /* açık cihazdan seç: kumanda olacak */
       '</div>' +
       '<div class="thg-durum" id="thgDurum"></div>' +
-      '<p class="thg-not">' + kac(kd('th.p_not', 'Yalnız bu site yansır. Şifre, e-posta ve PIN alanları tahtaya gitmez; hiçbir şey iki kez kaydedilmez.')) +
+      '<p class="thg-not">' + kac(kd('th.p_not', 'Yalnız bu site yansır. Şifre ve e-posta alanları tahtaya gitmez; hiçbir şey iki kez kaydedilmez.')) +
       (tahta ? ' ' + kac(kd('th.p_isaretli', 'Bu cihaz Sınıf Ekranı olarak işaretli.')) + ' <a data-thg="unut">' + kac(kd('th.p_isaret_kaldir', 'İşareti kaldır')) + '</a>' : '') + '</p>' +
       '</div>';
     p.addEventListener('click', function (e) {

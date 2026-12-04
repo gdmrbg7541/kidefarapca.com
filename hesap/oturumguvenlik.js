@@ -53,6 +53,27 @@
           varsa kararları o verir; çerçevedeki kopya yalnız hareketi yazar.
 
    2) DUYARLI İŞLEMDE DOĞRULAMA — ÖNCE TELEFON, YEDEK PIN
+      >>> KAPALI (04.12.2026). Yönetici: "bi cihazı kumanda olarak kullanınca
+      neden pin istiyor" · "pin özelliğini kaldır zaten iki cihaza da aynı
+      hesapla giriş yapılıyor, ayrıca pin ekranı sürekli açılıp kapanıyor" ·
+      "pin için onay verdiğimi hatırlamıyorum".
+      DUYARLI_DOGRULAMA = false: hiçbir yerde (tahta, bilgisayar, telefon,
+      kumanda, canlı ders) telefon onayı da PIN de İSTENMEZ — taze() hep
+      doğru; dogrulaIste / telefonOnay / pinIste / pinKur işi doğrudan
+      çalıştırır; cihazda saklı PIN özeti (kg_pin_<uid>) girişte silinir.
+      1 ve 1b (40 dakika, gün, kapalı tarayıcı) AYNEN SÜRER.
+      Aşağıdaki açıklama ve kod, yeniden açılırsa diye duruyor. Açılacaksa
+      ÖNCE şunlar giderilmeli (kumandadaki şikâyetin nedenleri):
+        · Sınıf Ekranı kabuğunun çerçevesinde (tahta.html: kumanda, Sınıf
+          Ekranı) 03.12.2026'dan beri oturum kararını üst sayfa veriyor
+          ('cerceve') ve çerçevedeki kopya sayfa açılışını doğrulama
+          saymıyor → sınıf seçilir seçilmez (switchTab(0)) pencere.
+        · İzleyen cihaz lideri tekrarlarken kendi penceresini açıyor.
+        · Pencere açıkken gelen her yeni istek (sınıf seçimi, bulut
+          eşitlemesi switchTab'i yeniden çağırır) pencereyi baştan çiziyor:
+          «sürekli açılıp kapanıyor», yazılan PIN siliniyor.
+        · Telefonda karekodu aynı telefonla okutmak mümkün değil.
+
       Not girişi ve öğrenci verisi, son doğrulamanın üstünden 15 dakika
       geçtiyse ya da masadan 3 dakika uzaklaşıldıysa yeniden doğrulama
       ister.
@@ -91,6 +112,9 @@
     var PIN_BOSTA_DK = 3;   /* masadan bu kadar uzaklaşınca düşer    */
     var PIN_UZ = 4;         /* PIN hane sayısı                       */
     var YANLIS_HAK = 3;
+    /* 04.12.2026: duyarlı işlemde doğrulama (telefon onayı + PIN) KAPALI — bkz. baştaki 2. Yeniden açmak için true
+       (önce oradaki dört sorun giderilmeli). */
+    var DUYARLI_DOGRULAMA = false;
 
     var HAREKET_ANAHTAR = 'kg_son_hareket';
     var GUN_ANAHTAR = 'kg_giris_gunu';     /* bu cihazdaki giriş: { uid, gun, giris } (03.12.2026: her cihazda) */
@@ -466,6 +490,7 @@
 
     /* PIN belirleme (ilk kullanım) */
     function pinKur(tamam) {
+        if (!DUYARLI_DOGRULAMA) { if (tamam) tamam(); return; }          /* 04.12.2026: kapalı — bkz. baştaki 2 */
         var adim = 1, ilk = '';
         function ciz() {
             perdeAc(
@@ -496,6 +521,7 @@
 
     /* PIN sorma — YEDEK yol (asıl yol telefon onayı) */
     function pinIste(tamam) {
+        if (!DUYARLI_DOGRULAMA) { if (tamam) tamam(); return; }          /* 04.12.2026: kapalı — bkz. baştaki 2 */
         qrDur();
         if (!pinVarMi()) { pinKur(tamam); return; }
         perdeAc(
@@ -553,6 +579,7 @@
     function epostam() { var u = kullanici(); return String((u && u.email) || '').toLowerCase(); }
 
     function telefonOnay(tamam) {
+        if (!DUYARLI_DOGRULAMA) { if (tamam) tamam(); return; }          /* 04.12.2026: kapalı — bkz. baştaki 2 */
         qrDur();
         perdeAc(
             TELEFON_IKON +
@@ -665,6 +692,7 @@
 
     /* Duyarlı işlemin kapısı: önce telefon, olmazsa PIN. */
     function dogrulaIste(tamam) {
+        if (!DUYARLI_DOGRULAMA) { if (tamam) tamam(); return; }          /* 04.12.2026: kapalı — bkz. baştaki 2 */
         if (telefonKapali) { pinIste(tamam); return; }
         telefonOnay(tamam);
     }
@@ -673,6 +701,7 @@
        – Son doğrulamanın üstünden PIN_TAZE_DK geçmemiş olmalı,
        – ve masadan PIN_BOSTA_DK'dan uzun ayrılınmamış olmalı. */
     function taze() {
+        if (!DUYARLI_DOGRULAMA) return true;              /* 04.12.2026: doğrulama kapalı — hiçbir yerde istenmez */
         if (!girisliMi()) return true;                    /* girişsizde koruma yok */
         if (!sonDogrulama) return false;
         if (suan() - sonDogrulama > dk(PIN_TAZE_DK)) return false;
@@ -823,6 +852,8 @@
                     nedenBildir();
                     return;
                 }
+                /* 04.12.2026: PIN kalktı — bu cihazda saklı PIN özeti silinir */
+                if (!DUYARLI_DOGRULAMA) { try { localStorage.removeItem(pinAnahtar(uid)); } catch (e) { } }
                 if (yeniGiris) {
                     /* bu cihazda giriş: günü ve anı yazılır */
                     gunYaz(uid);
