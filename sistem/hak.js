@@ -23,6 +23,12 @@
      ödeme yapmayan öğretmen gibi deneme hakkıyla. Pencerede destek yerine
      «Öğretmenimin kodu var» (ana sayfada kod penceresi). Öğretmene bağlı
      öğrenci sınırsız.
+     HESAP KORUMA (04.12.2026) — yönetici: "bazı öğretmenler ikinci bi hesapla
+     öğrenci hesabı açıyor …" · "gizliden uygula öğretmene herhangi bi bildirim
+     gitmesin". Öğretmene bağlı öğrencinin sınırsızlığı bağlı olduğu öğretmenin
+     durumuna ve cihaza bağlı (hesap/koruma.js; destek.js durumda sebep
+     'ogrenci-sinirli' yazar). Böyle öğrenci deneme hakkıyla; rozette ve
+     pencerede yansız yazı (öğretmen, ödeme, tespit sözü yok).
    DURUM NEREDEN
      hesap/destek.js ana sayfada öğretmenin durumunu hesaplayıp tarayıcıya
      yazar: localStorage kidefDestekDurum = { uid, rol, sinirsiz, sebep,
@@ -149,6 +155,8 @@
     if (uid && d.uid !== uid) return { sinirli: false, sebep: 'baska-hesap' };
     /* BAĞSIZ ÖĞRENCİ (02.11.2026): yalnız bağ bilgisi kesinken (bagsiz: true) sınırlı */
     if (d.rol === 'student' && d.bagsiz === true) return { sinirli: true, sebep: 'ogrenci-bagsiz', uid: d.uid, rol: d.rol };
+    /* HESAP KORUMA (04.12.2026): öğretmenine bağlı ama sınırsızlığı düşen öğrenci (hesap/koruma.js) — deneme hakkıyla */
+    if (d.rol === 'student' && d.sebep === 'ogrenci-sinirli' && d.sinirsiz === false) return { sinirli: true, sebep: 'ogrenci-sinirli', uid: d.uid, rol: d.rol };
     if (d.rol !== 'teacher') return { sinirli: false, sebep: d.rol || 'rol-yok', uid: d.uid, rol: d.rol };
     /* 2. DÖNEM KİLİDİ (03.11.2026): 1. dönem desteği olmayan öğretmen 2. dönemde yalnız flipbook */
     if (d.dk && !(+d.dk.bas > Date.now())) return { sinirli: true, sebep: 'donem-kilit', uid: d.uid, rol: d.rol, kilit: true };
@@ -273,7 +281,7 @@
   function rozetCiz(r, k) {
     if (!r || r.classList.contains('kh-cal')) return;              /* canlanırken dokunma */
     var sn = sinirsizNotu();
-    var ic = k > 0 ? '<b>' + k + '</b>' : KILIT, t = k > 0 ? k + ' deneme hakkın kaldı (' + sn + ')' : 'Deneme hakların bitti — ' + sn;
+    var ic = k > 0 ? '<b>' + k + '</b>' : KILIT, t = k > 0 ? k + ' deneme hakkın kaldı' + (sn ? ' (' + sn + ')' : '') : 'Deneme hakların bitti' + (sn ? ' — ' + sn : '');
     if (YALNIZ[r.getAttribute('data-kh')]) t = 'Kidef\'i destekleyen öğretmenlere açık';
     else if (OGR_AD[r.getAttribute('data-kh')]) t = OGR_AD[r.getAttribute('data-kh')] + ', destek olan öğrencilere açık';      /* ÖĞRENCİ KİLİDİ */
     else if (durum().kilit && !KITAP_ARAC[r.getAttribute('data-kh')]) t = '2. dönemde desteğinle açılır';   /* 2. DÖNEM KİLİDİ */
@@ -367,7 +375,8 @@
   }
   /* BAĞSIZ ÖĞRENCİ (02.11.2026): destek düğmesi yok; öğretmeninin koduna yönlendirir */
   function bagsizMi() { var d = durum(); return d.sinirli && d.sebep === 'ogrenci-bagsiz'; }
-  function sinirsizNotu() { return bagsizMi() ? 'öğretmenine bağlanınca sınırsız' : 'destekçilere sınırsız'; }
+  function sinirliOgrMi() { var d = durum(); return d.sinirli && d.sebep === 'ogrenci-sinirli'; }     /* HESAP KORUMA (04.12.2026) */
+  function sinirsizNotu() { return sinirliOgrMi() ? '' : (bagsizMi() ? 'öğretmenine bağlanınca sınırsız' : 'destekçilere sınırsız'); }
   var _kodAdres = (function () {
     var p = location.pathname, i = p.indexOf('/kitap/');
     return (i >= 0 ? p.slice(0, i + 1) : '') + 'index.html#ogretmen-kodu';
@@ -382,6 +391,10 @@
   }
   function bittiPencere(oz) {
     if (bagsizMi()) return bagsizPencere(oz);
+    if (sinirliOgrMi()) return pencere('<div class="kh-ik">' + KILIT + '</div>' +      /* HESAP KORUMA (04.12.2026): yansız */
+      '<h3>Deneme hakların bitti</h3>' +
+      '<p><b>' + esc(AD[oz] || 'Bu araç') + '</b> için verilen ' + HAK + ' deneme hakkını kullandın.</p>' +
+      '<div class="kh-tus"><button type="button" class="kh-kapat">Tamam</button></div>', 'Deneme hakları bitti');
     return pencere('<div class="kh-ik">' + KILIT + '</div>' +
       '<h3>Deneme hakların bitti</h3>' +
       '<p><b>' + esc(AD[oz] || 'Bu araç') + '</b> Kidef\'e destek veren öğretmenlere sınırsız. Bu araç için verilen ' + HAK +
@@ -666,7 +679,7 @@
     var r = el ? rozet(el, oz) : null;
     var yeni = harca(oz);
     if (!r || !document.body.contains(r)) {
-      bildir((AD[oz] || 'Deneme hakkı') + ': ' + (yeni > 0 ? yeni + ' deneme hakkın kaldı' : 'son deneme hakkını kullandın') + ' · ' + sinirsizNotu());
+      bildir((AD[oz] || 'Deneme hakkı') + ': ' + (yeni > 0 ? yeni + ' deneme hakkın kaldı' : 'son deneme hakkını kullandın') + (sinirsizNotu() ? ' · ' + sinirsizNotu() : ''));
       r = null;
     }
     return canlan(r, k, yeni).then(function () {

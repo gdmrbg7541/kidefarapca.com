@@ -2257,6 +2257,7 @@
                     if (L.length) top += ogrKapsamHesap(L.map(kayitOdeme)).verilen;      /* gönüllü: bu döneme düşen tutarın tamamı (04.12.2026) */
                 });
                 ogrDestekEsitle(K, sayilan, !!zorla);                         /* KURAL EKİ (03.12.2026): sunucudaki kilitler */
+                ogtDurumEsitle(liste, K, oz, !!zorla);                        /* HESAP KORUMA (04.12.2026): öğretmenin durumu */
                 var gider = A.toplam * DONEM_AY;
                 yuzde = gider > 0 ? Math.round(top / gider * 100) : 0;
             }
@@ -3031,6 +3032,7 @@
 
     function sonrasi() {
         dstOnbellekDusur();                       /* defter / bildirim değişti (27.10.2026) */
+        _odz = 0;                                 /* HESAP KORUMA (04.12.2026): öğretmen durumu da hemen yeniden */
         acikTazele();
         rozetleriYenile();
         ayarCiz();      /* destekçiler köşesi listesi tazelensin */
@@ -3039,6 +3041,21 @@
         sayimYap(true);
     }
 
+    /* HESAP ENGELİ (04.12.2026) — yönetici: "istediğim bi öğrenci veya öğretmene mesajlı şartlı engel atabilir miyim … ücreti
+       ödedikten sonra tekrar kullanabilirler". Ödemesi onaylanan hesabın (ve onu öğretmen hesabı sayan hesabın) şartı ödeme olan
+       engeli kalkar (hesap/koruma.js › KidefEngel.odemeGeldi). Yazılamazsa onay yine geçerli. */
+    function engelKaldir(uid) {
+        try {
+            if (window.KidefEngel && typeof window.KidefEngel.odemeGeldi === 'function') {
+                return window.KidefEngel.odemeGeldi(uid).then(function (n) { return n || 0; }, function () { return 0; });
+            }
+        } catch (e) { }
+        return Promise.resolve(0);
+    }
+    function engelMetin(n) {
+        var L = (n && window.KidefEngel && window.KidefEngel.sonKalkan) || [];
+        return n ? '\nEngeli kalkan hesap: ' + (L.length ? L.join(', ') : n) + ' (şartı ödemeydi).' : '';
+    }
     function onayla(id) {
         var me = benUid();
         var ref = db().collection('siparisler').doc(id);
@@ -3058,7 +3075,7 @@
                     odemeTarihi: b.tarih || new Date(), tarih: sunucuZamani()
                 };
                 if (ogr) { kayit.kim = 'ogrenci'; kayit.ad = String(b.ad || b.email || '').slice(0, 80); kayit.refKod = ''; }
-                var odSonuc = null;
+                var odSonuc = null, egSonuc = 0;
                 return db().collection('siparisler').doc('dk_' + id).set(kayit).then(function () {
                     return ref.update({ durum: 'onaylandi', onayTarihi: sunucuZamani(), onaylayan: me });
                 }).then(function () {
@@ -3066,6 +3083,8 @@
                 }).then(function (od) {
                     odSonuc = od;
                     return ogretmenOzetYaz(b.uid);
+                }).then(function () {
+                    return engelKaldir(b.uid).then(function (n) { egSonuc = n; });     /* HESAP ENGELİ (04.12.2026) */
                 }).then(function () {
                     return tesekkurGonder(b.uid, { ad: b.ad, email: b.email }, b.tutar, tesekkurEk(b), b.tarih || new Date(), b.kim);
                 }).then(function (gitti) {
@@ -3077,7 +3096,8 @@
                              (gitti ? '\nTeşekkür mesajı ' + kimAd + ' Mesajlar kutusuna yazıldı.' : '\nTeşekkür mesajı yazılamadı (mesaj kutusu izni).') +
                              (eklendi === true ? '\nDestekçiler köşesine eklendi (adsız).'
                               : eklendi === false ? '\nDestekçiler köşesine eklenemedi.' : '') +
-                             (odSonuc === 'hata' ? '\nSunucudaki kilit kaydı yazılamadı (kural eki yayında değil mi?); kilit şimdilik yalnız sitede kalktı, ek yayınlanınca kendiliğinden eşitlenir.' : ''));
+                             (odSonuc === 'hata' ? '\nSunucudaki kilit kaydı yazılamadı (kural eki yayında değil mi?); kilit şimdilik yalnız sitede kalktı, ek yayınlanınca kendiliğinden eşitlenir.' : '') +
+                             engelMetin(egSonuc));
                         sonrasi();
                     });
                 });
@@ -3106,7 +3126,7 @@
         var gk = form.querySelector('.dst-f-goster');
         var kosede = !gk || !!gk.checked;
         var refKod = refKodDuzen((form.querySelector('.dst-f-ref') || {}).value);       /* 24.10.2026 */
-        var ek = tesekkurEk({ secim: secim });
+        var ek = tesekkurEk({ secim: secim }), egElle = 0;
         sor((bilgi.ad || 'Öğretmen') + ' için ' + tl(tutar) + (ek ? ' (' + ek + ')' : '') + ' ödeme kaydedilsin mi?').then(function (evet) {
             if (!evet) return;
             return db().collection('siparisler').add({
@@ -3114,6 +3134,7 @@
                 secim: secim, donem: donemBul(tarih).kod,
                 kaynak: 'elle', siparisId: '', not: not, refKod: refKod, odemeTarihi: tarih, tarih: sunucuZamani()
             }).then(function () { return ogretmenOzetYaz(uid); })
+              .then(function () { return engelKaldir(uid).then(function (n) { egElle = n; }); })        /* HESAP ENGELİ (04.12.2026) */
               .then(function () { return tesekkurGonder(uid, bilgi, tutar, ek, tarih); })
               .then(function (gitti) {
                   var kose = kosede ? destekciEkle(bilgi.ad, '', tarih) : Promise.resolve(null);
@@ -3121,7 +3142,8 @@
                   return Promise.all([kose, rfS]).then(function (sonuc) {
                       var eklendi = sonuc[0], rf = sonuc[1];
                       uyar('Ödeme kaydedildi ✅' + refMetin(rf) + (gitti ? '\nTeşekkür mesajı öğretmenin Mesajlar kutusuna yazıldı.' : '\nTeşekkür mesajı yazılamadı (mesaj kutusu izni).') +
-                           (eklendi === true ? '\nDestekçiler köşesine eklendi (adsız).' : eklendi === false ? '\nDestekçiler köşesine eklenemedi.' : ''));
+                           (eklendi === true ? '\nDestekçiler köşesine eklendi (adsız).' : eklendi === false ? '\nDestekçiler köşesine eklenemedi.' : '') +
+                           engelMetin(egElle));
                       sonrasi();
                   });
               });
@@ -3204,6 +3226,7 @@
        ------------------------------------------------------------------ */
     var HAK_ARA = 10 * 60e3;
     var _hakUid = null, _hakZaman = 0, _hakSoz = null, _hakSonraki = 0, _hedefZaman = 0, _hakBagsiz = false;
+    var _hakSinirli = false;                                  /* HESAP KORUMA (04.12.2026) */
     /* ------------------------------------------------------------------
        ROL YARIŞI (26.11.2026) — yönetici: "yöneticide canlı ders için kilit görünüyor ondan açılmıyor sandım".
        Oturum bilindikten 400 ms sonra (aşağıda fbBekle) durum yazılırken rol çoğu kez henüz hesabın belgesinden
@@ -3322,16 +3345,20 @@
                yoklamada yazılır; bağlanınca yine sınırsız. */
             var bb = (r === 'student' && window.OH) ? window.OH.bagBilgisi : null;
             var bagsiz = !!(bb && bb.uid === u.uid && bb.bagli === false);
-            if (!rolAyni || zorla || bagsiz !== _hakBagsiz) {
+            /* HESAP KORUMA (04.12.2026): bağlı öğrencinin sınırsızlığı öğretmenine ve cihaza bağlı (hesap/koruma.js; yazılar yansız) */
+            var ks = (r === 'student' && !bagsiz && window.KidefKoruma && window.KidefKoruma.ogrSinir) ? window.KidefKoruma.ogrSinir(u.uid) : null;
+            var sinirli = !!(ks && ks.sinirli);
+            if (!rolAyni || zorla || bagsiz !== _hakBagsiz || sinirli !== _hakSinirli) {
                 var hd0 = bagsiz
                     ? { uid: u.uid, rol: r, sinirsiz: false, bagsiz: true, sebep: 'ogrenci-bagsiz', z: Date.now() }
+                    : sinirli ? { uid: u.uid, rol: r, sinirsiz: false, sebep: 'ogrenci-sinirli', z: Date.now() }
                     : { uid: u.uid, rol: r, sinirsiz: true, sebep: r === 'admin' ? 'yonetici' : r, z: Date.now() };
                 if (r === 'student') {                                   /* ÖĞRENCİ DESTEK KİLİDİ (03.12.2026): son durum korunur */
                     var og = (_ogrSon && _ogrSon.uid === u.uid) ? _ogrSon.o : ogrEski(u.uid);
                     if (og) hd0.ogr = og;
                 }
                 H.durumYaz(hd0);
-                _hakBagsiz = bagsiz;
+                _hakBagsiz = bagsiz; _hakSinirli = sinirli;
             }
             _hakUid = u.uid; _hakZaman = Date.now(); _hakRol = r; _hakCu = durum('currentUser');
             if (r === 'student') ogrTazele(u.uid, zorla);                /* ÖĞRENCİ DESTEK KİLİDİ (03.12.2026) */
@@ -3949,6 +3976,60 @@
             return 0;
         });
     }
+    /* HESAP KORUMA (04.12.2026) — yönetici: "bazı öğretmenler ikinci bi hesapla öğrenci hesabı açıyor ve oradan normalde kilitli
+       olan içerikleri ücretsiz kullanıyorlar" (seçim: öğretmenine bağla; "gizliden uygula"). ogretmenDurum/{öğretmen} =
+       {s, bit, g}: öğretmenin deneme hakkı durumu (hakDurumu; ödemeler yöneticinin defterinden, öğretmenin kendi belgesinden
+       değil). Ona bağlı öğrenci ancak s doğruysa ve bit geçmediyse ders araçlarında sınırsız (hesap/koruma.js). Her sayımda (ödeme
+       onayından sonra da; en çok 20 sn'de bir); yalnız değişen belge yazılır (yazılanlar bu tarayıcıda; günde bir kez koleksiyon
+       baştan okunur).
+       Kural eki yayında değilse yazılamaz; öğrenciler eskisi gibi. Yönetici de sınıf açabildiği için kendi belgesi s: true. */
+    var _odz = 0, OD_YAZILAN = 'kidefOgtDurumYazilan';
+    function ogtDurumHesap(o, L, oz) {
+        var uid = o._id || o.uid, b = {};
+        Object.keys(o).forEach(function (k) { b[k] = o[k]; });
+        b.destek = { odemeler: (L || []).filter(function (k) { return k.kim !== 'ogrenci'; }).map(kayitOdeme) };
+        var h = hakDurumu({ uid: uid, belge: b, bildirimler: [], ozet: oz });
+        var s = !!h.sinirsiz && onayliMi(o);
+        return { s: s, bit: s ? (+h.bit || 0) : 0 };
+    }
+    function ogtDurumEsitle(liste, K, oz, zorla) {
+        if (!yoneticiMi() || !db() || !liste || !K || !oz || (!zorla && Date.now() - _odz < 20e3)) return Promise.resolve(0);
+        _odz = Date.now();
+        var Y = {}, me = benUid();
+        liste.forEach(function (o) {
+            var uid = o._id || o.uid;
+            if (uid) try { Y[uid] = ogtDurumHesap(o, K[uid], oz); } catch (e) { }
+        });
+        if (me) Y[me] = { s: true, bit: 0 };
+        var c = null;
+        try { c = JSON.parse(localStorage.getItem(OD_YAZILAN) || 'null'); } catch (e) { c = null; }
+        var taze = !!(c && c.u === me && c.M && Date.now() - c.t < 24 * 3600e3);
+        var Mp = taze ? Promise.resolve(c.M) : db().collection('ogretmenDurum').get().then(function (snap) {
+            var M = {};
+            snap.forEach(function (d) { var x = d.data() || {}; M[d.id] = { s: x.s === true, bit: +x.bit || 0 }; });
+            return M;
+        });
+        return Mp.then(function (M) {
+            var is = [];
+            Object.keys(Y).forEach(function (u) {
+                var m = M[u];
+                if (m && m.s === Y[u].s && m.bit === Y[u].bit) return;
+                is.push(db().collection('ogretmenDurum').doc(u).set({ s: Y[u].s, bit: Y[u].bit, g: sunucuZamani() })
+                    .then(function () { M[u] = Y[u]; return 1; }, function () { return 0; }));
+            });
+            Object.keys(M).forEach(function (u) {
+                if (Y[u]) return;
+                is.push(db().collection('ogretmenDurum').doc(u).delete().then(function () { delete M[u]; return 1; }, function () { return 0; }));
+            });
+            return Promise.all(is).then(function (L) {
+                try { localStorage.setItem(OD_YAZILAN, JSON.stringify({ u: me, t: taze ? c.t : Date.now(), M: M })); } catch (e) { }
+                return L.reduce(function (a, b) { return a + b; }, 0);
+            });
+        }).catch(function (e) {
+            try { console.warn('ogretmenDurum eşitlenemedi:', hataYaz(e)); } catch (z) { }
+            return 0;
+        });
+    }
     /* yönetici onay sorusu: bu destekle öğrencinin kapsamı (yüklüyse öbür onaylı destekleriyle) */
     function ogrOnayNotu(b) {
         var L = ((_kayitlar && _kayitlar[b.uid]) || []).filter(function (k) { return k.kim === 'ogrenci'; }).map(kayitOdeme)
@@ -4016,6 +4097,16 @@
     /* ------------------------------------------------------------------
        DIŞA AÇILANLAR
        ------------------------------------------------------------------ */
+    /* HESAP ENGELİ (04.12.2026): engel perdesindeki «Ödeme yap» (hesap/koruma.js) — rolüne göre ödeme penceresi, veri yüklenince */
+    function engelOde() {
+        var r = rol();
+        return benimVerim(true).then(function (v) {
+            if (r === 'student') { ogrOdemeAc(); return; }
+            if (v && v.ozet && v.ozet.hazir) { odemeAc(); return; }
+            uyar('Bu dönemin payı henüz belirlenmedi. Biraz sonra yeniden deneyin.');
+        }, function () { uyar('Bağlantı kurulamadı; biraz sonra yeniden deneyin.'); });
+    }
+
     window.KidefDestek = {
         /* hesap (test ve diğer modüller için) */
         aylikHesapla: aylikHesapla, hesapla: hesapla, ozetDuzen: ozetDuzen,
@@ -4038,7 +4129,8 @@
         /* 03.12.2026: öğrenci destek kilidi */
         ogrTazele: ogrTazele, ogrOzet: ogrOzet, ogrHesap: ogrHesap, ogrOdemeAc: ogrOdemeAc, ogrDestekAc: ogrDestekAc,
         ogrKapsamHesap: ogrKapsamHesap, ogrIndirimOran: ogrIndirimOran, ogrIndirimBul: ogrIndirimBul,
-        ogrDestekYaz: ogrDestekYaz, ogrDestekEsitle: ogrDestekEsitle     /* 04.12.2026: 500 TL kademe, Mağaza indirimi, kural eki */
+        ogrDestekYaz: ogrDestekYaz, ogrDestekEsitle: ogrDestekEsitle,    /* 04.12.2026: 500 TL kademe, Mağaza indirimi, kural eki */
+        engelOde: engelOde, ogtDurumHesap: ogtDurumHesap, ogtDurumEsitle: ogtDurumEsitle     /* 04.12.2026: hesap koruma ve engel */
     };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gozlemciKur);

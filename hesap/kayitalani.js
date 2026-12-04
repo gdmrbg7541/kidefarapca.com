@@ -19,6 +19,9 @@
    olunca ya da «Şifremi unuttum»a basınca.
    AD + SOYAD ZORUNLU (06.11.2026): öğretmen kaydında ad en az iki sözcük
    (adSoyadTam, SOYAD_ZORUNLU); dogrula(a, {rol}) ile.
+   İKİNCİ KAYIT UYARISI (04.12.2026): bu tarayıcıda başka e-postalı öğretmen
+   hesabı varken öğretmen kaydı → uyarı kutusu (ikinciKayitBak / ikinciKayitSor);
+   belgeye kayitIzi. Dosyanın sonunda.
    ========================================================================= */
 (function () {
     'use strict';
@@ -181,6 +184,9 @@
         /* ÖĞRETMEN ONAY KAPISI: öğretmen kaydı doğrudan açılmaz, yönetici
            onayına düşer (sistem/erisim.js perdesi ve yönetici paneli). */
         if (rol === 'teacher') {
+            /* İKİNCİ KAYIT UYARISI (04.12.2026): bu tarayıcıda açılmış öğretmen hesapları (yönetici paneli:
+               «Aynı kişi olabilir»); uyarıyı görüp «Başka bir öğretmenim» dediyse uyari: 1 */
+            try { var _iz = K.kayitIzi ? K.kayitIzi() : null; if (_iz) d.kayitIzi = _iz; } catch (e) { }
             d.ogretmenOnay = 'bekliyor';
             try {
                 d.onayIstekTarihi = firebase.firestore.FieldValue.serverTimestamp();
@@ -661,6 +667,157 @@
             }).observe(document.documentElement, { childList: true, subtree: true });
         } catch (x) { }
     }
+
+    /* =====================================================================
+       İKİNCİ KAYIT UYARISI (04.12.2026) — yönetici: "bi kere kayıt olmak için bilgilerini gönderen bir
+       öğretmen, tekrar kaydolmaya çalışınca bi uyarı verilsin, şuan aynı hesaptan iki tane bildirim var".
+       Aynı e-postayla ikinci hesap açılamıyor (varOlanHesap giriş yapar). İkinci kayıtlar BAŞKA e-postayla
+       açılıyor: kişi ilk kaydını unutmuş, onayı beklerken yeniden denemiş ya da şifresini hatırlamamış.
+       · BELLEK: bu tarayıcıda açılan (kaydolan ya da giren) öğretmen hesapları — localStorage
+         kidefOgtKayitlari = {v:1, L:{uid:{e, o, t}}} (e-posta, onay durumu, son görülme); en çok 8 hesap,
+         400 gün; yönetici tutulmaz. Yazan: sistem/erisim.js (hesabın belgesi gelince), hesap/auth.js ve
+         hesap/biygiris.js (kayıt yazılınca).
+       · UYARI: öğretmen kaydında «Kayıt Ol»a basınca bellekte BAŞKA e-postalı bir öğretmen hesabı varsa
+         kayıt durur; hata satırında kutu: e-postanın gizli hâli (ay•••@gmail.com) ve durumu, «Bu hesapla
+         giriş yap» (giriş ekranına geçer, e-posta yazılı gelir) · «Başka bir öğretmenim, yeni kayıt».
+         Öğrenci kaydında bir şey çıkmaz.
+       · İZ: yine de açılan öğretmen kaydının belgesine kayitIzi = {ogt:{uid:ms}, uyari?:1, t} — o
+         tarayıcıda açılmış öğretmen hesapları; yönetici panelinde «Aynı kişi olabilir» (hesap/teacher-admin.js).
+       · Aynı e-postayla yeniden kayıt (varOlanHesap → 'kayitli'): onay bekleyen öğretmene "kaydın zaten
+         alınmış" yazısı (zatenKayitliMetni).
+       ===================================================================== */
+    var OGT_BELLEK = 'kidefOgtKayitlari', OGT_OMUR = 400 * 864e5, OGT_EN = 8;
+    function ogtOku() {
+        var b = null;
+        try { b = JSON.parse(localStorage.getItem(OGT_BELLEK) || 'null'); } catch (e) { b = null; }
+        if (!b || b.v !== 1 || !b.L || typeof b.L !== 'object') b = { v: 1, L: {} };
+        var sinir = Date.now() - OGT_OMUR;
+        Object.keys(b.L).forEach(function (u) {
+            var x = b.L[u];
+            if (!x || typeof x !== 'object' || !x.e || !(+x.t > sinir)) delete b.L[u];
+        });
+        return b;
+    }
+    function ogtYaz(b) {
+        var U = Object.keys(b.L).sort(function (a, c) { return (+b.L[c].t || 0) - (+b.L[a].t || 0); });
+        U.slice(OGT_EN).forEach(function (u) { delete b.L[u]; });
+        try { localStorage.setItem(OGT_BELLEK, JSON.stringify(b)); } catch (e) { }
+    }
+    function epKucuk(e) { return String(e == null ? '' : e).trim().toLowerCase(); }
+    function kkEsc(t) {
+        return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    /* ay•••@gmail.com — e-posta kutuda gizli görünür */
+    K.epGizle = function (e) {
+        e = epKucuk(e);
+        var at = e.lastIndexOf('@');
+        if (at < 1) return e ? e.charAt(0) + '•••' : '';
+        var y = e.slice(0, at);
+        return y.slice(0, y.length <= 3 ? 1 : 2) + '•••' + e.slice(at);
+    };
+    /* hesabın belgesi gelince (sistem/erisim.js) ya da kayıt yazılınca: öğretmen hesabı belleğe */
+    K.ogtHatirla = function (u, v) {
+        try {
+            if (!u || !u.uid || !v || v.role !== 'teacher') return;
+            var e = epKucuk(u.email || v.email);
+            if (!e) return;
+            var b = ogtOku(), x = b.L[u.uid], o = String(v.ogretmenOnay || 'onayli');
+            if (x && x.e === e && x.o === o && Date.now() - (+x.t || 0) < 6 * 3600e3) return;   /* 6 saatte bir tazelenir */
+            b.L[u.uid] = { e: e, o: o, t: Date.now() };
+            ogtYaz(b);
+        } catch (x2) { }
+    };
+    K.ogtBellek = function () { return ogtOku().L; };
+    /* «Kayıt Ol»da: bu tarayıcıda BAŞKA e-postalı öğretmen hesabı var mı? → { uid, e, o, t } | null.
+       Yazılan e-posta bellekteki bir hesabınkiyse null (aynı hesap: varOlanHesap yolu). */
+    K.ikinciKayitBak = function (email) {
+        var e = epKucuk(email), L = ogtOku().L, U = Object.keys(L), en = null, sira = { bekliyor: 0, onayli: 1, reddedildi: 2 };
+        if (!e) return null;
+        for (var i = 0; i < U.length; i++) if (L[U[i]].e === e) return null;
+        if (K._ikinciGec && K._ikinciGec === e) return null;                 /* «Başka bir öğretmenim» dendi */
+        U.forEach(function (u) {
+            var x = L[u], s = sira.hasOwnProperty(x.o) ? sira[x.o] : 1;
+            if (!en || s < en.s || (s === en.s && (+x.t || 0) > en.t)) en = { uid: u, e: x.e, o: x.o, t: +x.t || 0, s: s };
+        });
+        return en;
+    };
+    /* kap: kutunun yazılacağı öğe (hata satırı). girisYap(bilgi) · yineDe(). Kutu çizildiyse true. */
+    K.ikinciKayitSor = function (kap, bilgi, email, girisYap, yineDe) {
+        if (!kap || !bilgi) return false;
+        var ep = '<b dir="ltr" style="unicode-bidi:isolate;color:#2C3E50;">' + kkEsc(K.epGizle(bilgi.e)) + '</b>';
+        var bas, metin;
+        if (bilgi.o === 'bekliyor') {
+            bas = 'Öğretmen kaydın zaten alınmış';
+            metin = 'Bu tarayıcıdan daha önce ' + ep + ' ile öğretmen kaydı yapıldı; yönetici onayını bekliyor. ' +
+                'Yeniden kayıt olman gerekmiyor — onaylanınca o hesapla girersin.';
+        } else if (bilgi.o === 'reddedildi') {
+            bas = 'Bu tarayıcıda öğretmen başvurun var';
+            metin = 'Bu tarayıcıdan daha önce ' + ep + ' ile öğretmen başvurusu yapıldı. Yeni hesap açmak yerine o ' +
+                'hesapla giriş yapıp durumunu görebilirsin.';
+        } else {
+            bas = 'Öğretmen hesabın zaten var';
+            metin = 'Bu tarayıcıda daha önce ' + ep + ' ile öğretmen hesabı açıldı. Yeni kayıt yerine o hesapla giriş ' +
+                'yapabilirsin.';
+        }
+        var tus = 'flex:1 1 170px;min-height:44px;border:0;border-radius:11px;padding:10px 12px;font:inherit;cursor:pointer;';
+        kap.innerHTML =
+            '<span class="kk-ikinci" role="group" aria-label="' + kkEsc(bas) + '" style="display:block;text-align:left;' +
+            'margin:6px 0 2px;padding:11px 13px;border-radius:14px;background:#FFF8E6;border:1.5px solid #F3D9A4;' +
+            'color:#5B4A1F;font-size:14.5px;line-height:1.55;font-weight:600;">' +
+            '<b style="display:flex;align-items:center;gap:7px;color:#2C3E50;font-size:16px;margin:0 0 4px;">' +
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#C98A12" stroke-width="2" ' +
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;">' +
+            '<circle cx="9" cy="8.2" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/>' +
+            '<path d="M16.2 5.4a3.2 3.2 0 0 1 0 6.2M17.4 14.6A5.6 5.6 0 0 1 21 20"/></svg>' + kkEsc(bas) + '</b>' +
+            metin +
+            '<span style="display:block;margin-top:5px;font-size:13px;color:#7A6A3F;">Şifreni hatırlamıyorsan giriş ' +
+            'ekranındaki «Şifremi unuttum»la yenileyebilirsin.</span>' +
+            '<span style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;">' +
+            '<button type="button" data-kk-ikinci="giris" style="' + tus + 'background:#16A085;color:#fff;font-weight:800;">' +
+            'Bu hesapla giriş yap</button>' +
+            '<button type="button" data-kk-ikinci="yeni" style="' + tus + 'background:#F2F5F8;color:#2C3E50;font-weight:700;">' +
+            'Başka bir öğretmenim, yeni kayıt</button>' +
+            '</span></span>';
+        var b = kap.querySelectorAll('button[data-kk-ikinci]');
+        b[0].onclick = function (ev) { if (ev) ev.preventDefault(); kap.innerHTML = ''; if (girisYap) girisYap(bilgi); };
+        b[1].onclick = function (ev) {
+            if (ev) ev.preventDefault();
+            kap.innerHTML = '';
+            K._ikinciGec = epKucuk(email);
+            K._ikinciUyari = 1;                                    /* belgede kayitIzi.uyari: uyarıyı görüp geçti */
+            if (yineDe) yineDe();
+        };
+        try { b[0].focus(); } catch (x) { }
+        return true;
+    };
+    /* öğretmen kaydının belgesine (K.belge): bu tarayıcıda açılmış öğretmen hesapları. Yoksa null. */
+    K.kayitIzi = function () {
+        var ogt = {}, n = 0, L = ogtOku().L;
+        Object.keys(L).forEach(function (u) { if (n < OGT_EN) { ogt[u] = +L[u].t || Date.now(); n++; } });
+        /* hesap koruma belleği (hesap/koruma.js): bu tarayıcıda son 90 günde açılmış öğretmen hesapları */
+        try {
+            var s = JSON.parse(localStorage.getItem('kidefSonHesaplar') || 'null');
+            if (s && s.L && typeof s.L === 'object') Object.keys(s.L).forEach(function (u) {
+                var x = s.L[u];
+                if (x && x.r === 't' && !ogt.hasOwnProperty(u) && n < 12) { ogt[u] = +x.t || Date.now(); n++; }
+            });
+        } catch (e) { }
+        if (!n && !K._ikinciUyari) return null;
+        var iz = { ogt: ogt, t: Date.now() };
+        if (K._ikinciUyari) iz.uyari = 1;
+        return iz;
+    };
+    /* aynı e-postayla yeniden kayıt → zaten kayıtlı (hesap/auth.js) */
+    K.zatenKayitliMetni = function (v) {
+        v = v || {};
+        if (v.role === 'teacher' && v.ogretmenOnay === 'bekliyor') {
+            return 'Bu e-postayla öğretmen kaydın zaten alınmış; yeniden kayıt gerekmez. Yönetici onaylayınca siteyi ' +
+                'bu hesapla kullanabileceksin.';
+        }
+        return 'Bu e-posta ile zaten kayıtlısın; giriş yapıldı.';
+    };
 
     window.KidefKayit = K;
 })();

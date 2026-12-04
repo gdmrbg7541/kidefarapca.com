@@ -48,7 +48,9 @@
        kullanicilar/{uid}.kullanim = {
           toplamSn   : artımlı toplam (saniye)
           gun        : { "2026-11-02": saniye, ... }
-          alan       : { site, kitap, defter, tahta, etkinlik }  (02.11.2026'dan beri)
+          alan       : { site, kitap, defter, tahta, kumanda, canli, etkinlik }  (02.11.2026'dan beri;
+                       kumanda ve canli 04.12.2026'dan beri — öncesinde tahta.html'in hepsi 'tahta')
+          tahtaGun   : { "2026-12-04": saniye, ... } tahtaya yansıtmanın (kumanda + tahta) günleri (04.12.2026)
           oturum     : ziyaret sayısı (tarayıcıda 30 dk ara = yeni ziyaret)
           sonGoruldu : sunucu zaman damgası
           parti      : { <tarayıcı>: son partinin numarası }  (çift yazım kalkanı)
@@ -149,7 +151,14 @@
         try { p = decodeURIComponent(p); } catch (e) { }
         if (/\/kitap\//.test(p) || /flipbook|ikikidijital/.test(p)) return 'kitap';
         if (/\/defter\.html$/.test(p)) return 'defter';
-        if (/\/tahta\.html$/.test(p)) return 'tahta';
+        if (/\/tahta\.html$/.test(p)) {
+            /* KUMANDA AYRI (04.12.2026) — yönetici: "yönetici kısmında en çok tahtayı başka bi cihazı kumanda olarak kullananlara
+               göre de filtreleyebilmek istiyorum". tahta.html'in kumanda yanı (rol=yansit: bilgisayar ya da telefon) 'kumanda',
+               tahta yanı (rol=izle) 'tahta', canlı ders (canli=…) 'canli'. Öncesinde üçü de 'tahta' sayılıyordu. */
+            var q = String(location.search || '');
+            if (/[?&]canli=/.test(q)) return 'canli';
+            return /[?&]rol=izle\b/.test(q) ? 'tahta' : 'kumanda';
+        }
         if (/^\/(index\.html)?$/.test(p)) return 'site';
         return 'etkinlik';
     }
@@ -408,6 +417,9 @@
         var a = {}, av = false;
         Object.keys(u.alan || {}).forEach(function (x) { var v = Math.round(u.alan[x]); if (v > 0) { a[x] = art(v); av = true; } });
         if (av) k.alan = a;
+        var tg = {}, tv = false;                                        /* KUMANDA AYRI (04.12.2026): tahtaya yansıtılan günler */
+        Object.keys(u.tg || {}).forEach(function (d) { var v = Math.round(u.tg[d]); if (v > 0) { tg[d] = art(v); tv = true; } });
+        if (tv) k.tahtaGun = tg;
         if (u.ot > 0) k.oturum = art(u.ot);
         return zamanAsimi(ref.set({ kullanim: k }, { merge: true }), 20000);
     }
@@ -429,7 +441,7 @@
             if (!ucus) {
                 var L = anahtarlar(ON + uid + ':');
                 if (!L.length) return 0;
-                var top = { sn: 0, gun: {}, alan: {}, ot: 0 };
+                var top = { sn: 0, gun: {}, alan: {}, ot: 0, tg: {} };
                 L.forEach(function (k) {
                     var p = yerelJ(k);
                     if (!p || !(p.sn > 0)) return;
@@ -438,9 +450,12 @@
                     Object.keys(p.gun || {}).forEach(function (g) { top.gun[g] = (top.gun[g] || 0) + (+p.gun[g] || 0) * oran; });
                     var a = p.a || 'etkinlik';
                     top.alan[a] = (top.alan[a] || 0) + sn;
+                    if (a === 'kumanda' || a === 'tahta') Object.keys(p.gun || {}).forEach(function (g) {     /* KUMANDA AYRI (04.12.2026) */
+                        top.tg[g] = (top.tg[g] || 0) + (+p.gun[g] || 0) * oran;
+                    });
                     top.ot += (+p.ot || 0);
                 });
-                ucus = { id: tid + '.' + Date.now().toString(36), sn: yuvarla(top.sn), gun: top.gun, alan: top.alan, ot: top.ot, k: L };
+                ucus = { id: tid + '.' + Date.now().toString(36), sn: yuvarla(top.sn), gun: top.gun, alan: top.alan, ot: top.ot, tg: top.tg, k: L };
                 if (!yerelYaz(uk, ucus)) return 0;
                 L.forEach(yerelSil);
             }
@@ -458,6 +473,11 @@
         if (Math.round(u.sn) > 0) k.toplamSn = FV.increment(Math.round(u.sn));
         var gg = {}; Object.keys(u.gun).forEach(function (d) { var v = Math.round(u.gun[d]); if (v > 0) gg[d] = FV.increment(v); });
         k.gun = gg; k.alan = {}; k.alan[ALAN] = FV.increment(Math.round(u.sn));
+        if (ALAN === 'kumanda' || ALAN === 'tahta') {                    /* KUMANDA AYRI (04.12.2026) */
+            var tg2 = {}, tv2 = false;
+            Object.keys(u.gun).forEach(function (d) { var v = Math.round(u.gun[d]); if (v > 0) { tg2[d] = FV.increment(v); tv2 = true; } });
+            if (tv2) k.tahtaGun = tg2;
+        }
         if (u.ot > 0) k.oturum = FV.increment(u.ot);
         return dbAl().collection('kullanicilar').doc(uid).set({ kullanim: k }, { merge: true }).then(function () { return u.sn; }, function () {
             acik.sn += g.sn; acik.ot += g.ot;

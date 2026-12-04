@@ -1064,6 +1064,14 @@
     /* bagKimlik: ogrenciBaglari BELGESININ kimligi (ogrenci uid'i DEGIL).
        Ogrencinin uid'i istegin 'uid' alanindan okunur — kimlik artik
        ogrenci+ogretmen cifti oldugu icin ikisi ayni sey degil.          */
+    /* HESAP KORUMA (04.12.2026): öğrencinin hesabı bu tarayıcıda açıldıysa bağa sessiz işaret (hesap/koruma.js › bagEki) */
+    function bagEk(v, ogrUid) {
+        try {
+            var x = (window.KidefKoruma && window.KidefKoruma.bagEki) ? window.KidefKoruma.bagEki(ogrUid) : null;
+            if (x) Object.keys(x).forEach(function (k) { v[k] = x[k]; });
+        } catch (e) { }
+        return v;
+    }
     OH.istekOnayla = function (bagKimlik, toplu, secimDeg) {
         var u = oturum(), D = veri();
         if (!u || !D) return Promise.resolve(false);
@@ -1169,12 +1177,12 @@
         if (!tAdO || tAdO === 'Belirtilmedi') tAdO = (u.email || '\u00d6\u011fretmen');
 
         var yaz = [
-            D.collection(C_BAG).doc(bagKimlik).set({
+            D.collection(C_BAG).doc(bagKimlik).set(bagEk({
                 durum: 'onayli', lId: it.lId, cId: it.cId, sIdx: it.sIdx,
                 kod: it.kod, tur: 'ogrenci',
                 seviyeAd: it.seviyeAd || '', sinifAd: it.sinifAd || '',
                 onayTarih: zamanDamga()
-            }, { merge: true }),
+            }, ogrUid), { merge: true }),
             /* TAM alanlarla yaziyoruz: davet dokumani yeni olusuyorsa
                kurallar "create" icin ogretmenUid alanini zorunlu kilar. */
             D.collection(C_DAVET).doc(it.kod).set({

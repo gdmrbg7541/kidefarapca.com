@@ -197,13 +197,25 @@
         if (!s.tamam) { hata(s.hata); return; }
         if (!agVar()) { hata('Bağlantı yok: kayıt için internet gerekiyor.'); return; }
 
+        /* İKİNCİ KAYIT UYARISI (04.12.2026): bu tarayıcıda başka e-postalı öğretmen hesabı varsa önce sorulur
+           (hesap/kayitalani.js): «Bu hesapla giriş yap» giriş kipine geçer, e-posta yazılı gelir. */
+        if (KidefKayit.ikinciKayitBak && KidefKayit.ikinciKayitSor) {
+            var ik = KidefKayit.ikinciKayitBak(s.veri.email);
+            if (ik && KidefKayit.ikinciKayitSor($('biyg-hata'), ik, s.veri.email, function (b) {
+                kip = 'giris'; ciz();
+                if ($('biyg-email')) $('biyg-email').value = (b && b.e) || '';
+            }, gonder)) return;
+        }
         try { localStorage.setItem('savedEmail', s.veri.email); } catch (e) { }
         mesgul(true);
         firebase.auth().createUserWithEmailAndPassword(s.veri.email, s.veri.pass)
             .then(function (cred) {
                 return firebase.firestore().collection('kullanicilar')
                     .doc(cred.user.uid)
-                    .set(window.KidefKayit.belge(s.veri, 'teacher'));
+                    .set(window.KidefKayit.belge(s.veri, 'teacher'))
+                    .then(function () {                                  /* İKİNCİ KAYIT UYARISI (04.12.2026) */
+                        if (KidefKayit.ogtHatirla) KidefKayit.ogtHatirla(cred.user, { role: 'teacher', ogretmenOnay: 'bekliyor', email: s.veri.email });
+                    });
             })
             .then(function () {
                 mesgul(false);
@@ -222,6 +234,7 @@
                 if (KidefKayit.hesapZatenVarMi && KidefKayit.hesapZatenVarMi(err)) {
                     KidefKayit.varOlanHesap(s.veri, 'teacher').then(function (r) {
                         mesgul(false);
+                        if (KidefKayit.ogtHatirla && r.user && r.belge) KidefKayit.ogtHatirla(r.user, r.belge);   /* İKİNCİ KAYIT UYARISI (04.12.2026) */
                         if (r.durum !== 'yazildi') { kapat(); return; }      /* zaten kayıtlı: giriş yapıldı */
                         var k = panel.querySelector('#biyg-kart');
                         k.innerHTML = '<button type="button" id="biyg-kapat" aria-label="Kapat">&times;</button>' +

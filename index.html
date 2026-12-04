@@ -453,7 +453,7 @@
     <script src="sistem/karekodyedek.js?v=20a3ba23"></script>
     <script src="sistem/kilit.js?v=ef22336a"></script>
     <!-- Erişim katmanı: kilitli sitede öğrenci kategori kısıtı + öğretmen onay kapısı -->
-    <script src="sistem/erisim.js?v=83372b2c"></script>
+    <script src="sistem/erisim.js?v=20159fc6"></script>
     <!-- ONAYDAN SONRA PAYLAŞILACAK MESAJ (07.10.2026) — öğretmen:
          "bi öğretmeni onayladıktan sonra onun ismiyle bi hoşgeldin
          mesajı ve tavsiyelerini isteyen, eleştirilerini bekleyen bi
@@ -8487,14 +8487,14 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- Kayıt alanlarının ve kullanicilar belgesinin tek kaynağı; auth.js'ten
          ÖNCE yüklenmeli. Aynı dosyayı bilgi yarışmasındaki yerinde kayıt
          paneli de okuyor (hesap/biygiris.js). -->
-    <script src="hesap/kayitalani.js?v=72a6afda"></script>
+    <script src="hesap/kayitalani.js?v=e7ac6919"></script>
     <!-- KAYDINI TAMAMLA (26.10.2026): hesabı olup site kaydı olmayan (yönetici
          silmiş ya da kayıt yarım kalmış) kişiye girişte rol ve bilgilerini sorar,
          kayıt belgesini yeniden yazar; kişi yönetici listelerine düşer. -->
     <script src="hesap/kayittamamla.js?v=dd44af51"></script>
-    <script src="hesap/auth.js?v=a7a2cd7c"></script>
+    <script src="hesap/auth.js?v=bb9b4e19"></script>
     <!-- Sitede gecirilen sure: yalniz etkin sure sayilir, kullanicilar/{uid}.kullanim -->
-    <script src="sistem/kullanimsure.js?v=9814d3a1"></script>
+    <script src="sistem/kullanimsure.js?v=8daf0b00"></script>
     <!-- Materyal kullanım raporu: Materyaller sekmesinde açılan dosyaları ve
          sekmenin açık kaldığı süreyi ölçer; sınıf listesindeki oktan açılır. -->
     <script src="sistem/materyalrapor.js?v=d1d861f9"></script>
@@ -8569,10 +8569,10 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- Telefonu tek tıkla kopyala (05.10.2026) — yönetici öğretmen
          onaylarında numarayı fareyle seçmek zorunda kalmasın. -->
     <script src="sistem/telkopya.js?v=a9fb4942"></script>
-    <script src="hesap/teacher-admin.js?v=b7cb4acd"></script>
+    <script src="hesap/teacher-admin.js?v=710e726a"></script>
     <!-- Yonetici > ogretmen penceresi (19.10.2026): genel (sure, siniflar),
          ucret durumu, takvim, kayit anketi — ogretmenler listesi kart kart -->
-    <script src="hesap/ogretmen-detay.js?v=b0e9e5e9"></script>
+    <script src="hesap/ogretmen-detay.js?v=5b3abead"></script>
     <script src="hesap/hesapyardim.js?v=d3b17818"></script>
     <!-- BEKLENEN DESTEK (19.10.2026): ogretmen profilinde aylik destek karti
          (ogretmen sayisina gore tutar, odeme bildirimi); yoneticide odeme
@@ -8580,8 +8580,10 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- DENEME HAKLARI (24.10.2026): destek vermeyen öğretmene bazı araçlarda
          5 deneme hakkı, bir kez (kartta 5 → 4; 25.10.2026'ya dek haftalıktı);
          Kelime Çarkı 25.10.2026'dan beri ücretsiz; durumu destek.js yazar -->
-    <script src="sistem/hak.js?v=60be852c"></script>
-    <script src="hesap/destek.js?v=d71c03cf"></script>
+    <script src="sistem/hak.js?v=91bef842"></script>
+    <script src="hesap/destek.js?v=5f1c1473"></script>
+    <!-- HESAP KORUMA VE ENGEL (04.12.2026): sessiz önlemler, mesajlı şartlı engel (hesap/koruma.js) -->
+    <script src="hesap/koruma.js?v=315c4c36"></script>
     <!-- MAĞAZA (02.12.2026): ana sayfadaki raf + sipariş penceresi (IBAN'ı hesap/checkout.js'ten okur) -->
     <script src="sistem/magaza.js?v=ae6dd46f"></script>
     <script src="sistem/alarm.js?v=5af5693a"></script>
@@ -8635,7 +8637,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- Sınıf Defteri: şubenin 36 haftalık ders defteri.
          listelerim.js ve oturumguvenlik.js'ten SONRA: switchTab'ı sarıyor. -->
     <script src="hesap/sinifdefteri.js?v=ce80dc4d"></script>
-    <script src="hesap/ogrencihesap.js?v=72c5d597"></script>
+    <script src="hesap/ogrencihesap.js?v=67e0331e"></script>
     <script src="sistem/ihoneri.js?v=ce9c6951"></script>
     <!-- ÖĞRENCİ · SINIFIM (26.10.2026): giriş yapmış öğrenciye kendi sınıfının
          ders kitabı ve etkinlik kartları (öğretmen belgeleri yok). Öğretmen bağı

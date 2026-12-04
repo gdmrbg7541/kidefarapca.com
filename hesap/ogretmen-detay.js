@@ -184,12 +184,15 @@
 
     /* NEREDE (02.11.2026): sistem/kullanimsure.js sayfa türüne göre de yazar (kullanim.alan) */
     var ALANLAR = [['site', 'Ana sayfa'], ['kitap', 'Dijital kitap'], ['defter', 'Defter'],
-                   ['tahta', 'Tahta'], ['etkinlik', 'Etkinlik ve araçlar']];
-    function alanSatiri(A) {
+                   ['tahta', 'Tahta'], ['kumanda', 'Kumanda'], ['canli', 'Canlı ders'], ['etkinlik', 'Etkinlik ve araçlar']];
+    /* KUMANDA AYRI (04.12.2026): tahta.html'in kumanda yanı ve canlı ders ayrı sayılıyor; tahtaya yansıtılan gün (tahtaGun) */
+    function alanSatiri(A, TG) {
         A = A || {};
         var p = ALANLAR.filter(function (x) { return (+A[x[0]] || 0) >= 60; }).map(function (x) {
             return '<span><b>' + esc(sure(A[x[0]])) + '</b> ' + esc(x[1]) + '</span>';
         });
+        var tg = TG ? Object.keys(TG).length : 0;
+        if (tg) p.push('<span><b>' + tg + ' gün</b> tahtaya yansıtma</span>');
         return p.length ? '<div class="ogd-alan"><small>NEREDE — 2 KASIM 2026\'DAN BERİ</small>' + p.join('') + '</div>' : '';
     }
 
@@ -223,7 +226,7 @@
             '</div>' +
             (son14 ? '<div class="ogd-gun">' + cubuk + '</div>'
                    : '<p class="ogd-yok" style="margin:10px 0 0;">Son 14 günde kayıt yok.</p>') +
-            alanSatiri(kul.alan) +
+            alanSatiri(kul.alan, kul.tahtaGun) +
             '<p style="margin:10px 0 0; font-size:.78rem; color:#A9B2BD; line-height:1.5;">' +
               'Yalnız <b>etkin</b> süre sayılır: sayfa görünür olacak ve son 5 dakikada bir dokunuş olacak ' +
               '(tam ekran sunumda 15 dk); sesi açık video ya da ses oynarken de sayılır. Aynı anda açık iki ' +
@@ -345,7 +348,8 @@
             '<span class="ogd-avatar" style="background:hsl(' + ton + ',70%,93%); color:hsl(' + ton + ',45%,32%);">' +
               esc(bas2(b.ad, b.email)) + '</span>' +
             '<div class="ogd-kim">' +
-              '<div class="ogd-ad">' + esc(b.ad || '(isim yok)') + ' ' + durumRozet(onay) + '</div>' +
+              '<div class="ogd-ad">' + esc(b.ad || '(isim yok)') + ' ' + durumRozet(onay) +
+                (window.KidefEngel ? window.KidefEngel.rozetHtml(uid, doc.engel) : '') + '</div>' +          /* HESAP ENGELİ (04.12.2026) */
               '<div class="ogd-eposta">' + esc(b.email || '') +
                 ((window.KidefHesapYardim && KidefHesapYardim.basUyari) ? KidefHesapYardim.basUyari(b.email) : '') + '</div>' +
               '<div class="ogd-cipler">' +
@@ -357,6 +361,7 @@
               '</div>' +
             '</div>' +
             '<div class="ogd-islem">' + islem +
+              (window.KidefEngel ? window.KidefEngel.tusHtml(uid, doc.engel, 'ogd-tus', { ad: b.ad || b.email, email: b.email, rol: 'teacher' }) : '') +
               '<button type="button" class="ogd-kapat" aria-label="Kapat">&times;</button></div>' +
             '</div>';
     }

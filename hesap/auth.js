@@ -432,6 +432,13 @@ function authIslemi() {
         }
 
         const regRole = (selectedRole === 'admin' ? 'student' : selectedRole);
+        /* İKİNCİ KAYIT UYARISI (04.12.2026) — yönetici: "bi kere kayıt olmak için bilgilerini gönderen bir öğretmen,
+           tekrar kaydolmaya çalışınca bi uyarı verilsin". Bu tarayıcıda başka e-postalı öğretmen hesabı varsa kayıt
+           durur: «Bu hesapla giriş yap» ya da «Başka bir öğretmenim, yeni kayıt» (hesap/kayitalani.js). */
+        if (regRole === 'teacher' && window.KidefKayit && KidefKayit.ikinciKayitBak && KidefKayit.ikinciKayitSor) {
+            const _ik = KidefKayit.ikinciKayitBak(email);
+            if (_ik && KidefKayit.ikinciKayitSor(errorEl, _ik, email, ikinciKayitGiris, function () { authIslemi(); })) return;
+        }
         isRegistering = true;
         firebase.auth().createUserWithEmailAndPassword(email, pass)
         .then((userCredential) => {
@@ -491,7 +498,9 @@ function authIslemi() {
                     .then((s) => {
                         if (s.durum === 'yazildi') { kayitBelgesiYazildi(s.user, s.belge); return; }
                         isRegistering = false;
-                        showCustomAlert("Bu e-posta ile zaten kayıtlısın; giriş yapıldı.");
+                        /* İKİNCİ KAYIT UYARISI (04.12.2026): onay bekleyen öğretmene "kaydın zaten alınmış" */
+                        showCustomAlert((window.KidefKayit && KidefKayit.zatenKayitliMetni)
+                            ? KidefKayit.zatenKayitliMetni(s.belge) : "Bu e-posta ile zaten kayıtlısın; giriş yapıldı.");
                         if (typeof window.kidefOturumBelgesiniIsle === 'function') window.kidefOturumBelgesiniIsle(s.user);
                     })
                     .catch((e2) => { isRegistering = false; errorEl.innerText = girisHataMetni(e2, 'kayit'); });
@@ -502,6 +511,19 @@ function authIslemi() {
     }
 }
 
+
+/* İKİNCİ KAYIT UYARISI (04.12.2026): «Bu hesapla giriş yap» — giriş ekranına geçer, önceki hesabın e-postası
+   yazılı gelir, imleç şifrede (giriş ekranı hesap/kayitanketi.js'te ~220 ms sonra açılıyor). */
+function ikinciKayitGiris(b) {
+    try {
+        if (!isLoginMode) { if (typeof window.moduDegistir === 'function') window.moduDegistir(); else moduDegistir(); }
+        var em = document.getElementById('email');
+        if (em && b && b.e) { em.value = b.e; try { em.dispatchEvent(new Event('input', { bubbles: true })); } catch (x) { } }
+        var pw = document.getElementById('password');
+        if (pw) pw.value = '';
+        setTimeout(function () { var p2 = document.getElementById('password'); if (p2) { try { p2.focus(); } catch (x) { } } }, 280);
+    } catch (e) { }
+}
 
 // YÖNETİCİ her zaman TÜM paketleri (çevrimdışı + online) satın almış sayılır.
 // Paket verisi geç yüklense bile render sırasında tekrar çağrılarak garanti altına alınır.
@@ -546,6 +568,7 @@ function kayitBelgesiYazildi(user, _kayit) {
             onay: _kayit.ogretmenOnay || ''
         });
         if (window.KidefErisim && KidefErisim.belgeGeldi) KidefErisim.belgeGeldi(user, _kayit);
+        if (window.KidefKayit && KidefKayit.ogtHatirla) KidefKayit.ogtHatirla(user, _kayit);    /* İKİNCİ KAYIT UYARISI (04.12.2026) */
     } catch (e) { }
     selectedRole = regRole;
     isRegistering = false;

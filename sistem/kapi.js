@@ -94,6 +94,13 @@
        getirir, değilse «destekle açılır» penceresi (sistem/hak.js). Öğretmenin öğrenci görünümü (defter.html?izle=1&l=…)
        ve Yazı Çalışması (defter.html?yazi=N) etkilenmez. Veri silinmez.
 
+   HESAP ENGELİ (04.12.2026)
+     Yönetici: "istediğim bi öğrenci veya öğretmene mesajlı şartlı engel atabilir miyim, mesela öğretmen olduğunuz
+     tespit edildi gibi, bunu çeşitlendir, ücreti ödedikten sonra tekrar kullanabilirler vs". Yöneticinin engellediği
+     hesabın (hesap/koruma.js ana sayfada yazar: localStorage kidefEngelDurum = {uid, e}) bu tarayıcıdaki oturumu her
+     sayfadan ana sayfaya gider; perdeyi (mesaj, şart, «Ödeme yap») ana sayfa gösterir. Süreli engelin süresi geçtiyse
+     dokunulmaz. Çerçevede, karekodla yarışmaya katılımda ve canlı dersin öğrenci sayfasında bir şey yapılmaz.
+
    DÜRÜSTLÜK NOTU: site statik barındırıldığı için bu da bir kapı
    perdesidir; normal ziyaretçiyi durdurur, tarayıcı ayarıyla aşılabilir.
    Asıl veri koruması Firestore kurallarındadır.
@@ -137,7 +144,7 @@
             var _ke = document.createElement('script');
             _ke.id = 'kidefKullanimJs';
             _ke.async = true;
-            _ke.src = _ks.replace(/sistem\/kapi\.js[\s\S]*$/, 'sistem/kullanimsure.js?v=9814d3a1');
+            _ke.src = _ks.replace(/sistem\/kapi\.js[\s\S]*$/, 'sistem/kullanimsure.js?v=8daf0b00');
             (document.head || document.documentElement).appendChild(_ke);
         }
     } catch (e) { }
@@ -631,6 +638,28 @@
         return true;
     }
 
+    /* ------------------------------------------------- HESAP ENGELİ (04.12.2026) — bkz. baştaki not */
+    function engelli() {
+        if (yabanciCerceve) return null;
+        var c = null;
+        try { c = JSON.parse(yerelAl('kidefEngelDurum') || 'null'); } catch (e) { c = null; }
+        if (!c || !c.uid || !c.e || !c.e.kosul) return null;
+        if (c.e.kosul === 'sure' && !(+c.e.bit > Date.now())) return null;            /* süresi geçti */
+        return c;
+    }
+    Z.engelli = engelli;
+    function egYonlendir() {
+        var s = null;
+        try { s = JSON.parse(sessionStorage.getItem('kidefKapiEgSayac') || 'null'); } catch (e) { }
+        if (!s || Date.now() - s.t > 60000) s = { n: 0, t: Date.now() };
+        if (s.n >= 3) return false;                                   /* döngü kalkanı */
+        s.n++;
+        try { sessionStorage.setItem('kidefKapiEgSayac', JSON.stringify(s)); } catch (e) { }
+        var k = (_ms && /sistem\/kapi\.js/.test(_ms)) ? _ms.replace(/sistem\/kapi\.js[\s\S]*$/, '') : '/';
+        location.replace(k + 'index.html');
+        return true;
+    }
+
     /* ------------------------------------------------------------ akış */
     function akis() {
         var kilit = yerelAl(KILIT);
@@ -669,10 +698,17 @@
         location.replace(_ogr.kendi ? kok + 'kitap/' + _ogr.kendi + '/index.html' : kok + 'index.html#sinifim');
         return true;
     }
-    var _dk = donemKilidi();
-    var _ob = _dk ? null : ogrBaska();
-    var _oo = (_dk || _ob) ? null : ogrOzel();                       /* ÖĞRETMEN BÖLÜMLERİ VE ÖĞRENCİ KİLİDİ (03.12.2026) */
-    if (_dk) {
+    var _eg = engelli();                                              /* HESAP ENGELİ (04.12.2026) */
+    var _dk = _eg ? null : donemKilidi();
+    var _ob = (_eg || _dk) ? null : ogrBaska();
+    var _oo = (_eg || _dk || _ob) ? null : ogrOzel();                /* ÖĞRETMEN BÖLÜMLERİ VE ÖĞRENCİ KİLİDİ (03.12.2026) */
+    if (_eg) {
+        gizle();
+        oturumUid(function (uid) {
+            if (uid && uid === _eg.uid && egYonlendir()) { yonlendi = true; return; }
+            akis();
+        });
+    } else if (_dk) {
         gizle();
         oturumUid(function (uid) {
             if (uid && uid === _dk.uid && dkYonlendir()) { yonlendi = true; return; }

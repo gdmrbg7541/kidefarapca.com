@@ -170,13 +170,30 @@
           function () { D.ogrenciOnay = KidefKayit.meslekAnahtar(mk); gonder(); })) return;
     }
 
+    /* İKİNCİ KAYIT UYARISI (04.12.2026): bu tarayıcıda başka e-postalı öğretmen hesabı varsa önce sorulur
+       (hesap/kayitalani.js): «Bu hesapla giriş yap» giriş kipine geçer, e-posta yazılı gelir. */
+    if (D.rol === 'teacher' && KidefKayit.ikinciKayitBak && KidefKayit.ikinciKayitSor) {
+      var ik = KidefKayit.ikinciKayitBak(s.veri.email), he2 = el('hata-mesaji');
+      if (ik && he2) {
+        he2.style.display = 'block';
+        if (KidefKayit.ikinciKayitSor(he2, ik, s.veri.email, function (b) {
+          if (!D.girisKipi) kipDegistir();
+          if (el('email')) el('email').value = (b && b.e) || '';
+          if (el('password')) { el('password').value = ''; try { el('password').focus(); } catch (x) { } }
+        }, gonder)) return;
+      }
+    }
     var rol = (D.rol === 'teacher') ? 'teacher' : 'student';
     mesgul(true);
     firebase.auth().createUserWithEmailAndPassword(s.veri.email, s.veri.pass)
       .then(function (cred) {
         return firebase.firestore().collection('kullanicilar')
           .doc(cred.user.uid).set(window.KidefKayit.belge(s.veri, rol))
-          .then(function () { return cred; });
+          .then(function () {
+            /* İKİNCİ KAYIT UYARISI (04.12.2026): öğretmen hesabı bu tarayıcının belleğine */
+            if (rol === 'teacher' && KidefKayit.ogtHatirla) KidefKayit.ogtHatirla(cred.user, { role: 'teacher', ogretmenOnay: 'bekliyor', email: s.veri.email });
+            return cred;
+          });
       })
       .then(function (cred) {
         mesgul(false); kapat();
@@ -190,7 +207,8 @@
         if (KidefKayit.hesapZatenVarMi && KidefKayit.hesapZatenVarMi(e)) {
           KidefKayit.varOlanHesap(s.veri, rol).then(function (r) {
             mesgul(false); kapat();
-            try { alert(r.durum === 'yazildi' ? window.KidefKayit.bitisMesaji(rol) : 'Bu e-posta ile zaten kayıtlısın; giriş yapıldı.'); } catch (x) {}
+            if (KidefKayit.ogtHatirla && r.user && r.belge) KidefKayit.ogtHatirla(r.user, r.belge);   /* İKİNCİ KAYIT UYARISI (04.12.2026) */
+            try { alert(r.durum === 'yazildi' ? window.KidefKayit.bitisMesaji(rol) : (KidefKayit.zatenKayitliMetni ? KidefKayit.zatenKayitliMetni(r.belge) : 'Bu e-posta ile zaten kayıtlısın; giriş yapıldı.')); } catch (x) {}
             if (typeof D.bittiginde === 'function') D.bittiginde({ kip: r.durum === 'yazildi' ? 'kayit' : 'giris', rol: rol, user: r.user });
           }).catch(function (e2) { mesgul(false); hata(hataMetni(e2, 'kayit')); });
           return;

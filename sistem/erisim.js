@@ -53,6 +53,7 @@
        başında + ve boşluk olmadan (wa.me böyle istiyor).
        Not: bu numara sayfa kaynağında görünür — gizli bir hat verme. */
     var WP_NUMARA = '905386482614';
+    E.wpNumara = WP_NUMARA;          /* HESAP ENGELİ (04.12.2026): engel perdesinin «Yöneticiye yaz»ı (hesap/koruma.js) */
 
     var GOVDE_SINIF = 'erisim-ogrenci-kisit';
     var PERDE_ID = 'ogretmenOnayPerde';
@@ -122,6 +123,16 @@
               'Başvurun sıraya alındı; <b>yönetici onayladıktan sonra siteyi ' +
               'kullanabileceksin</b>. Onaylandığında bu ekran kendiliğinden kalkar — ' +
               'sayfayı açık bırakabilirsin.';
+        /* MÜKERRER KAYIT (04.12.2026): yönetici bu kaydı aynı kişinin ikinci kaydı diye kapattı
+           (hesap/teacher-admin.js «Mükerrer · kapat» → E.mukerrer) — öbür hesabıyla girmesi söylenir */
+        var muk = red && !!(E._belge && E._belge.redNeden === 'mukerrer');
+        if (muk) {
+            var mep = String(E._belge.mukerrerEp || '').replace(/[&<>"']/g, '');
+            baslik = 'Başka bir hesabın var';
+            metin = 'Bu öğretmen kaydı, aynı kişiye ait başka bir kayıt olduğu için kapatıldı. ' +
+                (mep ? 'Öbür hesabınla giriş yap: <b dir="ltr" style="unicode-bidi:isolate">' + mep + '</b>. ' : 'Öbür hesabınla giriş yap. ') +
+                'Şifreni hatırlamıyorsan giriş ekranındaki «Şifremi unuttum»la yenileyebilirsin.';
+        }
 
         /* Hazır mesajlı WhatsApp bağlantısı. Mesajı öğretmen gönderiyor,
            bu yüzden birinci ağızdan yazılı; içinde kaydı bulmaya yetecek
@@ -132,6 +143,8 @@
                'başvurum onaylanmamış görünüyor. Yardımcı olabilir misiniz?')
             : ('Merhaba, kidefarapca.com\'a öğretmen hesabı açtım, onayınızı ' +
                'bekliyorum.');
+        if (muk) govde = 'Merhaba, kidefarapca.com\'daki öğretmen kaydım başka bir hesabım olduğu için ' +
+                         'kapatılmış görünüyor. Yardımcı olabilir misiniz?';
         var satirlar = [govde, ''];
         if (k.ad)    satirlar.push('Ad Soyad: ' + k.ad);
         if (k.email) satirlar.push('E-posta: ' + k.email);
@@ -192,9 +205,11 @@
             /* sayfanın kendi biçimi yoksa (index dışı sayfalar) bu dosyadaki */
             try { if (getComputedStyle(p).position !== 'fixed') stilKur(); } catch (e) { stilKur(); }
         }
-        if (p.dataset.durum !== String(durum)) {
+        /* MÜKERRER KAYIT (04.12.2026): reddedilen kaydın «mükerrer» hâli ayrı metin */
+        var anahtar = String(durum) + ((durum === 'reddedildi' && E._belge && E._belge.redNeden === 'mukerrer') ? ':m' : '');
+        if (p.dataset.durum !== anahtar) {
             p.innerHTML = perdeHtml(durum);
-            p.dataset.durum = String(durum);
+            p.dataset.durum = anahtar;
         }
         p.style.display = 'flex';
         /* Arkadaki giriş penceresi açık kalmasın: perde tek başına dursun */
@@ -289,14 +304,19 @@
             tel: (v.phone && v.phone !== 'Belirtilmedi') ? v.phone : ''
         };
     }
+    /* İKİNCİ KAYIT UYARISI (04.12.2026): bu tarayıcıda açılan öğretmen hesabı belleğe (hesap/kayitalani.js;
+       öğretmen kaydında başka e-postayla yeniden kayda uyarı) */
+    function ogtIz(u, v) { try { if (window.KidefKayit && KidefKayit.ogtHatirla) KidefKayit.ogtHatirla(u, v); } catch (e) { } }
     /* hesap/auth.js belgeyi okuyunca (ya da kayıtta yazınca) çağırır */
     E.belgeGeldi = function (u, v) {
         if (!u || !v) return;
         if (E._uid && E._uid !== u.uid) return;          /* başka hesabın geç kalmış cevabı */
         E._uid = u.uid;
+        E._belge = v;                                    /* HESAP KORUMA (04.12.2026) */
         E._onay = v.ogretmenOnay;
         E._rol = v.role || '';
         kisiYaz(v, u);
+        ogtIz(u, v);
         uygula();
     };
 
@@ -308,6 +328,7 @@
         if (E._uid !== uid) {                              /* hesap değişti: baştan */
             E._uid = uid;
             E._onay = undefined; E._rol = '';
+            E._belge = null;                  /* HESAP KORUMA (04.12.2026): hesabın kendi belgesi (hesap/koruma.js okur) */
             E._kisi = {};                     /* WhatsApp mesajı için ad/e-posta/telefon */
             var son = onbellekOnay(uid);
             if (son) { E._onay = son; E._rol = 'teacher'; kisiYaz(null, u); }
@@ -320,9 +341,11 @@
                     if (E._uid !== uid) return;
                     if (!doc.exists) return;                 /* kayıt belgesi henüz yazılmadı */
                     var v = doc.data() || {};
+                    E._belge = v;                            /* HESAP KORUMA (04.12.2026) */
                     E._onay = v.ogretmenOnay;
                     E._rol = v.role || '';
                     kisiYaz(v, u);
+                    ogtIz(u, v);
                     uygula();
                 }, function () { /* kural/çevrimdışı: son bilinen durum korunur */ });
         } catch (e) { }
@@ -455,6 +478,15 @@
        reddedildiği görünsün. Kural yöneticiye her alanı açık. */
     E.reddet = function (uid) {
         var v = { ogretmenOnay: 'reddedildi' };
+        try { v.redTarihi = firebase.firestore.FieldValue.serverTimestamp(); } catch (e) { }
+        /* MÜKERRER KAYIT (04.12.2026): düz red eski «mükerrer» nedenini siler */
+        try { var sil = firebase.firestore.FieldValue.delete(); v.redNeden = sil; v.mukerrerAsil = sil; v.mukerrerEp = sil; } catch (e) { }
+        return firebase.firestore().collection('kullanicilar').doc(uid).update(v);
+    };
+    /* MÜKERRER KAYIT (04.12.2026) — yönetici «Mükerrer · kapat»: aynı kişinin ikinci kaydı. Hesap silinmez;
+       perde öbür hesapla girmesini söyler (asilEp: asıl hesabın gizli e-postası, ay•••@gmail.com). */
+    E.mukerrer = function (uid, asilUid, asilEp) {
+        var v = { ogretmenOnay: 'reddedildi', redNeden: 'mukerrer', mukerrerAsil: String(asilUid || ''), mukerrerEp: String(asilEp || '') };
         try { v.redTarihi = firebase.firestore.FieldValue.serverTimestamp(); } catch (e) { }
         return firebase.firestore().collection('kullanicilar').doc(uid).update(v);
     };
