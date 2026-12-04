@@ -75,15 +75,15 @@
      ?donemkilit=<sayfa> ile gelir). Hiçbir veri silinmez. «Destek isteğe bağlıdır» notları kalktı.
      KİDEF KİTABI DA KİLİTLİ (03.11.2026) — yönetici: "kidef flipbook u da kilitli olsun 2. dönem destek
      vermeyene": kitap/kidef-arapca-2-baski/ kilitli öğretmene kapalı; MEB ders kitapları ve Pratik Sayfalar açık.
-   ÖĞRENCİ KİLİDİ (03.12.2026)
+   ÖĞRENCİ KİLİDİ (03.12.2026; gönüllü tutar 04.12.2026)
      Yönetici: "öğrencide öğretmenin defterine ulaşmak, öğretmenin oluşturduğu kitapçığa ulaşmak, defter kullanmak
-     gibi şeylerde kilit olsun, bunları kullanmak isterse destek versin, dönemlik öğretmenle aynı ücret". Seçimler:
-     hemen kilitli · yalnız bu üçü. Öğrenci hesabında Öğretmen Defteri (ogtDefter), kitapçıklar (kitapcik) ve Defterim
-     (defterim) bu dönemin desteği onaylanınca açılır; deneme hakkı yok. Durumu hesap/destek.js yazar
-     (kidefDestekDurum.ogr = {acik, durum, pay, kisi, verilen, eksik, bekleyen, bit, …}).
+     gibi şeylerde kilit olsun, bunları kullanmak isterse destek versin" · 04.12: "gönüllülüğe göre destek olsunlar".
+     Seçimler: hemen kilitli · yalnız bu üçü · kilit kalsın, tutar gönüllü. Öğrenci hesabında Öğretmen Defteri
+     (ogtDefter), kitapçıklar (kitapcik) ve Defterim (defterim) onaylı destekle (dilediği tutar) o dönemin sonuna dek
+     açılır; deneme hakkı yok. Durumu hesap/destek.js yazar (kidefDestekDurum.ogr = {acik, durum, verilen, bekleyen, bit, …}).
      KidefHak.ogrKarar(oz) → 'acik' | 'kilitli' | 'bekle' (öğrencinin durumu bu tarayıcıda henüz yok) ·
-     ogrPencere(oz) «destekle açılır» · ogrBekle(oz, ms) → Promise<bool>. Ana sayfadaki kartlarda kilit rozeti;
-     index.html kartı açmadan önce sorar, öbür sayfaları sistem/kapi.js kapatır. Öğretmen ve yönetici etkilenmez.
+     ogrPencere(oz) «…, destek olan öğrencilere açık» · ogrBekle(oz, ms) → Promise<bool>. Ana sayfadaki kartlarda kilit
+     rozeti; index.html kartı açmadan önce sorar, öbür sayfaları sistem/kapi.js kapatır. Öğretmen ve yönetici etkilenmez.
    ===================================================================== */
 (function () {
   'use strict';
@@ -273,7 +273,7 @@
     var sn = sinirsizNotu();
     var ic = k > 0 ? '<b>' + k + '</b>' : KILIT, t = k > 0 ? k + ' deneme hakkın kaldı (' + sn + ')' : 'Deneme hakların bitti — ' + sn;
     if (YALNIZ[r.getAttribute('data-kh')]) t = 'Kidef\'i destekleyen öğretmenlere açık';
-    else if (OGR_AD[r.getAttribute('data-kh')]) t = OGR_AD[r.getAttribute('data-kh')] + ' destekle açılır';      /* ÖĞRENCİ KİLİDİ */
+    else if (OGR_AD[r.getAttribute('data-kh')]) t = OGR_AD[r.getAttribute('data-kh')] + ', destek olan öğrencilere açık';      /* ÖĞRENCİ KİLİDİ */
     else if (durum().kilit && !KITAP_ARAC[r.getAttribute('data-kh')]) t = '2. dönemde desteğinle açılır';   /* 2. DÖNEM KİLİDİ */
     if (r.getAttribute('data-k') === String(k)) return;             /* değişmediyse DOM'a dokunma (gözlemci döngüsü olmasın) */
     r.setAttribute('data-k', String(k));
@@ -474,17 +474,18 @@
   function tlYaz(n) { return Math.round(+n || 0).toLocaleString('tr-TR') + ' TL'; }
   function ogrPencere(oz) {
     var d = al(K_DURUM, null) || {}, o = (d.rol === 'student' && d.ogr && typeof d.ogr === 'object') ? d.ogr : {};
-    var ad = OGR_AD[oz] || 'Bu bölüm', pay = +o.kisi > 0 ? +o.kisi : +o.pay;
+    var ad = OGR_AD[oz] || 'Bu bölüm';
     return pencere('<div class="kh-ik">' + KILIT + '</div>' +
-      '<h3>' + esc(ad) + ' destekle açılır</h3>' +
-      '<p>Öğretmeninin defteri, hazırladığı kitapçıklar ve kendi Arapça defterin, Kidef\'e destek veren öğrencilere açık. ' +
-        (pay > 0 ? 'Bu dönemin payı <b>' + esc(tlYaz(pay)) + '</b>, öğretmenlerle aynı.' : 'Dönem payı öğretmenlerle aynı.') + '</p>' +
+      '<h3>' + esc(ad) + ', destek olan öğrencilere açık</h3>' +
+      '<p>Kidef\'teki defterler, kitapçıklar ve etkinlikler gönüllü bir emekle hazırlanıyor. Bu çalışmalara katkı vermek istersen ' +
+        'dilediğin tutarla destek olabilirsin; desteğin onaylanınca Öğretmen Defteri, kitapçıklar ve Defterim, destek olduğun dönem ' +
+        'boyunca senin için açık olur.</p>' +
       (o.bekleyen ? '<p class="kh-yesil">Ödeme bildirimin yöneticide; onaylanınca kendiliğinden açılır.</p>'
-        : (+o.verilen > 0 ? '<p class="kh-yesil">Bu dönem verdiğin <b>' + esc(tlYaz(o.verilen)) + '</b> · kalan <b>' + esc(tlYaz(o.eksik)) + '</b>.</p>' : '')) +
-      '<div class="kh-tus"><a class="kh-destek kh-ogr" href="' + esc(_destekAdres) + '">' + KALP + 'Destek ver</a>' +
+        : o.durum === 'tamam' ? '<p class="kh-yesil">Desteğin işlendi; kısa süre içinde açılır.</p>' : '') +      /* KURAL EKİ (03.12.2026) */
+      '<div class="kh-tus"><a class="kh-destek kh-ogr" href="' + esc(_destekAdres) + '">' + KALP + 'Destek ol</a>' +
       '<button type="button" class="kh-kapat">Kapat</button></div>' +
-      '<small>Ödevler, oyunlar, ders kitapların ve canlı derse katılım ücretsiz. Verilerin silinmez; destek onaylanınca kaldığın yerden sürersin.</small>',
-      ad + ' destekle açılır');
+      '<small>Destek olmak isteğe bağlıdır. Ödevler, oyunlar, ders kitapların ve canlı derse katılım herkese ücretsiz; verilerin silinmez.</small>',
+      ad + ', destek olan öğrencilere açık');
   }
   /* durum bu tarayıcıda henüz yoksa hesap/destek.js'in yazmasını bekler; kilitliyse ya da süre dolunca pencere */
   function ogrBekle(oz, ms) {

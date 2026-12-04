@@ -61,7 +61,8 @@
         { uid, tur, durum:'bekliyor'|'onaylandi'|'reddedildi', tutar, ay,
           aylik, aciklama, not, kod, name, email, phone, createdAt }
         ÖĞRENCİ (03.12.2026): öğrencinin bildiriminde kim:'ogrenci'; defter
-        kaydında kim:'ogrenci', ad (bkz. ÖĞRENCİ DESTEK KİLİDİ).
+        kaydında kim:'ogrenci', ad; gönüllü tutar secim: 't20' | 't50' | 't100' | 'serbest'
+        (04.12.2026; bkz. ÖĞRENCİ DESTEK KİLİDİ).
         "status" alanı bilerek YOK: mağazanın Ödeme Onayları listesi
         (status=='pending') bunu paket siparişi sanıp öğrenciye
         tanımlamaya kalkmasın.
@@ -565,6 +566,7 @@
     }
     function secimYazi(b) {
         var s = b && b.secim;
+        if (b && b.kim === 'ogrenci') return 'gönüllü destek';            /* ÖĞRENCİ DESTEK KİLİDİ (gönüllü tutar, 04.12.2026) */
         if (s === 'donem') return 'bu dönem';
         if (s === 'tamamla') return 'dönemi tamamlama';
         if (s === 'yil') return 'bu yıl (iki dönem)';
@@ -1984,6 +1986,10 @@
         return L;
     }
     function seciliTutar(h) {
+        if (_odemeKip === 'ogrenci') {                  /* ÖĞRENCİ DESTEK KİLİDİ (04.12.2026): t20 | t50 | t100 ya da dilediği */
+            var m = /^t(\d+)$/.exec(_secim.tip || ''), g0 = document.getElementById('dstSerbest');
+            return m ? +m[1] : (_secim.tip === 'serbest' ? Math.round(+(g0 && g0.value) || 0) : 0);
+        }
         var L = secenekler(h);
         for (var i = 0; i < L.length; i++) if (L[i].tip === _secim.tip) return L[i].tutar;
         var g = document.getElementById('dstSerbest');
@@ -2000,6 +2006,7 @@
             donem: 'Bu dönemin desteği:', tamamla: 'Dönemi tamamlamak için:', yil: 'Bu yıl (iki dönem):',
             gelecek: 'Gelecek dönemin desteği:', serbest: 'Gönderdiğin tutar:'
         }[_secim.tip] || 'Tutar:';
+        if (_odemeKip === 'ogrenci') acik = 'Destek tutarın:';          /* ÖĞRENCİ DESTEK KİLİDİ (04.12.2026) */
         el.innerHTML = '<span>' + esc(acik) + '</span><b>' + esc(t > 0 ? tl(t) : '—') + '</b>';
     }
 
@@ -2243,8 +2250,9 @@
                 Object.keys(K).forEach(function (uid) {
                     if (sayilan[uid]) return;
                     var L = K[uid].filter(function (k) { return k.kim === 'ogrenci'; });
-                    if (L.length) top += dagit(L.map(kayitOdeme), null, ozY, null, null, 0).verilen;
+                    if (L.length) top += ogrKapsamHesap(L.map(kayitOdeme)).verilen;      /* gönüllü: bu döneme düşen tutarın tamamı (04.12.2026) */
                 });
+                ogrDestekEsitle(K, sayilan, !!zorla);                         /* KURAL EKİ (03.12.2026): sunucudaki kilitler */
                 var gider = A.toplam * DONEM_AY;
                 yuzde = gider > 0 ? Math.round(top / gider * 100) : 0;
             }
@@ -2738,12 +2746,16 @@
     function tesekkurMetni(tutar, ek, tarih, kim) {
         /* ek: "bu dönem", "bu yıl (iki dönem)", eski kayıtta "3 ay" … (22.10.2026) */
         if (typeof ek === 'number') ek = ek ? ek + ' ay' : '';
+        if (kim === 'ogrenci') {                        /* ÖĞRENCİ DESTEK KİLİDİ (gönüllü tutar, 04.12.2026) */
+            var tt = (tarih && !isNaN(tarih.getTime && tarih.getTime())) ? tarih : new Date();
+            return 'Desteğin için çok teşekkürler! ' + gunYaz(tt) + ' tarihli ' + tl(tutar) + ' desteğin hesabına işlendi. ' +
+                'Katkınla Kidef gelişiyor, yeni içerikler hazırlanıp yayımlanıyor. Öğretmen Defteri, kitapçıklar ve Defterim ' +
+                ogrSonGun(ogrKapsam(tt.getTime())) + ' tarihine dek senin için açık; durumunu profilindeki «Destek ol» bölümünden görebilirsin.';
+        }
         return 'Desteğin için teşekkürler 💛 ' + gunYaz(tarih) + ' tarihli ' + tl(tutar) +
             (ek ? ' (' + ek + ')' : '') + ' ödemen hesabına işlendi. ' +
             'Katkınla Kidef gelişiyor, yeni içerikler hazırlanıp yayımlanıyor. ' +
-            (kim === 'ogrenci'                          /* ÖĞRENCİ DESTEK KİLİDİ (03.12.2026) */
-                ? 'Bu dönemin payı tamamsa Öğretmen Defteri, kitapçıklar ve Defterim açıldı; durumunu profilindeki «Defterler ve Kitapçık» bölümünden görebilirsin.'
-                : 'Durumunu profilindeki Beklenen Destek kartından görebilirsin.');
+            'Durumunu profilindeki Beklenen Destek kartından görebilirsin.';
     }
     /* Destekçiler köşesine ekle (yönetici). 01.11.2026: ad yazılmaz; aynı ay aynı
        cümle zaten varsa yenisi eklenmez. */
@@ -3029,7 +3041,8 @@
             var ogr = b.kim === 'ogrenci', kimAd = ogr ? 'öğrencinin' : 'öğretmenin';     /* ÖĞRENCİ DESTEK KİLİDİ (03.12.2026) */
             return sor((b.ad || b.email || (ogr ? 'Öğrenci' : 'Öğretmen')) + ' · ' + tl(b.tutar) + ' (' + secimYazi(b) + ')' +
                        '\nÖdeme hesaba geldiyse onaylayın. Onaylanan tutar ' + kimAd + ' bu dönemki desteğine işlenir.' +
-                       (ogr ? '\nBu dönemin payı tamamsa öğrencinin Öğretmen Defteri, kitapçıkları ve Defterim\'i açılır.' : '')).then(function (evet) {
+                       (ogr ? '\nOnaylanınca öğrencinin Öğretmen Defteri, kitapçıkları ve Defterim\'i ' +      /* gönüllü tutar (04.12.2026) */
+                              ogrSonGun(ogrKapsam((b.tarih || new Date()).getTime())) + ' tarihine dek açılır.' : '')).then(function (evet) {
                 if (!evet) return null;
                 var kayit = {
                     uid: me, tur: 'destekKayit', ogretmenUid: b.uid, tutar: b.tutar, ay: b.ay,
@@ -3038,9 +3051,13 @@
                     odemeTarihi: b.tarih || new Date(), tarih: sunucuZamani()
                 };
                 if (ogr) { kayit.kim = 'ogrenci'; kayit.ad = String(b.ad || b.email || '').slice(0, 80); kayit.refKod = ''; }
+                var odSonuc = null;
                 return db().collection('siparisler').doc('dk_' + id).set(kayit).then(function () {
                     return ref.update({ durum: 'onaylandi', onayTarihi: sunucuZamani(), onaylayan: me });
                 }).then(function () {
+                    return ogr ? ogrDestekYaz(b.uid) : null;          /* KURAL EKİ (03.12.2026): sunucudaki kilit, özetten ÖNCE */
+                }).then(function (od) {
+                    odSonuc = od;
                     return ogretmenOzetYaz(b.uid);
                 }).then(function () {
                     return tesekkurGonder(b.uid, { ad: b.ad, email: b.email }, b.tutar, tesekkurEk(b), b.tarih || new Date(), b.kim);
@@ -3052,7 +3069,8 @@
                         uyar('Onaylandı ✅ ' + tl(b.tutar) + ' ' + kimAd + ' desteğine işlendi.' + refMetin(rf) +
                              (gitti ? '\nTeşekkür mesajı ' + kimAd + ' Mesajlar kutusuna yazıldı.' : '\nTeşekkür mesajı yazılamadı (mesaj kutusu izni).') +
                              (eklendi === true ? '\nDestekçiler köşesine eklendi (adsız).'
-                              : eklendi === false ? '\nDestekçiler köşesine eklenemedi.' : ''));
+                              : eklendi === false ? '\nDestekçiler köşesine eklenemedi.' : '') +
+                             (odSonuc === 'hata' ? '\nSunucudaki kilit kaydı yazılamadı (kural eki yayında değil mi?); kilit şimdilik yalnız sitede kalktı, ek yayınlanınca kendiliğinden eşitlenir.' : ''));
                         sonrasi();
                     });
                 });
@@ -3116,7 +3134,8 @@
                         return db().collection('siparisler').doc(k.siparisId)
                             .update({ durum: 'bekliyor', onayTarihi: null }).catch(function () { });
                     }
-                }).then(function () { return ogretmenOzetYaz(k.ogretmenUid); })
+                }).then(function () { return k.kim === 'ogrenci' ? ogrDestekYaz(k.ogretmenUid) : null; })      /* KURAL EKİ (03.12.2026) */
+                  .then(function () { return ogretmenOzetYaz(k.ogretmenUid); })
                   .then(function () { uyar('Kayıt silindi.'); sonrasi(); });
             });
         }).catch(function (e) { uyar('Silinemedi: ' + hataYaz(e)); });
@@ -3410,36 +3429,71 @@
     if (window.KidefHak) window.KidefHak.destekAc = destekAcHak;
 
     /* ------------------------------------------------------------------
-       ÖĞRENCİ DESTEK KİLİDİ (03.12.2026) — yönetici: "öğrencide öğretmenin defterine ulaşmak, öğretmenin oluşturduğu
-       kitapçığa ulaşmak, defter kullanmak gibi şeylerde kilit olsun, bunları kullanmak isterse destek versin, dönemlik
-       öğretmenle aynı ücret". Seçimler: hemen kilitli (öğretmenlerdeki ilk 30 gün öğrencide yok) · yalnız bu üçü
-       (Öğretmen Defteri, kitapçıklar, Defterim; ödevler, oyunlar, ders kitapları, canlı derse katılım açık).
-         · PAY: öğretmenlerin dönem payı (mufredat/_destek.donem.pay); dönemin ortasında kayıt olan öğrencide kalan süreyle
-           orantılı (dagit(…, gun = 0): ücretsiz gün yok). Açılması için BU DÖNEMİN PAYI TAMAMLANMALI (kısmi ödeme birikir,
-           kilidi açmaz). Pay henüz belli değilken (hazirlaniyor) kilit yok.
-         · ÖDEME: öğretmenlerdeki gibi havale + «Ödemeyi yaptım, bildir» → siparisler {tur:'destek', kim:'ogrenci'} →
-           yönetici Ödeme Onayları'nda onaylar (satırda «ÖĞRENCİ»; destekçiler köşesine ve referansa girmez; onaylananlar
-           aynı yerde «Öğrenci destekleri» listesinde, silinebilir) → kullanicilar/{öğrenci}.destek.odemeler. Ortak hedefe
+       ÖĞRENCİ DESTEK KİLİDİ (03.12.2026 · gönüllü tutar 04.12.2026) — yönetici: "öğrencide öğretmenin defterine ulaşmak,
+       öğretmenin oluşturduğu kitapçığa ulaşmak, defter kullanmak gibi şeylerde kilit olsun, bunları kullanmak isterse
+       destek versin" · "kurallara ek ekleyelim o zaman" · 04.12.2026: "Öğrenci kısmında destek olma profilde olsun, güzel
+       bi dille bu tarz çalışmalar için destek vermek isteyen olursa gönüllülüğe göre destek olsunlar" (seçimler: kilit
+       kalsın · hazır tutar + dilediği). 03.12 seçimleri: hemen kilitli · yalnız bu üçü (Öğretmen Defteri, kitapçıklar,
+       Defterim; ödevler, oyunlar, ders kitapları, canlı derse katılım açık).
+         · TUTAR GÖNÜLLÜ: 20 / 50 / 100 TL ya da dilediği (en az 10 TL). Onaylanan her destek, verildiği dönemin sonuna dek
+           açar; dönemin son 30 gününde verilen, gelecek dönemin sonuna dek (ogrKapsam). Pay, kayıt günü, kısmi ödeme yok.
+         · ÖDEME: profildeki «Destek ol» bölümünden; öğretmenlerdeki gibi havale + «Ödemeyi yaptım, bildir» → siparisler
+           {tur:'destek', kim:'ogrenci', secim: 't20' | 't50' | 't100' | 'serbest'} → yönetici Ödeme Onayları'nda onaylar
+           (satırda «ÖĞRENCİ»; destekçiler köşesine ve referansa girmez; onaylananlar aynı yerde «Öğrenci destekleri»
+           listesinde, silinebilir) → kullanicilar/{öğrenci}.destek.odemeler. Bu döneme düşen tutarın tamamı ortak hedefe
            sayılır. Öğrencinin kendi belgesi dinlendiği için onay gelince kilit anında kalkar.
-         · DURUM: localStorage kidefDestekDurum.ogr = {acik, durum, kod, donemAd, pay, kisi, verilen, eksik, bekleyen, bit, z};
-           sistem/hak.js (ogrKarar, ogrPencere, ogrBekle) ve sistem/kapi.js okur. Kısıt tarayıcıda; veri silinmez.
-         · PROFİL: öğrencinin profilinde «Defterler ve Kitapçık» (details#prfDestek): üçünün durumu, dönem payı, «Destek ver».
-           Simgeler ana sayfanın kart simgeleri (index.html a4IkonOzel — SVG kütüphanesindekilerle birebir aynı).
-           Öbür sayfalardan index.html#destek ve index.html?ogrkilit=<özellik>&geri=<sayfa> (sistem/kapi.js).
+         · DURUM: localStorage kidefDestekDurum.ogr = {acik, kural, durum: 'tamam'|'gecti'|'bos', kod, donemAd, verilen,
+           toplam, bekleyen, bit, z}; sistem/hak.js (ogrKarar, ogrPencere, ogrBekle) ve sistem/kapi.js okur.
+         · PROFİL: öğrencinin profilinde «Destek ol» (details#prfDestek): neden, üçünün durumu, «Destek ol». Kilit penceresindeki
+           «Destek ol» ve index.html#destek bu bölümü açar. Simgeler ana sayfanın kart simgeleri (index.html a4IkonOzel).
+           Öbür sayfalardan index.html?ogrkilit=<özellik>&geri=<sayfa> (sistem/kapi.js).
+         · KURAL EKİ (03.12.2026): sunucu da kilitler — öğretmen defteri (sinifDefter) ve kitapçık (kitapcik) öğrenciye ancak
+           ogrDestek/{uid}.bit geçmediyse okunur (_kaynak/firestore-kurallar-tam-2026-12-04.rules). ogrDestek'i yalnız yönetici
+           yazar: onayda ve kayıt silinince (ogrDestekYaz), sayımda (ogrDestekEsitle). Öğrencinin kilidi ogrDestek
+           okunabildiyse ONA göre; okunamadıysa (ek yayında değil) onaylı desteklerin hesabına göre (ogrKapsam).
        ------------------------------------------------------------------ */
     var _ogrSon = null, _ogrSoz = null, _ogrZaman = 0, _ogrSonraki = 0, _odemeKip = 'ogretmen';
+    var OGR_TUTARLAR = [20, 50, 100], OGR_EN_AZ = 10, OGR_SON_GUN = 30;
+    /* t (ms) tarihli onaylı destek ne zamana dek açar: verildiği dönemin sonu; dönemin son 30 günündeyse gelecek dönemin sonu */
+    function ogrKapsam(t) {
+        var d = donemBul(new Date(t)), b = d.bit.getTime();
+        return b - t <= OGR_SON_GUN * GUN ? donemSonraki(d).bit.getTime() : b;
+    }
+    /* L: [{t, tutar}] onaylı destekler → {donem, bit: en geç kapsam, acik, verilen: bu dönem, toplam} */
+    function ogrKapsamHesap(L, simdi) {
+        simdi = simdi || Date.now();
+        var dn = donemBul(new Date(simdi)), bit = 0, verilen = 0, toplam = 0;
+        (L || []).forEach(function (o) {
+            var t = +(o && o.t), n = Math.round(+(o && o.tutar) || 0);
+            if (!(t > 0 && n > 0)) return;
+            toplam += n;
+            if (donemBul(new Date(t)).kod === dn.kod) verilen += n;
+            var k = ogrKapsam(t);
+            if (k > bit) bit = k;
+        });
+        return { donem: dn, bit: bit, acik: bit > simdi, verilen: verilen, toplam: toplam };
+    }
     function ogrHesap(v) {
         var b = (v && v.belge) || {};
-        return dagit(odemeListesi(b, v && v.bildirimler), kayitTarihi(b), v.ozet, null, null, 0);
+        return ogrKapsamHesap(odemeListesi(b, v && v.bildirimler));
     }
-    function ogrOzet(v) {
+    function zamanMs(t) { var d = tarihAl(t); return d ? d.getTime() : 0; }
+    /* sd: ogrDestek/{uid} (KURAL EKİ) — belgenin verisi, null (belge yok) ya da undefined (okunamadı: ek yayında değil) */
+    function ogrOzet(v, sd) {
         var h = ogrHesap(v);
         var bekleyen = (v.bildirimler || []).some(function (x) { return x.durum === 'bekliyor'; });
+        var acik = h.acik, bit = h.bit, kural = sd !== undefined;
+        if (kural) {                                                  /* sunucunun kararı: kural da buna göre açar */
+            var sb = sd ? zamanMs(sd.bit) : 0;
+            acik = sb > Date.now();
+            if (acik) bit = sb;
+        }
         return {
-            acik: h.durum === 'tamam' || h.durum === 'hazirlaniyor' || h.durum === 'disi',
-            durum: h.durum, kod: h.donem.kod, donemAd: h.donem.yilAd + ' · ' + h.donem.ad,
-            pay: h.pay, kisi: h.kisi, verilen: h.verilen, eksik: h.eksik, bekleyen: bekleyen,
-            bit: h.donem.bit.getTime(), z: Date.now()
+            acik: acik, kural: kural,
+            durum: h.acik ? 'tamam' : (h.toplam > 0 ? 'gecti' : 'bos'),
+            kod: h.donem.kod, donemAd: h.donem.yilAd + ' · ' + h.donem.ad,
+            verilen: h.verilen, toplam: h.toplam, bekleyen: bekleyen,
+            bit: bit, z: Date.now()
         };
     }
     /* bu tarayıcıda o hesap için son yazılan öğrenci durumu (hakTazele yeniden yazarken korunur) */
@@ -3454,9 +3508,13 @@
         if (_ogrSoz) return zorla ? _ogrSoz.then(function () { return ogrTazele(uid, true); }) : _ogrSoz;
         if (!zorla && _ogrSon && _ogrSon.uid === uid && Date.now() - _ogrZaman < HAK_ARA) return Promise.resolve(_ogrSon.o);
         if (!zorla && Date.now() < _ogrSonraki) return Promise.resolve(null);      /* okunamadıysa dakikada bir */
-        _ogrSoz = benimVerim(!!zorla).then(function (v) {
+        var d0 = db(), sdOku = d0 ? d0.collection('ogrDestek').doc(uid).get().then(function (s) {      /* KURAL EKİ (03.12.2026) */
+            return s.exists ? (s.data() || {}) : null;
+        }, function () { return undefined; }) : Promise.resolve(undefined);
+        _ogrSoz = Promise.all([benimVerim(!!zorla), sdOku]).then(function (r) {
+            var v = r[0];
             if (benUid() !== uid || !v || v.uid !== uid || v.hata || !v.ozet) { _ogrSonraki = Date.now() + 60e3; return null; }
-            var o = ogrOzet(v);
+            var o = ogrOzet(v, r[1]);
             _ogrSon = { uid: uid, o: o }; _ogrZaman = Date.now(); _ogrSonraki = 0;
             var d = null;
             try { d = JSON.parse(localStorage.getItem('kidefDestekDurum') || 'null'); } catch (e) { d = null; }
@@ -3471,7 +3529,7 @@
         return _ogrSoz;
     }
 
-    /* ---- profil: «Defterler ve Kitapçık» ---- */
+    /* ---- profil: «Destek ol» ---- */
     var OGR_OZ = [
         ['ogretmen-defteri', 'Öğretmen Defteri', 'öğretmeninin derste yazdığı defter', 'ogtdefter'],
         ['kitapcik', 'Kitapçıklar', 'öğretmeninin hazırladığı kitapçıklar', 'kitapcik'],
@@ -3493,63 +3551,64 @@
         var K = '#prfDestek';
         s.textContent = [
             K + ' .dst-o-cip{margin-left:4px; font-size:.72rem; font-weight:800; letter-spacing:.04em; padding:3px 10px; border-radius:999px; white-space:nowrap;}',
-            K + ' .dst-o-cip.kilit{background:#FDECEA; color:#C0392B;}',
             K + ' .dst-o-cip.bekle{background:#FFF3DC; color:#B7791F;}',
             K + ' .dst-o-cip.acik{background:#E3F5F0; color:#0E7C66;}',
             K + ' .dst-o-ik{display:block; width:100%; height:100%;}',
             K + ' .dst-o-svg{display:block; flex:none; width:40px; height:40px;}',
             K + ' .dst-o-svg svg{width:100%; height:100%; display:block;}',
-            K + ' .dst-o-gir{margin:0 0 12px; color:#3B4A5A; line-height:1.55;}',
+            K + ' .dst-o-gir{margin:0 0 12px; color:#3B4A5A; line-height:1.6;}',
             K + ' .dst-o-liste{display:grid; gap:8px; margin:0 0 12px;}',
             K + ' .dst-o-sat{display:flex; align-items:center; gap:12px; padding:8px 12px; border:1px solid #EDE4FE; border-radius:14px; background:#FBF9FF;}',
             K + ' .dst-o-ad{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px;}',
             K + ' .dst-o-ad b{font-size:.98rem; color:#23394A;}',
             K + ' .dst-o-ad small{font-size:.8rem; color:#6B7886;}',
             K + ' .dst-o-sat em{font-style:normal; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:999px; white-space:nowrap;}',
-            K + ' .dst-o-sat em.kilit{background:#FDECEA; color:#C0392B;}',
+            K + ' .dst-o-sat em.kilit{background:#F3EEFC; color:#6D4FB8;}',
             K + ' .dst-o-sat em.acik{background:#E3F5F0; color:#0E7C66;}',
-            K + ' .dst-o-pay{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:0 0 10px; padding:10px 14px; border-radius:14px; background:#F5F0FF; color:#4C1D95;}',
-            K + ' .dst-o-pay b{font-size:1.25rem; font-variant-numeric:tabular-nums;}',
-            K + ' .dst-o-pay small{color:#7C6BA8; font-weight:700;}',
             K + ' .dst-o-not{margin:0 0 10px; padding:9px 12px; border-radius:12px; background:#FFF8E6; color:#8A5A00; font-size:.92rem; line-height:1.5;}',
-            K + ' .dst-o-tamam{margin:0 0 10px; padding:9px 12px; border-radius:12px; background:#F1FAF4; color:#1E6B45; font-size:.92rem; line-height:1.5;}',
+            K + ' .dst-o-tamam{margin:0 0 12px; padding:10px 13px; border-radius:12px; background:#F1FAF4; color:#1E6B45; font-size:.95rem; line-height:1.55;}',
             K + ' .dst-o-tus{display:inline-flex; align-items:center; gap:8px; margin:2px 0 4px; min-height:46px;}',
-            K + ' .dst-dip{margin:10px 0 0; font-size:.82rem; color:#8A7A66; line-height:1.5;}'
+            K + ' .dst-dip{margin:10px 0 0; font-size:.82rem; color:#8A7A66; line-height:1.5;}',
+            K + ' summary .dst-para{display:none;}',                         /* başlıktaki kalp sakin: para yok */
+            /* ödeme penceresinde hazır tutarlar (04.12.2026) */
+            '#dstKutu .dst-secenekler.dst-o-tutar{grid-template-columns:repeat(3,minmax(0,1fr));}',
+            '#dstKutu .dst-o-tutar .dst-sec{align-items:center; justify-content:center; text-align:center; min-height:58px; padding:12px 6px;}'
         ].join('\n');
         (document.head || document.documentElement).appendChild(s);
     }
+    function ogrSonGun(b) { return gunYaz(new Date(b - GUN / 2)); }          /* bit: dönemin ertesi günü 00:00 → son gün */
     function ogrKartHtml(o) {
-        var acik = !!o.acik, bekle = !acik && !!o.bekleyen;
-        var cip = acik ? ['acik', 'Açık'] : (bekle ? ['bekle', 'Onay bekliyor'] : ['kilit', 'Kilitli']);
-        var pay = o.kisi > 0 ? o.kisi : o.pay;
+        var acik = !!o.acik, islendi = !acik && o.durum === 'tamam';            /* sunucu henüz açmadı (KURAL EKİ) */
+        var cip = acik ? ['acik', 'Açık'] : ((o.bekleyen || islendi) ? ['bekle', 'Onay bekliyor'] : null);
+        var not = o.bekleyen ? 'Ödeme bildirimin yöneticide; onaylanınca ' + (acik ? 'desteğine işlenir.' : 'kendiliğinden açılır.')
+                             : (islendi ? 'Desteğin işlendi; kısa süre içinde açılır.' : '');
         var ik = function (x) {
             var s = ogrIkon(x, 'dst-o-ik');
             return '<span class="dst-o-svg"' + (s ? '' : ' data-svg="' + x[0] + '"') + '>' + s + '</span>';
         };
         return '<summary style="cursor:pointer; display:flex; align-items:center; gap:8px; color:#16A085; font-weight:700; font-size:1.15rem; list-style:none;">' +
-                '<span class="pg-ik" aria-hidden="true">' + ik(OGR_OZ[1]) + '</span>' +
-                '<span>Defterler ve Kitapçık</span>' +
-                '<span class="dst-o-cip ' + cip[0] + '">' + cip[1] + '</span>' +
+                '<span class="pg-ik" aria-hidden="true"><span class="dst-o-svg">' + kalpSvg('dst-o-ik') + '</span></span>' +
+                '<span>Destek ol</span>' +
+                (cip ? '<span class="dst-o-cip ' + cip[0] + '">' + cip[1] + '</span>' : '') +
                 '<span class="acc-chevron" style="margin-left:auto; color:#16A085; transition:transform 0.2s;">▸</span></summary>' +
             '<div class="dst-o" style="margin-top:16px; text-align:left;">' +
-                '<p class="dst-o-gir">' + (acik
-                    ? 'Bu dönem açık: öğretmeninin defteri, hazırladığı kitapçıklar ve kendi Arapça defterin.'
-                    : 'Öğretmeninin defteri, hazırladığı kitapçıklar ve kendi Arapça defterin destekle açılır. ' +
-                      'Ödevler, oyunlar, ders kitapların ve canlı derse katılım ücretsiz.') + '</p>' +
+                (acik
+                    ? '<p class="dst-o-tamam">Desteğin için çok teşekkürler! Öğretmeninin defteri, hazırladığı kitapçıklar ve kendi Arapça defterin <b>' +
+                      esc(ogrSonGun(o.bit)) + '</b> tarihine dek senin için açık.</p>'
+                    : '<p class="dst-o-gir">Kidef\'teki defterler, kitapçıklar ve etkinlikler gönüllü bir emekle hazırlanıyor. Bu çalışmalara katkı ' +
+                      'vermek istersen dilediğin tutarla destek olabilirsin. Desteğin onaylanınca şu üçü, destek olduğun dönem boyunca senin için açık olur:</p>') +
                 '<div class="dst-o-liste">' + OGR_OZ.map(function (x) {
                     return '<div class="dst-o-sat">' + ik(x) +
                         '<span class="dst-o-ad"><b>' + x[1] + '</b><small>' + x[2] + '</small></span>' +
                         '<em class="' + (acik ? 'acik' : 'kilit') + '">' + (acik ? 'açık' : 'kilitli') + '</em></div>';
                 }).join('') + '</div>' +
-                (pay > 0 ? '<div class="dst-o-pay"><span>' + esc(o.donemAd) + ' payı</span><b>' + esc(tl(pay)) + '</b>' +
-                    '<small>öğretmenlerle aynı</small></div>' : '') +
-                (!acik && o.verilen > 0 ? '<p class="dst-o-not">Bu dönem verdiğin <b>' + esc(tl(o.verilen)) + '</b> · kalan <b>' +
-                    esc(tl(o.eksik)) + '</b>. Pay tamamlanınca açılır.</p>' : '') +
-                (bekle ? '<p class="dst-o-not">Ödeme bildirimin yöneticide; onaylanınca kendiliğinden açılır.</p>' : '') +
-                (acik
-                    ? (pay > 0 && o.durum === 'tamam' ? '<p class="dst-o-tamam">Desteğin için teşekkürler. ' + esc(gunYaz(new Date(o.bit - GUN / 2))) + ' tarihine dek açık.</p>' : '')
-                    : '<button type="button" class="dst-tus ana dst-o-tus" data-dst-o="ode">' + kalpSvg() + 'Destek ver</button>') +
-                (acik ? '' : '<p class="dst-dip">Verilerin silinmez; destek onaylanınca kaldığın yerden sürersin.</p>') +
+                (not ? '<p class="dst-o-not">' + not + '</p>' : '') +
+                (islendi ? '' : '<button type="button" class="dst-tus ' + (acik ? 'ikinci' : 'ana') + ' dst-o-tus" data-dst-o="ode">' + kalpSvg() +
+                    (acik ? 'Yeniden destek ol' : 'Destek ol') + '</button>') +
+                '<p class="dst-dip">' + (acik
+                    ? 'Dilediğin zaman yeniden destek olabilirsin; her destek bu çalışmaların sürmesine yardım eder.'
+                    : 'Destek olmak isteğe bağlıdır; karar vermeden önce ailene danışmayı unutma. Ödevler, oyunlar, ders kitapların ve canlı ' +
+                      'derse katılım herkese ücretsiz. Verilerin silinmez.') + '</p>' +
             '</div>';
     }
     function ogrKartKontrol(sec) {
@@ -3561,7 +3620,7 @@
         var ilk = null, satin = document.getElementById('prfSatinAlma');
         for (var i = 0; i < sec.children.length; i++) if (sec.children[i].tagName === 'DETAILS' && sec.children[i] !== kart) { ilk = sec.children[i]; break; }
         if (!ilk) { if (kart) kart.remove(); return; }                  /* profil henüz çizilmedi */
-        var imza = [o.acik ? 1 : 0, o.durum, o.kisi, o.verilen, o.bekleyen ? 1 : 0, o.kod].join('|');
+        var imza = [o.acik ? 1 : 0, o.durum, o.bit, o.verilen, o.bekleyen ? 1 : 0, o.kod].join('|');
         if (kart && kart.getAttribute('data-imza') === imza && kart.parentNode === sec) return;
         stilKur(); ogrStil();
         var acikti = !!(kart && kart.open);
@@ -3585,7 +3644,8 @@
         }).catch(function () { /* simgesiz de okunur */ });
     }
 
-    /* ---- öğrencinin ödeme penceresi (öğretmenlerinkiyle aynı biçim; başka tutar, referans ve destekçiler köşesi yok) ---- */
+    /* ---- öğrencinin ödeme penceresi (öğretmenlerinkiyle aynı biçim; tutar gönüllü: 20 / 50 / 100 TL ya da dilediği;
+       referans ve destekçiler köşesi yok) ---- */
     function ogrKodu(uid) { return String(ogretmenKodu(uid || benUid()) || '').replace(/^TCH-/, 'OGR-'); }
     function ogrAciklama(uid) { var k = ogrKodu(uid); return 'KİDEF DESTEK' + (k ? ' ' + k : ''); }
     function ogrOdemeAc(tekrar) {
@@ -3597,30 +3657,32 @@
             benimVerim(true).then(function () { ogrOdemeAc(true); }, function () { uyar('Bağlantı kurulamadı; biraz sonra yeniden dene.'); });
             return;
         }
-        if (!v.ozet.hazir) { uyar('Bu dönemin payı henüz belirlenmedi. Biraz sonra yeniden dene.'); return; }
         _odemeKip = 'ogrenci';
         var h = ogrHesap(v), al = alici(), aciklama = ogrAciklama(u.uid);
-        var L = secenekler(h);
-        _secim = { tip: L.length ? L[0].tip : 'donem' };
+        var kapsam = ogrSonGun(Math.max(ogrKapsam(Date.now()), h.bit));
+        _secim = { tip: '' };                                            /* hiçbiri seçili gelmez: tutar öğrencinin */
         odemeKapat();
-        var kartlar = L.map(function (o) {
-            return '<button type="button" class="dst-sec" data-tip="' + o.tip + '" aria-pressed="false">' +
-                '<span class="dst-sec-ad">' + esc(o.ad) + '</span><b>' + esc(tl(o.tutar)) + '</b><small>' + esc(o.alt) + '</small></button>';
+        var kartlar = OGR_TUTARLAR.map(function (t) {
+            return '<button type="button" class="dst-sec" data-tip="t' + t + '" aria-pressed="false"><b>' + esc(tl(t)) + '</b></button>';
         }).join('');
         var ort = document.createElement('div');
         ort.id = 'dstOrt';
         ort.innerHTML =
-            '<div id="dstKutu" role="dialog" aria-modal="true" aria-label="Destek ver">' +
-              '<div class="dst-m-bas">' + kalpSvg() + '<b>Destek ver</b>' +
+            '<div id="dstKutu" role="dialog" aria-modal="true" aria-label="Destek ol">' +
+              '<div class="dst-m-bas">' + kalpSvg() + '<b>Destek ol</b>' +
                 '<button type="button" class="dst-kapat" aria-label="Kapat">&times;</button></div>' +
               '<div class="dst-m-bol">' +
-                '<p class="dst-m-et">' + esc((h.donem.yilAd + ' · ' + h.donem.ad).toLocaleUpperCase('tr-TR')) +
-                  (h.kisi > 0 ? ' · PAYIN ' + esc(tl(h.kisi)) : '') + '</p>' +
-                '<p class="dst-dip" style="margin:0 0 10px;">Öğretmen Defteri, öğretmeninin kitapçıkları ve Defterim, bu dönemin payı ' +
-                  'tamamlanınca açılır. Pay öğretmenlerle aynı.</p>' +
-                (h.durum === 'tamam' ? '<p class="dst-dip" style="margin:0 0 10px;">Bu dönemin desteği tamam, teşekkürler! Dilersen gelecek dönemi şimdiden gönderebilirsin.</p>' : '') +
-                (kartlar ? '<div class="dst-secenekler">' + kartlar + '</div>' : '') +
+                '<p class="dst-m-et">GÖNÜLLÜ DESTEK · ' + esc((h.donem.yilAd + ' · ' + h.donem.ad).toLocaleUpperCase('tr-TR')) + '</p>' +
+                '<p class="dst-dip" style="margin:0 0 12px;">Dilediğin tutarı seç. Hangi tutarda olursa olsun desteğin çok değerli; ' +
+                  'bu çalışmaların sürmesine yardım eder.</p>' +
+                '<div class="dst-secenekler dst-o-tutar">' + kartlar + '</div>' +
+                '<div class="dst-ekler">' +
+                  '<button type="button" class="dst-ek" data-tip="serbest">Başka tutar</button>' +
+                '</div>' +
+                '<div class="dst-serbest"><input id="dstSerbest" type="number" min="' + OGR_EN_AZ + '" step="5" inputmode="numeric" placeholder="Tutar"> <b>TL</b></div>' +
                 '<div class="dst-toplam" id="dstToplam"></div>' +
+                '<p class="dst-dip">Desteğin onaylanınca Öğretmen Defteri, öğretmeninin kitapçıkları ve Defterim <b>' + esc(kapsam) +
+                  '</b> tarihine dek açık olur.</p>' +
               '</div>' +
               '<div class="dst-m-bol">' +
                 '<p class="dst-m-et">HAVALE / EFT</p>' +
@@ -3648,8 +3710,13 @@
         ort.addEventListener('click', function (e) {
             var t = e.target;
             if (t === ort || (t.closest && t.closest('.dst-kapat'))) { odemeKapat(); return; }
-            var sc = t.closest && t.closest('.dst-sec');
-            if (sc) { _secim = { tip: sc.getAttribute('data-tip') }; secimUygula(kutu); return; }
+            var sc = t.closest && (t.closest('.dst-sec') || t.closest('.dst-ek'));
+            if (sc) {
+                _secim = { tip: sc.getAttribute('data-tip') };
+                secimUygula(kutu);
+                if (_secim.tip === 'serbest') { var g = document.getElementById('dstSerbest'); if (g) g.focus(); }
+                return;
+            }
             var kp = t.closest && t.closest('[data-kopya]');
             if (kp) {
                 kopyala(kp.getAttribute('data-kopya')).then(function () {
@@ -3660,20 +3727,25 @@
             }
             if (t.closest && t.closest('#dstOgrBildir')) ogrBildir();
         });
+        var sg = document.getElementById('dstSerbest');
+        if (sg) sg.addEventListener('input', toplamYaz);
         secimUygula(kutu);
     }
     function ogrBildir() {
         var v = _ben, u = benKim();
         if (!v || !v.ozet || !u || v.uid !== u.uid || rol() !== 'student') { uyar('Oturum bulunamadı; sayfayı yenileyip tekrar dene.'); return; }
         var oz = v.ozet, h = ogrHesap(v), tutar = seciliTutar(h);
-        if (!(tutar >= 10)) { uyar('Lütfen bir seçenek seç.'); return; }
+        if (!(tutar >= OGR_EN_AZ)) {
+            uyar(_secim.tip === 'serbest' ? 'Lütfen en az ' + tl(OGR_EN_AZ) + ' yaz.' : 'Lütfen bir tutar seç.');
+            return;
+        }
         var tus = document.getElementById('dstOgrBildir');
         if (tus) { tus.disabled = true; tus.textContent = 'Gönderiliyor…'; }
         var not = ((document.getElementById('dstNot') || {}).value || '').trim().slice(0, 200);
         var belge = {
             uid: u.uid, tur: 'destek', kim: 'ogrenci', durum: 'bekliyor',
             tutar: Math.round(tutar), ay: 0, aylik: oz.aylik || 0,
-            secim: _secim.tip, donem: h.donem.kod, pay: h.kisi,
+            secim: _secim.tip, donem: h.donem.kod, pay: 0,
             aciklama: ogrAciklama(u.uid), not: not, kod: ogrKodu(u.uid),
             koseGoster: false, koseNot: '', refKod: '',
             email: u.email || durum('currentUser') || '',
@@ -3683,7 +3755,7 @@
         };
         db().collection('siparisler').add(belge).then(function () {
             odemeKapat();
-            uyar('Bildirimin alındı ✅\nYönetici ödemeyi görünce onaylayacak; onaylanınca Öğretmen Defteri, kitapçıklar ve Defterim kendiliğinden açılır. Desteğin için teşekkürler!');
+            uyar('Bildirimin alındı, çok teşekkürler!\nYönetici ödemeyi görünce onaylayacak; onaylanınca Öğretmen Defteri, kitapçıklar ve Defterim kendiliğinden açılır.');
             if (_ben) _ben.zaman = 0;
             ogrTazele(u.uid, true);
         }).catch(function (e) {
@@ -3691,16 +3763,18 @@
             uyar('Bildirim gönderilemedi: ' + hataYaz(e));
         });
     }
-    /* kilit penceresindeki «Destek ver» (sistem/hak.js) ve index.html#destek: profil, bölüm ve ödeme penceresi */
+    /* kilit penceresindeki «Destek ol» (sistem/hak.js) ve index.html#destek: profildeki «Destek ol» bölümü (açık, görünür);
+       ödeme penceresi oradaki tuşla açılır */
     function ogrDestekAc() {
         try {
             if (durum('currentView') !== 'student-profile-section' && typeof window.toggleStudentProfile === 'function') window.toggleStudentProfile();
         } catch (x) { }
-        setTimeout(function () {
+        var n = 0;
+        setTimeout(function bak() {
             ogrKartKontrol(document.getElementById('student-profile-section'));
             var k = document.getElementById('prfDestek');
-            if (k) { k.open = true; if (k.scrollIntoView) k.scrollIntoView({ behavior: azHareket ? 'auto' : 'smooth', block: 'start' }); }
-            if (rol() === 'student') ogrOdemeAc();
+            if (k) { k.open = true; if (k.scrollIntoView) k.scrollIntoView({ behavior: azHareket ? 'auto' : 'smooth', block: 'start' }); return; }
+            if (++n < 20) setTimeout(bak, 400);                           /* durum buluttan gelince bölüm çizilir */
         }, 600);
     }
     if (window.KidefHak) window.KidefHak.ogrDestekAc = ogrDestekAc;
@@ -3709,7 +3783,7 @@
         if (t) { e.preventDefault(); ogrOdemeAc(); }
     });
     /* öbür sayfadan (sistem/kapi.js) gelen öğrenci: index.html?ogrkilit=<özellik>&geri=<sayfa> — durum buluttan tazelenir;
-       açıksa sayfasına döner, değilse «destekle açılır» penceresi (sistem/hak.js) */
+       açıksa sayfasına döner, değilse kilit penceresi (sistem/hak.js) */
     (function ogrKilitBak(n) {
         var m = /[?&]ogrkilit=(ogtDefter|kitapcik|defterim)(?:&|$)/.exec(location.search);
         if (!m) return;
@@ -3731,6 +3805,53 @@
             H.ogrBekle(m[1], 6000).then(function (ac) { if (ac && geri) location.replace(geri); });
         });
     })(0);
+
+    /* ---- KURAL EKİ (03.12.2026): sunucudaki kilit — ogrDestek/{öğrenci} = {bit, donem, guncelleme} ----
+       Yalnız yönetici yazar. Onaylı desteklerin kapsamı (ogrKapsam) henüz geçmediyse bit = o an (donem: o anın dönemi);
+       geçtiyse ya da destek yoksa belge silinir. Kural (_kaynak/firestore-kurallar-tam-2026-12-04.rules) öğretmen
+       defterini ve kitapçığı öğrenciye bit'e dek açar. */
+    function ogrDestekHesap(L) {
+        var h = ogrKapsamHesap((L || []).map(kayitOdeme));
+        return h.acik ? { bit: new Date(h.bit), donem: donemBul(new Date(h.bit - GUN / 2)).kod } : null;
+    }
+    function ogrDestekKaydet(uid, x) {
+        var ref = db().collection('ogrDestek').doc(uid);
+        return x ? ref.set({ bit: x.bit, donem: x.donem, guncelleme: sunucuZamani() }) : ref.delete();
+    }
+    /* tek öğrenci: onayda ve kayıt silinince. Sonuç 'yaz' | 'sil' | 'hata' (kural eki yayında değilse yazılamaz) */
+    function ogrDestekYaz(uid) {
+        if (!yoneticiMi() || !uid || !db()) return Promise.resolve(null);
+        return defterOku(uid).then(function (L) {
+            var x = ogrDestekHesap(L.filter(function (k) { return k.kim === 'ogrenci'; }));
+            return ogrDestekKaydet(uid, x).then(function () { return x ? 'yaz' : 'sil'; });
+        }).catch(function (e) {
+            try { console.warn('ogrDestek yazılamadı:', hataYaz(e)); } catch (z) { }
+            return 'hata';
+        });
+    }
+    /* sayımda (ozetYayinla): onaylı öğrenci desteklerinin sunucu kaydı — süresi geçince, kural eki sonradan yayınlanınca.
+       En çok 10 dakikada bir (zorla: hemen); yalnız değişen belge yazılır. haric: öğretmen listesindekiler. */
+    var _odEsit = 0;
+    function ogrDestekEsitle(K, haric, zorla) {
+        if (!yoneticiMi() || !K || !db() || (!zorla && Date.now() - _odEsit < 10 * 60e3)) return Promise.resolve(0);
+        _odEsit = Date.now();
+        var U = Object.keys(K).filter(function (u) {
+            return !(haric && haric[u]) && K[u].some(function (k) { return k.kim === 'ogrenci'; });
+        });
+        return db().collection('ogrDestek').get().then(function (snap) {
+            var M = {};
+            snap.forEach(function (d) { M[d.id] = d.data() || {}; });
+            Object.keys(M).forEach(function (u) { if (U.indexOf(u) < 0 && !(haric && haric[u])) U.push(u); });   /* kaydı silinmiş */
+            return Promise.all(U.map(function (uid) {
+                var m = M[uid], x = ogrDestekHesap((K[uid] || []).filter(function (k) { return k.kim === 'ogrenci'; }));
+                if ((m ? zamanMs(m.bit) : 0) === (x ? x.bit.getTime() : 0)) return 0;
+                return ogrDestekKaydet(uid, x).then(function () { return 1; }, function () { return 0; });
+            }));
+        }).then(function (L) { return (L || []).reduce(function (a, b) { return a + b; }, 0); }, function (e) {
+            try { console.warn('ogrDestek eşitlenemedi:', hataYaz(e)); } catch (z) { }
+            return 0;
+        });
+    }
 
     /* yönetici: onaylanan öğrenci destekleri (Ödeme Onayları › bildirimlerin altında; silinebilir) */
     function ogrDefterHtml(acik) {
@@ -3762,7 +3883,7 @@
             destekAcHak();
             return;
         }
-        /* ÖĞRENCİ DESTEK KİLİDİ (03.12.2026): öğrenci (kilit penceresindeki «Destek ver») → profil, bölüm ve ödeme penceresi */
+        /* ÖĞRENCİ DESTEK KİLİDİ (03.12.2026; 04.12.2026): öğrenci (kilit penceresindeki «Destek ol») → profildeki «Destek ol» bölümü */
         var u0 = benKim();
         if (u0 && !u0.isAnonymous && r === 'student' && rolKesin(u0, r)) {
             try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { }
@@ -3801,7 +3922,8 @@
         refKodDuzen: refKodDuzen, refSayi: refSayi, referansIsle: referansIsle, refOlustur: refOlustur,
         hedefDuzen: hedefDuzen, hatirlatKontrol: hatirlatKontrol, deEki: deEki,
         /* 03.12.2026: öğrenci destek kilidi */
-        ogrTazele: ogrTazele, ogrOzet: ogrOzet, ogrHesap: ogrHesap, ogrOdemeAc: ogrOdemeAc, ogrDestekAc: ogrDestekAc
+        ogrTazele: ogrTazele, ogrOzet: ogrOzet, ogrHesap: ogrHesap, ogrOdemeAc: ogrOdemeAc, ogrDestekAc: ogrDestekAc,
+        ogrKapsam: ogrKapsam, ogrDestekYaz: ogrDestekYaz, ogrDestekEsitle: ogrDestekEsitle     /* 04.12.2026: gönüllü tutar, kural eki */
     };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gozlemciKur);
