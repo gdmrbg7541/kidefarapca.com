@@ -78,9 +78,11 @@
    ÖĞRENCİ KİLİDİ (03.12.2026; gönüllü tutar 04.12.2026)
      Yönetici: "öğrencide öğretmenin defterine ulaşmak, öğretmenin oluşturduğu kitapçığa ulaşmak, defter kullanmak
      gibi şeylerde kilit olsun, bunları kullanmak isterse destek versin" · 04.12: "gönüllülüğe göre destek olsunlar".
-     Seçimler: hemen kilitli · yalnız bu üçü · kilit kalsın, tutar gönüllü. Öğrenci hesabında Öğretmen Defteri
-     (ogtDefter), kitapçıklar (kitapcik) ve Defterim (defterim) onaylı destekle (dilediği tutar) o dönemin sonuna dek
-     açılır; deneme hakkı yok. Durumu hesap/destek.js yazar (kidefDestekDurum.ogr = {acik, durum, verilen, bekleyen, bit, …}).
+     Seçimler: hemen kilitli · yalnız bu üçü · kilit kalsın. 04.12: "gönüllü en az 500 tl olsun bi dönemlik sabit şekilde,
+     daha fazla gönderilirse daha fazla ayrıcalık sahibi olsun" (daha uzun süre · Mağazada indirim). Öğrenci hesabında
+     Öğretmen Defteri (ogtDefter), kitapçıklar (kitapcik) ve Defterim (defterim) her 500 TL'lik onaylı destekle bir dönem
+     açık; deneme hakkı yok. Durumu hesap/destek.js yazar (kidefDestekDurum.ogr = {acik, durum, buDonem, bekleyen, bit,
+     indirim, …}).
      KidefHak.ogrKarar(oz) → 'acik' | 'kilitli' | 'bekle' (öğrencinin durumu bu tarayıcıda henüz yok) ·
      ogrPencere(oz) «…, destek olan öğrencilere açık» · ogrBekle(oz, ms) → Promise<bool>. Ana sayfadaki kartlarda kilit
      rozeti; index.html kartı açmadan önce sorar, öbür sayfaları sistem/kapi.js kapatır. Öğretmen ve yönetici etkilenmez.
@@ -478,10 +480,11 @@
     return pencere('<div class="kh-ik">' + KILIT + '</div>' +
       '<h3>' + esc(ad) + ', destek olan öğrencilere açık</h3>' +
       '<p>Kidef\'teki defterler, kitapçıklar ve etkinlikler gönüllü bir emekle hazırlanıyor. Bu çalışmalara katkı vermek istersen ' +
-        'dilediğin tutarla destek olabilirsin; desteğin onaylanınca Öğretmen Defteri, kitapçıklar ve Defterim, destek olduğun dönem ' +
-        'boyunca senin için açık olur.</p>' +
+        'destek olabilirsin: <b>500 TL</b>, Öğretmen Defteri, kitapçıklar ve Defterim\'i bir dönem boyunca senin için açar; daha ' +
+        'fazlasında süre uzar ve Mağaza\'da indirim kazanırsın.</p>' +
       (o.bekleyen ? '<p class="kh-yesil">Ödeme bildirimin yöneticide; onaylanınca kendiliğinden açılır.</p>'
-        : o.durum === 'tamam' ? '<p class="kh-yesil">Desteğin işlendi; kısa süre içinde açılır.</p>' : '') +      /* KURAL EKİ (03.12.2026) */
+        : o.durum === 'tamam' ? '<p class="kh-yesil">Desteğin işlendi; kısa süre içinde açılır.</p>'      /* KURAL EKİ (03.12.2026) */
+        : (+o.buDonem > 0 ? '<p class="kh-yesil">Bu dönem için ' + esc(tlYaz(o.buDonem)) + ' desteğin var; 500 TL\'ye tamamlanınca açılır.</p>' : '')) +
       '<div class="kh-tus"><a class="kh-destek kh-ogr" href="' + esc(_destekAdres) + '">' + KALP + 'Destek ol</a>' +
       '<button type="button" class="kh-kapat">Kapat</button></div>' +
       '<small>Destek olmak isteğe bağlıdır. Ödevler, oyunlar, ders kitapların ve canlı derse katılım herkese ücretsiz; verilerin silinmez.</small>',

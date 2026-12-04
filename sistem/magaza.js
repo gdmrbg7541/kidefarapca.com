@@ -84,6 +84,26 @@
     function durum(ad) { try { return (typeof appState !== 'undefined' && appState) ? appState[ad] : undefined; } catch (e) { return undefined; } }
     function rol() { return durum('userRole') || ''; }
     function yonetici() { return !!ben() && rol() === 'admin'; }
+    /* DESTEKÇİ İNDİRİMİ (04.12.2026) — yönetici: "gönüllü en az 500 tl olsun bi dönemlik sabit şekilde, daha fazla
+       gönderilirse daha fazla ayrıcalık sahibi olsun" (seçim: Mağazada indirim). Bir seferde 1000 TL destek olan öğrenciye
+       %10, 1500 TL ve üstüne %20; o desteğin kapsadığı dönemler boyunca. Oranı hesap/destek.js yazar (localStorage
+       kidefDestekDurum.ogr.indirim / indirimBit; kural eki yayındaysa ogrDestek/{uid}'den). Siparişe araToplam ve
+       indirim:{oran, tutar, kaynak:'ogrDestek'} yazılır, tutar indirimli; yönetici «Ödeme geldi» derken öğrencinin hakkı
+       KidefDestek.ogrIndirimBul ile (yöneticinin destek defterinden) denetlenir, tutmazsa sorulur. */
+    function ogrIndirim() {
+        var u = ben(), r = rol();
+        if (!u || (r && r !== 'student')) return 0;                   /* rol henüz belli değilse bu hesabın yazılı durumu */
+        try {
+            var d = JSON.parse(localStorage.getItem('kidefDestekDurum') || 'null'), o = (d && d.uid === u.uid && d.rol === 'student') ? d.ogr : null;
+            if (o && o.acik && +o.indirim > 0 && +o.indirimBit > Date.now()) return Math.min(50, Math.round(+o.indirim));
+        } catch (e) { }
+        return 0;
+    }
+    function indirimHesap(ara) { var o = ogrIndirim(), t = o ? Math.round(ara * o / 100) : 0; return { oran: o, tutar: t, toplam: ara - t }; }
+    function indirimSatiri(I) {
+        return I && I.oran ? '<div class="mgz-ozet-satir"><span>Destekçi indirimi (%' + I.oran + ')</span><b style="color:#0E7C66">−' +
+            esc(tl(I.tutar)) + '</b></div>' : '';
+    }
     function tl(n) { return Math.round(+n || 0).toLocaleString('tr-TR') + ' TL'; }
     function hataYaz(e) { return String((e && (e.code || e.message)) || e || 'bilinmeyen hata'); }
     function tarihAl(t) {
@@ -873,7 +893,7 @@
         var L = sepet();
         if (!L.length) return adimlarHtml(0) + '<div class="mgz-bos-sepet"><span class="mgz-bos-ikon">' + SVG.sepet + '</span><h3>Sepetin boş</h3>' +
             '<p>Vitrine göz at; beğendiğin ürünü sepete ekle.</p><button type="button" class="mgz-tus ana" data-git="vitrin">' + SVG.vitrin + 'Vitrine git</button></div>';
-        var toplam = sepetToplam(), adet = sepetSayi();
+        var toplam = sepetToplam(), adet = sepetSayi(), I = indirimHesap(toplam);          /* destekçi indirimi (04.12.2026) */
         var kalemler = L.map(function (x) {
             var u = x.u;
             return '<div class="mgz-kalem">' + kapakHtml(u) +
@@ -893,8 +913,8 @@
         return adimlarHtml(0) + '<div class="mgz-kasa"><div><div class="mgz-panel"><h4>' + SVG.sepet + 'Sepetim · ' + adet + ' ürün</h4>' + kalemler + '</div>' +
             '<button type="button" class="mgz-tus" data-git="vitrin">' + SVG.geri + 'Alışverişe devam et</button></div>' +
             '<div class="mgz-ozet"><div class="mgz-panel"><h4>Sipariş özeti</h4>' +
-                '<div class="mgz-ozet-satir"><span>Ürünler (' + adet + ')</span><b>' + esc(tl(toplam)) + '</b></div>' + kargoSatiri(L) +
-                '<div class="mgz-ozet-toplam"><span>Toplam</span><b>' + esc(tl(toplam)) + '</b></div>' + devam + '</div></div></div>';
+                '<div class="mgz-ozet-satir"><span>Ürünler (' + adet + ')</span><b>' + esc(tl(toplam)) + '</b></div>' + kargoSatiri(L) + indirimSatiri(I) +
+                '<div class="mgz-ozet-toplam"><span>Toplam</span><b>' + esc(tl(I.toplam)) + '</b></div>' + devam + '</div></div></div>';
     }
 
     /* --------------------------------------------- ÖDEME (teslimat + havale) */
@@ -929,7 +949,7 @@
         var k = aliciKayitli();
         var adSoyad = k.adSoyad || durum('currentUserName') || '';
         var tel = k.telefon || durum('currentUserPhone') || '';
-        var al = alici(), tutar = sepetToplam(), aciklama = 'KİDEF ' + P.kod;
+        var al = alici(), I = indirimHesap(sepetToplam()), tutar = I.toplam, aciklama = 'KİDEF ' + P.kod;      /* destekçi indirimi */
         var alan = function (f, ad, deger, ek, tam) {
             return '<label class="mgz-alan' + (tam ? ' tam' : '') + '" data-alan="' + f + '"><span>' + ad + '</span>' +
                 (ek === 'textarea' ? '<textarea data-f="' + f + '" maxlength="300" autocomplete="street-address">' + esc(deger) + '</textarea>'
@@ -955,7 +975,7 @@
                 '<p class="mgz-dip" style="margin:0">Açıklamaya bu kodu yaz: ödemen siparişine hemen eşleşir. Havaleyi yaptıktan sonra «Ödemeyi yaptım» tuşuna bas; ödeme kontrol edilince ' +
                     'siparişin kargoya verilir, takip numarası Mesajlar\'a ve Siparişlerim\'e gelir.</p></div>' +
             '</div><div class="mgz-ozet"><div class="mgz-panel"><h4>Sipariş özeti</h4>' + ozetKalemleriHtml(L) +
-                '<div style="height:8px"></div>' + kargoSatiri(L) +
+                '<div style="height:8px"></div>' + kargoSatiri(L) + indirimSatiri(I) +
                 '<div class="mgz-ozet-toplam"><span>Toplam</span><b>' + esc(tl(tutar)) + '</b></div>' +
                 '<button type="button" class="mgz-tus ana genis" data-is="gonder" id="mgzGonder">' + SVG.tik + 'Ödemeyi yaptım, siparişi gönder</button>' +
                 '<p class="mgz-hata" id="mgzHata" role="alert"></p>' +
@@ -1009,7 +1029,7 @@
         var tus = document.getElementById('mgzGonder');
         if (tus) { tus.disabled = true; tus.textContent = 'Gönderiliyor…'; }
         var K = L.map(function (x) { return { urunId: x.u.id, ad: x.u.ad, adet: x.adet, birimFiyat: x.u.fiyat, tutar: x.tutar, kargoDahil: !!x.u.kargoDahil }; });
-        var tutar = sepetToplam(), adet = sepetSayi(), ozet = kalemOzeti(K);
+        var I = indirimHesap(sepetToplam()), tutar = I.toplam, adet = sepetSayi(), ozet = kalemOzeti(K);      /* destekçi indirimi */
         var belge = {
             tur: 'magaza', uid: kim.uid, email: kim.email || durum('currentUser') || '', name: durum('currentUserName') || kim.displayName || '',
             phone: durum('currentUserPhone') || '', kod: P.kod,
@@ -1020,11 +1040,12 @@
             odeme: 'havale', aciklama: 'KİDEF ' + P.kod, durum: 'bekliyor', gecmis: [{ d: 'bekliyor', t: Date.now() }],
             createdAt: sunucu()
         };
+        if (I.oran) { belge.araToplam = I.toplam + I.tutar; belge.indirim = { oran: I.oran, tutar: I.tutar, kaynak: 'ogrDestek' }; }
         d.collection('siparisler').add(belge).then(function () {
             try { localStorage.setItem(ALICI_ANAHTAR + kim.uid, JSON.stringify({ adSoyad: adSoyad, telefon: tel, il: il, ilce: ilce, adres: adres })); } catch (e) { }
             d.collection('mesajlar').add({
                 uid: kim.uid, email: belge.email, ad: belge.name || adSoyad, from: 'user', kategori: 'Mağaza',
-                text: 'Yeni mağaza siparişi ' + P.kod + ': ' + ozet + ' — ' + tl(tutar) +
+                text: 'Yeni mağaza siparişi ' + P.kod + ': ' + ozet + ' — ' + tl(tutar) + (I.oran ? ' (destekçi indirimi %' + I.oran + ')' : '') +
                     '. Havaleyi yaptım. Teslimat: ' + il + ' / ' + ilce + '.' + (not ? ' Not: ' + not : ''),
                 createdAt: sunucu(), readByAdmin: false, readByUser: true
             }).catch(function () { });
@@ -1049,6 +1070,7 @@
         return {
             id: id, uid: v.uid || '', email: v.email || '', name: v.name || '', kod: v.kod || '', urunAd: v.urunAd || kalemOzeti(K), adet: +v.adet || 1,
             kalemler: K,
+            araToplam: +v.araToplam || 0, indirim: (v.indirim && +v.indirim.oran > 0) ? { oran: +v.indirim.oran, tutar: +v.indirim.tutar || 0 } : null,
             tutar: +v.tutar || 0, alici: v.alici || {}, not: v.not || '', durum: DURUM[v.durum] ? v.durum : 'bekliyor', gecmis: Array.isArray(v.gecmis) ? v.gecmis : [],
             kargo: v.kargo || null, iptalNeden: v.iptalNeden || '', t: (tarihAl(v.createdAt) || new Date(((v.gecmis || [])[0] || {}).t || 0)).getTime()
         };
@@ -1099,7 +1121,7 @@
             var D = DURUM[o.durum];
             return '<article class="mgz-sip"><div class="mgz-sip-bas"><code>' + esc(o.kod) + '</code><time>' + esc(tarihYaz(o.t)) + '</time>' +
                 '<span class="mgz-durum ' + D.s + '">' + esc(D.ad) + '</span></div>' +
-                takipHtml(o) + kalemlerHtml(o) +
+                takipHtml(o) + kalemlerHtml(o) + indirimSipHtml(o) +
                 '<div class="mgz-sip-toplam"><span>Toplam · ' + esc((o.alici.il || '') + ' / ' + (o.alici.ilce || '')) + '</span><b>' + esc(tl(o.tutar)) + '</b></div>' +
                 kargoHtml(o) +
                 (o.durum === 'iptal' && o.iptalNeden ? '<p class="mgz-dip">Neden: ' + esc(o.iptalNeden) + '</p>' : '') +
@@ -1172,7 +1194,7 @@
             '<button type="button" class="mgz-tus kucuk" data-is="formKapat">Vazgeç</button></div>';
         return '<article class="mgz-sip" data-sip="' + esc(o.id) + '"><div class="mgz-sip-bas"><code>' + esc(o.kod) + '</code><time>' + esc(tarihYaz(o.t)) + '</time>' +
             '<span class="mgz-durum ' + D.s + '">' + esc(D.ad) + '</span></div>' +
-            kalemlerHtml(o) +
+            kalemlerHtml(o) + indirimSipHtml(o) +
             '<div class="mgz-sip-toplam"><span>Toplam</span><b>' + esc(tl(o.tutar)) + '</b></div>' +
             '<div class="mgz-sip-ic">' +
                 '<span><b>Alıcı:</b> ' + esc(a.adSoyad || '') + ' · <a href="tel:' + esc(String(a.telefon || '').replace(/\s+/g, '')) + '">' + esc(a.telefon || '') + '</a></span>' +
@@ -1182,6 +1204,27 @@
             '</div>' + kargoHtml(o) +
             (o.durum === 'iptal' && o.iptalNeden ? '<p class="mgz-dip">Neden: ' + esc(o.iptalNeden) + '</p>' : '') +
             '<div class="mgz-sip-is">' + is + '</div>' + form + '</article>';
+    }
+    function indirimSipHtml(o) {
+        return o.indirim ? '<div class="mgz-ozet-satir" style="margin-top:8px"><span>Destekçi indirimi (%' + o.indirim.oran + ')</span>' +
+            '<b style="color:#0E7C66">−' + esc(tl(o.indirim.tutar)) + '</b></div>' : '';
+    }
+    /* «Ödeme geldi»: siparişte destekçi indirimi varsa öğrencinin o günkü hakkı yöneticinin destek defterinden denetlenir */
+    function indirimDenetle(id) {
+        var o = null;
+        (Array.isArray(P.yonetim) ? P.yonetim : []).forEach(function (x) { if (x.id === id) o = x; });
+        if (!o || !o.indirim) return Promise.resolve(true);
+        var D = window.KidefDestek, sor = function (m) {
+            try { if (typeof window.showCustomConfirm === 'function') return Promise.resolve(window.showCustomConfirm(m)); } catch (e) { }
+            return Promise.resolve(window.confirm(m));
+        };
+        var p = (D && typeof D.ogrIndirimBul === 'function') ? D.ogrIndirimBul(o.uid, o.t || Date.now()) : Promise.resolve(null);
+        return p.then(function (h) {
+            if (h && h.oran >= o.indirim.oran) return true;
+            return sor('Bu siparişte %' + o.indirim.oran + ' destekçi indirimi (−' + tl(o.indirim.tutar) + ') var, ' +
+                (h ? 'ama öğrencinin sipariş günündeki indirim hakkı %' + (h.oran || 0) + ' görünüyor.' : 'ama öğrencinin hakkı denetlenemedi.') +
+                '\nÖdeme hesaba geldiyse yine de onaylansın mı?');
+        }, function () { return sor('Destekçi indirimi denetlenemedi. Ödeme hesaba geldiyse yine de onaylansın mı?'); });
     }
     function aliciyaMesaj(o, yeni, g) {
         var urun = o.urunAd || kalemOzeti(o.kalemler || []);
@@ -1329,7 +1372,12 @@
         var ya = b.getAttribute('data-yalt');
         if (ya) { P.yAlt = ya; if (ya === 'urunler') P.duzen = null; ciz(); return; }
         var dz = b.getAttribute('data-durum');
-        if (dz) { durumDegis(b.getAttribute('data-id'), dz); return; }
+        if (dz) {
+            var did = b.getAttribute('data-id');
+            if (dz === 'onaylandi') indirimDenetle(did).then(function (e) { if (e) durumDegis(did, dz); });     /* destekçi indirimi */
+            else durumDegis(did, dz);
+            return;
+        }
         var is = b.getAttribute('data-is'), id = b.getAttribute('data-id');
         if (is === 'kapat') kapat();
         else if (is === 'arti') adetDegis(1);
