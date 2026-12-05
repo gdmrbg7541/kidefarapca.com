@@ -124,7 +124,7 @@
   html.yanli.dar .yan-kapat { width: 38px; padding: 0; justify-content: center; align-self: center }
   html.yanli.dar .yan-kapat span { display: none }
   html.yanli.dar .yan-kapat svg { transform: rotate(180deg) }
-  /* DARALT KIRMIZI (04.12.2026) — öğretmen: «menüdeki daralt svg si kırmızı olsun biraz daha belirgin olsun» · «tüm flipbooklarda aynı» */
+  /* DARALT KIRMIZI (04.12.2026) — öğretmen: «menüdeki daralt svg si kırmızı olsun biraz daha belirgin olsun» */
   html.yanli .yan-kapat svg { width: 22px; height: 22px; stroke: #D3121A; stroke-width: 2.6 }
   html.yanli .yan-kapat:hover svg { stroke: #B00E15 }
 
@@ -233,6 +233,47 @@
    (02.10.2026). Renk :hover ile aynı; açık temada kitaptema.css eziyor. */
 .ok.es-vurgu { background: var(--gold); color: #221503 }
 .ok.es-basili { filter: brightness(.93) }
+/* YAN ÇUBUK GENİŞ · SAYFA ÇUBUĞU (25.11.2026) — öğretmen: "sol sidebar menüsü daha geniş olsun ve sayfalar için var olan
+   ilerleme çizgisinde daha kolay ilerlenebilsin, sayfa ilerleme çubuğunun orada da ileri geri tuşu olsun" */
+@media (min-width: 760px) {
+  html.yanli { --yan: 240px; }
+  html.yanli.dar { --yan: var(--yan-dar); }
+  html.yanli .yan-ilerleme .konum { font-size: 13px; }
+  html.yanli .yan-ilerleme .kaydirac .sayac { font-size: 15px; font-weight: 700; }
+  html.yanli.dar .kz-ok, html.yanli.dar .kz-uniteler { display: none; }
+}
+.kz-cubuk { display: flex; align-items: center; gap: 6px; width: 100%; }
+.kz-cubuk input[type=range] { flex: 1 1 auto !important; width: auto !important; min-width: 0; height: 12px !important; border-radius: 99px; cursor: pointer;
+  background: linear-gradient(270deg, #16A085 var(--dolu, 0%), #D5DBE3 var(--dolu, 0%)) !important; }
+.kz-cubuk input[type=range]::-webkit-slider-thumb { width: 26px !important; height: 26px !important; border-width: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.kz-cubuk input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-width: 3px; }
+.kz-ok { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 11px; border: 1px solid rgba(31, 36, 48, .14); background: #fff;
+  color: #1F2430; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.kz-ok:hover { background: #E8F6F2; border-color: #16A085; color: #0E7C66; }
+.kz-ok:active { transform: scale(.94); }
+.kz-ok:disabled { opacity: .35; cursor: default; }
+.kz-ok svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.kz-uniteler { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; margin-top: 2px; }
+.kz-uniteler button { flex: 1 1 0; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 9px; border: 1px solid rgba(31, 36, 48, .14);
+  background: #fff; color: #4B5563; font: 700 12.5px/1 inherit; cursor: pointer; touch-action: manipulation; }
+.kz-uniteler button.kz-soz { flex: 2 1 0; }
+.kz-uniteler button.acik { background: #16A085; border-color: #16A085; color: #fff; }
+/* SES ŞERİDİ SAYFAYI ÖRTMEZ · İLK / SON · YAKINLAŞMADAN ÇIKIŞ · KİTAP KALINLIĞI (25.11.2026) */
+html.kz-calar .sahne { bottom: var(--kz-alt) !important; transition: bottom .25s ease; }
+.kz-dugmeler { display: flex; gap: 5px; width: 100%; }
+.kz-dugmeler .kz-ok { flex: 1 1 0; width: auto; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font: 700 10px/1 inherit; color: #374151; }
+.kz-dugmeler .kz-ok svg { width: 18px; height: 18px; }
+.kz-uzak { position: fixed; top: 12px; right: 14px; z-index: 60; width: 48px; height: 48px; border-radius: 14px; border: 0; background: #1F2430; color: #fff;
+  display: none; place-items: center; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); touch-action: manipulation; }
+.kz-uzak svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.sahne.yakin ~ .kz-uzak { display: grid; }
+html.ds-ders .kz-uzak { display: none !important; }
+.kz-kalin { position: absolute; top: 3px; bottom: -3px; width: var(--kw, 0px); pointer-events: none; z-index: 0;
+  background: repeating-linear-gradient(90deg, #FFFDF8 0 2px, #B8AC98 2px 3px); box-shadow: 0 3px 8px rgba(60, 40, 20, .28); transition: width .3s ease; }
+.kz-kalin.sol { right: 100%; border-radius: 3px 0 0 3px; }
+.kz-kalin.sag { left: 100%; border-radius: 0 3px 3px 0; }
+.kitap.tekli .kz-kalin { display: none; }
 
 /* KİTAP KENARLARI (25.11.2026) — açık kitabın iki yanında sayfa destesi (kitapyan.js) */
 .kitap > .kk-kenar { position: absolute; top: 0; bottom: 0; width: var(--kw, 0px); pointer-events: none; z-index: 0;
@@ -249,6 +290,70 @@
 .kitap.tekli > .kk-kenar { display: none; }
 .kz-kalin { display: none !important; }   /* Komisyon 9'daki ilk deneme */
 @media print { .kitap > .kk-kenar { display: none; } }
+/* İLK / SON YOK (25.11.2026) — öğretmen: "sidebar kısmında ilk ve son tuşları olmasın, ilerleme çizgisi bu tuşlara binmesin" */
+.kz-dugmeler .kz-son, .kz-dugmeler .kz-ilk { display: none !important; }
+.kz-cubuk { padding: 9px 0 !important; }
+.kz-dugmeler { margin-top: 8px !important; }
+
+/* YAN ÇUBUK ŞIK (25.11.2026) — ünite yazısı · sayfa çubuğu en altta · şık İleri / Geri */
+.yan-ilerleme .kz-alt { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(31, 36, 48, .08); }
+.yan-ilerleme .kz-alt #sayfaEt { text-align: center; }
+.kz-uniteler button:not(.kz-soz) { height: 40px !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 4px !important; }
+.kz-uniteler button b { font-size: 14px; font-weight: 700; line-height: 1; }
+.kz-uniteler button small { display: block; font-size: 7.5px; font-weight: 600; line-height: 1; letter-spacing: .5px; text-transform: uppercase; opacity: .7; }
+.kz-uniteler button.kz-soz { height: 40px !important; }
+.kz-dugmeler { gap: 8px !important; }
+.kz-dugmeler .kz-ok { flex-direction: row !important; height: 42px !important; gap: 6px !important; border: 0 !important; border-radius: 13px !important;
+  background: linear-gradient(180deg, #1DB99A 0%, #129276 100%) !important; color: #fff !important; font-size: 14px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: .2px;
+  box-shadow: 0 2px 0 #0B6E59, 0 6px 14px -4px rgba(18, 146, 118, .55), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+  transition: transform .12s ease, box-shadow .12s ease, filter .15s ease; }
+.kz-dugmeler .kz-ok:hover { filter: brightness(1.06); background: linear-gradient(180deg, #22C7A6 0%, #14A083 100%) !important; }
+.kz-dugmeler .kz-ok:active { transform: translateY(2px) scale(1) !important; box-shadow: 0 0 0 #0B6E59, 0 3px 8px -4px rgba(18, 146, 118, .55), inset 0 1px 0 rgba(255, 255, 255, .2) !important; }
+.kz-dugmeler .kz-ok svg { width: 17px !important; height: 17px !important; stroke-width: 3 !important; }
+.kz-dugmeler .kz-geri svg { order: 2; }
+.kz-dugmeler .kz-ok:disabled { background: #EEF1F4 !important; color: #A3ACB9 !important; box-shadow: none !important; filter: none; opacity: 1 !important; }
+
+/* KAREKOD ŞEFFAF (25.11.2026) — öğretmen: "şeffaf olacaklar ve tam karekod üstünde olacaklar, hem karekod görünecek hem
+   tıklanınca bi içeriğin açılacağı": simge / yazı yok, karekod görünür; türünün renginde ince soluk çerçeve */
+.nokta.kz-qr { background: transparent !important; border: 0 !important; box-shadow: none !important; color: transparent !important; padding: 0 !important;
+  border-radius: 7px !important; transform: none !important; animation: none; cursor: pointer; }
+.nokta.kz-qr > svg, .nokta.kz-qr > b, .nokta.kz-qr .ipucu { display: none !important; }
+.nokta.kz-qr::after { content: '' !important; display: block !important; position: absolute; inset: -3px; border-radius: 9px; pointer-events: none;
+  border: 2px solid var(--renk, #16A085); opacity: .38; transition: opacity .18s ease, background-color .18s ease, box-shadow .18s ease; }
+.nokta.kz-qr:hover::after, .nokta.kz-qr:focus-visible::after { opacity: 1; background: color-mix(in srgb, var(--renk, #16A085) 10%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--renk, #16A085) 18%, transparent); }
+.nokta.kz-qr:active::after, .nokta.kz-qr.basili::after { opacity: 1; background: color-mix(in srgb, var(--renk, #16A085) 22%, transparent); }
+.nokta.kz-qr.calan::after, .nokta.kz-qr.md-calan::after { opacity: 1; animation: kzQrNabiz 1.6s ease-in-out infinite; }
+.nokta.kz-qr.calan, .nokta.kz-qr.md-calan { background: transparent !important; animation: none !important; }
+@keyframes kzQrNabiz { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--renk, #16A085) 25%, transparent); } }
+body.ipuclari-kapali .nokta.kz-qr { opacity: 1 !important; }
+body.ipuclari-kapali .nokta.kz-qr::after { opacity: 0; }
+body.ipuclari-kapali .nokta.kz-qr:hover::after { opacity: 1; }
+
+/* KAREKOD ANİMASYONU (25.11.2026) — sayfa açılınca: tarama çizgisi + esneyen çerçeve + ışık halkası */
+.nokta.kz-qr { overflow: visible; }
+.nokta.kz-qr::before { content: '' !important; display: block !important; position: absolute !important; left: 4%; right: 4%; top: 0; height: 3px; inset: auto 4% auto 4%;
+  border-radius: 3px; pointer-events: none; opacity: 0; z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--renk, #16A085) 18%, #fff 50%, var(--renk, #16A085) 82%, transparent);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--renk, #16A085) 40%, transparent); }
+/* KAREKOD ANİMASYONU SADE (25.11.2026): bir tarama + kısa dokunma vurgusu, sayfa başına bir kez */
+.nokta.kz-qr.kz-qr-oyna::before { animation: kzQrTara .7s cubic-bezier(.4, 0, .6, 1) calc(var(--kz-qr-i, 0) * 60ms) 1 both; }
+.nokta.kz-qr.kz-qr-oyna::after { animation: kzQrDokun .45s ease-out calc(var(--kz-qr-i, 0) * 60ms + .7s) 1 both; }
+@keyframes kzQrDokun {
+  0% { transform: scale(1); opacity: .38; box-shadow: 0 0 0 0 color-mix(in srgb, var(--renk, #16A085) 35%, transparent); }
+  40% { transform: scale(1.04); opacity: .9; background: color-mix(in srgb, var(--renk, #16A085) 8%, transparent); }
+  100% { transform: scale(1); opacity: .38; box-shadow: 0 0 0 6px transparent; background: transparent; } }
+/* üstüne gelince yeniden tarama yok (KAREKOD ANİMASYONU SADE) */
+@keyframes kzQrTara {
+  0% { top: 2%; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { top: calc(98% - 3px); opacity: 0; } }
+@keyframes kzQrEsne {
+  0% { transform: scale(1); opacity: .38; box-shadow: 0 0 0 0 color-mix(in srgb, var(--renk, #16A085) 45%, transparent); }
+  35% { transform: scale(1.14); opacity: 1; background: color-mix(in srgb, var(--renk, #16A085) 12%, transparent); }
+  60% { transform: scale(.95); opacity: 1; box-shadow: 0 0 0 12px color-mix(in srgb, var(--renk, #16A085) 0%, transparent); }
+  80% { transform: scale(1.03); }
+  100% { transform: scale(1); opacity: .38; box-shadow: 0 0 0 0 transparent; background: transparent; } }
+body.ipuclari-kapali .nokta.kz-qr::before, body.ipuclari-kapali .nokta.kz-qr.kz-qr-oyna::after { animation: none !important; opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .nokta.kz-qr::before, .nokta.kz-qr.kz-qr-oyna::after { animation: none !important; } }
 
 /* VİDEO OYNATICI (25.11.2026) — panel kaymaz, video bütün görünür; kendi düğmeleri ve ayarları (kitapyan.js) */
 #pVideo #videoIndir { display: none !important; }
@@ -310,8 +415,23 @@ html:not(.ds-ders) #pVideo .ks-alan { display: none !important; }
 /* KAPAKTA GÖLGE YOK (25.11.2026) — öğretmen: "sol sayfada ilk sayfanın altında gölge var gölge olmasın" */
 .kitap.kk-kapakta { box-shadow: none !important; }
 
+/* KAREKOD DALGA (25.11.2026) — kutular birlikte bir kez taranır; büyüyüp küçülme yok, ortadan soluk bir dokunma dalgası yayılır */
+.nokta.kz-qr.kz-qr-oyna::before { animation: kzQrTara .7s cubic-bezier(.4, 0, .6, 1) 0s 1 both !important; }
+.nokta.kz-qr.kz-qr-oyna::after { animation: kzQrDalga .55s ease-out .68s 1 both !important; transform: none !important; }
+@keyframes kzQrDalga {
+  0% { opacity: .38; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--renk, #16A085) 30%, transparent) 0, color-mix(in srgb, var(--renk, #16A085) 30%, transparent) 30%, transparent 31%) center / 0% 0% no-repeat; }
+  25% { opacity: .9; }
+  100% { opacity: .38; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--renk, #16A085) 0%, transparent) 0, color-mix(in srgb, var(--renk, #16A085) 0%, transparent) 30%, transparent 31%) center / 260% 260% no-repeat; } }
+html.ds-ders .nokta.kz-qr::before, html.ds-ders .nokta.kz-qr::after { animation: none !important; }   /* sunum (ders) modunda vurgu yok */
+
 /* SOL MENÜ KAYNAKSIZ (27.11.2026): öğretmen "soldaki menüde kaynaklar olmasın" */
 html.yanli #tKaynak { display: none !important; }
+
+/* HIZLI UÇLAR (30.11.2026): sayfa çubuğunun uçlarında kapak / arka kapak düğmeleri */
+.yan-ilerleme .kz-cubuk .kz-uc { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid rgba(31, 36, 48, .14); background: #fff; color: #1f8f74; display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); transition: background .15s, transform .15s; font-family: Arakom, serif; }
+.yan-ilerleme .kz-cubuk .kz-uc svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.yan-ilerleme .kz-cubuk .kz-uc:hover { background: #e9f7f2; }
+.yan-ilerleme .kz-cubuk .kz-uc:active { transform: scale(.92); }
 
 /* KALEM ÜSTTE (30.11.2026): sol menüde kalem ayarları açıkken üstteki düğmeler gizli, kalem en üstte */
 html.yanli.kk-ay-ust header.ust .marka, html.yanli.kk-ay-ust #tIcindekiler, html.yanli.kk-ay-ust #tIndir, html.yanli.kk-ay-ust #tIpGit, html.yanli.kk-ay-ust #tKaynak, html.yanli.kk-ay-ust header.ust .araclar > .ayrac { display: none !important; }
