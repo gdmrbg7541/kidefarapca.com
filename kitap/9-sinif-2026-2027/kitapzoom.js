@@ -8693,13 +8693,14 @@
         .map(function (p) {
           var o = { b: +p.b, s: +p.s, ad: zsMetin(p.ad).slice(0, 60) };
           if (+p.bk > 0) o.bk = Math.min(60, +p.bk);                     /* BÖLÜM ARASI BEKLE (03.11.2026) */
-          if (p.cb) o.cb = 1;                                             /* KISIM BEKLE (11.11.2026) */
+          if (p.cb && !p.at) o.cb = 1;                                    /* KISIM BEKLE (11.11.2026) · ÇIKARILAN KISIM BEKLEMEZ (06.12.2026): çalmayan kısım sesi durdurmaz */
           if (p.ca === 'oto' || p.ca === 'bas') o.ca = p.ca;               /* CEVAP AÇILIŞI (30.11.2026) */
           if (zsSn(p.vb) && +p.vb >= 0) o.vb = +p.vb; if (+p.vs > 0) o.vs = Math.min(120, +p.vs);   /* VURGU ZAMANI (30.11.2026) */
           if (p.gy && typeof p.gy === 'object' && +p.gy.x2 > +p.gy.x1 && +p.gy.y2 > +p.gy.y1) o.gy = { x1: +p.gy.x1, y1: +p.gy.y1, x2: +p.gy.x2, y2: +p.gy.y2, sayfa: Math.floor(+p.gy.sayfa) || 0 };   /* DOKUNUP GEÇ (30.11.2026): devam yeri */
           if (p.kl === 1 || p.kl === 0) o.kl = p.kl;                       /* KİLİT ELLE */
           if (zsSn(p.db) && +p.db >= 0) o.db = +p.db; if (+p.ds > 0) o.ds = Math.min(120, +p.ds);   /* DİKKAT VURGUSU SÜRÜKLE (02.12.2026) */
           if (p.at) o.at = 1;                                             /* SESTEN ÇIKAR (05.12.2026) */
+          if (p.at && p.cb) o.cba = 1;                                    /* ÇIKARILAN KISIM CEVABI BEKLER (06.12.2026) */
           if (p.vy) o.vy = 1;                                             /* KISIM VURGU SEÇ (11.11.2026) */
           if (zsCerceveli(p) && +p.sayfa >= 1) {                     /* KISIM VURGUSU: sayfadaki yeri */
             o.x1 = dsYuzde(p.x1, 0); o.y1 = dsYuzde(p.y1, 0); o.x2 = dsYuzde(p.x2, 100); o.y2 = dsYuzde(p.y2, 100); o.sayfa = Math.floor(+p.sayfa);
@@ -8805,6 +8806,15 @@
       });
       K.kis.innerHTML = h; K.i = -2; K.gec = -2; K.kb = null;
     }
+    function ksAtBekle(K, i) {                                        /* ÇIKARILAN KISIM CEVABI BEKLER (06.12.2026): cevaplar açılınca ses sürer */
+      clearInterval(K.atT);
+      K.atT = setInterval(function () {
+        try {
+          if (!dsKcGecerli() || !K.el.paused) { clearInterval(K.atT); return; }
+          if (dsKcTamam(i)) { clearInterval(K.atT); setTimeout(function () { try { if (K.el.paused && dsKcGecerli()) K.el.play(); } catch (e) { } }, 600); }
+        } catch (e) { clearInterval(K.atT); }
+      }, 250);
+    }
     function ksGuncelle(K, zorla) {
       if (!K) return;
       var el = K.el, src = el.getAttribute('src') || '', zp = (ZS.el === el && ZS.P.length) ? ZS.P : null, P, i;
@@ -8824,12 +8834,34 @@
          çalınmaz: çalarken oraya gelince sonuna atlanır (ardışık işaretliler birlikte); sondaysa ses biter. Dosya değişmez. */
       if (!el.paused && !el.ended && !(K.sur && K.sur.oldu)) {
         var ta = +el.currentTime || 0;
-        for (i = 0; i < P.length; i++) if (P[i].at && ta >= P[i].b - 0.03 && ta < P[i].s - 0.04) {
+        var atEngel = false;                                              /* ATLAMA DURAĞI EZMEZ (06.12.2026): önce bekleyen kısmın durağı */
+        try { atEngel = K.tekSon != null ? ta >= K.tekSon - 0.03 : (!K.konum && !!dsKcDurak(K, ta)); } catch (e) { }
+        for (i = 0; !atEngel && i < P.length; i++) if (P[i].at && ta >= P[i].b - 0.03 && ta < P[i].s - 0.04) {
           var hs = P[i].s; while (i + 1 < P.length && P[i + 1].at && P[i + 1].b <= hs + 0.06) { i++; hs = P[i].s; }
           var dt = isFinite(el.duration) && el.duration > 0 ? +el.duration : 0;
           try { el.currentTime = (dt && hs >= dt - 0.2) ? dt : hs + 0.02; } catch (e) { }
           break;
         }
+      }
+      /* ÇIKARILAN KISIM CEVABI BEKLER (06.12.2026) — öğretmen: «cevap vurgusuna dokunmadan diğer kısma geçiyor»: sesten çıkarılan,
+         cevabı beklenen kısım kendi çalmaz; dikkat vurgusunun süresi (db/ds) dolunca ses durur, cevapları açılınca sürer. */
+      if (!el.paused && !el.ended && !(K.sur && K.sur.oldu)) {
+        try {
+          if (dsKcGecerli() && ksAnah(src) === ksAnah(DS_KC.src) && DS_KC.j >= 0) {
+            var tb = +el.currentTime || 0;
+            for (i = 0; i < P.length; i++) {
+              var pb = P[i]; if (!pb.cba || !(+pb.ds > 0)) continue;
+              var eb = pb.b + (+pb.db > 0 ? +pb.db : 0) + +pb.ds;
+              if (tb < eb - 0.04 || tb >= eb + 0.5) continue;
+              if ((el._zbB != null ? el._zbB : 0) >= eb - 0.3) continue;   /* beklerken ▶: geçer */
+              if (!dsKcBirimler(i).length || dsKcTamam(i)) continue;
+              el.pause(); try { el.currentTime = eb - 0.06; } catch (e) { }
+              if (DS.i < DS_KC.j) { try { dsAdimaGit(DS_KC.j, true); } catch (e) { } }
+              DS_KC.bit = Math.max(DS_KC.bit == null ? -1 : DS_KC.bit, i); dsKcVurguGoster();
+              ksAtBekle(K, i); break;
+            }
+          }
+        } catch (e) { }
       }
       if (K.tekSon != null && (el.ended || src !== K.src)) K.tekSon = null;
       if (K.tekSon != null && !el.paused && (+el.currentTime || 0) >= K.tekSon - 0.03) {   /* YALNIZ O KISIM: kısmın sonu */
@@ -9203,7 +9235,9 @@
         }
       } catch (e) { }
     }
-    function dsKcGecti(k) { try { return !!((DS_KC.ok && DS_KC.ok[k]) || (dsKcBirimler(k).length && dsKcTamam(k))); } catch (e) { return false; } }
+    /* CEVAP SİLİNİNCE YİNE BEKLER (06.12.2026): cevabı olan kısım, cevapları açıkken geçilmiş sayılır — silinirse ya da açılmadan
+       geçildiyse yeniden dinlenince yine bekler, vurgusu yine çıkar. Cevabı olmayan kısım eskisi gibi (ok). */
+    function dsKcGecti(k) { try { if (DS_KC.j >= 0 && dsKcBirimler(k).length) return dsKcTamam(k); return !!(DS_KC.ok && DS_KC.ok[k]); } catch (e) { return false; } }
     function dsKcDurak(K, t) {
       try {
         if (!dsKcGecerli() || !K || !K.el) return null;
