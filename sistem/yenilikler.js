@@ -143,8 +143,9 @@
         {
             id: 27,
             tarih: '2026-11-02',
-            baslik: 'Tahtayı ve telefonu birbirinden seç, hemen bağlansın',
-            metin: 'Akıllı tahta penceresi, hesabının açık öbür cihazlarını adıyla gösterir. Telefondan tahtayı seç: tahta kendiliğinden Sınıf Ekranı olur. Tahtadan telefonunu seç: telefonun kumanda olur. Tahtayı önceden işaretlemen gerekmez; iki cihaz hemen bağlanır. Cihaz görünmüyorsa siteyi orada aynı hesapla aç, listeye düşer.'
+            /* 06.12.2026: bağlanma kartı iki yönde — metin karta göre güncellendi (id aynı: okundu bilgisi değişmez) */
+            baslik: 'Tahtayı ve telefonu birbirinden seç, öbür cihazda onayla',
+            metin: 'Akıllı tahta penceresi, hesabının açık öbür cihazlarını adıyla gösterir. Telefondan tahtayı seç: tahtada «bağlanmak istiyor» kartı çıkar; «Onayla»ya basınca tahta Sınıf Ekranı olur. Tahtadan telefonunu seç: kart bu kez telefonda çıkar; onaylayınca telefonun kumanda olur. Kartta «Reddet»e basarsan ya da bir dakika beklersen bağlanılmaz. Tahtayı önceden işaretlemen gerekmez; onaydan sonra iki cihaz hemen bağlanır. Cihaz görünmüyorsa siteyi orada aynı hesapla aç, listeye düşer.'
         },
         {
             id: 26,

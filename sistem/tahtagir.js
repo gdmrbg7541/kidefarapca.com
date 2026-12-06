@@ -77,6 +77,17 @@
      Listeden seçmeden bağlantı OLMAZ: «Bu cihazı kumanda olarak kullan» artık bağlamaz, listeyi gösterir ve yeniden
      arar; Sınıf Ekranı olarak işaretli cihaz da yansıtma başlayınca kendiliğinden geçmez (OTO_GECIS = false).
      Değişmeyenler: Sınıf Ekranı'ndan kumanda seçmek (ters yön), karekod, kumandanın kaldığı yere dönüşü.
+   · BAĞLANMA KARTI İKİ YÖNDE (06.12.2026) — öğretmen: "kumanda özelliğini kullanırken kumanda olacak veya akıllı tahta olacak
+     cihazdan diğer cihaz seçilince karşı cihazda bağlansın mı diye bağlanma kartı çıksın". «Kumanda olacak cihaz» listesinden
+     bir cihaza dokunulunca da o cihaz artık kendiliğinden kumandaya dönmez: orada «… bağlanmak istiyor» kartı (Onayla /
+     Reddet) çıkar, yalnız Onayla'da bağlanılır (o cihaz kumanda olur, istek yapan Sınıf Ekranı). Bekleme kutusu, İptal,
+     60 sn süresi ve cevaplar «Sınıf Ekranı olacak cihaz» yönüyle aynı:
+       tahtaCagri.<hedef> = { n, rol:'yansit', onay:1, k, ad, t }   hedefte kart (onayCagri)
+       tahtaCevap.<istek yapan> = { n, d, t }                        d: goruldu | onay | red
+     Bu cihaza gelen HER çağrı kartla sorulur: onay alanı olmayan (sayfası bu sürümden önce açılmış cihazın gönderdiği)
+     çağrı da. Sormadan geçiş yalnız KARTSIZ_GECIS = true ile. Hedefin sayfası eski sürümse kartı tanımaz, sormadan
+     kumandaya dönüp isteği siler; istek yapan cihaz o cihazın yeni bir yansıtma başlattığını görünce Sınıf Ekranı olur
+     (kapananBak). Değişmeyenler: «Bu cihazı Sınıf Ekranı olarak kullan» tuşu, karekod, kumandanın kaldığı yere dönüşü.
    Motor ve veritabanı kuralı: sistem/tahta.js.
    ===================================================================== */
 (function () {
@@ -239,7 +250,8 @@
     ' padding:12px 16px;font-family:inherit;font-weight:600;font-size:.92rem;line-height:1.4;box-shadow:0 16px 40px rgba(0,0,0,.3);',
     ' width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;animation:thgYuk .25s ease}',
     '#thgBildir[hidden]{display:none}',
-    '@media (max-width:560px){.thg-secim{grid-template-columns:1fr}.thg-ust svg{width:84px}.thg-ust h2{font-size:1.2rem}}',
+    /* 06.12.2026: «.thg-ust svg» küçük pencerenin başlık simgesini (.thg-logo içinde) de 84 px yapıp kutusundan taşırıyordu → yalnız doğrudan çocuk */
+    '@media (max-width:560px){.thg-secim{grid-template-columns:1fr}.thg-ust > svg{width:84px}.thg-ust h2{font-size:1.2rem}}',
     '#thgSoru{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2600;display:flex;align-items:center;gap:12px;',
     ' background:#0f2a43;color:#fff;border-radius:16px;padding:12px 14px 12px 16px;box-shadow:0 16px 40px rgba(0,0,0,.3);',
     ' font-family:inherit;max-width:calc(100vw - 24px);animation:thgYuk .25s ease}',
@@ -263,6 +275,7 @@
     '.thg-istek.red .thg-tik{color:#dc2626}',
     '.thg-istek.onay .thg-tik{color:#0E7C66}',
     '.thg-cip.bekle{border-color:#16A085;background:#e6f6f1}',
+    '.thg-cihazlar.ekran .thg-cip.bekle{border-color:#0f2a43;background:#e9eef5}',      /* «Kumanda olacak cihaz» listesinde bekleyen çip (06.12.2026) */
     '.thg-vurgula{animation:thgVurgula 1.1s ease 2;border-radius:10px}',
     '@keyframes thgVurgula{0%,100%{box-shadow:0 0 0 0 rgba(22,160,133,0)}50%{box-shadow:0 0 0 6px rgba(22,160,133,.3)}}',
     '#thgOnay{position:fixed;inset:0;z-index:2000000000;background:rgba(15,42,67,.62);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px);animation:thgAc .18s ease}',
@@ -345,7 +358,7 @@
       if (durumDinle || !kullanici()) return;
       var kok = db.ref('tahta/' + kullanici().uid);
       durumDinle = kok;
-      kok.child('yayin').on('value', function (s) { yayin = s.val(); yayinOkundu = true; durumYaz(); tahtalarCiz(); soruKontrol(); noktaYaz(); donusKontrol(); }, function () { });
+      kok.child('yayin').on('value', function (s) { yayin = s.val(); yayinOkundu = true; durumYaz(); tahtalarCiz(); soruKontrol(); noktaYaz(); donusKontrol(); kapananBak(); }, function () { });
       kok.child('izle').on('value', function (s) { izle = s.val(); izleOkundu = true; durumYaz(); tahtalarCiz(); noktaYaz(); donusKontrol(); soruKontrol(); }, function () { });
       kok.child('ekran').on('value', function (s) { ekran = s.val(); ekranOkundu = true; durumYaz(); tahtalarCiz(); soruKontrol(); }, function () { ekranOkundu = true; soruKontrol(); });
       kok.child('hazir').on('value', function (s) { hazir = s.val(); durumYaz(); tahtalarCiz(); }, function () { });
@@ -435,7 +448,7 @@
     if (p) p.parentNode.removeChild(p);
     document.removeEventListener('keydown', escKapat);
     yoklaBitir();
-    if (!koru) istekBit('iptal');                     /* pencere kapanınca bekleyen bağlantı isteğinden de vazgeçilir (10.11.2026) */
+    if (!koru) { istekBit('iptal'); KAPANAN = null; } /* pencere kapanınca bekleyen bağlantı isteğinden de vazgeçilir (10.11.2026) */
     if (!tahtaCihazi()) canliBirak();
   }
   function git(rol, hedef) {
@@ -675,14 +688,17 @@
     var o = {}; o['tahtaYanit.' + ben] = { y: String(y.y), ad: hazirAd(), tur: turBul(), t: Date.now() };
     belgeYaz(o);
   }
-  /* çağrı: öbür cihaz bu cihazı Sınıf Ekranı (izle) ya da kumanda (yansit) yaptı */
+  /* BAĞLANMA KARTI İKİ YÖNDE (06.12.2026): true yapılırsa eski davranış — «Kumanda olacak cihaz» sormadan bağlanır,
+     onay alanı olmayan çağrı sormadan işlenir */
+  var KARTSIZ_GECIS = false;
+  /* çağrı: öbür cihaz bu cihazın Sınıf Ekranı (izle) ya da kumanda (yansit) olmasını istiyor — kartla sorulur */
   function cagriBak(c) {
     var ben = kimlik();
     onayKalktiMi(c);                                    /* gösterilen bağlantı isteği geri alındı mı (10.11.2026) */
     if (!ben || !c || typeof c !== 'object' || !c[ben]) return;
     var x = c[ben];
     if (!x || typeof x !== 'object' || !x.n || (x.rol !== 'izle' && x.rol !== 'yansit') || x.k === ben) { cagriSil(c); return; }
-    if (x.onay && x.rol === 'izle') { onayCagri(x, c); return; }       /* onay istenen çağrı: pencere göster, cevaba göre geç (10.11.2026) */
+    if (x.onay || !KARTSIZ_GECIS) { onayCagri(x, c); return; }         /* kart göster, cevaba göre geç — iki yönde (10.11.2026 · 06.12.2026) */
     var son = '';
     try { son = localStorage.getItem('kidef_tahta_cagri') || ''; } catch (e) { }
     if (son === String(x.n)) { cagriSil(c); return; }                 /* başka sekme işledi */
@@ -794,14 +810,14 @@
       e.map(function (x) { return cipHtml(x, 'yansit'); }).join('') + '</div>' : '';
     chipKilit();                                      /* bekleyen istek varken düğmeler kilitli (10.11.2026) */
   }
-  /* dokunulan cihaz: rol 'izle' → o cihaz Sınıf Ekranı, bu cihaz kumanda (artık o cihazın ONAYI gerekir — 10.11.2026);
-     'yansit' → tersi: o cihaz kumanda, bu cihaz Sınıf Ekranı (değişmedi) */
+  /* dokunulan cihaz: rol 'izle' → o cihaz Sınıf Ekranı, bu cihaz kumanda; 'yansit' → tersi: o cihaz kumanda, bu cihaz
+     Sınıf Ekranı. İkisinde de o cihazın ONAYI gerekir (izle: 10.11.2026 · yansit: 06.12.2026) */
   function cagir(k, rol) {
     if (!k || (rol !== 'izle' && rol !== 'yansit') || gidiyor || ISTEK) return;
     var x = null;
     acikCihazlar().forEach(function (c) { if (c.kimlik === k) x = c; });
     if (!x || (rol === 'yansit' && x.izle)) return;
-    if (rol === 'izle') { istekBaslat(x); return; }       /* o cihaz «Onayla» deyince bağlanılır */
+    if (rol === 'izle' || !KARTSIZ_GECIS) { istekBaslat(x, rol); return; }       /* o cihaz «Onayla» deyince bağlanılır */
     gidiyor = true;
     [].forEach.call(document.querySelectorAll('#thgPerde .thg-cip'), function (b) {
       b.disabled = true;
@@ -821,24 +837,29 @@
   }
 
   /* ------------------------------------------ BAĞLANTI ONAYI (10.11.2026)
-     Açıklama dosyanın başında. KUMANDA tarafı: ISTEK (şimdiki istek), ISTEK_SON (son sonuç iletisi).
-     HEDEF tarafı (ana sayfada): ONAY. Hedef Sınıf Ekranı sayfasındaysa sistem/tahta.js → istekKur karşılar. */
-  var ISTEK = null, ISTEK_SON = null, ISTEK_SON_Z = null, ONAY = null;
+     Açıklama dosyanın başında. İSTEK YAPAN taraf: ISTEK (şimdiki istek), ISTEK_SON (son sonuç iletisi).
+     HEDEF tarafı (ana sayfada): ONAY. Hedef Sınıf Ekranı sayfasındaysa sistem/tahta.js → istekKur karşılar.
+     İki yön (06.12.2026): ISTEK.rol / ONAY.rol = seçilen (hedef) cihazın olacağı şey — 'izle' Sınıf Ekranı, 'yansit' kumanda. */
+  var ISTEK = null, ISTEK_SON = null, ISTEK_SON_Z = null, ONAY = null, KAPANAN = null;
   function istekSure() { var s = +window.__kidefOnaySure; return s > 0 ? s : 60000; }        /* deneme kancası */
 
-  /* KUMANDA: listeden seçilen cihaza bağlantı isteği gönder, cevabı bekle */
-  function istekBaslat(x) {
+  /* İSTEK YAPAN: listeden seçilen cihaza bağlantı isteği gönder, cevabı bekle. rol: seçilen cihazın olacağı şey —
+     'izle' (o Sınıf Ekranı, bu cihaz kumanda) | 'yansit' (o kumanda, bu cihaz Sınıf Ekranı — 06.12.2026) */
+  function istekBaslat(x, rol) {
     var u = kullanici(), ben = kimlik();
     if (ISTEK || gidiyor || !u || !ben || !x) return;
-    clearTimeout(ISTEK_SON_Z); ISTEK_SON = null;
+    rol = rol === 'yansit' ? 'yansit' : 'izle';
+    clearTimeout(ISTEK_SON_Z); ISTEK_SON = null; KAPANAN = null;
     var n = jetonUret();
-    var I = ISTEK = { k: x.kimlik, ad: x.ad || tahtaAdi({ kimlik: x.kimlik }), n: n, kanal: x.izle ? 'vt' : 'fs',
-                      durum: 'gonder', belgede: false, bitti: false, z: null, gz: null, kok: null, cvRef: null, cvIs: null };
+    var I = ISTEK = { k: x.kimlik, ad: x.ad || tahtaAdi({ kimlik: x.kimlik }), n: n, rol: rol, kanal: (rol === 'izle' && x.izle) ? 'vt' : 'fs',
+                      durum: 'gonder', belgede: false, bitti: false, goruldu: false, basVar: yayinOkundu, bas0: (yayin && yayin.bas) || null,
+                      z: null, gz: null, kok: null, cvRef: null, cvIs: null };
     istekCiz(); chipKilit();
+    try { var kutu = $('thgIstek'); if (kutu && !kutu.hidden) kutu.scrollIntoView({ block: 'nearest' }); } catch (e) { }
     I.z = setTimeout(function () { istekBit('zaman'); }, istekSure());
     I.gz = setTimeout(function () { if (ISTEK === I && !I.bitti && I.durum === 'gonder') istekBit('hata'); }, 10000);
     if (I.kanal === 'fs') {                                   /* hedef ana sayfada: kapı zili belgesi */
-      var o = {}; o['tahtaCagri.' + I.k] = { n: n, rol: 'izle', onay: 1, k: ben, ad: hazirAd(), t: Date.now() };
+      var o = {}; o['tahtaCagri.' + I.k] = { n: n, rol: rol, onay: 1, k: ben, ad: hazirAd(), t: Date.now() };
       if (FB.v && FB.v.tahtaCevap && FB.v.tahtaCevap[ben]) o['tahtaCevap.' + ben] = silme();      /* önceki cevabın kalıntısı */
       sureli(belgeYaz(o), 6000).then(function (ok) {
         if (ISTEK !== I || I.bitti) return;
@@ -867,7 +888,7 @@
     if (!I || ISTEK !== I || I.bitti || !c || typeof c !== 'object' || String(c.n) !== I.n) return;
     if (c.d === 'onay') istekBit('onay');
     else if (c.d === 'red') istekBit('red');
-    else if (c.d === 'goruldu' && I.durum !== 'goruldu') { I.durum = 'goruldu'; istekCiz(); }
+    else if (c.d === 'goruldu' && I.durum !== 'goruldu') { I.durum = 'goruldu'; I.goruldu = true; istekCiz(); }
   }
   /* Firestore kanalı: cevap belgede (tahtaCevap.<ben>). Gönderdiğim istek belgeden kalktıysa (hedef yeni bir sayfa açıp eskiyi
      sildi, başka bir kumanda üstüne yazdı) istek kapanmıştır. */
@@ -905,17 +926,38 @@
       gidiyor = true;
       gecisYaz();
       soruKapat();
-      cihazYaz(null); hedefYaz(null);
-      git('yansit');
+      if (I.rol === 'yansit') { cihazYaz('tahta'); git('izle'); }             /* o cihaz kumanda oldu: bu cihaz Sınıf Ekranı (06.12.2026) */
+      else { cihazYaz(null); hedefYaz(null); git('yansit'); }
       return;
     }
     ISTEK = null;
     clearTimeout(ISTEK_SON_Z);
-    ISTEK_SON = (durum === 'iptal') ? null : { durum: durum, ad: I.ad };
+    ISTEK_SON = (durum === 'iptal') ? null : { durum: durum, ad: I.ad, rol: I.rol };
     if (ISTEK_SON) ISTEK_SON_Z = setTimeout(function () { ISTEK_SON = null; istekCiz(); }, 9000);
+    /* kartı hiç göstermeden isteği silen hedef eski sürüm olabilir: yansıtmaya başlarsa bu cihaz Sınıf Ekranı olur (kapananBak) */
+    KAPANAN = (durum === 'kapandi' && I.rol === 'yansit' && !I.goruldu && I.basVar) ? { k: I.k, ad: I.ad, bas0: I.bas0, t: Date.now() } : null;
     cihazImza = '';                                           /* düğmeler yeniden çizilsin, kilit açılsın */
     cihazlarCiz();
     istekCiz();
+    kapananBak();
+  }
+  /* ESKİ SÜRÜM HEDEF (06.12.2026): sayfası bu sürümden önce açılmış cihaz bağlanma kartını tanımaz — «Kumanda olacak cihaz»
+     isteğini alınca sormadan kumandaya döner ve isteği siler (burada istek «kapandı» görünür). O cihaz az sonra YENİ bir
+     yansıtma başlatırsa (yayin.bas değişti, kumanda o) bu cihaz eskisi gibi Sınıf Ekranı olur. Yalnız pencere açıkken,
+     isteğin kapanmasından sonraki 20 saniyede ve kart hiç gösterilmemişse («göründü» gelmediyse). */
+  function kapananBak() {
+    var K = KAPANAN;
+    if (!K) return;
+    if (gidiyor || ISTEK || !$('thgPerde') || Date.now() - K.t > 20000) { KAPANAN = null; return; }
+    var y = yayin;
+    if (!y || y.cihaz !== 'bilgisayar' || y.kimlik !== K.k || !y.bas || y.bas === K.bas0 || y.bitir) return;
+    KAPANAN = null;
+    clearTimeout(ISTEK_SON_Z); ISTEK_SON = { durum: 'eski', ad: K.ad, rol: 'yansit' };
+    istekCiz();
+    gidiyor = true;
+    gecisYaz();
+    soruKapat();
+    cihazYaz('tahta'); git('izle');
   }
   /* pencerede bekleme / sonuç kutusu */
   function istekCiz() {
@@ -923,7 +965,9 @@
     if (!el) return;
     var I = ISTEK, S = ISTEK_SON;
     if (!I && !S) { el.hidden = true; el.className = 'thg-istek'; el.innerHTML = ''; return; }
-    var ad = I ? I.ad : S.ad, d = I ? I.durum : S.durum, sinif = '', ust = '', alt = '';
+    var ad = I ? I.ad : S.ad, d = I ? I.durum : S.durum, rol = I ? I.rol : S.rol, sinif = '', ust = '', alt = '';
+    var yer = $(rol === 'yansit' ? 'thgECihaz' : 'thgKCihaz');           /* kutu, seçim yapılan listenin altında durur (06.12.2026) */
+    if (yer && yer.parentNode === el.parentNode && yer.nextSibling !== el) yer.parentNode.insertBefore(el, yer.nextSibling);
     var tik = function (yol) { return '<svg class="thg-tik" viewBox="0 0 24 24" aria-hidden="true"><path d="' + yol + '"/></svg>'; };
     var CARPI = 'M6 6l12 12M18 6L6 18';
     if (I && d !== 'onay') {
@@ -934,11 +978,14 @@
           : kd('th.p_istek_alt', 'O cihazda çıkan pencerede «Onayla»ya basılmalı. Cevap gelmezse istek bir dakika sonra kapanır.');
     } else if (d === 'onay') {
       sinif = ' onay'; ust = tik('M5 12.5l4.5 4.5L19 7.5') + '<span>' + kac(kd('th.p_istek_onay', 'Onaylandı — bağlanıyor…')) + '</span>';
+    } else if (d === 'eski') {                                /* eski sürüm hedef sormadan kumanda oldu (kapananBak) */
+      sinif = ' onay'; ust = tik('M5 12.5l4.5 4.5L19 7.5') + '<span>' + kac(kd('th.p_istek_eski', '{ad} kumanda oldu — bağlanıyor…', { ad: ad })) + '</span>';
     } else if (d === 'red') {
       sinif = ' red'; ust = tik(CARPI) + '<span>' + kac(kd('th.p_istek_red', '{ad} isteği reddetti.', { ad: ad })) + '</span>';
     } else if (d === 'zaman') {
       sinif = ' red'; ust = tik(CARPI) + '<span>' + kac(kd('th.p_istek_zaman', '{ad} cevap vermedi; istek kapandı.', { ad: ad })) + '</span>';
-      alt = kd('th.p_istek_zaman_alt', 'O cihazda siteyi açık tut, sonra yeniden seç. Tahtadaki sayfa eski sürümdeyse bir kez yenile.');
+      alt = rol === 'yansit' ? kd('th.p_istek_zaman_alt_k', 'O cihazda siteyi açık tut, sonra yeniden seç.')
+                             : kd('th.p_istek_zaman_alt', 'O cihazda siteyi açık tut, sonra yeniden seç. Tahtadaki sayfa eski sürümdeyse bir kez yenile.');
     } else if (d === 'hata') {
       sinif = ' red'; ust = tik(CARPI) + '<span>' + kac(kd('th.p_istek_hata', 'İstek gönderilemedi.')) + '</span>';
       alt = kd('th.p_istek_hata_alt', 'İnternet bağlantını kontrol edip yeniden dene.');
@@ -955,7 +1002,7 @@
     var I = ISTEK;
     [].forEach.call(document.querySelectorAll('#thgPerde .thg-cip'), function (b) {
       b.disabled = !!I;
-      var hedef = !!(I && b.getAttribute('data-rol') === 'izle' && b.getAttribute('data-k') === I.k);
+      var hedef = !!(I && b.getAttribute('data-rol') === I.rol && b.getAttribute('data-k') === I.k);
       b.classList.toggle('bekle', hedef);
       var sm = b.querySelector('small');
       if (hedef && sm && !sm.querySelector('.thg-radar')) sm.innerHTML = '<span class="thg-radar" aria-hidden="true"></span>' + kac(kd('th.p_cip_onay_bekle', 'onay bekleniyor…'));
@@ -978,7 +1025,9 @@
   /* sayfa kapanırken (en azından deneyerek) bekleyen istek geri alınır; hedefteki pencere de süre bitince kapanır */
   window.addEventListener('pagehide', function () { var I = ISTEK; if (I && !I.bitti) { try { istekBit('iptal'); } catch (e) { } } });
 
-  /* HEDEF (ana sayfada): bu cihaza gelen bağlantı isteği — pencere göster, cevabı yaz */
+  /* HEDEF (ana sayfada): bu cihaza gelen bağlantı isteği — kart göster, cevabı yaz. x.rol: bu cihazın olacağı şey
+     ('izle' Sınıf Ekranı · 'yansit' kumanda — 06.12.2026). Onay alanı olmayan çağrı (eski sürüm istek yapan) da sorulur;
+     o cihaz cevabı beklemediği için ona cevap yazılmaz (cevapli = false). */
   function onayCagri(x, c) {
     var n = String(x.n);
     if (!/^[a-z0-9]{8,24}$/.test(String(x.k || ''))) { cagriSil(c); return; }   /* cihaz kimliği biçimi (tahta.js KIMLIK) tutmuyorsa sorulmaz, silinir */
@@ -988,10 +1037,11 @@
     if (son === n) { cagriSil(c); return; }                   /* aynı cihazın başka sekmesi cevapladı */
     if (gidiyor) return;
     if (ONAY && !ONAY.bitti) { ONAY.bitti = true; onayKaldir(); }      /* yeni istek eskisinin yerini alır */
-    var O = ONAY = { n: n, k: String(x.k || ''), ad: String(x.ad || '').slice(0, 40), z: null, bitti: false };
+    var O = ONAY = { n: n, k: String(x.k || ''), ad: String(x.ad || '').slice(0, 40), rol: x.rol === 'yansit' ? 'yansit' : 'izle',
+                     cevapli: !!x.onay, z: null, bitti: false };
     onayGoster();
     O.z = setTimeout(function () { onayBitir('zaman'); }, istekSure());
-    if (O.k) { var o = {}; o['tahtaCevap.' + O.k] = { n: n, d: 'goruldu', t: Date.now() }; belgeYaz(o); }
+    if (O.k && O.cevapli) { var o = {}; o['tahtaCevap.' + O.k] = { n: n, d: 'goruldu', t: Date.now() }; belgeYaz(o); }
   }
   /* gösterilen istek belgeden kalktı: kumanda iptal etti ya da başka bir sekme cevapladı */
   function onayKalktiMi(c) {
@@ -1010,13 +1060,16 @@
     if (!O) return;
     onayKaldir();
     var ad = O.ad || kd('th.p_onay_biri', 'Bir cihaz');
+    var kum = O.rol === 'yansit';                             /* bu cihaz kumanda mı olacak (06.12.2026) */
     var p = document.createElement('div');
     p.id = 'thgOnay';
+    p.setAttribute('data-rol', O.rol);
     p.setAttribute('role', 'alertdialog'); p.setAttribute('aria-modal', 'true');
     p.setAttribute('aria-labelledby', 'thgOnayBaslik'); p.setAttribute('aria-describedby', 'thgOnayYazi');
-    p.innerHTML = '<div class="thg-onay-kutu"><span class="thg-onay-sim">' + SIM.kumanda + '</span>' +
+    p.innerHTML = '<div class="thg-onay-kutu"><span class="thg-onay-sim">' + (kum ? SIM.tahta : SIM.kumanda) + '</span>' +
       '<h2 id="thgOnayBaslik">' + kac(kd('th.p_onay_baslik', '{ad} bağlanmak istiyor', { ad: ad })) + '</h2>' +
-      '<p id="thgOnayYazi">' + kac(kd('th.p_onay_yazi', 'Onaylarsan bu cihaz Sınıf Ekranı olur, kumanda olarak {ad} bağlanır.', { ad: ad })) + '</p>' +
+      '<p id="thgOnayYazi">' + kac(kum ? kd('th.p_onay_yazi_k', 'Onaylarsan bu cihaz kumanda olur, Sınıf Ekranı olarak {ad} bağlanır.', { ad: ad })
+                                       : kd('th.p_onay_yazi', 'Onaylarsan bu cihaz Sınıf Ekranı olur, kumanda olarak {ad} bağlanır.', { ad: ad })) + '</p>' +
       '<div class="thg-onay-dugmeler">' +
       '<button type="button" class="thg-onay-dug hayir" data-onay="red">' + kac(kd('th.p_onay_btn_red', 'Reddet')) + '</button>' +
       '<button type="button" class="thg-onay-dug evet" data-onay="onay">' + kac(kd('th.p_onay_btn_evet', 'Onayla')) + '</button></div>' +
@@ -1045,12 +1098,17 @@
     var ben = kimlik();
     try { localStorage.setItem('kidef_tahta_cagri', O.n); } catch (e) { }       /* aynı cihazın öbür sekmeleri bu isteği yeniden sormasın */
     var o = {}; o['tahtaCagri.' + ben] = silme();
-    if (d !== 'zaman' && O.k) o['tahtaCevap.' + O.k] = { n: O.n, d: d, t: Date.now() };
+    if (d !== 'zaman' && O.k && O.cevapli) o['tahtaCevap.' + O.k] = { n: O.n, d: d, t: Date.now() };
     onayKaldir();
     if (d === 'onay') {
       gidiyor = true;
       gecisYaz();
       soruKapat(); panelKapat();
+      if (O.rol === 'yansit') {                               /* bu cihaz kumanda olur, istek yapan Sınıf Ekranı (06.12.2026) */
+        bildirGoster(kd('th.p_onay_aciliyor_k', 'Onaylandı — kumanda açılıyor…'));
+        sureli(belgeYaz(o), 1500).then(function () { cihazYaz(null); hedefYaz(null); git('yansit'); });
+        return;
+      }
       bildirGoster(kd('th.p_onay_aciliyor', 'Onaylandı — Sınıf Ekranı açılıyor…'));
       sureli(belgeYaz(o), 1500).then(function () { cihazYaz('tahta'); git('izle'); });
       return;
@@ -1204,6 +1262,6 @@
     document.addEventListener('kidef:dil', function () { if ($('thgPerde')) panelAc(); });
   }
   window.KidefTahtaGir = { ac: panelAc, kapat: function () { panelKapat(); }, yokla: yokla, acikCihazlar: acikCihazlar, _fb: FB, _yk: YK,
-                           _istek: function () { return ISTEK; }, _onay: function () { return ONAY; } };
+                           _istek: function () { return ISTEK; }, _onay: function () { return ONAY; }, _kapanan: function () { return KAPANAN; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();
 })();

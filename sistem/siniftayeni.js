@@ -212,12 +212,15 @@ window.KIDEF_SINIFTA_YENI = [
       'Okul numarası artık sıra numarasının hemen yanında.'
     ] },
 
-  { t: '2026-11-02', e: 'Akıllı tahta', b: 'Tahtayı ve telefonu birbirinden seç, hemen bağlansın',
+  /* 06.12.2026: bağlanma kartı iki yönde (sistem/tahtagir.js) — metin karta göre güncellendi; eski başlık «… birbirinden seç,
+     hemen bağlansın», maddeler «tahta kendiliğinden Sınıf Ekranı olur» / «telefonun kumanda olur» / «iki cihaz hemen bağlanır» */
+  { t: '2026-11-02', e: 'Akıllı tahta', b: 'Tahtayı ve telefonu birbirinden seç, öbür cihazda onayla',
     L: [
       'Akıllı tahta penceresi, hesabının açık öbür cihazlarını adıyla gösterir.',
-      'Telefondan tahtayı seç: tahta kendiliğinden Sınıf Ekranı olur.',
-      'Tahtadan telefonunu seç: telefonun kumanda olur.',
-      'Tahtayı önceden işaretlemen gerekmez; iki cihaz hemen bağlanır.',
+      'Telefondan tahtayı seç: tahtada «bağlanmak istiyor» kartı çıkar; «Onayla»ya basınca tahta Sınıf Ekranı olur.',
+      'Tahtadan telefonunu seç: kart bu kez telefonda çıkar; onaylayınca telefonun kumanda olur.',
+      'Kartta «Reddet»e basarsan ya da bir dakika beklersen bağlanılmaz.',
+      'Tahtayı önceden işaretlemen gerekmez; onaydan sonra iki cihaz hemen bağlanır.',
       'Cihaz görünmüyorsa siteyi orada aynı hesapla aç, listeye düşer.'
     ] },
 
