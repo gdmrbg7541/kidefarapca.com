@@ -834,10 +834,10 @@ window.KITAP_DERS = {
       {"t":"cevap","ad":"Cevap anahtarı","res":"cevap/s102_e07_k.webp","sef":1,"kx1":14.3,"ky1":21.1,"kx2":84.4,"ky2":91,"zm":45.54}
     ],
     "103": [
-      {"t":"eb","ad":"8. Kelimeleri uygun yerlerine yerleştir","y":8.7,"x":4.5,"tur":"tablo","zm":0},
+      {"t":"eb","ad":"8. Kelimeleri uygun yerlerine yerleştir","y":8.7,"x":4.5,"yr":[30.7,7.2,93.5,11.1],"tur":"tablo","zm":0},
       {"t":"yakin","y1":5.4,"y2":37.5,"zm":0},
       {"t":"cevap","ad":"Cevap anahtarı","res":"cevap/s103_e08.webp","kx1":16.7,"ky1":12,"kx2":76.3,"ky2":33.1,"zm":2},
-      {"t":"eb","ad":"9. Resimlerden yararlanarak soruların cevaplarını tamamla","y":40.9,"x":4.5,"tur":"yaz","zm":6},
+      {"t":"eb","ad":"9. Resimlerden yararlanarak soruların cevaplarını tamamla","y":40.9,"x":4.5,"yr":[39.4,39.2,92.6,43.2],"tur":"yaz","zm":6},
       {"t":"yakin","y1":37.5,"y2":75.8,"zm":6},
       {"t":"cevap","ad":"Cevap anahtarı","res":"cevap/s103_e09.webp","kx1":16.8,"ky1":44.2,"kx2":76.2,"ky2":63.8,"zm":8},
       {"t":"eb","ad":"10. Soruları sözlü cevapla","y":79.2,"x":4.5,"tur":"cevapsiz","zm":12},
@@ -853,7 +853,10 @@ window.KITAP_DERS = {
     ],
     "105": [
       {"t":"eb","ad":"4. Cümleleri oku, uygun resimleri seç","y":8.7,"x":4.5,"tur":"sec","zm":0},
-      {"t":"cevap","ad":"Cevap anahtarı","res":"cevap/s105_e04.webp","kx1":16.2,"ky1":12,"kx2":76.8,"ky2":73.7,"zm":2}
+      {"t":"yakin","y1":6.5,"y2":46,"ay":1,"zm":0},
+      {"t":"cevap","ad":"Cevap anahtarı","res":"cevap/s105_e04.webp","kx1":16.2,"ky1":12,"kx2":76.8,"ky2":73.7,"zm":2},
+      {"t":"yakin","y1":46.5,"y2":63,"ay":1,"zm":4},
+      {"t":"yakin","y1":63,"y2":96.5,"ay":1,"zm":6}
     ],
     "106": [
       {"t":"eb","ad":"5. Resimlerden yararlanarak cümleleri tamamla","y":8.7,"x":4.5,"tur":"yaz","zm":0},

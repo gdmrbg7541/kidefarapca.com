@@ -757,9 +757,10 @@
         return Promise.all([
             ozetOku(zorla),
             db().collection('kullanicilar').doc(uid).get().then(function (s) { return s.exists ? (s.data() || {}) : {}; }),
-            bildirimleriOku(uid).catch(function () { return []; })
+            bildirimleriOku(uid).catch(function () { return []; }),
+            skOku(uid)                                                  /* SUNUCU KİLİDİ (06.12.2026) */
         ]).then(function (r) {
-            _ben = { uid: uid, zaman: Date.now(), ozet: r[0], belge: r[1], bildirimler: r[2] };
+            _ben = { uid: uid, zaman: Date.now(), ozet: r[0], belge: r[1], bildirimler: r[2], skilit: r[3] };
             return _ben;
         });
     }
@@ -2261,6 +2262,7 @@
                 });
                 ogrDestekEsitle(K, sayilan, !!zorla);                         /* KURAL EKİ (03.12.2026): sunucudaki kilitler */
                 ogtDurumEsitle(liste, K, oz, !!zorla);                        /* HESAP KORUMA (04.12.2026): öğretmenin durumu */
+                donemKilitEsitle(liste, K, oz, !!zorla);                      /* SUNUCU KİLİDİ (06.12.2026): 2. dönem kilidi kurallarda */
                 var gider = A.toplam * DONEM_AY;
                 yuzde = gider > 0 ? Math.round(top / gider * 100) : 0;
             }
@@ -3042,6 +3044,7 @@
     function sonrasi() {
         dstOnbellekDusur();                       /* defter / bildirim değişti (27.10.2026) */
         _odz = 0;                                 /* HESAP KORUMA (04.12.2026): öğretmen durumu da hemen yeniden */
+        _dke = 0;                                 /* SUNUCU KİLİDİ (06.12.2026): onaydan sonra kilit belgesi de hemen */
         acikTazele();
         rozetleriYenile();
         ayarCiz();      /* destekçiler köşesi listesi tazelensin */
@@ -3277,6 +3280,9 @@
        ------------------------------------------------------------------ */
     function donemKilidi(v, h) {
         if (!v || !h || !h.donem || h.donem.no !== 2) return null;
+        /* SUNUCU KİLİDİ (06.12.2026): yöneticinin yazdığı donemKilit belgesi (v.skilit) varsa kilit ondan — öğretmenin kendi
+           belgesindeki destek alanı da kurallarda artık yalnız yöneticiye yazılır. Belge yoksa eskisi gibi hesaplanır. */
+        if (v.skilit && v.skilit.bit > Date.now()) return { d: v.skilit.d, bas: v.skilit.bas || h.donem.bas.getTime(), sunucu: 1 };
         if (h.refD === 'tam' || h.durum === 'tamam' || h.durum === 'kismi' || (h.verilen || 0) > 0) return null;
         var b = v.belge || {};
         var d1 = donemBul(new Date(h.donem.bas.getTime() - GUN / 2));
@@ -3302,6 +3308,38 @@
                 if (imza === _dkImza) return;
                 _dkImza = imza;
                 if (_ben && _ben.uid === uid) _ben.zaman = 0;             /* önbellek eskisin, yeniden okunsun */
+                _hakZaman = 0;
+                hakTazele(true);
+                setTimeout(function () { try { kartTazele(); } catch (e) { } }, 600);
+            }, function () { });
+        } catch (e) { }
+    }
+    /* SUNUCU KİLİDİ (06.12.2026) — öğretmenin donemKilit/{uid} belgesi: {d, bas, bit(ms)} ya da null (yok / okunamadı:
+       kural eki yayında değil). Yalnız öğretmende okunur. Sunucu kilidi varken belge dinlenir: yönetici ödemeyi onaylayıp
+       sayımda belgeyi silince kilit anında kalkar. */
+    function skOku(uid) {
+        if (rol() !== 'teacher' || !db()) return Promise.resolve(null);
+        return db().collection('donemKilit').doc(uid).get().then(skDuzen, function () { return null; });
+    }
+    function skDuzen(s) {
+        if (!s || !s.exists) return null;
+        var x = s.data() || {}, bit = zamanMs(x.bit);
+        return bit ? { d: String(x.d || ''), bas: +x.bas || 0, bit: bit } : null;
+    }
+    var _skDinle = null, _skUid = null, _skImza = null;
+    function skDinle(uid) {
+        if (_skUid === uid) return;
+        if (_skDinle) { try { _skDinle(); } catch (e) { } _skDinle = null; }
+        _skUid = uid; _skImza = null;
+        if (!uid || !db()) return;
+        try {
+            _skDinle = db().collection('donemKilit').doc(uid).onSnapshot(function (s) {
+                if (_skUid !== uid) return;
+                var imza = JSON.stringify(skDuzen(s));
+                if (_skImza === null) { _skImza = imza; return; }
+                if (imza === _skImza) return;
+                _skImza = imza;
+                if (_ben && _ben.uid === uid) _ben.zaman = 0;
                 _hakZaman = 0;
                 hakTazele(true);
                 setTimeout(function () { try { kartTazele(); } catch (e) { } }, 600);
@@ -3381,6 +3419,7 @@
             var hd = hakDurumu(v);
             H.durumYaz(hd);
             dkDinle(hd.dk ? v.uid : null);                            /* 2. DÖNEM KİLİDİ: onayda anında kalksın */
+            skDinle(hd.dk && hd.dk.sunucu ? v.uid : null);            /* SUNUCU KİLİDİ (06.12.2026) */
             _hakUid = v.uid; _hakZaman = Date.now(); _hakRol = 'teacher'; _hakCu = durum('currentUser');
         }).catch(function () { _hakSonraki = Date.now() + 60e3; }).then(function () { _hakSoz = null; });
     }
@@ -4039,6 +4078,61 @@
             return 0;
         });
     }
+    /* SUNUCU KİLİDİ (06.12.2026) — yönetici: "bu problemi çözelim (Kilit yalnız tarayıcıda çalışıyor. Site statik olduğu
+       için kilit sunucuda değil …)". donemKilit/{öğretmen} = {d, bas, bit (2. dönemin sonu), g}: donemKilidi() kuralı,
+       ödemeler yöneticinin defterinden (öğretmenin kendi belgesinden değil). Firestore kuralları (donemKilitli) bu belgeye
+       bakar: kilitli öğretmen öğretmen yetkilerini kullanamaz, bulut verisini değiştiremez. Her sayımda (onaydan sonra
+       da; en çok 20 sn'de bir); yalnız değişen belge yazılır, kilidi kalkanın belgesi silinir. Yönetici kilitlenmez.
+       Kural eki yayında değilse yazılamaz; kilit eskisi gibi yalnız tarayıcıda. */
+    var _dke = 0, DK_YAZILAN = 'kidefDonemKilitYazilan';
+    function donemKilitHesap(o, L, oz) {
+        if (!onayliMi(o)) return null;
+        var uid = o._id || o.uid, b = {};
+        Object.keys(o).forEach(function (k) { b[k] = o[k]; });
+        b.destek = { odemeler: (L || []).filter(function (k) { return k.kim !== 'ogrenci'; }).map(kayitOdeme) };
+        var v = { uid: uid, belge: b, bildirimler: [], ozet: oz };
+        var dk = donemKilidi(v, benHesap(v));
+        if (!dk) return null;
+        return { d: dk.d, bas: dk.bas, bit: donemBul(new Date(dk.bas + GUN)).bit.getTime() };
+    }
+    function donemKilitEsitle(liste, K, oz, zorla) {
+        if (!yoneticiMi() || !db() || !liste || !K || !oz || (!zorla && Date.now() - _dke < 20e3)) return Promise.resolve(0);
+        _dke = Date.now();
+        var Y = {}, me = benUid();
+        liste.forEach(function (o) {
+            var uid = o._id || o.uid;
+            if (!uid || uid === me) return;
+            try { var x = donemKilitHesap(o, K[uid], oz); if (x) Y[uid] = x; } catch (e) { }
+        });
+        var c = null;
+        try { c = JSON.parse(localStorage.getItem(DK_YAZILAN) || 'null'); } catch (e) { c = null; }
+        var taze = !!(c && c.u === me && c.M && Date.now() - c.t < 24 * 3600e3);
+        var Mp = taze ? Promise.resolve(c.M) : db().collection('donemKilit').get().then(function (snap) {
+            var M = {};
+            snap.forEach(function (d) { var x = d.data() || {}; M[d.id] = { d: String(x.d || ''), bas: +x.bas || 0, bit: zamanMs(x.bit) }; });
+            return M;
+        });
+        return Mp.then(function (M) {
+            var is = [];
+            Object.keys(Y).forEach(function (u) {
+                var m = M[u], y = Y[u];
+                if (m && m.d === y.d && m.bas === y.bas && m.bit === y.bit) return;
+                is.push(db().collection('donemKilit').doc(u).set({ d: y.d, bas: y.bas, bit: new Date(y.bit), g: sunucuZamani() })
+                    .then(function () { M[u] = y; return 1; }, function () { return 0; }));
+            });
+            Object.keys(M).forEach(function (u) {
+                if (Y[u]) return;
+                is.push(db().collection('donemKilit').doc(u).delete().then(function () { delete M[u]; return 1; }, function () { return 0; }));
+            });
+            return Promise.all(is).then(function (L) {
+                try { localStorage.setItem(DK_YAZILAN, JSON.stringify({ u: me, t: taze ? c.t : Date.now(), M: M })); } catch (e) { }
+                return L.reduce(function (a, b) { return a + b; }, 0);
+            });
+        }).catch(function (e) {
+            try { console.warn('donemKilit eşitlenemedi:', hataYaz(e)); } catch (z) { }
+            return 0;
+        });
+    }
     /* yönetici onay sorusu: bu destekle öğrencinin kapsamı (yüklüyse öbür onaylı destekleriyle) */
     function ogrOnayNotu(b) {
         var L = ((_kayitlar && _kayitlar[b.uid]) || []).filter(function (k) { return k.kim === 'ogrenci'; }).map(kayitOdeme)
@@ -4139,7 +4233,8 @@
         ogrTazele: ogrTazele, ogrOzet: ogrOzet, ogrHesap: ogrHesap, ogrOdemeAc: ogrOdemeAc, ogrDestekAc: ogrDestekAc,
         ogrKapsamHesap: ogrKapsamHesap, ogrIndirimOran: ogrIndirimOran, ogrIndirimBul: ogrIndirimBul,
         ogrDestekYaz: ogrDestekYaz, ogrDestekEsitle: ogrDestekEsitle,    /* 04.12.2026: 500 TL kademe, Mağaza indirimi, kural eki */
-        engelOde: engelOde, ogtDurumHesap: ogtDurumHesap, ogtDurumEsitle: ogtDurumEsitle     /* 04.12.2026: hesap koruma ve engel */
+        engelOde: engelOde, ogtDurumHesap: ogtDurumHesap, ogtDurumEsitle: ogtDurumEsitle,     /* 04.12.2026: hesap koruma ve engel */
+        donemKilitHesap: donemKilitHesap, donemKilitEsitle: donemKilitEsitle    /* 06.12.2026: sunucu kilidi */
     };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gozlemciKur);
