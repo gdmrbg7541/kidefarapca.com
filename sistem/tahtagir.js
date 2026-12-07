@@ -54,8 +54,8 @@
      KAPI ZİLİ hesabın kendi belgesi (kullanicilar/<uid>): hesap/cihazlar.js ve sistem/kilit.js bu
      belgeyi zaten canlı dinliyor — Firestore aynı belgenin dinleyicilerini tek dinlemede birleştirir,
      yeni bağlantı yok; Realtime Database'e her cihazdan bağlanılmaz (eşzamanlı bağlantı sınırı).
-       tahtaYokla = { y, k, t }            pencere açılınca (12 sn'de bir, en çok 8 kez) «kim açık?»
-       tahtaYanit.<kimlik> = { y, ad, tur, t }   ana sayfası açık öğretmen cihazının cevabı
+       tahtaYokla = { y, k, t }            pencere açıkken 12 sn'de bir «kim açık?» (07.12.2026'ya dek en çok 8 kez)
+       tahtaYanit.<kimlik> = { y, yy, ad, tur, t }   ana sayfası açık ve EKRANDA olan öğretmen cihazının cevabı
        tahtaCagri.<kimlik> = { n, rol, k, ad, t }  rol: 'izle' (Sınıf Ekranı ol) | 'yansit' (kumanda ol)
      Cihazların saati karşılaştırılmaz: sayfa açıldığında belgede duran yoklamaya cevap verilmez,
      duran çağrı işlenmez, silinir (TABAN); yalnız sayfa açıkken gelen işlenir. Bir çağrıyı bir sekme
@@ -88,6 +88,18 @@
      çağrı da. Sormadan geçiş yalnız KARTSIZ_GECIS = true ile. Hedefin sayfası eski sürümse kartı tanımaz, sormadan
      kumandaya dönüp isteği siler; istek yapan cihaz o cihazın yeni bir yansıtma başlattığını görünce Sınıf Ekranı olur
      (kapananBak). Değişmeyenler: «Bu cihazı Sınıf Ekranı olarak kullan» tuşu, karekod, kumandanın kaldığı yere dönüşü.
+   · YALNIZ AÇIK CİHAZLAR (07.12.2026) — öğretmen: "açık olmayan cihazlar eşleştirilirken görünmesin". Pencerede yalnız sitesi
+     ŞU AN ekranda olan cihazlar görünür:
+       - Kayıtlı ama o an açık olmayan Sınıf Ekranı satırı («şu an açık değil — açılınca kumandaya bağlanır») gösterilmez.
+       - Sayfası gizli cihaz (arka sekme, küçültülmüş pencere, kilitli telefon) yoklamaya cevap vermez; gizlenirken ya da
+         kapanırken süren yoklamaya verdiği cevabı geri alır (öbür cihazın listesinden hemen düşer), yeniden görününce
+         cevaplar. İşaretli cihaz (hazir/) da ancak yoklamaya cevap verdiyse sayılır.
+       - Yoklama pencere açık ve ekrandayken sürer (eskiden 8 yoklamadan sonra duruyor, liste bayatlıyordu); yeni yoklamaya
+         6 sn içinde cevap vermeyen cihaz listeden düşer. Pencereye 5 dk dokunulmazsa yoklama durur ve yoklamayla bulunan
+         cihazlar listeden çıkar; ekrana dokununca yeniden aranır.
+       - Cevaptaki yy: cihazın az önce cevapladığı öbür yoklamalar (iki cihazda pencere aynı anda açıkken üçüncü cihaz iki
+         listede de dursun diye).
+     Sınıf Ekranı sayfası açık cihazlar (izle/) eskisi gibi canlı kayıttan gelir (bağlantı kopunca sunucu siler).
    Motor ve veritabanı kuralı: sistem/tahta.js.
    ===================================================================== */
 (function () {
@@ -441,12 +453,14 @@
     yoklaBaslat();                                    /* açık cihazdan seç: «kim açık?» (01.11.2026) */
     istekCiz();                                       /* bekleyen / son bağlantı isteği (10.11.2026) */
     document.addEventListener('keydown', escKapat);
+    ETKINLIK.forEach(function (o) { document.addEventListener(o, etkinlik, true); });      /* dokunuldukça arama sürer (07.12.2026) */
   }
   function escKapat(e) { if (e.key === 'Escape') panelKapat(); }
   function panelKapat(koru) {
     var p = $('thgPerde');
     if (p) p.parentNode.removeChild(p);
     document.removeEventListener('keydown', escKapat);
+    ETKINLIK.forEach(function (o) { document.removeEventListener(o, etkinlik, true); });
     yoklaBitir();
     if (!koru) { istekBit('iptal'); KAPANAN = null; } /* pencere kapanınca bekleyen bağlantı isteğinden de vazgeçilir (10.11.2026) */
     if (!tahtaCihazi()) canliBirak();
@@ -497,7 +511,7 @@
      Ekranı: önce açık Sınıf Ekranı sayfası (izle/), sonra sitesi açık işaretli cihaz
      (hazir/); hesabın kayıtlı Sınıf Ekranı (ekran) öne alınır. */
   function hazirlar() {
-    var ben = kimlik(), l = [], gor = {};
+    var ben = kimlik(), l = [], gor = {}, Yn = yanitlayanlar();
     tahtalar().forEach(function (t) {
       if (t.kimlik === ben || gor[t.kimlik]) return;
       gor[t.kimlik] = 1;
@@ -509,6 +523,7 @@
       if (!h || typeof h !== 'object') continue;
       var kim = String(h.kimlik || k);
       if (kim === ben || gor[kim]) continue;
+      if (!Yn[kim]) continue;                         /* YALNIZ AÇIK CİHAZLAR (07.12.2026): sitesi şu an ekranda değil — yoklamaya cevap vermedi */
       gor[kim] = 1;
       l.push({ kimlik: kim, ad: String(h.ad || '') || tahtaAdi({ kimlik: kim }), acik: true, sinif: '', sinifAcik: false, ben: false, izle: false });
     }
@@ -530,6 +545,8 @@
       kac(kd('th.p_bulundu2', 'Cihaz bulundu: {ad} — bağlanmak için aşağıdan seç', { ad: bul ? bul.ad : '' })) + '</span>';
     else if (dur === 'sec') a.innerHTML = '<svg class="thg-tik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></svg><span>' +
       kac(kd('th.p_ara_sec', 'Açık cihazın var: Sınıf Ekranı olacak olanı aşağıdan seç')) + '</span>';
+    else if (dur === 'durdu') a.innerHTML = '<svg class="thg-tik" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span>' +
+      kac(kd('th.p_ara_durdu', 'Arama durdu — ekrana dokununca yeniden aranır')) + '</span>';
     else a.innerHTML = '';
   }
   /* İşaretli Sınıf Ekranı: site açıkken «hazırım» kaydı. Bağlantı her kurulduğunda
@@ -571,6 +588,7 @@
     tahtalar().forEach(function (t) { if (e && t.kimlik === e.kimlik) var_ = true; });
     return var_;
   }
+  function panelTazele() { durumYaz(); tahtalarCiz(); }      /* durum satırı + listeler: ikisi de yoklama cevaplarına bağlı (07.12.2026) */
   var tahtaImza = '';
   function tahtalarCiz() {
     /* TEK SINIF EKRANI (21.10.2026) — öğretmen: "sadece bi cihaz kumandayı kullanabileceği
@@ -585,16 +603,22 @@
     /* CİHAZ ARANIYOR (24.10.2026): yeşil yalnız aynı hesabın başka bir cihazı Sınıf
        Ekranı olarak şu an hazırsa; kayıtlı ama kapalı tahta yeşil yapmaz */
     var bul = ekranBulundu(), tc = tahtaCihazi(), e = bul || ekranBilgi();
-    var imza = JSON.stringify(e) + '|' + (bul ? 1 : 0) + '|' + (vt ? 1 : 0) + '|' + (tc ? 1 : 0) + '|' + (yayinVar() ? 1 : 0) + '|' + acik.length;
+    if (e && !e.acik) e = null;                       /* YALNIZ AÇIK CİHAZLAR (07.12.2026): kayıtlı ama şu an açık olmayan Sınıf Ekranı satırı gösterilmez */
+    var imza = JSON.stringify(e) + '|' + (bul ? 1 : 0) + '|' + (vt ? 1 : 0) + '|' + (tc ? 1 : 0) + '|' + (yayinVar() ? 1 : 0) + '|' + acik.length + '|' + (YK.durdu ? 1 : 0);
     if (imza === tahtaImza) return;
     tahtaImza = imza;
     var kb = document.querySelector('#thgPerde [data-thg="yansit"]');
     if (kb) kb.classList.toggle('vurgu', !!(bul && !tc));
-    araYaz(tc ? '' : (bul ? 'bulundu' : (acik.length ? 'sec' : 'ara')), bul);
+    araYaz(tc ? '' : (bul ? 'bulundu' : (acik.length ? 'sec' : (YK.durdu ? 'durdu' : 'ara'))), bul);
     if ((!e || e.ben) && !tc) {
       /* açık cihaz varsa ipucu yerine yukarıdaki düğmeler (01.11.2026) */
       el.hidden = !!acik.length;
       el.innerHTML = acik.length ? '' : '<div class="thg-ipucu">' + kac(kd('th.p_ara_ipucu3', 'Tahtada siteyi bu hesapla aç: burada görünür; dokununca tahtada onay istenir.')) + '</div>';
+      return;
+    }
+    if ((!e || e.ben) && YK.durdu && !acik.length) {   /* işaretli cihazda da haber: arama durdu (07.12.2026) */
+      el.hidden = false;
+      el.innerHTML = '<div class="thg-ipucu">' + kac(kd('th.p_ara_durdu', 'Arama durdu — ekrana dokununca yeniden aranır')) + '</div>';
       return;
     }
     el.hidden = !e || e.ben;
@@ -609,8 +633,14 @@
 
   /* ------------------------------------------ AÇIK CİHAZDAN SEÇ (01.11.2026)
      Açıklama dosyanın başında. Hesabın belgesi (kullanicilar/<uid>) kapı zili. */
-  var FB = { uid: null, dinle: null, v: null, taban: false, yanitlanan: '', temiz: '' };
-  var YK = { j: '', once: '', z: 0, say: 0, zaman: null };          /* yoklama: jeton, önceki jeton, zamanı */
+  /* yoklaJ / yoklaZ: süren yoklamanın jetonu ve bu sayfaya ilk gelişi · yanitlar: az önce cevaplanan yoklamalar ·
+     geriJ: cevabı geri alınan yoklama · kapaniyor: sayfa kapanıyor (07.12.2026) */
+  var FB = { uid: null, dinle: null, v: null, taban: false, yanitlanan: '', temiz: '', yoklaJ: '', yoklaZ: 0, yanitlar: [], geriJ: '', kapaniyor: false };
+  /* yoklama: jeton, önceki jeton, zamanı · cz: «cevap vermeyen düşsün» zamanlayıcısı · etkin: pencereye son dokunuş · durdu: arama durdu */
+  var YK = { j: '', once: '', z: 0, zaman: null, cz: null, etkin: 0, durdu: false };
+  var YK_ARALIK = 12000;            /* yoklama aralığı */
+  var YK_ESNEK = 6000;              /* yeni yoklamaya cevabın gelmesi beklenen süre: o sürede önceki yoklamaya cevap verenler de sayılır */
+  var YK_BOS = 300000;              /* pencereye bu kadar dokunulmazsa yoklama durur (bayat liste gösterilmez) */
   var cihazImza = '';
   function sahip(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function jetonUret() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -645,7 +675,7 @@
     var u = kullanici(), uid = (u && ogretmenMi()) ? u.uid : null;
     if (uid === FB.uid && (FB.dinle || !uid)) return;
     if (FB.dinle) { try { FB.dinle(); } catch (e) { } FB.dinle = null; }
-    FB.uid = uid; FB.v = null; FB.taban = false; FB.yanitlanan = ''; FB.temiz = '';
+    FB.uid = uid; FB.v = null; FB.taban = false; FB.yanitlanan = ''; FB.temiz = ''; FB.yoklaJ = ''; FB.yoklaZ = 0; FB.yanitlar = []; FB.geriJ = '';
     if (!uid) return;
     var b = hesapBelge();
     if (!b) { FB.uid = null; return; }
@@ -658,18 +688,20 @@
     var v = (doc && doc.exists) ? (doc.data() || {}) : {};
     FB.v = v;
     if (!FB.taban) {
-      if (doc && doc.metadata && doc.metadata.fromCache) { if ($('thgPerde')) tahtalarCiz(); return; }   /* önbellek taban değil */
+      if (doc && doc.metadata && doc.metadata.fromCache) { if ($('thgPerde')) panelTazele(); return; }   /* önbellek taban değil */
       /* TABAN: sayfa açılırken belgede duran yoklama ve çağrı ESKİ sayılır — cevap verilmez,
          bu cihaza çağrı varsa işlenmeden silinir (cihazların saati karşılaştırılmaz) */
       FB.taban = true;
       FB.yanitlanan = (v.tahtaYokla && v.tahtaYokla.y) ? String(v.tahtaYokla.y) : '';
+      FB.yoklaJ = FB.yanitlanan; FB.yoklaZ = 0;            /* açılışta duran yoklama eski sayılır */
       cagriSil(v.tahtaCagri);
     } else {
+      yoklaGor(v.tahtaYokla);
       yoklaCevapla(v.tahtaYokla);
       cevapBak(v.tahtaCevap, v.tahtaCagri);                /* bağlantı isteğimin cevabı (10.11.2026) */
       cagriBak(v.tahtaCagri);
     }
-    if ($('thgPerde')) tahtalarCiz();
+    if ($('thgPerde')) panelTazele();
   }
   function cagriSil(c) {
     var ben = kimlik();
@@ -680,14 +712,62 @@
     var o = {}; o['tahtaCagri.' + ben] = silme();
     belgeYaz(o);
   }
-  /* «kim açık?» — bu cihaz ana sayfası açık bir öğretmen cihazı: cevap */
+  /* «kim açık?» — bu cihaz ana sayfası açık bir öğretmen cihazı: cevap.
+     YALNIZ AÇIK CİHAZLAR (07.12.2026): sayfa ekranda değilken (arka sekme, küçültülmüş pencere, kilitli telefon) ya da
+     kapanırken cevap verilmez — öbür cihazın listesinde «şimdi açık» görünmesin; yeniden görününce süren yoklama
+     cevaplanır (gorunurluk). yy: bu cihazın az önce cevapladığı öbür yoklamalar (iki pencere aynı anda açıksa). */
+  function ekrandaMi() { return !FB.kapaniyor && document.visibilityState !== 'hidden'; }
+  function yoklaGor(y) {                              /* süren yoklamanın bu sayfaya ilk gelişi (cihazların saati karşılaştırılmaz) */
+    var j = (y && typeof y === 'object' && y.y) ? String(y.y) : '';
+    if (j && j !== FB.yoklaJ) { FB.yoklaJ = j; FB.yoklaZ = Date.now(); }
+  }
+  /* süren yoklamaya verdiğim cevap belgede yok mu — aynı cihazın gizlenen / kapanan başka bir sekmesi geri aldıysa bu
+     (ekrandaki) sekme yeniden cevaplar */
+  function yanitEksik(j) {
+    if (FB.yoklaJ !== j || !FB.yoklaZ || Date.now() - FB.yoklaZ > YK_ARALIK + YK_ESNEK) return false;
+    var r = FB.v && FB.v.tahtaYanit && FB.v.tahtaYanit[kimlik()];
+    if (!r || typeof r !== 'object') return true;
+    return String(r.y || '') !== j && !(Array.isArray(r.yy) && r.yy.map(String).indexOf(j) >= 0);
+  }
   function yoklaCevapla(y) {
     var ben = kimlik();
-    if (!ben || !y || typeof y !== 'object' || !y.y || y.k === ben || FB.yanitlanan === String(y.y)) return;
-    FB.yanitlanan = String(y.y);
-    var o = {}; o['tahtaYanit.' + ben] = { y: String(y.y), ad: hazirAd(), tur: turBul(), t: Date.now() };
+    if (!ben || !y || typeof y !== 'object' || !y.y || y.k === ben) return;
+    if (!ekrandaMi()) return;
+    var j = String(y.y), s = Date.now();
+    if (FB.yanitlanan === j && !yanitEksik(j)) return;
+    FB.yanitlanan = j; FB.geriJ = '';
+    FB.yanitlar = FB.yanitlar.filter(function (x) { return x.y !== j && s - x.z < YK_ARALIK + YK_ESNEK; });
+    var c = { y: j, ad: hazirAd(), tur: turBul(), t: s };
+    if (FB.yanitlar.length) c.yy = FB.yanitlar.slice(-4).map(function (x) { return x.y; });
+    FB.yanitlar.push({ y: j, z: s });
+    var o = {}; o['tahtaYanit.' + ben] = c;
     belgeYaz(o);
   }
+  /* bu cihaz artık «açık» değil (sayfa gizlendi ya da kapanıyor): süren bir yoklamaya verdiği cevabı geri alır — öbür
+     cihazın listesinden hemen düşsün (yoksa sıradaki yoklamaya dek görünürdü). Yazı yetişmezse yoklama düşürür. */
+  function yanitGeriAl() {
+    var ben = kimlik(), v = FB.v;
+    if (!ben || !FB.taban || !v || !v.tahtaYanit || !v.tahtaYanit[ben]) return;
+    if (!FB.yoklaJ || !FB.yoklaZ || Date.now() - FB.yoklaZ > YK_ARALIK + YK_ESNEK) return;      /* süren yoklama yok: bekleyen de yok */
+    if (FB.geriJ === FB.yoklaJ) return;                                                        /* bu yoklama için geri alındı */
+    FB.geriJ = FB.yoklaJ; FB.yanitlanan = ''; FB.yanitlar = [];
+    var o = {}; o['tahtaYanit.' + ben] = silme();
+    belgeYaz(o);
+  }
+  /* sayfa gizlendi / yeniden göründü */
+  function gorunurluk() {
+    if (!ekrandaMi()) { yanitGeriAl(); return; }
+    var y = (FB.taban && FB.v) ? FB.v.tahtaYokla : null;
+    if (y && typeof y === 'object' && y.y) {
+      if (FB.yoklaJ === String(y.y) && FB.yoklaZ && Date.now() - FB.yoklaZ < YK_ARALIK + 3000) yoklaCevapla(y);      /* süren yoklama: hemen cevap */
+      else FB.yanitlanan = String(y.y);                                                                             /* eski yoklama: sıradaki beklenir */
+    }
+    if (!$('thgPerde')) return;                         /* pencere açık: liste hemen tazelenir */
+    YK.etkin = Date.now();
+    if (YK.durdu) yoklaBaslat();
+    else if (Date.now() - YK.z > 3000) yokla();
+  }
+  document.addEventListener('visibilitychange', gorunurluk);
   /* BAĞLANMA KARTI İKİ YÖNDE (06.12.2026): true yapılırsa eski davranış — «Kumanda olacak cihaz» sormadan bağlanır,
      onay alanı olmayan çağrı sormadan işlenir */
   var KARTSIZ_GECIS = false;
@@ -747,36 +827,69 @@
     var ben = kimlik();
     if (!kullanici() || !ogretmenMi() || !ben) return;
     belgeDinleKur();
-    YK.once = YK.j; YK.j = jetonUret(); YK.z = Date.now();
+    /* önceki yoklamaya verilen cevaplar yalnız yeni yoklamanın ilk YK_ESNEK ms'sinde sayılır; önceki yoklama eskiyse (sayfa
+       gizliydi, arama durmuştu, pencere yeniden açıldı) hiç sayılmaz — kapanmış cihaz listede kalmasın (07.12.2026) */
+    YK.once = (YK.j && Date.now() - YK.z < YK_ARALIK + YK_ESNEK) ? YK.j : '';
+    YK.j = jetonUret(); YK.z = Date.now();
     var o = { tahtaYokla: { y: YK.j, k: ben, t: Date.now() } };
     var Y = (FB.v && FB.v.tahtaYanit) || {};               /* bir günden eski cevaplar silinir */
     for (var k in Y) if (sahip(Y, k) && (!Y[k] || !(+Y[k].t > 0) || Date.now() - (+Y[k].t) > 864e5)) o['tahtaYanit.' + k] = silme();
     var CV = (FB.v && FB.v.tahtaCevap) || {};              /* bağlantı isteği cevapları: bir günden eskisi silinir (10.11.2026) */
     for (var c in CV) if (sahip(CV, c) && (!CV[c] || !(+CV[c].t > 0) || Date.now() - (+CV[c].t) > 864e5)) o['tahtaCevap.' + c] = silme();
     belgeYaz(o);
-    if ($('thgPerde')) tahtalarCiz();
+    clearTimeout(YK.cz);                                   /* cevap süresi dolunca yeniden çiz: cevap vermeyen listeden düşer */
+    YK.cz = setTimeout(function () { if ($('thgPerde')) panelTazele(); }, YK_ESNEK + 200);
+    if ($('thgPerde')) panelTazele();
   }
+  /* yoklama pencere açık ve ekrandayken sürer (07.12.2026; eskiden en çok 8 kez); pencereye YK_BOS süresince dokunulmazsa durur */
   function yoklaBaslat() {
     yoklaBitir();
-    YK.say = 0;
+    YK.durdu = false; YK.etkin = Date.now();
     yokla();
     YK.zaman = setInterval(function () {
-      if (!$('thgPerde') || ++YK.say > 8) { yoklaBitir(); return; }
-      if (document.visibilityState !== 'hidden') yokla();
-    }, 12000);
+      if (!$('thgPerde')) { yoklaBitir(); return; }
+      if (document.visibilityState === 'hidden') return;      /* gizliyken yoklama yok; görününce hemen (gorunurluk) */
+      if (Date.now() - YK.etkin > YK_BOS) { yoklaDur(); return; }
+      yokla();
+    }, YK_ARALIK);
   }
-  function yoklaBitir() { clearInterval(YK.zaman); YK.zaman = null; }
-  /* şu an açık öbür cihazlar: bu yoklamaya cevap verenler (yeni yoklamanın ilk 5 sn'sinde öncekine
-     cevap verenler de) + Sınıf Ekranı sayfası açık ya da işaretli, sitesi açık cihazlar (hazirlar) */
-  function acikCihazlar() {
-    var ben = kimlik(), l = [], gor = {};
-    var Y = (FB.v && FB.v.tahtaYanit) || {}, oncesi = YK.once && Date.now() - YK.z < 5000;
+  function yoklaBitir() { clearInterval(YK.zaman); YK.zaman = null; clearTimeout(YK.cz); YK.cz = null; }
+  /* arama durdu: yoklamayla bulunan cihazlar listeden çıkar (bayat liste gösterilmez); dokununca yeniden aranır (etkinlik) */
+  function yoklaDur() {
+    yoklaBitir();
+    YK.durdu = true; YK.j = ''; YK.once = '';
+    if ($('thgPerde')) panelTazele();
+  }
+  /* pencere açıkken dokunma / fare / tuş: arama sürer; durmuşsa yeniden başlar */
+  function etkinlik() {
+    var s = Date.now();
+    if (!YK.durdu && s - YK.etkin < 1500) return;
+    YK.etkin = s;
+    if (YK.durdu && $('thgPerde') && document.visibilityState !== 'hidden') yoklaBaslat();
+  }
+  var ETKINLIK = ['pointerdown', 'pointermove', 'keydown'];
+  /* süren yoklamaya cevap veren öbür cihazlar (kimlik → cevap): cevabın y'si ya da yy'sinden biri bu yoklama; yeni yoklamanın
+     ilk YK_ESNEK ms'sinde bir öncekine cevap verenler de sayılır (cevaplar yolda) */
+  function yanitlayanlar() {
+    var ben = kimlik(), c = {};
+    var Y = (FB.v && FB.v.tahtaYanit) || {}, oncesi = YK.once && Date.now() - YK.z < YK_ESNEK;
     if (YK.j) for (var k in Y) {
       if (!sahip(Y, k) || k === ben) continue;
       var r = Y[k];
       if (!r || typeof r !== 'object') continue;
-      var y = String(r.y || '');
-      if (y !== YK.j && !(oncesi && y === YK.once)) continue;
+      var js = [String(r.y || '')].concat(Array.isArray(r.yy) ? r.yy.map(String) : []);
+      if (js.indexOf(YK.j) < 0 && !(oncesi && js.indexOf(YK.once) >= 0)) continue;
+      c[k] = r;
+    }
+    return c;
+  }
+  /* şu an açık öbür cihazlar: süren yoklamaya cevap verenler (yanitlayanlar) + Sınıf Ekranı sayfası açık cihazlar ve
+     yoklamaya cevap veren işaretli cihazlar (hazirlar) */
+  function acikCihazlar() {
+    var l = [], gor = {}, Yn = yanitlayanlar();
+    for (var k in Yn) {
+      if (!sahip(Yn, k)) continue;
+      var r = Yn[k];
       gor[k] = 1;
       l.push({ kimlik: k, ad: String(r.ad || '').slice(0, 40) || tahtaAdi({ kimlik: k }), tur: SIM_TUR[r.tur] ? String(r.tur) : 'bilgisayar', izle: false });
     }
@@ -1023,7 +1136,11 @@
     }
   }
   /* sayfa kapanırken (en azından deneyerek) bekleyen istek geri alınır; hedefteki pencere de süre bitince kapanır */
-  window.addEventListener('pagehide', function () { var I = ISTEK; if (I && !I.bitti) { try { istekBit('iptal'); } catch (e) { } } });
+  window.addEventListener('pagehide', function () {
+    var I = ISTEK; if (I && !I.bitti) { try { istekBit('iptal'); } catch (e) { } }
+    FB.kapaniyor = true; try { yanitGeriAl(); } catch (e) { }        /* bu cihaz artık açık değil: yoklama cevabı geri alınır (07.12.2026) */
+  });
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted) { FB.kapaniyor = false; try { gorunurluk(); } catch (x) { } } });
 
   /* HEDEF (ana sayfada): bu cihaza gelen bağlantı isteği — kart göster, cevabı yaz. x.rol: bu cihazın olacağı şey
      ('izle' Sınıf Ekranı · 'yansit' kumanda — 06.12.2026). Onay alanı olmayan çağrı (eski sürüm istek yapan) da sorulur;

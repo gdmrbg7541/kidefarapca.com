@@ -580,6 +580,18 @@
     /* TAHTADA KUMANDA TUŞU (21.10.2026): öğrenciler görür — soluk durur, dokununca belirginleşir */
     'body.th-izle .th-ktus{opacity:.42;transition:opacity .2s}',
     'body.th-izle .th-ktus:hover,body.th-izle .th-ktus:active,body.th-izle .th-ktus.acik,body.th-izle .th-ktus.suruk{opacity:1}',
+    /* TAHTADA KISA TANITIM (07.12.2026): kendiliğinden açılan panel bir saniye görünür, tuşa doğru küçülerek kapanır;
+       tuş «buradayım» diye belirginleşip iki halka yayar (ktZamanla) */
+    '.th-kpanel.oto{animation:thKGel .18s ease-out}',
+    '.th-kpanel.oto.gidiyor{animation:thKGit .22s ease-in forwards}',
+    '@keyframes thKGel{from{opacity:0;transform:scale(.6)}}',
+    '@keyframes thKGit{to{opacity:0;transform:scale(.6)}}',
+    'body.th-izle .th-ktus.burada{opacity:1}',
+    '.th-ktus.burada{animation:thKBurada .8s ease-out 2}',
+    '.th-ktus.burada.suruk{animation:none}',
+    '@keyframes thKBurada{0%{transform:scale(1);box-shadow:0 8px 24px rgba(0,0,0,.32),0 0 0 0 rgba(22,160,133,.85)}35%{transform:scale(1.12)}' +
+      '100%{transform:scale(1);box-shadow:0 8px 24px rgba(0,0,0,.32),0 0 0 30px rgba(22,160,133,0)}}',
+    '@media (prefers-reduced-motion:reduce){.th-kpanel.oto,.th-kpanel.oto.gidiyor,.th-ktus.burada{animation:none}}',
     'body.th-izle .th-kpanel{width:min(400px,calc(100vw - 20px));font-size:15px}',
     'body.th-izle .th-kpanel .th-dug{height:52px;font-size:15px}',
     'body.th-izle .th-kpanel .th-dug svg{width:19px;height:19px}',
@@ -3199,13 +3211,40 @@
     /* bir düğmeye basınca panel kapanır (yakalama evresinde: düğmenin kendi işi
        içini yeniden çizse de hedef henüz yerinde; kapanış düğmenin işinden sonra) */
     p.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button')) setTimeout(kumandaKapat, 60); }, true);
-    p.addEventListener('pointerdown', function () { KT.otomatik = false; ktZamanla(); }, true);
+    /* panele dokunuldu: kısa tanıtım biter, panel elle açılmış gibi açık kalır (07.12.2026) */
+    p.addEventListener('pointerdown', function () { KT.otomatik = false; KT.tanit = false; p.classList.remove('oto'); p.classList.remove('gidiyor'); ktZamanla(); }, true);
     return p;
   }
-  /* tahtada açık kalan panel kendiliğinden kapanır (öğrenciler görmesin) */
+  /* tahtada açık kalan panel kendiliğinden kapanır (öğrenciler görmesin).
+     KISA TANITIM (07.12.2026) — öğretmen: "kumanda olan bi cihaz akıllı tahta olan cihaza bağlandığında akıllı tahtada
+     kumanda popup ı açılıyor ve kapanması çok fazla sürüyor, akıllı tahtada ki popup sadece böyle bi menü olduğunu
+     göstermek için bi saniyelik görünse yeter, basit bi ben burdayım animasyonu olsa yeter hemen kapansın".
+     Sınıf Ekranı'nda KENDİLİĞİNDEN açılan panel (bekleme ve yeni ders — zBosGoster, zKumandaOtomatik) artık 12 sn
+     durmaz: KT_TANIT kadar görünür, tuşa doğru küçülerek kapanır (KT_SOL); o sırada tuş belirginleşip iki halka yayar
+     («buradayım» — ktBurada). Tanıtım sürerken panele dokunulursa panel açık kalır (15 sn), tuşa ya da korunan sayfaya
+     dokunulursa elle açılmış sayılır. Elle açılış (15 sn) ve canlı dersteki öğrenci cihazı (12 sn) eskisi gibi. */
+  var KT_TANIT = 1000, KT_SOL = 220;
   function ktZamanla() {
     clearTimeout(KT.z); KT.z = null;
-    if (CIHAZ === 'tahta' && KT.acik) KT.z = setTimeout(kumandaKapat, KT.otomatik ? 12000 : 15000);
+    if (CIHAZ !== 'tahta' || !KT.acik) return;
+    if (KT.tanit) { KT.z = setTimeout(ktTanitBitir, KT_TANIT); return; }
+    KT.z = setTimeout(kumandaKapat, KT.otomatik ? 12000 : 15000);
+  }
+  function ktTanitBitir() {
+    var p = $('thKPanel');
+    if (!KT.acik || !KT.tanit) return;
+    if (p) p.classList.add('gidiyor');
+    ktBurada();
+    clearTimeout(KT.z);
+    KT.z = setTimeout(function () { if (KT.acik && KT.tanit) kumandaKapat(); }, KT_SOL);
+  }
+  /* «buradayım»: kumanda tuşu belirginleşip iki kez halka yayar */
+  function ktBurada() {
+    var t = $('thKTus');
+    if (!t || t.hidden) return;
+    t.classList.remove('burada'); void t.offsetWidth; t.classList.add('burada');
+    clearTimeout(KT.bz);
+    KT.bz = setTimeout(function () { t.classList.remove('burada'); }, 1700);
   }
   function kumandaYerlestir() {
     var p = $('thKPanel'), t = $('thKTus');
@@ -3217,13 +3256,17 @@
     x = Math.min(W - pw - K, Math.max(K, x));
     y = Math.min(H - ph - K, Math.max(K, y));
     p.style.left = Math.round(x) + 'px'; p.style.top = Math.round(y) + 'px';
+    /* kısa tanıtımda panel tuşun olduğu köşeden açılır, oraya doğru kapanır (07.12.2026) */
+    p.style.transformOrigin = ((r.left + r.width / 2 > W / 2) ? 'right' : 'left') + ' ' + ((r.top + r.height / 2 > H / 2) ? 'bottom' : 'top');
   }
   /* otomatik: tahtada yansıtma başlayınca kendiliğinden açılış — saydam perde
      yok (sayfaya dokunuş geçer ve paneli kapatır) */
   function kumandaAc(otomatik) {
     var p = $('thKPanel'), t = $('thKTus');
+    if (!otomatik && KT.acik && KT.tanit) kumandaKapat();       /* kısa tanıtım sürerken elle açılış: panel açık kalsın */
     if (!p || !t || t.hidden || KT.acik) return;
     KT.acik = true; KT.otomatik = !!otomatik;
+    KT.tanit = !!otomatik && CIHAZ === 'tahta' && !CANLI;       /* Sınıf Ekranı'nda kendiliğinden açılış: kısa tanıtım (07.12.2026) */
     if (!otomatik) {
       var perde = document.createElement('div');
       perde.id = 'thKPerde'; perde.className = 'th-kperde';
@@ -3231,20 +3274,22 @@
       document.body.appendChild(perde);
     }
     if (CIHAZ === 'tahta') { tamTusTazele(); zNoktaYaz(); }
+    p.classList.remove('gidiyor'); p.classList.toggle('oto', !!KT.tanit);
     p.hidden = false;
     kumandaYerlestir();
     t.classList.add('acik'); t.setAttribute('aria-expanded', 'true');
+    if (KT.tanit) KT.tanitSon = SIMDI();
     ktZamanla();
   }
   function kumandaKapat() {
-    clearTimeout(KT.z); KT.z = null; KT.otomatik = false;
+    clearTimeout(KT.z); KT.z = null; KT.otomatik = false; KT.tanit = false;
     var p = $('thKPanel'), t = $('thKTus'), perde = $('thKPerde');
     if (perde) perde.parentNode.removeChild(perde);
-    if (p) p.hidden = true;
+    if (p) { p.hidden = true; p.classList.remove('oto'); p.classList.remove('gidiyor'); }
     if (t) { t.classList.remove('acik'); t.setAttribute('aria-expanded', 'false'); }
     KT.acik = false;
   }
-  function kumandaAcKapat() { if (KT.acik) kumandaKapat(); else kumandaAc(); }
+  function kumandaAcKapat() { if (KT.acik && !KT.tanit) kumandaKapat(); else kumandaAc(); }      /* kısa tanıtım sürerken tuşa dokunmak paneli açık tutar */
   /* tahta: durum noktası, dokunulunca açılan pencere, koruma ve perde */
   function zDurumKur() {
     /* 21.10.2026: sağ alttaki durum noktası + pencere ve sol ortadaki ayrı tam
@@ -3319,7 +3364,8 @@
     if (CIHAZ !== 'tahta' || !y || !y.cevrimici || !y.bas || KT.sonBas === y.bas) return;
     KT.sonBas = y.bas;
     if (y.cihaz === 'tahta' || y.id === BEN) return;            /* tahtanın kendisi tutuyor */
-    setTimeout(function () { if (oturumVar() && !KT.acik) kumandaAc(true); }, 500);
+    /* bekleme tanıtımı az önce göründüyse (bağlanır bağlanmaz ders başladı) ikinci kez yanıp sönmez (07.12.2026) */
+    setTimeout(function () { if (oturumVar() && !KT.acik && !(KT.tanitSon && SIMDI() - KT.tanitSon < 8000)) kumandaAc(true); }, 500);
   }
   function zKipDegistir() {
     if (!S.kok) return;
