@@ -1221,21 +1221,87 @@ function _aosCiz(kap) {
           '<span class="aog-sayi-ek">Σ ' + _sureBicim(s.sure) + ' · son 7 günde ' + s.hafta + ' · kullanım kaydı yok ' + s.hic + '</span>' +
           '<button class="btn" onclick="renderAdminStudentList()" style="margin-inline-start:auto; align-self:center; font-size:.85rem;">' + _aik('yenile') + 'Yenile</button>' +
         '</div>' +
-        '<div class="aog-ara">' +
+        /* SÜZGEÇLER KOMPAKT (08.12.2026): tek satır [arama] [Süzgeç] [Sırala]; çipler açılır panelde */
+        '<div class="aog-ara aog-kompakt">' +
           '<input type="search" id="aosAra" placeholder="Ad, e-posta, telefon, öğretmen ya da sınıf ara…" oninput="adminOgrenciSuz()">' +
-          suz('hepsi', 'Hepsi') + suz('bagli', 'Bağlı') + suz('bekliyor', 'Onay bekleyen') + suz('bagsiz', 'Bağlı değil') + suz('hafta', 'Son 7 gün') +
-          (ogtler.length ? '<select id="aosOgt" class="aos-ogt" onchange="adminOgrenciSuz()" title="Yalnız seçilen öğretmenin öğrencileri">' + ogtOpt + '</select>' : '') +
-          '<span class="aog-sira-grup"><span class="aog-sira">Sırala:</span>' +
-          sira('ad', 'A → Z', 'Ada göre, baş harf başlıklarıyla') +
-          sira('sure', 'En çok kullanan', 'Sitede geçirilen toplam süreye göre, çoktan aza') +
-          sira('son', 'Son kullanan', 'Son görülme tarihine göre, yeniden eskiye') +
-          sira('kayit', 'Kayıt tarihi', 'Kayıt tarihine göre, yeniden eskiye (ay başlıklarıyla)') +
-          sira('ogretmen', 'Öğretmen', 'Bağlı olduğu öğretmene göre (öğretmen başlıklarıyla; bağsızlar en sonda)') + '</span>' +
+          _aogkTus('suz') + _aogkTus('sir') +
+        '</div>' +
+        '<div class="aogk-etkin"></div>' +
+        '<div class="aogk-panel" data-aogk-panel="suz" hidden>' +
+          '<div class="aogk-grup" data-ad="Durum"><span class="aogk-etiket">Durum</span>' +
+            suz('hepsi', 'Hepsi') + suz('bagli', 'Bağlı') + suz('bekliyor', 'Onay bekleyen') + suz('bagsiz', 'Bağlı değil') + suz('hafta', 'Son 7 gün') + '</div>' +
+          (ogtler.length ? '<div class="aogk-grup" data-ad="Öğretmen"><span class="aogk-etiket">Öğretmen</span>' +
+            '<select id="aosOgt" class="aos-ogt" onchange="adminOgrenciSuz()" title="Yalnız seçilen öğretmenin öğrencileri">' + ogtOpt + '</select></div>' : '') +
+        '</div>' +
+        '<div class="aogk-panel" data-aogk-panel="sir" hidden>' +
+          '<div class="aogk-grup"><span class="aogk-etiket">Sırala</span>' +
+            sira('ad', 'A → Z', 'Ada göre, baş harf başlıklarıyla') +
+            sira('sure', 'En çok kullanan', 'Sitede geçirilen toplam süreye göre, çoktan aza') +
+            sira('son', 'Son kullanan', 'Son görülme tarihine göre, yeniden eskiye') +
+            sira('kayit', 'Kayıt tarihi', 'Kayıt tarihine göre, yeniden eskiye (ay başlıklarıyla)') +
+            sira('ogretmen', 'Öğretmen', 'Bağlı olduğu öğretmene göre (öğretmen başlıklarıyla; bağsızlar en sonda)') + '</div>' +
         '</div>' +
         '<div class="aog-grid" id="aosGrid">' + L.map(_aosKart).join('') +
           '<p class="aog-bos" id="aosBos" style="display:none;">Bu süzgece uyan öğrenci yok.</p></div>';
     adminOgrenciSirala();
 }
+
+/* SÜZGEÇLER KOMPAKT (08.12.2026) — araç satırındaki «Süzgeç» ve «Sırala» tuşları, açılır paneller, etkin süzgeç çipleri.
+   Öğretmen (#admin-teacher-list) ve öğrenci (#admin-student-list) listesinde ortak. */
+function _aogkTus(tur) {
+    var ok = '<svg class="aogk-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (tur === 'suz') return '<button type="button" class="aogk-tus" data-aogk="suz" aria-expanded="false" onclick="_aogkAc(this)">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V18l-3.6 2v-7.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' +
+        '<span>Süzgeç</span><b class="aogk-say"></b>' + ok + '</button>';
+    return '<button type="button" class="aogk-tus" data-aogk="sir" aria-expanded="false" onclick="_aogkAc(this)">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '<span class="aogk-sira-ad">Sırala:</span><b class="aogk-sira"></b>' + ok + '</button>';
+}
+function _aogkKok(el) { return el && el.closest ? el.closest('#admin-teacher-list, #admin-student-list') : null; }
+function _aogkKapat(kok, tur) {
+    if (!kok) return;
+    [].forEach.call(kok.querySelectorAll('[data-aogk-panel]'), function (p) { if (!tur || p.getAttribute('data-aogk-panel') === tur) p.hidden = true; });
+    [].forEach.call(kok.querySelectorAll('.aogk-tus'), function (b) {
+        if (!tur || b.getAttribute('data-aogk') === tur) { b.classList.remove('acik'); b.setAttribute('aria-expanded', 'false'); }
+    });
+}
+window._aogkAc = function (b) {
+    var kok = _aogkKok(b); if (!kok) return;
+    var tur = b.getAttribute('data-aogk'), p = kok.querySelector('[data-aogk-panel="' + tur + '"]');
+    if (!p) return;
+    var ac = p.hidden;
+    _aogkKapat(kok);                                   /* akordiyon: biri açılınca öbürü kapanır */
+    if (ac) { p.hidden = false; b.classList.add('acik'); b.setAttribute('aria-expanded', 'true'); }
+};
+/* tuşlardaki özetler: süzgeç sayısı, seçili sıralama; etkin süzgeçler satırın altında çip (× ile kaldırılır) */
+function _aogkTazele(kokId) {
+    var kok = document.getElementById(kokId); if (!kok) return;
+    var s = kok.querySelector('[data-aogk-panel="sir"] .aog-suz.sec'), l = kok.querySelector('.aogk-sira');
+    if (l) l.textContent = s ? s.textContent.replace(/\s+/g, ' ').trim() : '';
+    var P = [];
+    [].forEach.call(kok.querySelectorAll('[data-aogk-panel="suz"] .aogk-grup'), function (g) {
+        var ilk = g.querySelector('.aog-suz'), sec = g.querySelector('.aog-suz.sec'), sel = g.querySelector('select');
+        if (ilk && sec && sec !== ilk) P.push({ ad: g.getAttribute('data-ad') || '', deger: sec.textContent.replace(/\(\d+\)/, '').replace(/\s+/g, ' ').trim(), tus: ilk });
+        if (sel && sel.value) P.push({ ad: g.getAttribute('data-ad') || '', deger: (sel.options[sel.selectedIndex] || {}).text.replace(/\s*\(.*$/, ''), sel: sel });
+    });
+    kok._aogkP = P;
+    var say = kok.querySelector('.aogk-say');
+    if (say) say.textContent = P.length ? String(P.length) : '';
+    var et = kok.querySelector('.aogk-etkin');
+    if (et) et.innerHTML = P.map(function (x, i) {
+        return '<button type="button" class="aogk-cip" onclick="_aogkSil(this,' + i + ')" title="Bu süzgeci kaldır">' +
+            '<small>' + _fbEsc(x.ad) + ':</small> ' + _fbEsc(x.deger) + '<i aria-hidden="true">×</i></button>';
+    }).join('') + (P.length > 1 ? '<button type="button" class="aogk-cip temizle" onclick="_aogkSil(this,-1)">Hepsini temizle</button>' : '');
+}
+window._aogkSil = function (b, i) {
+    var kok = _aogkKok(b); if (!kok || !kok._aogkP) return;
+    var L = i < 0 ? kok._aogkP.slice() : [kok._aogkP[i]];
+    L.forEach(function (x) {
+        if (!x) return;
+        if (x.tus) x.tus.click();
+        else if (x.sel) { x.sel.value = ''; if (x.sel.onchange) x.sel.onchange(); }
+    });
+};
 
 /* Arama kutusu, süzgeç çipleri ve öğretmen seçimi: kartları gizler/gösterir (yeniden sorgu yok). */
 function adminOgrenciSuz(yeni) {
@@ -1270,13 +1336,14 @@ function adminOgrenciSuz(yeni) {
     }, 'öğrenci', (!gorunen || ara) ? 0 : ((_aos.suzgec !== 'hepsi' || _aos.ogtSec) ? 1 : 2));
     var bos = document.getElementById('aosBos');
     if (bos) bos.style.display = gorunen ? 'none' : '';
+    _aogkTazele('admin-student-list');                                         /* SÜZGEÇLER KOMPAKT (08.12.2026) */
 }
 window.adminOgrenciSuz = adminOgrenciSuz;
 
 /* Kartları yerinde sıralar: ad (A→Z, harf başlıkları) · sure · son · kayit (ay başlıkları) ·
    ogretmen (bağlı öğretmen başlıkları; bağsızlar en sonda). Eşitlikte ada göre. */
 function adminOgrenciSirala(yeni) {
-    if (yeni) { _aos.sira = yeni; try { localStorage.setItem('kidef_aos_sira', yeni); } catch (e) { } }
+    if (yeni) { _aos.sira = yeni; try { localStorage.setItem('kidef_aos_sira', yeni); } catch (e) { } _aogkKapat(document.getElementById('admin-student-list'), 'sir'); }
     var grid = document.getElementById('aosGrid');
     if (!grid) return;
     var S = _aos.sira;
@@ -2450,6 +2517,43 @@ function _ogtStil() {
         '#admin-teacher-list .aog-oturum-grup{flex:1 1 100%; margin-inline-start:0;}',
         '#admin-teacher-list .aog-suz.aog-otr small{font-size:.74rem; font-weight:700; opacity:.72; margin-inline-start:2px;}',
         '#admin-teacher-list .aog-suz.aog-otr.sec{background:#6C3FB5; border-color:#6C3FB5; color:#fff;}',
+        /* SÜZGEÇLER KOMPAKT (08.12.2026): tek satır araç çubuğu + açılır paneller + etkin süzgeç çipleri */
+        '.aog-ara.aog-kompakt{flex-wrap:nowrap; gap:8px; margin:0 0 8px;}',
+        '.aog-ara.aog-kompakt input{flex:1 1 140px; min-width:0; min-height:40px; box-sizing:border-box;}',
+        '.aogk-tus{display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; min-height:40px; padding:7px 11px; border:1.5px solid #E1E7EF;',
+        '  border-radius:10px; background:#fff; color:#33404F; font-family:inherit; font-size:.84rem; font-weight:800; cursor:pointer; white-space:nowrap;',
+        '  transition:border-color .15s, background .15s, color .15s;}',
+        '.aog-ara.aog-kompakt .aogk-tus{box-sizing:border-box; height:42px; min-height:0; padding:0 11px; margin:0; box-shadow:none; line-height:1;}',
+        '.aog-ara.aog-kompakt input{height:42px;}',
+        '.aogk-tus svg{width:16px; height:16px; flex:none;}',
+        '.aogk-tus .aogk-ok{width:14px; height:14px; transition:transform .2s;}',
+        '.aogk-tus:hover{border-color:#BFD3F2;}',
+        '.aogk-tus.acik{border-color:#1B4F9C; background:#EEF4FC; color:#1B4F9C;}',
+        '.aogk-tus.acik .aogk-ok{transform:rotate(180deg);}',
+        '.aogk-say{display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; padding:0 5px; box-sizing:border-box;',
+        '  border-radius:999px; background:#1B4F9C; color:#fff; font-size:.72rem;}',
+        '.aogk-say:empty{display:none;}',
+        '.aogk-sira-ad{color:#8A94A3; font-weight:700;}',
+        '.aogk-sira{color:#0E7C66; max-width:130px; overflow:hidden; text-overflow:ellipsis;}',
+        '.aogk-panel{display:flex; flex-direction:column; gap:8px; margin:0 0 10px; padding:10px 12px; border:1px solid #DCE6F3;',
+        '  border-radius:12px; background:#F6F9FD; animation:aogkGel .18s ease;}',
+        '.aogk-panel[hidden]{display:none;}',
+        '@keyframes aogkGel{from{opacity:0; transform:translateY(-4px);}to{opacity:1; transform:none;}}',
+        '.aogk-grup{display:flex; flex-wrap:wrap; align-items:center; gap:6px;}',
+        '.aogk-grup + .aogk-grup{padding-top:8px; border-top:1px dashed #DCE6F3;}',
+        '.aogk-etiket{flex:0 0 74px; font-size:.7rem; font-weight:800; color:#8A94A3; letter-spacing:.08em; text-transform:uppercase;}',
+        '.aogk-etkin{display:flex; flex-wrap:wrap; gap:6px; margin:-2px 0 10px;}',
+        '.aogk-etkin:empty{display:none;}',
+        '.aogk-cip{display:inline-flex; align-items:center; gap:4px; border:1px solid #C9DAF2; background:#EEF4FC; color:#1B4F9C; border-radius:999px;',
+        '  padding:4px 6px 4px 10px; font-family:inherit; font-size:.78rem; font-weight:800; cursor:pointer;}',
+        '.aogk-cip small{font-weight:700; color:#6B7F99;}',
+        '.aogk-cip i{font-style:normal; display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%;',
+        '  background:#fff; color:#1B4F9C; font-size:.85rem; margin-inline-start:2px;}',
+        '.aogk-cip.temizle{background:#fff; border-color:#E1E7EF; color:#8A94A3; padding-right:10px;}',
+        '#admin-student-list .aogk-grup .aos-ogt{max-width:100%;}',
+        '@media (prefers-reduced-motion: reduce){.aogk-panel{animation:none;} .aogk-tus .aogk-ok{transition:none;}}',
+        '@media (max-width:600px){.aog-ara.aog-kompakt{flex-wrap:wrap;} .aog-ara.aog-kompakt input{flex:1 1 100%;}',
+        '  .aog-ara.aog-kompakt .aogk-tus{flex:1 1 calc(50% - 4px); width:auto !important; max-width:calc(50% - 4px); min-width:0; justify-content:center;} .aogk-sira-ad{display:none;} .aogk-etiket{flex-basis:100%;}}',
         /* ÖĞRETMENLER VE ÖĞRENCİLER YAN YANA (12.11.2026): geniş ekranda iki eşit sütun, solda öğretmenler sağda öğrenciler */
         '#admin-onay-details.aog-iki-acik .aog-iki{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px;',
         '  align-items:stretch; margin-top:14px; padding-top:14px; border-top:1px dashed #D5DEE8;}',
@@ -3053,16 +3157,24 @@ function renderAdminTeacherList(kaynak) {
                   '<button class="btn" onclick="renderAdminTeacherList()" ' +
                     'style="margin-inline-start:auto; align-self:center; font-size:.85rem;">' + _aik('yenile') + 'Yenile</button>' +
                 '</div>' +
-                '<div class="aog-ara">' +
+                /* SÜZGEÇLER KOMPAKT (08.12.2026): tek satır [arama] [Süzgeç] [Sırala]; çipler açılır panelde */
+                '<div class="aog-ara aog-kompakt">' +
                   '<input type="search" id="aogAra" placeholder="Ad, e-posta, kod ya da telefon ara…" oninput="adminOgretmenSuz()">' +
-                  suz('hepsi', 'Hepsi') + suz('onayli', 'Onaylı') + suz('bekliyor', 'Onay bekleyen') + suz('reddedildi', 'Reddedilen') +
-                  suz('destek', _aik('kalp') + 'Destek bildirimi') + suz('kumanda', 'Kumandayla tahta') +              /* KUMANDA SÜZGECİ (04.12.2026) */
-                  /* OTURUM SÜZGECİ (08.11.2026): ayrı satırda; durum süzgeciyle birlikte uygulanır */
-                  '<span class="aog-sira-grup aog-oturum-grup"><span class="aog-sira" title="Oturum: siteye giriş sayısı — 30 dakikadan uzun aradan sonraki her giriş yeni oturum sayılır">Oturum:</span>' +
-                  oturumCip('hepsi', 'Hepsi') + _AOG_OTURUM.map(function (d) { return oturumCip(d[0], d[1]); }).join('') + '</span>' +
-                  '<span class="aog-sira-grup"><span class="aog-sira">Sırala:</span>' +
-                  sira('ad', 'A → Z') + sira('sure', 'En çok kullanan') + sira('son', 'Son kullanan') + sira('ogrenci', 'En çok öğrencisi') +
-                  sira('kayit', 'Kayıt tarihi') + sira('oturum', 'En çok oturum') + sira('kumanda', 'En çok kumanda') + '</span>' +
+                  _aogkTus('suz') + _aogkTus('sir') +
+                '</div>' +
+                '<div class="aogk-etkin"></div>' +
+                '<div class="aogk-panel" data-aogk-panel="suz" hidden>' +
+                  '<div class="aogk-grup" data-ad="Durum"><span class="aogk-etiket">Durum</span>' +
+                    suz('hepsi', 'Hepsi') + suz('onayli', 'Onaylı') + suz('bekliyor', 'Onay bekleyen') + suz('reddedildi', 'Reddedilen') +
+                    suz('destek', _aik('kalp') + 'Destek bildirimi') + suz('kumanda', 'Kumandayla tahta') + '</div>' +              /* KUMANDA SÜZGECİ (04.12.2026) */
+                  /* OTURUM SÜZGECİ (08.11.2026): durum süzgeciyle birlikte uygulanır */
+                  '<div class="aogk-grup" data-ad="Oturum"><span class="aogk-etiket" title="Oturum: siteye giriş sayısı — 30 dakikadan uzun aradan sonraki her giriş yeni oturum sayılır">Oturum</span>' +
+                    oturumCip('hepsi', 'Hepsi') + _AOG_OTURUM.map(function (d) { return oturumCip(d[0], d[1]); }).join('') + '</div>' +
+                '</div>' +
+                '<div class="aogk-panel" data-aogk-panel="sir" hidden>' +
+                  '<div class="aogk-grup"><span class="aogk-etiket">Sırala</span>' +
+                    sira('ad', 'A → Z') + sira('sure', 'En çok kullanan') + sira('son', 'Son kullanan') + sira('ogrenci', 'En çok öğrencisi') +
+                    sira('kayit', 'Kayıt tarihi') + sira('oturum', 'En çok oturum') + sira('kumanda', 'En çok kumanda') + '</div>' +
                 '</div>' +
                 '<div class="aog-grid" id="aogGrid">' + kartlar +
                   '<p class="aog-bos" id="aogBos" style="display:none;">Bu süzgece uyan öğretmen yok.</p></div>';
@@ -3159,6 +3271,7 @@ function adminOgretmenSuz(yeni) {
     }, 'öğretmen', (!gorunen || ara) ? 0 : ((_aogSuzgec !== 'hepsi' || _aogOturum !== 'hepsi') ? 1 : 2));
     var bos = document.getElementById('aogBos');
     if (bos) bos.style.display = gorunen ? 'none' : '';
+    _aogkTazele('admin-teacher-list');                                         /* SÜZGEÇLER KOMPAKT (08.12.2026) */
 }
 window.adminOgretmenSuz = adminOgretmenSuz;
 
@@ -3173,7 +3286,7 @@ window.adminOgretmenOturum = adminOgretmenOturum;
    süre, çoktan aza) · son (son görülme, yeniden eskiye) · ogrenci (öğrenci
    sayısı, çoktan aza; eşitlikte sınıf sayısı). Eşitlikte ada göre. */
 function adminOgretmenSirala(yeni) {
-    if (yeni) { _aogSira = yeni; try { localStorage.setItem('kidef_aog_sira', yeni); } catch (e) { } }
+    if (yeni) { _aogSira = yeni; try { localStorage.setItem('kidef_aog_sira', yeni); } catch (e) { } _aogkKapat(document.getElementById('admin-teacher-list'), 'sir'); }
     var grid = document.getElementById('aogGrid');
     if (!grid) return;
     var kartlar = [].slice.call(grid.querySelectorAll('.aog-kart'));
