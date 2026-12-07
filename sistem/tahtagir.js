@@ -121,6 +121,15 @@
        - Bildirim gösterebilen cihaz arka plandayken de yoklamaya cevap verir (tahtaYanit.ab = 1): listede «arka planda ·
          bildirimle sorulur». Gösteremeyen cihaz arka plandayken cevap vermez (YALNIZ AÇIK CİHAZLAR).
        - Sitede çerez onayı yok (yalnız işlev için yerel depolama); gereken tek izin tarayıcının bildirim izni.
+   · BU CİHAZIN ADI (07.12.2026) — öğretmen: "kumanda cihazından da kendini isimlendirme özelliği ekleyelim, hatta kumanda svg
+     sine basınca böyle bi ayar olsun, böylece isimlendirilmiş cihazları otomatik kaydetmek için kolaylık olur".
+       - Pencerenin ana görünümünün başında «Bu cihaz» satırı: adı (adsızsa «Adsız cihaz · Telefon 7QX») ve «Ad ver» / «Adı
+         değiştir». Dokununca satır yerinde ad kutusuna döner: öneriler (cihaz türüne göre iki ad; bu hesapta daha önce kayıtlı,
+         şu an kapalı cihazların adları), Kaydet / Vazgeç / Adı kaldır; Enter kaydeder, Esc vazgeçer (pencere kapanmaz).
+       - Kayıt hesap/cihazlar.js adAyarla() ile — Çıkış yap penceresindeki ad verme ile aynı kural (açık bir cihazın adı
+         alınamaz; kapalı bir kaydın adı seçilirse bu cihaz onun yerine geçer). Ad verilen cihaz kayıtlı cihazlara HEMEN yazılır.
+       - Yeni ad öbür cihazların açık listesine hemen gider: bu cihazın süren yoklamaya verdiği cevaptaki ad düzeltilir (cevap
+         yoksa yoklama yeniden cevaplanır); Sınıf Ekranı olarak işaretli cihazın «hazır» kaydı da yeni adla (adYay).
    Motor ve veritabanı kuralı: sistem/tahta.js.
    ===================================================================== */
 (function () {
@@ -366,7 +375,40 @@
     '.thg-bildirim span{flex:1;min-width:0}',
     '.thg-bildirim button{flex:none;border:0;border-radius:10px;background:#0f2a43;color:#fff;padding:8px 12px;font:inherit;font-weight:800;font-size:.84rem;cursor:pointer}',
     '.thg-bildirim button:hover,.thg-bildirim button:focus-visible{background:#16A085;outline:none}',
-    '@media (prefers-reduced-motion:reduce){.thg-vurgula{animation:none}}'
+    '@media (prefers-reduced-motion:reduce){.thg-vurgula{animation:none}}',
+    /* bu cihazın adı (07.12.2026) */
+    '.thg-ad{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:8px 8px 8px 10px;border-radius:14px;background:#f8fafc;border:1.5px solid #e2e8f0}',
+    '.thg-ad.adsiz{background:#f3fbf8;border-color:#cfe9e2}',
+    '.thg-ad svg,.thg-adtus svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
+    '.thg-ad .thg-adsim{width:36px;height:36px;flex:none;border-radius:11px;display:grid;place-items:center;background:#e8f6f2;color:#0E7C66}',
+    '.thg-ad .thg-adsim svg{width:21px;height:21px}',
+    '.thg-ad .thg-adyazi{flex:1;min-width:0}',
+    '.thg-ad .thg-adyazi b{display:block;font-size:.97rem;line-height:1.25;overflow-wrap:anywhere}',
+    '.thg-ad .thg-adyazi b i{font-style:normal;font-weight:600;color:#64748b}',
+    '.thg-ad .thg-adyazi small{display:block;color:#5b6b7c;font-size:.78rem;line-height:1.35;margin-top:2px}',
+    '.thg-adtus{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;border:1.5px solid #cbd5e1;border-radius:999px;background:#fff;',
+    ' color:#0f2a43;padding:0 13px;font:inherit;font-weight:800;font-size:.84rem;cursor:pointer}',
+    '.thg-adtus svg{width:15px;height:15px}',
+    '.thg-adtus.yesil{border-color:transparent;color:#fff;background:linear-gradient(135deg,#16A085,#0E7C66);box-shadow:0 4px 12px rgba(14,124,102,.22)}',
+    '.thg-adtus:hover,.thg-adtus:focus-visible{border-color:#16A085;outline:none}',
+    '.thg-adform{margin:0 0 12px;padding:12px;border-radius:14px;background:#f8fafc;border:1.5px solid #16A085}',
+    '.thg-adform label{display:block;font-weight:800;font-size:.9rem;margin:0 0 6px}',
+    '.thg-adform input{display:block;width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f2a43;',
+    ' padding:11px 12px;font:inherit;font-size:16px;font-weight:600}',
+    '.thg-adform input:focus{outline:none;border-color:#16A085;box-shadow:0 0 0 3px rgba(22,160,133,.18)}',
+    '.thg-adoneri{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
+    '.thg-adoneri > span{flex-basis:100%;color:#64748b;font-size:.76rem;line-height:1.35}',
+    '.thg-adoneri button{border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#0f2a43;padding:7px 11px;font:inherit;font-size:.8rem;',
+    ' font-weight:700;cursor:pointer}',
+    '.thg-adoneri button:hover,.thg-adoneri button:focus-visible{border-color:#16A085;outline:none}',
+    '.thg-adhata{margin-top:8px;color:#b42318;font-size:.8rem;font-weight:700;line-height:1.4}',
+    '.thg-adhata:empty{display:none}',
+    '.thg-adalt{margin-top:8px;color:#5b6b7c;font-size:.76rem;line-height:1.4}',
+    '.thg-adtuslar{display:flex;align-items:center;gap:8px;margin-top:10px}',
+    '.thg-adtuslar button{border:0;border-radius:12px;min-height:42px;padding:0 16px;font:inherit;font-weight:800;font-size:.9rem;cursor:pointer}',
+    '.thg-adtuslar .kaydet{color:#fff;background:linear-gradient(135deg,#16A085,#0E7C66)}',
+    '.thg-adtuslar .vazgec{color:#334155;background:#eef2f6}',
+    '.thg-adtuslar .kaldir{margin-inline-start:auto;background:none;color:#64748b;padding:0 6px;font-weight:700;font-size:.82rem}'
   ].join('\n');
   function stilKur() {
     if ($('thgStil')) return;
@@ -382,7 +424,9 @@
     /* iki adımlı pencere ve bildirim satırı (07.12.2026) */
     geri: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
     zil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
-    ileri: '<svg class="thg-tik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>'
+    ileri: '<svg class="thg-tik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>',
+    /* bu cihazın adı (07.12.2026) */
+    kalem: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'
   };
   /* açık cihaz düğmelerinde cihaz türü (hesap/cihazlar.js'teki simgelerle aynı) — 01.11.2026 */
   var SIM_TUR = {
@@ -476,6 +520,7 @@
     stilKur();
     panelKapat(true);                                 /* yeniden çizim: bekleyen bağlantı isteği korunur (10.11.2026) */
     if (yeniden !== true) GORUNUM = (ISTEK && !ISTEK.bitti) ? (ISTEK.rol === 'yansit' ? 'ekran' : 'kumanda') : '';
+    if (yeniden !== true) { AD.duzen = false; AD.hata = ''; AD.yazilan = null; }      /* bu cihazın adı: satır kapalı açılır */
     var p = document.createElement('div');
     p.id = 'thgPerde';
     var tahta = tahtaCihazi();
@@ -492,6 +537,7 @@
       '<div class="thg-ust"><span class="thg-logo">' + SIM.tahta + '</span><div><h2 id="thgBaslik">' + kac(kd('th.p_baslik2', 'Akıllı tahta')) + '</h2>' +
       '<p>' + kac(kd('th.p_soru', 'Bu cihaz ne olsun?')) + '</p></div></div>' +
       '<div class="thg-ana" id="thgAna">' +                              /* ana görünüm: iki seçenek */
+      '<div id="thgAdYer"></div>' +                                      /* bu cihazın adı (07.12.2026) */
       '<div class="thg-secenekler">' +
       '<button type="button" class="thg-sec" data-thg="yansit"><span class="thg-sim">' + SIM.kumanda + '</span><span class="thg-yazi">' +
       '<b>' + kac(kd('th.p_kumanda', 'Bu cihazı kumanda olarak kullan')) + '</b>' +
@@ -535,7 +581,19 @@
       else if (is === 'cagir') cagir(t.getAttribute('data-k'), t.getAttribute('data-rol'));
       else if (is === 'istek-iptal') istekBit('iptal');
       else if (is === 'bildirim-izin') bildirimIste(true);
+      else if (is === 'ad') adDuzenAc();                              /* bu cihazın adı (07.12.2026) */
+      else if (is === 'ad-vazgec') adDuzenKapat();
+      else if (is === 'ad-kaydet') adKaydetPanel();
+      else if (is === 'ad-kaldir') adKaydetPanel('');
+      else if (is === 'ad-oneri') adOneriSec(t.getAttribute('data-ad') || '');
     });
+    /* ad kutusu: Enter kaydeder, Esc yalnız kutuyu kapatır (pencere açık kalır) */
+    p.addEventListener('keydown', function (e) {
+      if (!e.target || e.target.id !== 'thgAdGir') return;
+      if (e.key === 'Enter') { e.preventDefault(); adKaydetPanel(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); adDuzenKapat(); }
+    });
+    p.addEventListener('input', function (e) { if (e.target && e.target.id === 'thgAdGir') AD.yazilan = e.target.value; });
     document.body.appendChild(p);
     gorunumGoster();
     durumYaz();
@@ -546,9 +604,122 @@
     yoklaBaslat();                                    /* açık cihazdan seç: «kim açık?» (01.11.2026) */
     istekCiz();                                       /* bekleyen / son bağlantı isteği (10.11.2026) */
     bildirimSatir();
+    adSatirCiz();                                     /* bu cihazın adı (07.12.2026) */
     document.addEventListener('keydown', escKapat);
     ETKINLIK.forEach(function (o) { document.addEventListener(o, etkinlik, true); });      /* dokunuldukça arama sürer (07.12.2026) */
     if (yeniden !== true) bildirimIste(false);        /* bildirim izni: ilk açılışta bir kez kendiliğinden (07.12.2026) */
+  }
+
+  /* ------------------------------------------ BU CİHAZIN ADI (07.12.2026)
+     Açıklama dosyanın başında. Satır #thgAdYer'de; AD.duzen iken satırın yerinde ad kutusu. Kayıt hesap/cihazlar.js
+     adAyarla() ile (yoksa ad yalnız bu cihazda saklanır; kayıt sonra hesap/cihazlar.js açılınca yazılır). */
+  var AD = { duzen: false, hata: '', yazilan: null, odakla: false };
+  var AD_ONERI = {
+    telefon: [['th.p_ad_o_tel1', 'Telefonum'], ['th.p_ad_o_tel2', 'Öğretmen telefonu']],
+    tablet: [['th.p_ad_o_tab1', 'Tabletim'], ['th.p_ad_o_tab2', 'Öğretmen tableti']],
+    bilgisayar: [['th.p_ad_o_pc1', 'Bilgisayarım'], ['th.p_ad_o_pc2', 'Öğretmen masası']],
+    tahta: [['th.p_ad_o_tahta1', 'Sınıf tahtası'], ['th.p_ad_o_tahta2', 'Akıllı tahta']]
+  };
+  var AD_ORNEK = { telefon: 'ör. Öğretmen telefonu', tablet: 'ör. Öğretmen tableti', bilgisayar: 'ör. Öğretmen masası', tahta: 'ör. 7-A tahtası' };
+  function adKc() {
+    try { var c = window.KidefCihazlar; return (c && typeof c.adAyarla === 'function' && typeof c.adBilgi === 'function') ? c : null; }
+    catch (e) { return null; }
+  }
+  function adKucuk(s) { s = String(s || '').trim().replace(/\s+/g, ' '); try { return s.toLocaleLowerCase('tr-TR'); } catch (e) { return s.toLowerCase(); } }
+  function adBilgiAl() {
+    var c = adKc(), b = null;
+    if (c) { try { b = c.adBilgi(); } catch (e) { b = null; } }
+    if (b && typeof b === 'object') return b;
+    var tur = turBul(), n = String(kimlik()).slice(-3).toUpperCase(), ozel = '';
+    try { ozel = (localStorage.getItem('kidef_cihaz_ad') || localStorage.getItem('kidef_tahta_ad') || '').trim().slice(0, 40); } catch (e) { }
+    var vars = tur === 'tahta' ? kd('th.tahta_n', 'Tahta {n}', { n: n })
+      : kd('cih.ad_' + tur, ({ telefon: 'Telefon', tablet: 'Tablet' }[tur] || 'Bilgisayar') + ' {n}', { n: n });
+    return { ad: ozel || vars, adli: !!ozel, varsayilan: vars, tur: tur, kayitli: false, yetkili: false, oneri: [], digerAdlar: [] };
+  }
+  function adSatirCiz() {
+    var y = $('thgAdYer');
+    if (!y) return;
+    var b = adBilgiAl(), sim = SIM_TUR[b.tur] || SIM_TUR.bilgisayar;
+    if (AD.duzen) {
+      var yaz = AD.yazilan != null ? AD.yazilan : (b.adli ? b.ad : '');
+      var kullanilan = (b.digerAdlar || []).map(adKucuk), simdiki = b.adli ? adKucuk(b.ad) : '';
+      var dug = function (a) { return '<button type="button" data-thg="ad-oneri" data-ad="' + kac(a) + '">' + kac(a) + '</button>'; };
+      var tur = (AD_ONERI[b.tur] || AD_ONERI.bilgisayar).map(function (o) { return kd(o[0], o[1]); })
+        .filter(function (a) { return kullanilan.indexOf(adKucuk(a)) < 0 && adKucuk(a) !== simdiki; });
+      var onceki = (b.oneri || []).filter(function (a) { return adKucuk(a) !== simdiki; });
+      y.innerHTML = '<div class="thg-adform" id="thgAdForm"><label for="thgAdGir">' + kac(kd('th.p_ad_etiket', 'Bu cihazın adı')) + '</label>' +
+        '<input id="thgAdGir" type="text" maxlength="40" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="' +
+        kac(kd('th.p_ad_ornek_' + b.tur, AD_ORNEK[b.tur] || AD_ORNEK.bilgisayar)) + '" value="' + kac(yaz) + '">' +
+        (tur.length ? '<div class="thg-adoneri">' + tur.map(dug).join('') + '</div>' : '') +
+        (onceki.length ? '<div class="thg-adoneri"><span>' + kac(kd('th.p_ad_onceki', 'Bu cihaz daha önce şöyle kayıtlıysa seç:')) + '</span>' +
+          onceki.map(dug).join('') + '</div>' : '') +
+        '<div class="thg-adhata" id="thgAdHata" role="alert">' + kac(AD.hata || '') + '</div>' +
+        '<div class="thg-adalt">' + kac(kd('th.p_ad_alt', 'Kumanda ve Sınıf Ekranı listelerinde ve Çıkış yap penceresinde bu adla görünür; ad verilen cihaz kayıtlı cihazlarına eklenir.')) + '</div>' +
+        '<div class="thg-adtuslar"><button type="button" class="kaydet" data-thg="ad-kaydet">' + kac(kd('th.p_ad_kaydet', 'Kaydet')) + '</button>' +
+        '<button type="button" class="vazgec" data-thg="ad-vazgec">' + kac(kd('th.p_ad_vazgec', 'Vazgeç')) + '</button>' +
+        (b.adli ? '<button type="button" class="kaldir" data-thg="ad-kaldir">' + kac(kd('th.p_ad_kaldir', 'Adı kaldır')) + '</button>' : '') +
+        '</div></div>';
+      if (AD.odakla) {
+        AD.odakla = false;
+        var g = $('thgAdGir');
+        if (g) { try { g.focus(); var n = g.value.length; g.setSelectionRange(n, n); } catch (e) { } }
+      }
+      return;
+    }
+    var alt = b.adli ? (b.kayitli ? kd('th.p_ad_kayitli', 'Bu cihaz · kayıtlı cihazlarında') : kd('th.p_ad_bu', 'Bu cihaz'))
+                     : kd('th.p_ad_ipucu', 'Ad verirsen kayıtlı cihazlarına eklenir; öbür cihazlarda bu adla görünür.');
+    y.innerHTML = '<div class="thg-ad' + (b.adli ? '' : ' adsiz') + '" id="thgAd"><span class="thg-adsim">' + sim + '</span>' +
+      '<span class="thg-adyazi"><b>' + (b.adli ? kac(b.ad) : kac(kd('th.p_ad_adsiz', 'Adsız cihaz')) + ' <i>· ' + kac(b.varsayilan) + '</i>') + '</b>' +
+      '<small>' + kac(alt) + '</small></span>' +
+      '<button type="button" class="thg-adtus' + (b.adli ? '' : ' yesil') + '" data-thg="ad">' + SIM.kalem +
+      '<span>' + kac(b.adli ? kd('th.p_ad_degistir', 'Adı değiştir') : kd('th.p_ad_ver', 'Ad ver')) + '</span></button></div>';
+  }
+  function adDuzenAc() { AD.duzen = true; AD.hata = ''; AD.yazilan = null; AD.odakla = true; adSatirCiz(); }
+  function adDuzenKapat() {
+    AD.duzen = false; AD.hata = ''; AD.yazilan = null;
+    adSatirCiz();
+    var t = document.querySelector('#thgAdYer [data-thg="ad"]');
+    if (t) { try { t.focus(); } catch (e) { } }
+  }
+  function adOneriSec(a) {
+    var g = $('thgAdGir');
+    AD.yazilan = a;
+    if (g) { g.value = a; try { g.focus(); g.setSelectionRange(a.length, a.length); } catch (e) { } }
+  }
+  function adKaydetPanel(deger) {
+    var g = $('thgAdGir');
+    var v = String(deger != null ? deger : (g ? g.value : '')).trim().replace(/\s+/g, ' ').slice(0, 40);
+    var c = adKc(), s = null;
+    if (c) { try { s = c.adAyarla(v); } catch (e) { s = null; } }
+    if (!s) {                                          /* hesap/cihazlar.js yok: ad yalnız bu cihazda (kayıt sonra yazılır) */
+      try {
+        if (v) localStorage.setItem('kidef_cihaz_ad', v); else localStorage.removeItem('kidef_cihaz_ad');
+        localStorage.removeItem('kidef_tahta_ad');
+      } catch (e) { }
+      s = { ok: true, ad: v, kayitli: false };
+    }
+    if (!s.ok) { AD.hata = s.hata || ''; AD.yazilan = v; AD.odakla = true; adSatirCiz(); return; }
+    AD.duzen = false; AD.hata = ''; AD.yazilan = null;
+    adSatirCiz();
+    adYay();
+    var b = adBilgiAl();
+    bildirGoster(s.ad ? (s.kayitli ? kd('th.p_ad_kaydedildi', 'Bu cihazın adı: {ad} — kayıtlı cihazlarına eklendi.', { ad: s.ad })
+                                   : kd('th.p_ad_kaydedildi_yerel', 'Bu cihazın adı: {ad}', { ad: s.ad }))
+                      : kd('th.p_ad_kaldirildi', 'Ad kaldırıldı: bu cihaz «{ad}» olarak görünür.', { ad: b.varsayilan }));
+  }
+  /* yeni ad öbür cihazlara hemen (sıradaki yoklamayı beklemeden): bu cihazın süren yoklamaya verdiği cevaptaki ad düzeltilir
+     (cevap yoksa süren yoklama yeniden cevaplanır); Sınıf Ekranı olarak işaretli cihazın «hazır» kaydı da yeni adla */
+  function adYay() {
+    try { if (hazirRef && hazirRef !== 'bekle') hazirRef.update({ ad: hazirAd() }); } catch (e) { }
+    var ben = kimlik(), v = FB.taban ? FB.v : null;
+    var r = (ben && v && v.tahtaYanit) ? v.tahtaYanit[ben] : null, y = v ? v.tahtaYokla : null;
+    if (r && typeof r === 'object' && r.y && Date.now() - (+r.t || 0) < YK_ARALIK + YK_ESNEK) {
+      var o = {}; o['tahtaYanit.' + ben + '.ad'] = hazirAd();
+      belgeYaz(o);
+    } else if (y && typeof y === 'object' && y.y && y.k !== ben && FB.yoklaJ === String(y.y) && FB.yoklaZ && Date.now() - FB.yoklaZ < YK_ARALIK + YK_ESNEK) {
+      FB.yanitlanan = '';
+      yoklaCevapla(y);
+    }
   }
   function gorunumGoster() {
     var k = $('thgKutu');
@@ -1628,6 +1799,8 @@
     setInterval(dugmeGuncelle, 1500);
     try { firebase.auth().onAuthStateChanged(function () { setTimeout(dugmeGuncelle, 300); }); } catch (e) { }
     document.addEventListener('kidef:dil', function () { if ($('thgPerde')) panelAc(true); });
+    /* ad başka sayfada değişti (kumanda / Sınıf Ekranı paneli, Çıkış yap penceresi) — 07.12.2026 */
+    window.addEventListener('storage', function (e) { if (e && /^kidef_(cihaz_ad|tahta_ad)$/.test(e.key || '') && !AD.duzen) adSatirCiz(); });
     bildirimDinle();                                   /* bildirimin düğmeleri (07.12.2026) */
     window.addEventListener('focus', bildirimOdak);
     window.addEventListener('blur', function () { setTimeout(onayBildir, 300); });

@@ -58,6 +58,21 @@
        kendiliğinden silinir.
      · Kayıt, hesap/oturumguvenlik.js açılış kararını verdikten sonra yazılır
        (açılışta kapatılacak eski oturum kendini «açık» yazmasın).
+
+   AD KUMANDADAN DA (07.12.2026) — öğretmen: "kumanda cihazından da kendini
+   isimlendirme özelliği ekleyelim, hatta kumanda svg sine basınca böyle bi ayar
+   olsun, böylece isimlendirilmiş cihazları otomatik kaydetmek için kolaylık olur".
+     · adAyarla(ad): «Ad ver»in işi, pencereden bağımsız; sonucu döner —
+       { ok: true, ad, kayitli, varsayilan } ya da { ok: false, hata } (ad şu an
+       açık başka bir cihazda). sistem/tahtagir.js («Akıllı tahta» penceresindeki
+       «Bu cihaz» satırı) ve sistem/tahta.js (kumanda / Sınıf Ekranı panelindeki
+       «Ad ver»; çerçevede ana sayfa açıksa onun üzerinden) kullanır. Ad verilen
+       cihaz kayıtlı cihazlara HEMEN yazılır; kural pencerede ad vermeyle aynı.
+     · adBilgi(): { ad, adli, varsayilan, tur, kayitli, yetkili, oneri, digerAdlar }
+       — oneri: kapalı kayıtların adları (bu cihaz onların yerine geçebilir).
+     · Ad başka sayfada verilip burada duyulunca (storage) ya da sonraki açılışta
+       yazılırken aynı adlı KAPALI bir kayıt varsa bu cihaz onun yerine geçer
+       (kayitYaz) — aynı ad iki kez durmaz.
    ===================================================================== */
 (function () {
   'use strict';
@@ -233,7 +248,16 @@
     var giris = cihazGirisi(u.uid) || ((b && !b.cik && !b.kapali && b.giris && !D.yeniGiris) ? +b.giris : simdi);
     D.yeniGiris = false;
     yerelYaz(ANAHTAR_YAZ + '_' + u.uid, String(simdi));
-    alanYaz(u.uid, { ad: bil.ad, tarayici: bil.tarayici, tur: bil.tur, giris: giris, son: simdi, adli: 1 });
+    var kayit = { ad: bil.ad, tarayici: bil.tarayici, tur: bil.tur, giris: giris, son: simdi, adli: 1 };
+    /* ad başka sayfada verildiyse (kumanda / Sınıf Ekranı paneli — 07.12.2026): aynı adlı KAPALI kayıt bu cihaza geçer */
+    var es = (b && b.adli && ayniAd(b.ad, bil.ad)) ? null : adEsi(bil.ad), sl = (es && !oturumSurer(es.c)) ? silDeger() : null;
+    if (sl) {
+      var g2 = {}; g2['cihazlar.' + CID] = kayit; g2['cihazlar.' + es.id] = sl;
+      delete D.liste[es.id];
+      guncelle(u.uid, g2);
+      return;
+    }
+    alanYaz(u.uid, kayit);
   }
 
   /* Bu cihazdan çıkış (çıkıştan ÖNCE: yetki gerekiyor). Ad verilen cihazın kaydı kalır, «kapalı» olur;
@@ -674,43 +698,58 @@
 
   /* ------------------------------------------------- İŞLER */
   /* Ad ver / değiştir / kaldır (03.12.2026). Aynı adda kapalı bir kayıt varsa bu cihaz onun yerine geçer
-     (verisi silinen tahta, yeni tarayıcı); aynı ad şu an açık bir cihazdaysa alınmaz. */
-  function adKaydet(deger) {
+     (verisi silinen tahta, yeni tarayıcı); aynı ad şu an açık bir cihazdaysa alınmaz.
+     07.12.2026: işin kendisi adAyarla() — pencereden bağımsız, sonucu döner («Akıllı tahta» penceresi ve kumanda /
+     Sınıf Ekranı paneli de kullanır); adKaydet yalnız Çıkış yap penceresi için. */
+  function adEsi(ad) {
+    for (var k in D.liste) {
+      if (!sahip(D.liste, k) || k === CID) continue;
+      var c = D.liste[k];
+      if (adliMi(c, k) && ayniAd(c.ad, ad)) return { id: k, c: c };
+    }
+    return null;
+  }
+  function adAyarla(deger) {
     var y = String(deger == null ? '' : deger).trim().replace(/\s+/g, ' ').slice(0, 40);
     var bil = cihazBilgi();
     if (y && y === varsayilanAd(bil.tur, CID)) y = '';
-    var u = kullanici(), g = {}, sil = silDeger(), cakisan = null;
-    if (y) {
-      for (var k in D.liste) {
-        if (!sahip(D.liste, k) || k === CID) continue;
-        var c = D.liste[k];
-        if (adliMi(c, k) && ayniAd(c.ad, y)) { cakisan = { id: k, c: c }; break; }
-      }
-      if (cakisan && oturumSurer(cakisan.c)) {
-        D.duzenHata = kd('cih.ad_dolu', 'Bu ad şu an açık olan başka bir cihazda kullanılıyor. Başka bir ad yaz ya da önce o cihaza çıkış yaptır.');
-        pencereCiz();
-        return;
-      }
-      if (cakisan && sil) g['cihazlar.' + cakisan.id] = sil;          /* eski kayıt bu cihaza geçer */
-    }
+    var u = kullanici(), g = {}, sil = silDeger(), cakisan = y ? adEsi(y) : null, kayitli = false;
+    if (cakisan && oturumSurer(cakisan.c))
+      return { ok: false, hata: kd('cih.ad_dolu', 'Bu ad şu an açık olan başka bir cihazda kullanılıyor. Başka bir ad yaz ya da önce o cihaza çıkış yaptır.') };
+    if (cakisan && sil) g['cihazlar.' + cakisan.id] = sil;            /* eski kayıt bu cihaza geçer */
     try {
       if (y) localStorage.setItem('kidef_cihaz_ad', y); else localStorage.removeItem('kidef_cihaz_ad');
       localStorage.removeItem('kidef_tahta_ad');
     } catch (e) { }
-    D.duzen = false; D.duzenHata = '';
     if (u && u.uid === D.uid && yetkili()) {
       var simdi = Date.now();
       if (y) {
         g['cihazlar.' + CID] = { ad: y, tarayici: bil.tarayici, tur: bil.tur, giris: cihazGirisi(u.uid) || (D.liste[CID] && +D.liste[CID].giris) || simdi,
                                   son: simdi, adli: 1 };
         yerelYaz(ANAHTAR_YAZ + '_' + u.uid, String(simdi));
-        D.liste[CID] = g['cihazlar.' + CID];                       /* pencere hemen yeni adı göstersin */
+        D.liste[CID] = g['cihazlar.' + CID];                         /* pencere hemen yeni adı göstersin */
+        kayitli = true;
       } else if (D.liste[CID] && sil) { g['cihazlar.' + CID] = sil; D.silindi = true; delete D.liste[CID]; }
       if (cakisan && sil) delete D.liste[cakisan.id];
       if (Object.keys(g).length) guncelle(u.uid, g);
     }
-    pencereCiz();
     rozetTazele();
+    return { ok: true, ad: y, kayitli: kayitli, varsayilan: varsayilanAd(bil.tur, CID) };
+  }
+  function adKaydet(deger) {
+    var s = adAyarla(deger);
+    if (s.ok) { D.duzen = false; D.duzenHata = ''; } else D.duzenHata = s.hata;
+    pencereCiz();
+  }
+  /* bu cihazın adı ve öneriler («Akıllı tahta» penceresi, kumanda / Sınıf Ekranı paneli) */
+  function adBilgi() {
+    var bil = cihazBilgi(), b = D.liste[CID], l = siraliListe(), ozel = !!ozelAd();
+    return {
+      ad: bil.ad, adli: ozel, varsayilan: varsayilanAd(bil.tur, CID), tur: bil.tur, yetkili: yetkili(),
+      kayitli: !!(ozel && b && adliMi(b, CID) && !b.kapali && !b.cik),
+      oneri: l.filter(function (x) { return !x.ben && x.durum === 'kapali'; }).slice(0, 6).map(function (x) { return x.ad; }),
+      digerAdlar: l.filter(function (x) { return !x.ben; }).map(function (x) { return x.ad; })
+    };
   }
   /* eski API: tarayıcının soru kutusu yerine pencere açılır, ad verme kısmı açık */
   function adVer() { if (!document.getElementById(PENCERE_ID)) pencereAc(); D.duzen = true; D.odaklandi = false; pencereCiz(); }
@@ -803,6 +842,7 @@
     ac: pencereAc, kapat: pencereKapat, liste: siraliListe, kimlik: function () { return CID; },
     ad: function () { return cihazBilgi().ad; },
     adVer: adVer, adKaydet: adKaydet,
+    adAyarla: adAyarla, adBilgi: adBilgi,                 /* penceresiz ad verme (07.12.2026) */
     cikar: uzaktanCikar, _d: D
   };
 })();
