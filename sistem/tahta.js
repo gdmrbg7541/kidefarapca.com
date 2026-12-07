@@ -2867,12 +2867,15 @@
      tahta/<uid>/istek/<KIMLIK> = { n, k, ad, t } yazar (t: sunucu saati). Burada pencere çıkar; cevap
      tahta/<uid>/istekCevap/<k> = { n, d, t } (d: goruldu | onay | red). Sayfa açılırken duran eski istek
      (sunucu saatine göre 75 sn'den eski) sorulmaz, silinir. Canlı derste ve kumandada çalışmaz.
-     Ana sayfadaki hedef için aynı iş sistem/tahtagir.js'te (Firestore kapı zili). */
+     Ana sayfadaki hedef için aynı iş sistem/tahtagir.js'te (Firestore kapı zili).
+     BİLDİRİMLE İSTEK (07.12.2026): sayfa arka plandayken (ya da pencere odakta değilken) istek gelirse kartla birlikte
+     tarayıcı bildirimi de çıkar — aşağıda IBIL. */
   var IST = { ref: null, n: '', k: '', ad: '', z: null, ofs: 0, ofsGeldi: false, bekleyen: undefined, bitti: true };
   var IST_BAYAT = 75000;
   function istekSure() { var s = +window.__kidefOnaySure; return s > 0 ? s : 60000; }        /* deneme kancası */
   function istekKur(kok) {
     if (CANLI || CIHAZ !== 'tahta') return;
+    ibDinle(); ibKur();                                         /* bildirimle istek (07.12.2026) */
     try {
       if (IST.ref) { try { IST.ref.off(); } catch (e) { } IST.ref = null; }
       IST.ref = kok.child('istek/' + KIMLIK);
@@ -2903,6 +2906,7 @@
     if (!IST.bitti) istekKapat(false);                          /* yeni istek eskisinin yerini alır */
     IST.n = n; IST.k = k; IST.ad = String(v.ad || '').slice(0, 40); IST.bitti = false;
     istekGoster();
+    ibGoster();                                                 /* sayfa arka plandaysa tarayıcı bildirimi de (07.12.2026) */
     clearTimeout(IST.z);
     IST.z = setTimeout(function () { istekCevapla('zaman'); }, istekSure());
     try { if (S.kok) S.kok.child('istekCevap/' + k).set({ n: n, d: 'goruldu', t: TS() }); } catch (e) { }
@@ -2935,6 +2939,7 @@
   /* geriAlindi: kumanda isteği geri aldı (iptal ya da süre) → bilgi verilir */
   function istekKapat(geriAlindi) {
     clearTimeout(IST.z);
+    ibKapat();
     var p = $('thOnay');
     if (p && p.parentNode) p.parentNode.removeChild(p);
     document.removeEventListener('keydown', istekEsc);
@@ -2954,6 +2959,87 @@
     bildir(d === 'onay' ? kd('th.b_onay_bagli', 'Onaylandı — kumanda bağlanıyor…')
          : d === 'red' ? kd('th.b_onay_reddedildi', 'Bağlantı isteği reddedildi.')
          : kd('th.b_onay_sure', 'Bağlantı isteğinin süresi doldu.'), 3500);
+  }
+
+  /* BİLDİRİMLE İSTEK (07.12.2026) — Yönetici: "istek giden cihazda direkt bildirim çıkmalı o cihazdan kumanda kısmına
+     girmeden otomatik gelmeli bu istek". Sınıf Ekranı sayfası arka plandayken (başka sekme / uygulama önde) ya da pencere
+     odakta değilken istek gelirse kartla birlikte tarayıcı bildirimi: «… bağlanmak istiyor» — Reddet / Onayla. İzin ana
+     sayfadaki «Akıllı tahta» penceresinde istenir (sistem/tahtagir.js); burada yalnız izin varsa. Bildirim, yalnız bildirim
+     işi gören sistem/tahtabildirim-sw.js kaydıyla gösterilir (Android'de sayfadan ancak böyle; kapsamında sayfa yok).
+     Düğmeler servis çalışanından BroadcastChannel('kidef-kumanda') ile gelir; yalnız bildirimi gösteren sekme cevaplar.
+     Ekrana dönülünce, istek kalkınca ya da cevaplanınca bildirim kalkar. */
+  var IBIL = { reg: null, kuruluyor: false, hata: false, n: '', masa: null, dinliyor: false, sekme: 's' + Math.random().toString(36).slice(2, 12) };
+  var IBIL_SIMGE = 'sistem/tahta-ikon-192.png';
+  function ibIzin() { try { return typeof window.Notification === 'function' ? String(Notification.permission) : 'yok'; } catch (e) { return 'yok'; } }
+  function ibSwVar() { var sw = navigator.serviceWorker; return !!(sw && sw.register) && window.isSecureContext !== false && !IBIL.hata; }
+  function ibKur() {
+    if (IBIL.reg || IBIL.kuruluyor || !ibSwVar() || ibIzin() !== 'granted') return;
+    IBIL.kuruluyor = true;
+    try {
+      navigator.serviceWorker.register('sistem/tahtabildirim-sw.js', { scope: 'sistem/tahtabildirim/' }).then(function (r) {
+        var bak = function () { if (!IBIL.reg && r.active) { IBIL.reg = r; IBIL.kuruluyor = false; ibGoster(); } };
+        bak();
+        if (!IBIL.reg) {
+          var w = r.installing || r.waiting;
+          if (w) w.addEventListener('statechange', bak);
+          setTimeout(function () { bak(); IBIL.kuruluyor = false; }, 4000);
+        }
+      }, function () { IBIL.hata = true; IBIL.kuruluyor = false; });
+    } catch (e) { IBIL.hata = true; IBIL.kuruluyor = false; }
+  }
+  function ibArkada() { var o = true; try { o = document.hasFocus(); } catch (e) { } return document.visibilityState === 'hidden' || !o; }
+  function ibGoster() {
+    if (IST.bitti || !IST.n || IBIL.n === IST.n || ibIzin() !== 'granted' || !ibArkada()) return;
+    var n = IST.n, ad = IST.ad || kd('th.onay_biri', 'Bir cihaz'), etiket = 'kidef-kumanda-' + n;
+    var baslik = kd('th.onay_baslik', '{ad} bağlanmak istiyor', { ad: ad });
+    var govde = kd('th.onay_yazi_ekran', 'Onaylarsan {ad} bu Sınıf Ekranı’nın kumandası olur; açtığı sayfalar burada görünür.', { ad: ad });
+    var r = IBIL.reg;
+    if (r && r.active && r.showNotification) {
+      IBIL.n = n;
+      try {
+        r.showNotification(baslik, { body: govde, tag: etiket, renotify: true, requireInteraction: true, icon: IBIL_SIMGE,
+          data: { n: n, sekme: IBIL.sekme, adres: location.href },
+          actions: [{ action: 'red', title: kd('th.onay_btn_red', 'Reddet') }, { action: 'onay', title: kd('th.onay_btn_evet', 'Onayla') }] })
+          .catch(function () { if (IBIL.n === n) IBIL.n = ''; });
+      } catch (e) { IBIL.n = ''; }
+      return;
+    }
+    if (ibSwVar()) { ibKur(); return; }                         /* kayıt kurulunca gösterilir */
+    try {                                                       /* servis çalışanı yok: masaüstünde sayfadan (düğmesiz) */
+      var b = new Notification(baslik, { body: govde, tag: etiket, requireInteraction: true, icon: IBIL_SIMGE });
+      b.onclick = function () { try { window.focus(); } catch (e) { } try { b.close(); } catch (e) { } };
+      IBIL.n = n; IBIL.masa = b;
+    } catch (e) { }
+  }
+  function ibKapat() {
+    var n = IBIL.n; IBIL.n = '';
+    if (IBIL.masa) { try { IBIL.masa.close(); } catch (e) { } IBIL.masa = null; }
+    if (!n || !IBIL.reg || !IBIL.reg.getNotifications) return;
+    try {
+      IBIL.reg.getNotifications({ tag: 'kidef-kumanda-' + n }).then(function (l) {
+        l.forEach(function (x) { try { x.close(); } catch (e) { } });
+      }, function () { });
+    } catch (e) { }
+  }
+  /* bildirimin düğmesi (servis çalışanından): { tur:'bildirim', n, sekme, d } */
+  function ibCevap(m) {
+    if (!m || typeof m !== 'object' || m.tur !== 'bildirim') return;
+    if (m.sekme && m.sekme !== IBIL.sekme) return;
+    if (IST.bitti || String(m.n) !== IST.n) return;
+    if (m.d === 'onay' || m.d === 'red') istekCevapla(m.d);
+  }
+  function ibDinle() {
+    if (IBIL.dinliyor) return;
+    IBIL.dinliyor = true;
+    try { if (window.BroadcastChannel) { var k = new BroadcastChannel('kidef-kumanda'); k.onmessage = function (e) { ibCevap(e && e.data); }; } } catch (e) { }
+    try {
+      var sw = navigator.serviceWorker;
+      if (sw && sw.addEventListener) { sw.addEventListener('message', function (e) { ibCevap(e && e.data); }); if (sw.startMessages) sw.startMessages(); }
+    } catch (e) { }
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') ibGoster(); else if (!ibArkada()) ibKapat(); });
+    window.addEventListener('blur', function () { setTimeout(ibGoster, 300); });
+    window.addEventListener('focus', function () { if (!ibArkada()) ibKapat(); });
+    window.addEventListener('pagehide', ibKapat);
   }
 
   /* ======================================================== ARAYÜZLER */
