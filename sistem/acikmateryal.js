@@ -43,7 +43,9 @@
             'html.kd-acikmat #imam-hatip > .kd-am-not{ display:flex; }',
             /* hesap isteyen ya da okul geneli parçalar misafire çizilmez */
             'html.kd-acikmat #imam-hatip .ih-genel-dok,',
-            'html.kd-acikmat #imam-hatip .a4-kart.a4-tikla,',
+            /* «Öbür baskılar» düğmesi (a4-baski-tus) de a4-tikla ama hesap istemez: gizlenirse eski baskılar
+               hiç açılamıyordu (09.12.2026) — misafirde de kalır */
+            'html.kd-acikmat #imam-hatip .a4-kart.a4-tikla:not(.a4-baski-tus),',
             'html.kd-acikmat #imam-hatip [data-smodul="bilgiyarismasi"]{ display:none !important; }',
 
             '#imam-hatip > .kd-am-not{ align-items:center; gap:10px; flex-wrap:wrap; max-width:760px; box-sizing:border-box;',
