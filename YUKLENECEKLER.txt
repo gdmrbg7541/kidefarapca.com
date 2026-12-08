@@ -13167,3 +13167,13 @@ Ana sitenin gidecek boyutu: ~823 MiB.
   sistem/yenilikler.js: aynı duyuru id 43 (öğretmen profilindeki şerit).
   Betik: _kaynak/uretici/duyurularVezin.py (ikinci çalıştırma bir şey yapmaz). Yedek: _kaynak/yedekler/2026-12-09-duyurular/
   YÜKLENECEK: index.html · sistem/siniftayeni.js · sistem/yenilikler.js · sistem/galeri.js · dil/*.js (20) · sistem/dil.js (damga)
+
+09.12.2026 — DUYURULAR: VEZİNLER TABLOSU GÖRSELİ 2. SÜRÜM
+  (öğretmen: "duyurularda kökün vezne girmesinde harfler birleşmiyor ve kahverengi kök levhasındaki kök aşağıya doğru düşüyor
+   ama nereye gidiyor anlaşılmıyor")
+  sistem/siniftayeni.js (v=0a381ad7), g 'vezinucus': uçuş CSS dönüşümü yerine SVG'nin kendi animasyonuyla (SMIL); bütün parçalar
+    aynı SVG saatinde. Harfler levhadaki ölçülmüş yerlerinden yukarı kavisle kelimedeki ölçülmüş yerlerine iner, kelimenin
+    bitişme biçimiyle çizilir; vezin silinince kırmızı zâid harf (ا) yerinde bekler, kök harfleri onun çevresine oturur ve
+    kelime كَاتِب kesintisiz birleşir.
+  Betik: _kaynak/uretici/duyurularVezinGorsel2.py. Yedek: _kaynak/yedekler/2026-12-09-duyurular/siniftayeni-05ae9de6.js
+  YÜKLENECEK: sistem/siniftayeni.js · index.html

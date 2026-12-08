@@ -131,6 +131,9 @@
       P + ' details.pg-satir[open] > summary{border-radius:13px 13px 0 0; background:linear-gradient(90deg, rgba(var(--pg-rgb,22,160,133),.09), rgba(var(--pg-rgb,22,160,133),0) 72%);}',
       P + ' details.pg-satir > summary:focus-visible{outline:3px solid rgba(var(--pg-rgb,22,160,133),.5); outline-offset:-3px;}',
       P + ' details.pg-satir > :not(summary){margin-left:16px !important; margin-right:16px !important;}',
+      /* SAĞDAN TAŞMA (09.12.2026) — yönetici: "yönetici/öğretmen profilinde açılan akordiyon sisteminde kutular taşıyor sağdan".
+         İçerikteki kutular kendi genişliğini %100 veriyordu; iki yandaki 16 px pay eklenince satırın sağından dışarı çıkıyordu. */
+      P + ' details.pg-satir > :not(summary){box-sizing:border-box; max-width:calc(100% - 32px) !important; min-width:0;}',
       P + ' details.pg-satir[open] > :not(summary){animation:pgAc .38s ease backwards;}',
       /* özel ok: yazı işareti gizli, çizgiyle ok; açılınca mevcut kural 90° döndürür */
       P + ' details.pg-satir > summary > .acc-chevron{font-size:0 !important; width:30px; height:30px; flex:none; border-radius:50%;' +
@@ -242,7 +245,7 @@
         '#pgHero .pg-ci{width:22px; height:22px;}' +
         P + ' details.pg-satir > summary{padding:10px 12px 10px 12px !important; gap:11px !important; min-height:60px; font-size:1rem !important;}' +
         '.pg-ik{width:42px; height:42px;} .pg-ik svg{width:31px; height:31px;}' +
-        P + ' details.pg-satir > :not(summary){margin-left:12px !important; margin-right:12px !important;}' +
+        P + ' details.pg-satir > :not(summary){margin-left:12px !important; margin-right:12px !important; max-width:calc(100% - 24px) !important;}' +
       '}',
 
       /* hareketi azalt / düşük güç: her şey durur, ilk kare kalır */
