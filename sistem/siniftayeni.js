@@ -1907,6 +1907,9 @@ window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
    (dur 9 sn) — tarayıcıdan bağımsız aynı anda işler.
    Ölçüler (Arakom, viewBox birimi): kelime x=165 y=118 66pt → ك 206.7 · ت 170.8 · ب 136.9;
    levha x=388 y=173 36pt → ك 422.5 · ت 395.4 · ب 360.9.
+   3. SÜRÜM (09.12.2026) — öğretmen: "vezinde de f harfi elifle birleşik değil … kef ve elif birleşmiyor". Renk
+   değiştiren her parçanın ucuna birleştirici (ZWJ) kondu — sitedeki renklendirici de böyle yapıyor; parçalar
+   ayrı renkte olsa da harfler bitişik çizilir.
    _kaynak/uretici/duyurularVezinGorsel2.py gömer.
    --------------------------------------------------------------------------- */
 (function () {
@@ -1953,16 +1956,16 @@ window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
     '<text x="268" y="57" font-size="12" text-anchor="middle" fill="#fff" style="font-family:sans-serif;font-weight:700">33</text>' +
     /* vezin (kök harfleri siyah, zâid harf kırmızı) */
     '<text x="165" y="118" font-size="66" text-anchor="middle" direction="rtl" style="' + AR + '">' +
-      '<tspan fill="#111">فَ</tspan><tspan fill="#E53935">ا</tspan><tspan fill="#111">عِل</tspan>' +
+      '<tspan fill="#111">فَ' + ZWJ + '</tspan><tspan fill="#E53935">' + ZWJ + 'ا</tspan><tspan fill="#111">عِل</tspan>' +
       AN('opacity', '1;1;0;0;1', '0;.20;.24;.95;1') + '</text>' +
     /* KÖKÜ BEKLEYEN KELİME: vezin silinince kelimenin yalnız zâid harfi (kırmızı ا) yerinde kalır; kök
        harfleri saydam, uçan harfler bu boşluklara iner — sitedeki gerçek uçuşla aynı. */
     '<text x="165" y="118" font-size="66" text-anchor="middle" direction="rtl" opacity="0" style="' + AR + '">' +
-      '<tspan fill="#111" fill-opacity="0">كَ</tspan><tspan fill="#E53935">ا</tspan><tspan fill="#111" fill-opacity="0">تِب</tspan>' +
+      '<tspan fill="#111" fill-opacity="0">كَ' + ZWJ + '</tspan><tspan fill="#E53935">' + ZWJ + 'ا</tspan><tspan fill="#111" fill-opacity="0">تِب</tspan>' +
       AN('opacity', '0;0;1;1;0;0', '0;.20;.24;.47;.48;1') + '</text>' +
     /* türeyen kelime: son harf indiği an belirir */
     '<text x="165" y="118" font-size="66" text-anchor="middle" direction="rtl" opacity="0" style="' + AR + '">' +
-      '<tspan fill="#111">كَ</tspan><tspan fill="#E53935">ا</tspan><tspan fill="#111">تِب</tspan>' +
+      '<tspan fill="#111">كَ' + ZWJ + '</tspan><tspan fill="#E53935">' + ZWJ + 'ا</tspan><tspan fill="#111">تِب</tspan>' +
       AN('opacity', '0;0;1;1;0;0', '0;.455;.47;.92;.96;1') + '</text>' +
     /* dokunuş: el iner, halka yayılır */
     '<circle cx="165" cy="128" r="16" fill="#FF3B30" fill-opacity=".25" stroke="#FF3B30" stroke-width="2" opacity="0">' +
