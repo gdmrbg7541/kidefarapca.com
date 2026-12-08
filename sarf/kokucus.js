@@ -167,6 +167,7 @@
     }
 
     var ucusSuruyor = 0;
+    var ucusBitis = 0;          /* son harfin ineceği an (emoji ondan sonra çıkar) */
 
     function uc(kutu) {
         var klon = document.getElementById('crisp-zoom-clone');
@@ -181,6 +182,7 @@
         if (!hedef.length) return;
         klon.classList.add('ku-ucus');
         var tur = ++ucusSuruyor;
+        ucusBitis = Date.now() + UCUS_MS + 2 * ARALIK_MS;
 
         var n = Math.min(kaynak.length, hedef.length, 3);
         var bitti = 0;
@@ -248,10 +250,76 @@
     }
 
     /* ---------------------------------------------------------------- */
+    /* 3) EMOJİ ANLAMDAN SONRA VE ANLAMIN ÜSTÜNDE (09.12.2026)            */
+    /* ---------------------------------------------------------------- */
+    /* Geylani: "büyütme açıkken ve kök vezne geçince anlam kısmı
+       açıldıktan sonra emoji çıksın, emoji anlam kutusunun arkasına
+       geçiyor görünmüyor".
+       SEBEBİ: ana betik emojiyi dev kutunun İÇİNE koyuyor. Dev kutu
+       kendi katmanını kuruyor (z-index 999999); emojinin 99999999'u
+       yalnız o katmanın içinde geçerli. Emoji sağa doğru uçup anlam
+       paneline (z-index 1000000) girince panelin ARKASINDA kalıyordu.
+       ÇÖZÜM: emoji dev kutudan alınıp sayfanın en üst katmanına, aynı
+       yere konuyor; kök harfleri yerine oturup anlam paneli açıldıktan
+       sonra uçuşuna başlıyor. Ana betiğin emoji kuralına dokunulmadı. */
+    var EMOJI_Z = 1000006;
+
+    function emojiTasi(em) {
+        var klon = document.getElementById('crisp-zoom-clone');
+        if (!klon || !em || em._kuTasindi) return;
+        em._kuTasindi = 1;
+        var r = klon.getBoundingClientRect();
+        em.remove();                                   /* dev kutunun katmanından çıkar */
+        em.className = 'elegant-emoji';                /* uçuş şimdilik başlamasın */
+        var kap = document.createElement('div');
+        kap.className = 'ku-emoji-kap';
+        kap.style.cssText = 'position:fixed;pointer-events:none;z-index:' + EMOJI_Z + ';' +
+            'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+        kap.appendChild(em);
+        document.body.appendChild(kap);
+        /* Kök harfleri inene kadar bekle (en az 450 ms: anlam paneli
+           açılsın), sonra uçur. */
+        var basla = Date.now();
+        function dene() {
+            if (!kap.parentNode) return;
+            var k = document.getElementById('crisp-zoom-clone');
+            var ucuyor = !!document.querySelector('.ku-harf') || !!(k && k.classList.contains('ku-ucus'));
+            var gecen = Date.now() - basla;
+            if ((ucuyor || gecen < 450) && gecen < 3000) { setTimeout(dene, 80); return; }
+            setTimeout(function () {
+                if (!kap.parentNode) return;
+                em.className = 'elegant-emoji pop-zoom-right';
+                em.addEventListener('animationend', function () { kap.remove(); });
+            }, ucuyor ? 0 : 200);
+        }
+        setTimeout(dene, 80);
+        var bekle = 3400;
+        /* Emniyet: animasyon bitmezse ekranda kalmasın */
+        setTimeout(function () { if (kap.parentNode) kap.remove(); }, bekle + 3200);
+    }
+
+    function emojiGozcu() {
+        if (emojiGozcu._kuruldu || typeof MutationObserver !== 'function' || !document.body) return;
+        emojiGozcu._kuruldu = 1;
+        new MutationObserver(function (kayitlar) {
+            for (var i = 0; i < kayitlar.length; i++) {
+                var hedef = kayitlar[i].target;
+                if (!hedef || hedef.id !== 'crisp-zoom-clone') continue;
+                var eklenen = kayitlar[i].addedNodes;
+                for (var j = 0; j < eklenen.length; j++) {
+                    var n = eklenen[j];
+                    if (n && n.nodeType === 1 && n.classList.contains('pop-zoom-right')) emojiTasi(n);
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    /* ---------------------------------------------------------------- */
     /* BAĞLANMA                                                          */
     /* ---------------------------------------------------------------- */
     function baglan() {
         stilKur();
+        emojiGozcu();
         var asil = window.handleBoxClick;
         if (typeof asil !== 'function' || asil._kokUcus) return;
         var sarili = function (kutu) {

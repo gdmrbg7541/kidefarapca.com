@@ -245,12 +245,12 @@
     s.id = 'kdtSahne';                                                /* tanıtımın kabuğu (biçimi sistem/tanitim.js'te) */
     s.className = 'ozl';
     s.setAttribute('role', 'dialog');
-    s.setAttribute('aria-label', 'kidefarapca.com — site özellikleri ve araç kataloğu');
+    s.setAttribute('aria-label', 'kidefarapca.com — site özellikleri');
     s.innerHTML =
       '<div class="kdt-kutu">' +
         '<button type="button" class="kdt-kapat" aria-label="Kapat" data-ozl="kapat">&times;</button>' +
         '<h2 class="kdt-isim">kidefarapca.com</h2>' +
-        '<p class="kdt-unvan">Site özellikleri ve araç kataloğu</p>' +
+        '<p class="kdt-unvan">Site özellikleri</p>' +
         '<div class="kdt-cizgi" aria-hidden="true"></div>' +
         '<div class="ozl-sek" role="tablist" aria-label="Özellikler">' + OZELLIKLER.map(function (f, j) {
           var grup = (j === 0 || (f.grup || '') !== (OZELLIKLER[j - 1].grup || ''))
@@ -263,7 +263,7 @@
             '<button type="button" class="ozl-ok" data-ozl="ileri" aria-label="Sonraki özellik" title="Sonraki özellik (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' +
           '</div></div>' +
         '<article class="ozl-kayit" aria-live="polite"><h3></h3><div class="ozl-gorsel"></div><p class="ozl-giris"></p><ul class="ozl-madde"></ul></article>' +
-        katalogBlok() +                                                   /* 01.12.2026: araç kataloğu en altta */
+        /* 09.12.2026: araç kataloğu kaldırıldı (katalogBlok çağrılmıyor) */
       '</div>';
     s.addEventListener('click', function (e) {
       if (e.target === s) { kapat(); return; }

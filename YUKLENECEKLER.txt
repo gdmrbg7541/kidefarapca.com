@@ -13137,3 +13137,11 @@ Ana sitenin gidecek boyutu: ~823 MiB.
   kaliplartablosu.html: vezingezinti.js'ten sonra <script src="sarf/kokucus.js?v=fa4b5112">.
   Deneme: 31 vezin (büyütme açık), ileri tuşu, muhâdeseden 4 kök, çarpı senaryoları — 0 hata; uçuş ekran görüntüsüyle bakıldı.
   YÜKLENECEK: sarf/kokucus.js · kaliplartablosu.html
+
+09.12.2026 — KALIPLAR TABLOSU: BÜYÜTMEDE EMOJİ ANLAM PANELİNİN ARKASINDA KALIYORDU
+  (Geylani: "büyütme açıkken ve kök vezne geçince anlam kısmı açıldıktan sonra emoji çıksın, emoji anlam kutusunun arkasına geçiyor")
+  sarf/kokucus.js (v=dcef6048): ana betik emojiyi dev kutunun İÇİNE koyuyordu; dev kutunun katmanı (z 999999) anlam panelinin
+  (z 1000000) altında olduğu için sağa uçan emoji panelin arkasına giriyordu. Emoji artık dev kutudan alınıp aynı yerde sayfanın en üst
+  katmanına (z 1000006) konuyor ve kök harfleri yerine oturup anlam paneli açıldıktan sonra uçuşuna başlıyor. Ana betiğe dokunulmadı.
+  kaliplartablosu.html: kokucus.js damgası fa4b5112 → dcef6048.
+  YÜKLENECEK: sarf/kokucus.js · kaliplartablosu.html

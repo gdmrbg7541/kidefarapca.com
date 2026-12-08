@@ -402,14 +402,14 @@
          çok ta uzun olmasın." Kısa bir kılavuz: üç adım, üçünün de
          ekran görüntüsü var. */
       '<button type="button" class="kdt-tus kdt-site-tus"' +
-      ' onclick="KidefKimlik.siteAc()" title="Site özellikleri ve araç kataloğu">' +
+      ' onclick="KidefKimlik.siteAc()" title="Site özellikleri">' +
       '<span class="kdt-bas kdt-bas-site" aria-hidden="true">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
       ' stroke-linecap="round" stroke-linejoin="round">' +
       '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18' +
       'a15 15 0 0 1 0-18z"/></svg></span>' +
       '<span class="kdt-ad"><b>kidefarapca.com</b>' +
-      '<span>Site özellikleri · araç kataloğu</span></span>' +   /* 01.11.2026: katalog burada · 01.12.2026: site özellikleri de */
+      '<span>Site özellikleri</span></span>' +   /* 09.12.2026: katalog kaldırıldı */   /* 01.11.2026: katalog burada · 01.12.2026: site özellikleri de */
       '<svg class="kdt-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
       ' stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"' +
       ' aria-hidden="true"><path d="M9 5.5l7 6.5-7 6.5"/></svg>' +
@@ -553,7 +553,10 @@
     ['sunum', '#E8735E', 'Sunumlar', 'ders anlatımı ve seminer'],
     ['olcme', '#1B3A6B', 'Ölçme ve dokümanlar', 'sınav, kitap, form ve plan']
   ];
-  function katalogIc() {
+  /* KATALOG KALDIRILDI (09.12.2026) — yönetici: "kataloğu hem sosyal popup kısmından hem varsa başka yerden tamamen
+     kaldıralım". katalogIc boş döner (ozellikler.js de çağırmıyor); katalog/ sayfası ana sayfaya yönlendiriyor. */
+  function katalogIc() { return ''; }
+  function katalogIcEski() {
     return '<div class="kdt-katalog">' +
       '<h3 class="kdt-kat-bas">Hangi ihtiyaç için hangi araç?</h3>' +
       '<p class="kdt-kat-yazi">Sınıfta karşılaştığın durumu bul, karşısındaki aracı aç. Oyunlar, uygulamalar, ' +
@@ -575,11 +578,10 @@
       '<button type="button" class="kdt-kapat" aria-label="Kapat"' +
       ' onclick="KidefKimlik.kapat()">&times;</button>' +
       '<h2 class="kdt-isim">kidefarapca.com</h2>' +
-      '<p class="kdt-unvan">Araç kataloğu ve site kılavuzu</p>' +
+      '<p class="kdt-unvan">Site kılavuzu</p>' +
       '<div class="kdt-cizgi" aria-hidden="true"></div>' +
       '<div style="height:22px"></div>' +
-      katalogIc() +                                   /* 01.11.2026: anasayfadaki katalog şeridi buraya */
-      '<h3 class="kdt-bolum-bas">Site nasıl çalışıyor?</h3>' +
+            '<h3 class="kdt-bolum-bas">Site nasıl çalışıyor?</h3>' +
       /* 01.11.2026: İmam Hatip bölümü artık herkese gizli (sistem/ihgorunum.js) — malzeme sınıfın kitaplığında */
       adim(1, '#16A085', 'Hazır malzeme sınıfının kitaplığında',
         '<b>Sınıflarım</b>da okuluna girip üstteki <b>sınıf rakamına</b> dokunursun; o sınıfın ' +
@@ -671,7 +673,7 @@
   function siteAc() {
     var O = window.KidefOzellikler;
     if (O && O.birlesik && typeof O.ac === 'function') { O.ac(0); return; }
-    sahneAc('kidefarapca.com — araç kataloğu ve kılavuz', siteIc());
+    sahneAc('kidefarapca.com — site kılavuzu', siteIc());
   }
 
   window.KidefKimlik = { ciz: ciz, ac: ac, siteAc: siteAc, kapat: kapat,
