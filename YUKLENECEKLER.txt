@@ -13184,3 +13184,14 @@ Ana sitenin gidecek boyutu: ~823 MiB.
     (Safari) parçaları ayrı harf gibi çiziyordu. Her parçanın ucuna birleştirici (ZWJ) kondu — sitedeki renklendirici de
     böyle yapıyor: فَ‍|‍ا|عِل, كَ‍|‍ا|تِب. Harf yerleri ölçüldü, değişmedi.
   YÜKLENECEK: sistem/siniftayeni.js · index.html
+
+09.12.2026 — DUYURULAR: VEZİNLER TABLOSU DUYURUSUNDA SAYFAYA GİDEN DÜĞME (yalnız masaüstü)
+  (öğretmen: "kalıplartablosu ile ilgili duyuruda kaliplartablosu.html'ye giden bi tuş olsun ama sadece masaüstünde görünsün")
+  sistem/galeri.js (v=1ebb80f8): kayıtta a: { h, y } varsa metinle maddeler arasında yeşil «… aç» düğmesi (SVG simge, yeni sekme,
+    ana sayfadaki Vezinler Tablosu kartı gibi). Telefon/tablet cihazda ve 1024 px ve altında görünmez; akıllı tahta masaüstü sayılır.
+    Bağlantı yalnız sitenin kendi .html sayfası olabilir.
+  sistem/siniftayeni.js (v=24fe414c): Vezinler Tablosu duyurusuna a: { h: 'kaliplartablosu.html', y: "Vezinler Tablosu'nu aç" };
+    kayıt biçimine «a» alanı yazıldı.
+  Deneme: 1600 px masaüstünde düğme var; 900 px'te ve iPhone'da yok.
+  Betik: _kaynak/uretici/duyuruTus.py
+  YÜKLENECEK: sistem/galeri.js · sistem/siniftayeni.js · index.html

@@ -163,6 +163,32 @@
      defter çizgisiyle hizalı (19/29 px, telefonda 16/24 px; 03.12.2026'ya dek 28/40 ve
      20/30 — öğretmen: "yazı boyutunu daha küçük yap", akşam "yazıları biraz daha büyük olsun"), başında renkli nokta.
      L yoksa kayıt eskisi gibi paragraf. Biçim burada bir kez eklenir. */
+  /* masaüstü mü: ekran 1024 px'ten geniş ve cihaz telefon/tablet değil (akıllı tahta masaüstü sayılır) */
+  function masaustuMu() {
+    var ua = navigator.userAgent || '';
+    if (/Mobi|Android|iPhone|iPod|iPad/i.test(ua)) return false;
+    /* iPadOS kendini Mac gibi tanıtıyor: dokunmatik "Mac" tablettir */
+    if (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1) return false;
+    return window.innerWidth > 1024;
+  }
+  function gitStil() {
+    if (document.getElementById('gdGitCss')) return;
+    var s = document.createElement('style');
+    s.id = 'gdGitCss';
+    s.textContent =
+      '#guncellemeler .gd-kayit a.gd-git{ display:inline-flex; align-items:center; gap:9px; margin:4px 0 14px;' +
+      ' padding:10px 20px 10px 16px; border-radius:999px; background:#0E9E86; color:#fff; text-decoration:none;' +
+      ' font-size:18px; font-weight:normal; line-height:1.2; box-shadow:0 4px 12px rgba(14,158,134,.28);' +
+      ' transition:transform .15s ease, box-shadow .15s ease, background .15s ease; }' +
+      '#guncellemeler .gd-kayit a.gd-git:hover{ background:#0B8572; transform:translateY(-1px); box-shadow:0 6px 16px rgba(14,158,134,.34); }' +
+      '#guncellemeler .gd-kayit a.gd-git:focus-visible{ outline:3px solid #9FE3D4; outline-offset:2px; }' +
+      '#guncellemeler .gd-kayit a.gd-git svg{ width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:2;' +
+      ' stroke-linecap:round; stroke-linejoin:round; }' +
+      '#guncellemeler .gd-kayit a.gd-git[hidden]{ display:none; }' +
+      '@media (max-width:1024px){ #guncellemeler .gd-kayit a.gd-git{ display:none !important; } }';
+    (document.head || document.documentElement).appendChild(s);
+  }
+
   function maddeStil() {
     if (document.getElementById('gdMaddeCss')) return;
     var s = document.createElement('style');
@@ -213,6 +239,18 @@
     var madde = el('ul', 'gd-madde');
     madde.hidden = true;
     kart.appendChild(madde);
+    /* SAYFAYA GİT DÜĞMESİ (09.12.2026) — öğretmen: "kalıplartablosu ile ilgili duyuruda kaliplartablosu.html'ye
+       giden bi tuş olsun ama sadece masaüstünde görünsün". Kayıtta a: { h: 'sayfa.html', y: 'düğme yazısı' }
+       varsa metinle maddeler arasında çıkar. Telefon ve tablette (1024 px ve altı ya da mobil cihaz) hiç görünmez:
+       o sayfaların masaüstü sürümü dar ekranda çalışmıyor. Bağlantı yalnız sitenin kendi sayfası olabilir. */
+    var git = el('a', 'gd-git');
+    git.hidden = true;
+    git.target = '_blank';
+    git.rel = 'opener';
+    git.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6"/>' +
+      '<path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg><span></span>';
+    kart.insertBefore(git, madde);      /* maddelerden önce: sabit boy kâğıtta kaydırmadan görünsün */
+    gitStil();
     maddeStil();
     sahne.appendChild(kart);
     sahne.setAttribute('aria-live', 'polite');
@@ -236,6 +274,15 @@
         madde.innerHTML = '';
         if (L) L.forEach(function (c) { madde.appendChild(el('li', null, String(c))); });
         madde.hidden = !L;
+        var A = f.a && f.a.h && /^[a-z0-9_\-\/]+\.html(#[\w\-]*)?$/i.test(f.a.h) ? f.a : null;
+        if (A && masaustuMu()) {
+          git.setAttribute('href', A.h);
+          git.querySelector('span').textContent = A.y || 'Sayfayı aç';
+          git.hidden = false;
+        } else {
+          git.removeAttribute('href');
+          git.hidden = true;
+        }
         p.hidden = !!L && !f.m;          /* maddeli kayıtta giriş cümlesi yoksa boş paragraf yer kaplamasın */
         kart.scrollTop = 0;               /* sabit boy kâğıt: yeni kayıt baştan */
         kart.classList.remove('gd-gir');

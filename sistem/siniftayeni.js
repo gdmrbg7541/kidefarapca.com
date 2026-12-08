@@ -24,6 +24,8 @@
         benzer konudaki yenilikler tek sayfada, her biri TEK KISA cümle; m o zaman
         boş kalabilir. sistem/galeri.js maddeleri liste olarak çizer. Aynı sayfayı
         sistem/yenilikler.js'e de (metin = maddeler art arda) yaz.
+     a  (isteğe bağlı) sayfaya giden düğme: { h: 'sayfa.html', y: 'düğme yazısı' } — yalnız
+        masaüstünde görünür; telefonda/tablette çıkmaz (09.12.2026).
 
    EN FAZLA 20 KAYIT (15.11.2026) — öğretmen: "sınıfta yeni kısmında 20 duyurudan sonrakileri silelim".
      Dizi en yeni 20 kaydı tutar. Yeni kayıt başa eklenince 21. sıraya düşen en eski kayıt SİLİNİR; sistem/
@@ -37,7 +39,9 @@ window.KIDEF_SINIFTA_YENI = [
   /* DUYURU 09.12.2026 — öğretmen: "Vezinler Tablosu güncellendiğini ekleyelim duyurulara". Görseli dosyanın
      sonunda: g 'vezinucus'. Liste en fazla 20 kayıt tutar: bu kayıt başa eklenince en eski kayıt
      (27.10.2026 «Sınıflarım») silindi. */
-  { t: '2026-12-09', e: 'Vezinler Tablosu', g: 'vezinucus', b: 'Kök vezne girerken öğrencin izlesin',
+  { t: '2026-12-09', e: 'Vezinler Tablosu', g: 'vezinucus',
+    a: { h: 'kaliplartablosu.html', y: 'Vezinler Tablosu\'nu aç' },   /* yalnız masaüstünde görünür (galeri.js) */
+    b: 'Kök vezne girerken öğrencin izlesin',
     m: 'Vezinler Tablosu yenilendi: kelime türerken kökün harfleri kahverengi levhadan kopup veznin içindeki yerlerine uçuyor. Öğrencin kelimenin kökle veznin buluşmasından nasıl doğduğunu gözüyle görür.',
     L: [
       'Bir vezne iki kez dokun: kökün harfleri levhadan uçar, vezne oturur, kelime türer.',
