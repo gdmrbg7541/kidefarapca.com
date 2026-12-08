@@ -95,7 +95,7 @@ window.KIDEF_DIL['sq'] = Object.assign(window.KIDEF_DIL['sq'] || {}, {
   'gir.sifre_onay': 'Konfirmo fjalëkalimin',
   'gir.isim': 'Emri dhe mbiemri',
   'gir.telefon': 'Numri i telefonit',
-  'yeni.sinifta': 'E re në klasë'
+  'yeni.sinifta': 'Njoftime'
 });
 /* @dil-parca-2 son */
 

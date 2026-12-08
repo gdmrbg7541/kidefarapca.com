@@ -95,7 +95,7 @@ window.KIDEF_DIL['zh'] = Object.assign(window.KIDEF_DIL['zh'] || {}, {
   'gir.sifre_onay': '确认密码',
   'gir.isim': '姓名',
   'gir.telefon': '手机号码',
-  'yeni.sinifta': '课堂新鲜事'
+  'yeni.sinifta': '公告'
 });
 /* @dil-parca-2 son */
 

@@ -95,7 +95,7 @@ window.KIDEF_DIL['az'] = Object.assign(window.KIDEF_DIL['az'] || {}, {
   'gir.sifre_onay': 'Şifrəni təsdiqlə',
   'gir.isim': 'Ad və soyad',
   'gir.telefon': 'Telefon nömrəsi',
-  'yeni.sinifta': 'Sinifdə yeni'
+  'yeni.sinifta': 'Elanlar'
 });
 /* @dil-parca-2 son */
 

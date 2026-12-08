@@ -221,7 +221,7 @@
       adet: liste.length, kap: sol, okKap: sol.querySelector('.gd-govde'), alt: alt,
       dikey: true,
       kaydirma: false,          /* 15.11.2026: duyurularda parmakla geçiş yok, yalnız oklar */
-      geriEtiket: 'Önceki yenilik', ileriEtiket: 'Sonraki yenilik',
+      geriEtiket: 'Önceki duyuru', ileriEtiket: 'Sonraki duyuru',
       ciz: function (i) {
         var f = liste[i] || {};
         etiket.textContent = f.e || '';

@@ -13154,3 +13154,16 @@ Ana sitenin gidecek boyutu: ~823 MiB.
   kaliplartablosu.html: kokucus.js damgası dcef6048 → 02816e24.
   Deneme: büyütme kapalı 31 vezin + ileri tuşu, büyütme açık 22 vezin, çarpı/anlam senaryoları — hata yok.
   YÜKLENECEK: sarf/kokucus.js · kaliplartablosu.html
+
+09.12.2026 — ANA SAYFA: «SINIFTA YENİ» ADI «DUYURULAR» OLDU · VEZİNLER TABLOSU DUYURUSU
+  (öğretmen: "indexteki sınıfta yeni ismini değiştirelim … duyuru ismini, ayrıca Vezinler Tablosu güncellendiğini ekleyelim duyurulara")
+  index.html: bölüm başlığı ve erişilebilirlik adı «Duyurular»; siniftayeni/yenilikler/galeri damgaları tazelendi.
+  dil/*.js (20 dil): 'yeni.sinifta' çevirisi «Duyurular» karşılığı (Announcements, Ankündigungen, الإعلانات …). dil.js'teki dil
+    damgaları gönderimde surumle.py ile tazelenir (@dil-surum).
+  sistem/galeri.js: oklar «Önceki duyuru / Sonraki duyuru».
+  sistem/siniftayeni.js: başa 09.12.2026 «Vezinler Tablosu — Kök vezne girerken öğrencin izlesin» (6 madde) + animasyonlu görsel
+    g 'vezinucus' (vezin atar, dokunulur, kök harfleri levhadan vezne uçar, كَاتِب olur, anlamı açılır; 9 sn döngü). Liste 20 kayıtta
+    kalsın diye en eski kayıt (27.10.2026 «Sınıflarım») silindi.
+  sistem/yenilikler.js: aynı duyuru id 43 (öğretmen profilindeki şerit).
+  Betik: _kaynak/uretici/duyurularVezin.py (ikinci çalıştırma bir şey yapmaz). Yedek: _kaynak/yedekler/2026-12-09-duyurular/
+  YÜKLENECEK: index.html · sistem/siniftayeni.js · sistem/yenilikler.js · sistem/galeri.js · dil/*.js (20) · sistem/dil.js (damga)

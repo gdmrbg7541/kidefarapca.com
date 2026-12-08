@@ -95,7 +95,7 @@ window.KIDEF_DIL['ms'] = Object.assign(window.KIDEF_DIL['ms'] || {}, {
   'gir.sifre_onay': 'Sahkan kata laluan',
   'gir.isim': 'Nama penuh',
   'gir.telefon': 'Nombor telefon',
-  'yeni.sinifta': 'Baharu di kelas'
+  'yeni.sinifta': 'Pengumuman'
 });
 /* @dil-parca-2 son */
 

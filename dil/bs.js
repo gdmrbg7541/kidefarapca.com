@@ -95,7 +95,7 @@ window.KIDEF_DIL['bs'] = Object.assign(window.KIDEF_DIL['bs'] || {}, {
   'gir.sifre_onay': 'Potvrdi lozinku',
   'gir.isim': 'Ime i prezime',
   'gir.telefon': 'Broj telefona',
-  'yeni.sinifta': 'Novo u razredu'
+  'yeni.sinifta': 'Obavještenja'
 });
 /* @dil-parca-2 son */
 

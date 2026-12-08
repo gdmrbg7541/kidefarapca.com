@@ -95,7 +95,7 @@ window.KIDEF_DIL['uz'] = Object.assign(window.KIDEF_DIL['uz'] || {}, {
   'gir.sifre_onay': 'Parolni tasdiqlash',
   'gir.isim': 'Ism va familiya',
   'gir.telefon': 'Telefon raqami',
-  'yeni.sinifta': 'Sinfda yangi'
+  'yeni.sinifta': 'E\'lonlar'
 });
 /* @dil-parca-2 son */
 

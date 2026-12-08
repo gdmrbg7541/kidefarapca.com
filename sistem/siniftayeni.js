@@ -34,6 +34,20 @@
    (öğretmen profilindeki "yenilik" şeridi).
    =========================================================================== */
 window.KIDEF_SINIFTA_YENI = [
+  /* DUYURU 09.12.2026 — öğretmen: "Vezinler Tablosu güncellendiğini ekleyelim duyurulara". Görseli dosyanın
+     sonunda: g 'vezinucus'. Liste en fazla 20 kayıt tutar: bu kayıt başa eklenince en eski kayıt
+     (27.10.2026 «Sınıflarım») silindi. */
+  { t: '2026-12-09', e: 'Vezinler Tablosu', g: 'vezinucus', b: 'Kök vezne girerken öğrencin izlesin',
+    m: 'Vezinler Tablosu yenilendi: kelime türerken kökün harfleri kahverengi levhadan kopup veznin içindeki yerlerine uçuyor. Öğrencin kelimenin kökle veznin buluşmasından nasıl doğduğunu gözüyle görür.',
+    L: [
+      'Bir vezne iki kez dokun: kökün harfleri levhadan uçar, vezne oturur, kelime türer.',
+      'Büyütme açıkken vezin büyür ve çevresinde bir halka atar; dev kutuya dokunman yeter.',
+      'Kelimenin anlamı ve örnek cümlesi yanında açılır; emoji anlamın önünden geçer.',
+      'Anlam kapandıysa yeşil kelimeye bir kez dokun, anlam geri gelir.',
+      'Büyütmeyi çarpıyla kapattıysan aynı kelimeye dokununca kelime anlamıyla yeniden büyür.',
+      'Muhâdesede bir kelimenin türüne dokununca kökü tabloda hazır bulursun.'
+    ] },
+
   /* SINIFTA YENİ 03.12.2026 — öğretmen: "sınıfta yeni kısmına öğretmen defteri ve kitapçık hazırlama kısımlarını
      animasyonlu svg lerle ekle, svg tezgahından varsa gerekli svg ler ordan al". Görselleri dosyanın sonunda: g 'ogtdefter',
      'kitapcik' (simgeler SVG kütüphanesinden). Metinler «Site özellikleri»ndekiyle (sistem/ozellikler.js) aynı. Liste en
@@ -250,19 +264,6 @@ window.KIDEF_SINIFTA_YENI = [
       'Her tur 28 harfin hepsini birer kez sorar, bağlanmayanlar da gelir.',
       'Şıklı «Dene» de 28 harften sorar; aynı görünen iki şık çıkmaz.',
       'Dal ve Zel\'in yazılış animasyonu yenilendi.'
-    ] },
-
-  /* GRUPLU DUYURU (27.10.2026) — öğretmen: "bu duyuruları kısa cümlelerle ve guruplayarak
-     yayınlayalım, yani benzer konudaki örneğin 5 duyuruyu 5 cümle olarak tek sayfaya ekle".
-     22.10.2026'dan sonraki yenilikler beş sayfada; her madde tek kısa cümle (L). */
-  { t: '2026-10-27', e: 'Sınıflarım', b: 'Sınıfının materyalleri artık okulunun kitaplığında',
-    L: [
-      'Kurumlar ve Sınıflar penceresinde sınıf rakamına dokun: o sınıfın kitaplığı açılır.',
-      'Ders kitabı, belgeler ve etkinlik kartları aynı rafta.',
-      'Sınıfı olmayan seviyede önce «+ sınıf ekle»; materyaller sınıfla birlikte açılır.',
-      'Sınıf kapıları 20 ayrı giydirmeyle: harfler, âyet ve hadisler, büyük şahsiyetler.',
-      'Öğrencin Sınıfım bölümünde aynı kitaplığı görür.',
-      '«Nerde Kalmıştık?» raporu kalınan sayfayı ve oyunları gösterir, kitabı oradan açar.'
     ] }
 ];
 /* NOT (15.11.2026): g 'tahta' kaydı listeden silindi ama aşağıdaki «tahta» görsel bloğu SİLİNMEMELİ — öteki
@@ -1891,3 +1892,116 @@ window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
   } catch (e) { }
 })();
 /* <<< defter-kitapcik-gorsel <<< */
+
+/* >>> vezinucus-gorsel (09.12.2026) >>> */
+/* ---------------------------------------------------------------------------
+   VEZİNLER TABLOSU GÖRSELİ (09.12.2026) — öğretmen: "Vezinler Tablosu güncellendiğini ekleyelim duyurulara".
+     g: 'vezinucus' — vezin kutusu (فَاعِل) davet halkasıyla atar, dokunulur; kahverengi levhadaki kök harfleri
+                      (ك ت ب) kopup kavisle veznin içine uçar, kelime كَاتِب olur, kutu yeşile döner, anlamı
+                      yanında açılır (9 sn döngü).
+   Biçim öteki görsellerle ortak (.ty-kutu, .ty-svg, .ty-cipler, .ty-cip); bu görsele özgü olanlar vu- önekli.
+   «Hareketi azalt»ta son hâl durağan. _kaynak/uretici/duyurularVezin.py gömer.
+   --------------------------------------------------------------------------- */
+(function () {
+  var G = window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
+  var SIM = function (ic) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg>'; };
+  var CIP = function (ic, yazi) { return '<span class="ty-cip">' + SIM(ic) + yazi + '</span>'; };
+  var AR = "font-family:'Arakom',sans-serif;font-weight:normal";
+  var ZWJ = '‍';
+
+  /* uçan harf: levhadaki yerinden kelimedeki yerine */
+  var UCAN = function (n, x, harf) {
+    return '<text class="vu-harf vu-h' + n + '" x="' + x + '" y="173" font-size="36" text-anchor="middle" fill="#5c3a21" style="' + AR + '">' + harf + '</text>';
+  };
+
+  var SAHNE =
+    '<div class="ty-kutu gy-kutu"><svg class="ty-svg vu-svg" viewBox="0 0 480 214" role="img" aria-label="Vezne dokununca kökün harfleri kahverengi levhadan kopup veznin içine uçuyor, kelime türüyor ve anlamı yanında açılıyor">' +
+    '<rect x="0" y="0" width="480" height="214" rx="16" fill="#FBF6F1"/>' +
+    '<path d="M0 196H480V198a16 16 0 0 1-16 16H16a16 16 0 0 1-16-16Z" fill="#F3E6D8"/>' +
+    /* davet halkası */
+    '<rect class="vu-halka" x="34" y="28" width="262" height="130" rx="20" fill="none" stroke="#FF3B30" stroke-width="4"/>' +
+    /* vezin kutusu */
+    '<rect class="vu-kutu" x="40" y="34" width="250" height="118" rx="16" stroke="#FF3B30" stroke-width="3.5"/>' +
+    '<rect x="256" y="44" width="24" height="17" rx="5" fill="#FF3B30"/>' +
+    '<text x="268" y="57" font-size="12" text-anchor="middle" fill="#fff" style="font-family:sans-serif;font-weight:700">33</text>' +
+    /* vezin ve türeyen kelime (kök siyah, zâid harf kırmızı) */
+    '<text class="vu-vezin" x="165" y="118" font-size="66" text-anchor="middle" direction="rtl" style="' + AR + '">' +
+      '<tspan fill="#111">فَ</tspan><tspan fill="#E53935">ا</tspan><tspan fill="#111">عِل</tspan></text>' +
+    '<text class="vu-kelime" x="165" y="118" font-size="66" text-anchor="middle" direction="rtl" style="' + AR + '">' +
+      '<tspan fill="#111">كَ</tspan><tspan fill="#E53935">ا</tspan><tspan fill="#111">تِب</tspan></text>' +
+    /* dokunuş */
+    '<circle class="vu-dokun" cx="165" cy="128" r="16" fill="#FF3B30" fill-opacity=".25" stroke="#FF3B30" stroke-width="2"/>' +
+    '<g class="vu-el" transform="translate(150 120) scale(1.35)" fill="#fff" stroke="#FF3B30" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M9 11.5V5.2a1.5 1.5 0 0 1 3 0v5.3"/><path d="M12 10.5V9.2a1.5 1.5 0 0 1 3 0v1.6"/>' +
+      '<path d="M15 10.8v-.6a1.5 1.5 0 0 1 3 0v4.6a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.7-2.3l-2.6-3.4a1.5 1.5 0 0 1 2.2-2l1.7 1.6V11.5"/></g>' +
+    /* kahverengi kök levhası */
+    '<rect x="324" y="138" width="140" height="56" rx="12" fill="#5c3a21"/>' +
+    '<rect x="318" y="132" width="140" height="56" rx="12" fill="#e4be97" stroke="#5c3a21" stroke-width="3"/>' +
+    '<text x="388" y="173" font-size="36" text-anchor="middle" direction="rtl" fill="#111" style="' + AR + '">كـ  ـتـ  ـب</text>' +
+    /* uçan harfler (kelimedeki bitişme biçimleriyle) */
+    UCAN(1, 428, 'ك' + ZWJ) + UCAN(2, 388, 'ت' + ZWJ) + UCAN(3, 348, ZWJ + 'ب') +
+    /* anlam balonu */
+    '<g class="vu-anlam">' +
+      '<path d="M318 30h138a10 10 0 0 1 10 10v44a10 10 0 0 1-10 10H318a10 10 0 0 1-10-10V68l-12-8 12-6V40a10 10 0 0 1 10-10z" fill="#fff" stroke="#E2E8F0" stroke-width="2"/>' +
+      '<text x="387" y="62" font-size="22" text-anchor="middle" fill="#1f2937" style="' + AR + '">Yazar</text>' +
+      '<rect x="340" y="72" width="94" height="6" rx="3" fill="#E2E8F0"/>' +
+    '</g>' +
+    '</svg>';
+
+  var CIPLER = '<div class="ty-cipler gy-cipler">' +
+    CIP('<path d="M4 18c3-9 9-12 16-12"/><path d="M15 4l5 2-2 5"/>', 'Kök harfleri vezne uçar') +
+    CIP('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/>', 'Büyütmeyle de, büyütmesiz de') +
+    CIP('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>', 'Anlam yanında açılır') +
+    CIP('<rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M10 8l2-2 2 2M10 16l2 2 2-2"/>', 'Kumandayla adım adım') +
+    '</div>';
+  G.vezinucus = SAHNE + CIPLER + '</div>';
+
+  /* ------------------------------------------------------------------ biçim */
+  /* uçuş: levha (x,173) → kelimedeki yer; yolun ortasında kavis */
+  var UC = function (ad, dx, dy, bas, son) {
+    return '@keyframes ' + ad + '{ 0%,' + bas + '%{ opacity:0; transform:translate(0,0) scale(1); } ' +
+      (bas + 1) + '%{ opacity:1; transform:translate(0,0) scale(1); } ' +
+      Math.round((bas + son) / 2) + '%{ opacity:1; transform:translate(' + Math.round(dx / 2) + 'px,' + (dy - 55) + 'px) scale(1.45); } ' +
+      son + '%{ opacity:1; transform:translate(' + dx + 'px,' + dy + 'px) scale(1.83); fill:#111; } ' +
+      (son + 3) + '%,100%{ opacity:0; transform:translate(' + dx + 'px,' + dy + 'px) scale(1.83); fill:#111; } }';
+  };
+  var STIL = [
+    '.vu-svg text{ font-family:\'Arakom\',sans-serif; }',
+    '.vu-kutu{ fill:#fffaf9; animation:vuKutu 9s ease-in-out infinite both; }',
+    '@keyframes vuKutu{ 0%,44%{ fill:#fffaf9; } 47%,92%{ fill:#bfffdf; } 97%,100%{ fill:#fffaf9; } }',
+    '.vu-halka{ opacity:0; transform-box:fill-box; transform-origin:50% 50%; animation:vuHalka 9s ease-out infinite both; }',
+    '@keyframes vuHalka{ 0%,4%{ opacity:0; transform:scale(.98); } 6%{ opacity:.9; transform:scale(.98); } 11%{ opacity:0; transform:scale(1.06); }',
+    '  12%{ opacity:.9; transform:scale(.98); } 17%,100%{ opacity:0; transform:scale(1.06); } }',
+    '.vu-vezin{ animation:vuVezin 9s ease-in-out infinite both; }',
+    '@keyframes vuVezin{ 0%,20%{ opacity:1; } 24%,95%{ opacity:0; } 99%,100%{ opacity:1; } }',
+    '.vu-kelime{ opacity:0; animation:vuKelime 9s ease-in-out infinite both; }',
+    '@keyframes vuKelime{ 0%,44%{ opacity:0; } 47%,92%{ opacity:1; } 96%,100%{ opacity:0; } }',
+    '.vu-el{ opacity:0; animation:vuEl 9s ease-in-out infinite both; }',
+    '@keyframes vuEl{ 0%,6%{ opacity:0; transform:translate(150px,132px) scale(1.35); } 10%{ opacity:1; transform:translate(150px,124px) scale(1.35); }',
+    '  17%{ opacity:1; transform:translate(150px,118px) scale(1.25); } 21%,100%{ opacity:0; transform:translate(150px,118px) scale(1.25); } }',
+    '.vu-dokun{ opacity:0; transform-box:fill-box; transform-origin:50% 50%; animation:vuDokun 9s ease-out infinite both; }',
+    '@keyframes vuDokun{ 0%,16%{ opacity:0; transform:scale(.4); } 17%{ opacity:1; transform:scale(.7); } 23%,100%{ opacity:0; transform:scale(2.6); } }',
+    '.vu-harf{ opacity:0; transform-box:fill-box; transform-origin:50% 60%; animation-duration:9s; animation-timing-function:cubic-bezier(.45,.05,.3,1);',
+    '  animation-iteration-count:infinite; animation-fill-mode:both; }',
+    '.vu-h1{ animation-name:vuH1; } .vu-h2{ animation-name:vuH2; } .vu-h3{ animation-name:vuH3; }',
+    UC('vuH1', -213, -55, 22, 40),
+    UC('vuH2', -240, -55, 25, 43),
+    UC('vuH3', -238, -55, 28, 45),
+    '.vu-anlam{ opacity:0; transform-box:fill-box; transform-origin:0% 60%; animation:vuAnlam 9s ease-out infinite both; }',
+    '@keyframes vuAnlam{ 0%,47%{ opacity:0; transform:scale(.85); } 51%,91%{ opacity:1; transform:none; } 95%,100%{ opacity:0; transform:none; } }',
+    '@media (prefers-reduced-motion:reduce){',
+    '  .vu-svg *{ animation:none !important; }',
+    '  .vu-svg .vu-vezin, .vu-svg .vu-harf, .vu-svg .vu-halka, .vu-svg .vu-el, .vu-svg .vu-dokun{ opacity:0 !important; }',
+    '  .vu-svg .vu-kelime, .vu-svg .vu-anlam{ opacity:1 !important; } .vu-svg .vu-kutu{ fill:#bfffdf !important; }',
+    '}'
+  ].join('\n');
+  try {
+    if (!document.getElementById('vuStil')) {
+      var s = document.createElement('style');
+      s.id = 'vuStil';
+      s.textContent = STIL;
+      (document.head || document.documentElement).appendChild(s);
+    }
+  } catch (e) { }
+})();
+/* <<< vezinucus-gorsel <<< */

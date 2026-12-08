@@ -25,6 +25,19 @@
 
     /* EN YENİSİ EN ÜSTTE */
     var LISTE = [
+        /* DUYURU 09.12.2026 (Vezinler Tablosu): ana sayfadaki g 'vezinucus' sayfasıyla aynı */
+        {
+            id: 43,
+            tarih: '2026-12-09',
+            baslik: 'Kök vezne girerken öğrencin izlesin',
+            metin: 'Vezinler Tablosu yenilendi: kelime türerken kökün harfleri kahverengi levhadan kopup veznin içindeki yerlerine uçuyor. Öğrencin kelimenin kökle veznin buluşmasından nasıl doğduğunu gözüyle görür. ' +
+                   'Bir vezne iki kez dokun: kökün harfleri levhadan uçar, vezne oturur, kelime türer. ' +
+                   'Büyütme açıkken vezin büyür ve çevresinde bir halka atar; dev kutuya dokunman yeter. ' +
+                   'Kelimenin anlamı ve örnek cümlesi yanında açılır; emoji anlamın önünden geçer. ' +
+                   'Anlam kapandıysa yeşil kelimeye bir kez dokun, anlam geri gelir. ' +
+                   'Büyütmeyi çarpıyla kapattıysan aynı kelimeye dokununca kelime anlamıyla yeniden büyür. ' +
+                   'Muhâdesede bir kelimenin türüne dokununca kökü tabloda hazır bulursun.'
+        },
         /* SINIFTA YENİ 03.12.2026 (öğretmen defteri, kitapçık): ana sayfadaki g 'ogtdefter' ve g 'kitapcik' sayfalarıyla aynı */
         {
             id: 42,

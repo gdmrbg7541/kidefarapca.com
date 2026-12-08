@@ -95,7 +95,7 @@ window.KIDEF_DIL['ckb'] = Object.assign(window.KIDEF_DIL['ckb'] || {}, {
   'gir.sifre_onay': 'دڵنیاکردنەوەی وشەی نهێنی',
   'gir.isim': 'ناو و ناوی خێزان',
   'gir.telefon': 'ژمارەی تەلەفون',
-  'yeni.sinifta': 'نوێ لە پۆل'
+  'yeni.sinifta': 'ڕاگەیاندنەکان'
 });
 /* @dil-parca-2 son */
 

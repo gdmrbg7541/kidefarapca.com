@@ -95,7 +95,7 @@ window.KIDEF_DIL['bn'] = Object.assign(window.KIDEF_DIL['bn'] || {}, {
   'gir.sifre_onay': 'পাসওয়ার্ড নিশ্চিত করুন',
   'gir.isim': 'পুরো নাম',
   'gir.telefon': 'ফোন নম্বর',
-  'yeni.sinifta': 'ক্লাসে নতুন'
+  'yeni.sinifta': 'ঘোষণা'
 });
 /* @dil-parca-2 son */
 

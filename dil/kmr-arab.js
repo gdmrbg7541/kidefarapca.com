@@ -95,7 +95,7 @@ window.KIDEF_DIL['kmr-arab'] = Object.assign(window.KIDEF_DIL['kmr-arab'] || {},
   'gir.sifre_onay': 'پەیڤا نڤێنی پشتڕاست بکە',
   'gir.isim': 'ناڤ و پاشناڤ',
   'gir.telefon': 'ژمارا تەلەفۆنێ',
-  'yeni.sinifta': 'نوو ل پۆلێ'
+  'yeni.sinifta': 'داخویانی'
 });
 /* @dil-parca-2 son */
 

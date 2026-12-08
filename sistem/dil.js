@@ -88,7 +88,7 @@
      dil/*.js dosyalarının içeriğinden hesaplayıp aşağıdaki satırı
      yeniler; ELLE DÜZENLENMEZ. Yeni çeviri yüklenince tarayıcı
      önbellekteki eski sözlüğü açmıyor. */
-  var SURUM = {/* @dil-surum */'ar':'1abb1932','az':'6b1c75c2','bn':'4278db89','bs':'3eedbe9e','ckb':'7abe1945','de':'3514c1e0','en':'856ee9b8','es':'41d3c3e1','fa':'bfa5faa5','fr':'a2b7cf20','hi':'d7cb830b','id':'40aeffdc','kmr-arab':'1a41e027','ms':'835a913e','ps':'139f1e3a','ru':'f537f98b','sq':'cbf24796','ur':'2d1dabc9','uz':'d1fad6e5','zh':'cfa132a4'};
+  var SURUM = {/* @dil-surum */'ar':'21be2aca','az':'fc4fd69f','bn':'c7987a06','bs':'7c24a4f2','ckb':'176092e0','de':'024a0ec3','en':'ba332cf5','es':'d54a99f4','fa':'e0321f61','fr':'38c97984','hi':'33e3859f','id':'4b18f802','kmr-arab':'7e0697aa','ms':'de55c94c','ps':'074e97a7','ru':'f6b2a387','sq':'0dc68ede','ur':'6a528ac0','uz':'d36ec4ef','zh':'5876f715'};
   var EV = 'kidef:dil';
 
   /* --------------------------------------------------------- diller
