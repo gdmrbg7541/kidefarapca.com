@@ -13064,3 +13064,76 @@ Ana sitenin gidecek boyutu: ~823 MiB.
   index.html          positionFeedbackFab dışa açıldı (pil yığını yeniden yerleştirir).
   Kurulum: _kaynak/uretici/defterUst.py. Deneme: _kaynak/yedekler/betikler/defter-ust_dene.py (23 denetim, 0 hata).
   Yedek: _kaynak/yedekler/2026-10-21-defter-ust/ (yazisayfasi-v13.js, index-oncesi.html, YUKLENECEKLER-oncesi.txt)
+
+
+08.12.2026 — KALIPLAR TABLOSU: «ANLAM AÇIK OLDUĞU HÂLDE BAZEN ÇIKMIYOR» (öğretmen: "bazen kelimelerin anlamı açık olduğu halde
+                      bazen görünmüyor, büyütmeyi açınca da anlam görünmüyor bazen... bazen muhadese.html den kaliplartablosu.html ye
+                      gidiliyor. hataları iyice ara daha kararlı olmasını istiyorum")
+  sarf/vezingezinti.js (v=5ca3a6a1)
+    SEBEP (ölçüldü, tahmin değil): anlam TEK ATIŞLIK bir işti. anlamGoster katmanı açıyor, konumla() o anda ekranda bir perde
+    görürse katmanı aynı karede kapatıyor ve BİR DAHA DENEMİYORDU. Perde yarım saniye sonra kalksa bile anlam gelmiyordu;
+    öğretmen yeşile dönmüş kelimeye bakıp "anlamı çıkmadı" diyordu. Tarayıcıda ölçülen rakamlar:
+      · kök seçilince açılan «Fiil çekimleri hazırlanıyor…» perdesi KAPANIRKEN basılan vezinde 0-200 ms aralığında anlam HİÇ
+        çıkmıyor, 320 ms sonrasında çıkıyordu. (Muhâdeseden gelişte de aynı perde açılıyor — orası özellikle riskliydi.)
+      · Anlam ekrandayken herhangi bir pencere (kılavuz, günün kökü, çekim perdesi) açılıp kapanınca anlam bir daha GERİ GELMİYORDU.
+    ÇÖZÜM — üç yerde:
+      1) gorunurMu(): pointer-events:none taşıyan perde "açık" sayılmıyor. Kapanmakta olan perde (.fdm-yukleniyor kapanırken
+         pointer-events:none'a dönüyor) tahtayı da kapatmıyor demektir.
+      2) İSTEK UNUTULMUYOR: konumla() perde yüzünden kapatıyorsa kutu "bekleyen istek" olarak saklanıyor (istegeYaz); perde kalkar
+         kalkmaz anlam kendiliğinden açılıyor. En çok 6 sn beklenir, sonra istek düşer (perde hiç kalkmazsa ekranda bir şey patlamaz).
+         Bilerek kapatılan anlam GERİ GELMEZ: anlamGizle isteği de düşürüyor (sekme, çekim tablosu, büyütmenin kapanışı, ANLAM
+         anahtarı, başka yere tıklama). Yeni bir vezne basmak eski isteği geçersiz kılıyor.
+      3) closeAllZoomedBoxes kancası bekleyen isteği artık silmiyordu (katmanKutu boşalınca istek de düşüyordu — kılavuz kapanırken
+         basılan vezinde anlamın hiç gelmemesinin sebebi buydu). izlemeyeBasla konumlamadan ÖNCE çağrılıyor (kapalı katman için
+         400 ms'lik yoklama boşuna açık kalmasın).
+    AYRICA — YÜZEN İLERİ/GERİ KUMANDASI BİR VEZNİN ÜSTÜNE OTURUYORDU: 1366x768 sınıf ekranında kumanda (1133,704) 45 numaralı
+    veznin (1113,705) tam üstüne düşüyordu; öğretmen o kutuya dokunuyor, dokunuşu tuş yutuyor, kutuda hiçbir şey olmuyordu.
+    Öntanımlı yer artık vezin kutularını, tablo başlıklarını ve kök levhasını örtmeyen ilk boş noktaya kuruluyor (alt köşeler önce
+    denenir, yani geniş ekranda yeri değişmedi). Öğretmen kumandayı eliyle taşımışsa oraya hiç karışılmıyor.
+  kaliplartablosu.html  yalnız sürüm damgası: sarf/vezingezinti.js?v=036ea3bd → ?v=5ca3a6a1
+  Deneme: _kaynak/yedekler/betikler/t_anlam.py — 1600x950 ve 1366x768'de 38 denetim, 0 hata. Ölçülen şey DOM'da bir sınıfın
+          bulunması değil, panelin ekranda GERÇEKTEN görünmesi (açık mı · ölçüsü var mı · ekran içinde mi · saydam değil mi ·
+          üstünü başka bir şey örtmüyor mu). Kapsam: üç kökün tanımlı bütün vezinleri (büyütme açık/kapalı), perde kapanırken
+          basılan vezin, perde açılıp kapanınca anlamın geri gelmesi, bilerek kapatılanın geri GELMEMESİ, perde hiç kalkmazsa
+          isteğin düşmesi, iki veznin yarışması, kumandanın hiçbir vezni örtmemesi.
+  Yedek: _kaynak/yedekler/YUKLENECEKLER-oncesi-2026-12-08.txt
+  YÜKLENECEK: sarf/vezingezinti.js · kaliplartablosu.html
+
+08.12.2026 (2. tur) — KALIPLAR TABLOSU: ANLAM — BÜYÜTMEDE KIRMIZI ÇARPI, YEŞİL KUTUYA YENİDEN DOKUNMA, MUHÂDESE KÖPRÜSÜ
+  (Aynı istek; perde düzeltmesinin ÜSTÜNE kuruldu, o tura dokunulmadı.)
+  sarf/kaliplartablosu.js (v=50e6fa97) — handleBoxClick, büyütme dalı:
+    SEBEP: büyütme yalnız kırmızı çarpıyla kapanıyor; çarpı dev kutuyu kaldırıyor ama sayacı 3'te bırakıyordu. O kutuya dokununca
+    "büyütmeyi kapat" adımı çalışıyor (kapatacak bir şey yok) → ekranda hiçbir şey, anlam yok; ikinci dokunuş kelimeyi siliyordu.
+    Başka vezinden sonra yeşil kutuya dönülünce de büyütme açıkken yalnız kırmızı çerçeve çıkıyordu (büyütme kapalıyken anlam çıkıyor).
+    ÇÖZÜM: dev kutu ekranda yokken türemiş kutuya dokunmak dev kutuyu türemiş kelimeyle ve anlamıyla yeniden açar; türemeden
+    çarpıyla kapanmış kutu yeniden büyür. Sıfırlama eskisi gibi (dev kutuyu kapat, aynı kutuya bir daha dokun).
+  sarf/vezingezinti.js (v=0d9fe59c):
+    · closeAllZoomedBoxes kancası: çağrıldığı anda dev kutu YOKSA (sayfanın her tıklamadaki temizliği) türemiş kutunun anlamı kapanmaz.
+    · Büyütme kapalı: anlam 3 sn sonra çekildikten (ya da başka yere tıklanıp kapandıktan) sonra seçili yeşil kelimeye dokununca
+      kelime silinmiyor, ÖNCE ANLAM geri geliyor; anlam ekrandayken dokunuş eskisi gibi sıfırlar.
+    · İleri tuşu: çarpıyla kapatılmış türemiş vezinde dev kutuyu yeniden açmak yerine sonraki vezne geçer.
+    · 769-1024 px genişlikte İLERİ tuşu / yüzen kumanda kutu bulamıyordu (#mobile-grid boş) → tabloda aranıyor.
+  sarf/muhadesekopru.js (v=affbc959) + muhadese/sarfkopru.js (v=589fb1b9):
+    · Her mesaj iki yoldan (postMessage + BroadcastChannel) geldiği için kök İKİ KEZ uygulanıyordu (tablo ve hazır çekimler iki kez
+      kuruluyordu). Mesajlara gönderen kimliği + sıra numarası eklendi; aynı/eski numara işlenmez (eski sayfa için 1,5 sn kuralı).
+    · "Sıfırla" mesajı tablo EKRANDAYKEN (iki pencere yan yana) yok sayılır; yalnız arkada bekleyen tablo sıfırlanır.
+  Damgalar: kaliplartablosu.html (3), kaliplartablosumobil.html (muhadesekopru), muhadese.html (sarfkopru).
+  Betikler: _kaynak/uretici/anlamBuyutmeKt.py · anlamBuyutmeVg.py · anlamMuhadeseKopru.py (ikinci çalıştırma "zaten kurulu").
+  Deneme (Chrome, 1920x1080 / 1366x768 / 1000x700, fare + dokunmatik): çarpı sonrası, yeşile dönüş, türemeden çarpı, klasik akış,
+    3 sn sonrası, dışarı tıklama, ileri tuşu, muhâdeseden 4 kök (büyütme açık/kapalı, hazır çekim açık), çift mesaj — 0 hata.
+  Yedek: _kaynak/yedekler/2026-12-08-anlam-buyutme/
+  YÜKLENECEK: sarf/kaliplartablosu.js · sarf/vezingezinti.js · sarf/muhadesekopru.js · muhadese/sarfkopru.js ·
+              kaliplartablosu.html · kaliplartablosumobil.html · muhadese.html
+
+08.12.2026 (3. tur) — KALIPLAR TABLOSU: BÜYÜTMEDE DAVET + KÖK HARFLERİ VEZNE UÇAR
+  (Geylani: "büyütme açıkken vezin büyüdükten sonra kelimenin nasıl türetileceği anlaşılamayabilir … bi vurgu olsun, dokunulunca
+   kök vezne doğru klonlanıyormuş gibi olsun ama kahverengi kök levhası değil sadece harfler")
+  sarf/kokucus.js (YENİ, v=fa4b5112) — handleBoxClick'i dışarıdan sarar, başka dosyaya dokunmaz:
+    · Vezin büyüyüp kelime türemeden bekleyince dev kutunun çevresinde nabız gibi atan kırmızı halka + alt kenarda dokunan el (SVG).
+    · Dev kutuya dokununca kök harfleri kahverengi levhadaki yerlerinden kopup kavisle kelimedeki yerlerine uçar (levha yerinde
+      kalır). Uçan harf kelimedeki bitişme biçimiyle uçar, kahverengiden siyaha döner; harfler inene kadar kelimedeki kök harfleri
+      gizli. Harf arası 130 ms, uçuş 760 ms. Kumandayla (ileri tuşu) türetmede de çalışır.
+    · Büyütme kapalı, mobil, hazır çekim hazırlığı ve "hareketi azalt" ayarında hiçbir şey yapmaz.
+  kaliplartablosu.html: vezingezinti.js'ten sonra <script src="sarf/kokucus.js?v=fa4b5112">.
+  Deneme: 31 vezin (büyütme açık), ileri tuşu, muhâdeseden 4 kök, çarpı senaryoları — 0 hata; uçuş ekran görüntüsüyle bakıldı.
+  YÜKLENECEK: sarf/kokucus.js · kaliplartablosu.html

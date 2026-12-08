@@ -238,11 +238,48 @@
         } catch (e) { /* sıfırlama başarısızsa tablo olduğu gibi kalsın */ }
     }
 
+    /* AYNI MESAJ İKİ KEZ GELİR (08.12.2026)
+       Muhâdese her mesajı hem postMessage hem BroadcastChannel ile
+       yolluyor (biri tutmazsa öbürü tutsun diye). İkisi de geliyordu:
+       kök iki kez uygulanıyor, tablo iki kez kuruluyor, hazır çekimler
+       iki kez hazırlanmaya başlıyordu; öğretmen ilk kurulumda bir
+       vezne basarsa ikinci kurulum onu siliyordu. Mesajın numarası
+       varsa (gönderen kimliği + sıra) aynı numara ikinci kez işlenmez,
+       eski numara da (yolda gecikmiş "sıfırla") yenisinin üstüne
+       yazılamaz. Numarasız eski muhâdese sayfası için: aynı mesaj
+       1,5 sn içinde ikinci kez gelirse yok sayılır. */
+    var sonNo = {}, sonAnahtar = '', sonAn = 0;
+    function tekrarMi(d) {
+        if (d.kimlik && typeof d.no === 'number') {
+            var eski = sonNo[d.kimlik];
+            if (typeof eski === 'number' && d.no <= eski) return true;
+            sonNo[d.kimlik] = d.no;
+            return false;
+        }
+        var a = d.kidef + '|' + (d.kok || '');
+        var simdi = Date.now();
+        if (a === sonAnahtar && simdi - sonAn < 1500) return true;
+        sonAnahtar = a; sonAn = simdi;
+        return false;
+    }
+
+    /* TABLO EKRANDAYKEN SIFIRLANMAZ (08.12.2026). "Sıfırla" mesajı
+       muhâdese sekmesi öne gelince gönderiliyor; amaç arkada bekleyen
+       tabloyu temizlemek. İki pencere yan yana açıkken muhâdeseye her
+       dokunuşta, öğretmenin gözü önündeki tablo kökünü kaybediyordu —
+       kök gidince vezinlere basılsa da anlam çıkmıyordu. Görünen
+       tabloya dokunulmuyor. */
+    function sifirlaIstegi() {
+        if (document.visibilityState === 'visible') return;
+        sifirla();
+    }
+
     window.addEventListener('message', function (e) {
         if (!e || !e.data || typeof e.data !== 'object') return;
         if (e.origin && e.origin !== location.origin) return;
-        if (e.data.kidef === 'sarf-sifirla') { sifirla(); return; }
-        if (!mesajGecerliMi(e)) return;
+        if (e.data.kidef !== 'sarf-sifirla' && !mesajGecerliMi(e)) return;
+        if (tekrarMi(e.data)) return;
+        if (e.data.kidef === 'sarf-sifirla') { sifirlaIstegi(); return; }
         karsila(e.data.kok, function (m) {
             if (e.source) e.source.postMessage(m, location.origin);
         });
@@ -253,8 +290,9 @@
             var kanal = new BroadcastChannel(KANAL_AD);
             kanal.onmessage = function (e) {
                 if (!e || !e.data) return;
-                if (e.data.kidef === 'sarf-sifirla') { sifirla(); return; }
-                if (e.data.kidef !== 'sarf-kok') return;
+                if (e.data.kidef !== 'sarf-sifirla' && e.data.kidef !== 'sarf-kok') return;
+                if (tekrarMi(e.data)) return;
+                if (e.data.kidef === 'sarf-sifirla') { sifirlaIstegi(); return; }
                 karsila(e.data.kok, function (m) { kanal.postMessage(m); });
             };
         } catch (e) { /* eski tarayıcı: postMessage yolu yeter */ }

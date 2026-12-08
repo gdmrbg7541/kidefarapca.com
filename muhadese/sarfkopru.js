@@ -63,6 +63,12 @@
     };
 
     var sarfPencere = null;
+
+    /* MESAJ NUMARASI (08.12.2026): her mesaj iki yoldan gidiyor; tablo
+       aynı numarayı bir kez işlesin, sırası karışan eski mesajı atsın. */
+    var KIMLIK = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    var mesajNo = 0;
+    function mesaj(o) { o.kimlik = KIMLIK; o.no = ++mesajNo; return o; }
     var kullanildi = false;      /* bu derste sarf sekmesi hiç kullanıldı mı */
     var kanal = null;
     if (typeof BroadcastChannel === 'function') {
@@ -109,10 +115,11 @@
     function adresi(kok) { return HEDEF + '?kok=' + encodeURIComponent(kok); }
 
     function gonder(kok) {
+        var m = mesaj({ kidef: 'sarf-kok', kok: kok });
         try {
-            sarfPencere.postMessage({ kidef: 'sarf-kok', kok: kok }, location.origin);
+            sarfPencere.postMessage(m, location.origin);
         } catch (e) { sarfPencere = null; return false; }
-        if (kanal) { try { kanal.postMessage({ kidef: 'sarf-kok', kok: kok }); } catch (e) {} }
+        if (kanal) { try { kanal.postMessage(m); } catch (e) {} }
         /* EMNİYET KEMERİ: sekme "uyguladım" demezse mesaj yolu bir sebeple
            çalışmamış demektir; sekme adres yoluyla yeniden yüklenir. Böylece
            "sekmeye geçti ama kök değişmedi" durumu oluşmaz. */
@@ -146,7 +153,7 @@
 
         /* Kök HEMEN yollanır: perde inerken tablo arka planda kuruluyor. */
         if (sarfPencere && !sarfPencere.closed) gonder(kok);
-        else if (kanal) { try { kanal.postMessage({ kidef: 'sarf-kok', kok: kok }); } catch (e) {} }
+        else if (kanal) { try { kanal.postMessage(mesaj({ kidef: 'sarf-kok', kok: kok })); } catch (e) {} }
 
         var kisa = false;
         try { kisa = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -516,7 +523,7 @@
         var simdi = (window.performance && performance.now) ? performance.now() : 0;
         if (simdi - sonDonus < 600) return;
         sonDonus = simdi;
-        var m = { kidef: 'sarf-sifirla' };
+        var m = mesaj({ kidef: 'sarf-sifirla' });
         if (sarfPencere && !sarfPencere.closed) {
             try { sarfPencere.postMessage(m, location.origin); } catch (e) { sarfPencere = null; }
         }

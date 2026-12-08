@@ -1914,6 +1914,49 @@ function handleBoxClick(boxElement) {
     };
 
     if (isZoomEnabled) {
+        /* BÜYÜTME KAPANMIŞ AMA KUTU YARIDA (08.12.2026)
+           ------------------------------------------------------------
+           Geylani: "büyütmeyi açınca da anlam görünmüyor bazen".
+           Büyütme yalnız kırmızı çarpıyla kapanıyor; çarpı dev kutuyu
+           kaldırıyor ama kutunun sayacına dokunmuyordu. Kutu 3. aşamada
+           (kelime türemiş, anlam açık) kalıyordu. Sonra o kutuya
+           dokununca sayaç "büyütmeyi kapat" adımına geçiyordu — kapatacak
+           bir şey yok, ekranda hiçbir şey olmuyor, anlam da çıkmıyordu;
+           ikinci dokunuş kelimeyi silip kutuyu baştan başlatıyordu
+           (ölçüldü: türemiş كَتَبَ'e iki dokunuşta فَعَلَ geri geliyordu).
+           Aynı şey başka bir vezinden sonra YEŞİL (türemiş) bir kutuya
+           dönüldüğünde de oluyordu: büyütme kapalıyken o dokunuş anlamı
+           gösteriyor, büyütme açıkken yalnız kırmızı çerçeve çıkıyordu.
+           Artık dev kutu ekranda yokken:
+             · türemiş kutu (3. aşamada kalmış ya da başka kutudan sonra
+               dönülmüş) → dev kutu kelimenin TÜREMİŞ hâliyle yeniden
+               açılır, anlamı yanında çıkar; sonraki dokunuş kapatır;
+             · büyüyüp türemeden çarpıyla kapanan kutu → yeniden büyür,
+               bir sonraki dokunuş kelimeyi türetir.
+           Kutuyu sıfırlamak eskisi gibi: dev kutuyu kapatıp aynı kutuya
+           bir kez daha dokunmak. */
+        if (!document.getElementById('crisp-zoom-clone')) {
+            const turedi = boxElement.classList.contains('kok-turendi');
+            let yenidenAc = 0;
+            if (turedi && (tiklama === 3 || (tiklama >= 4 && !wasAlreadyActive))) yenidenAc = 3;
+            else if (!turedi && tiklama === 2) yenidenAc = 2;
+            if (yenidenAc) {
+                document.querySelectorAll('.glass-box').forEach(b => {
+                    if (b === boxElement) return;
+                    b.classList.remove('current-active-red');
+                    if (!b.classList.contains('kok-turendi')) b.removeAttribute('data-tiklama-sayisi');
+                });
+                boxElement.classList.add('current-active-red');
+                if (yenidenAc === 3) {
+                    boxElement.style.setProperty("background-color", "#bfffdf", "important");
+                    boxElement.style.borderColor = "#000000";
+                }
+                if (typeof SoundEngine !== "undefined") SoundEngine.playClick();
+                boxElement.setAttribute('data-tiklama-sayisi', String(yenidenAc));
+                if (typeof triggerAreaPulse === 'function') triggerAreaPulse(boxElement);
+                return;
+            }
+        }
         if (tiklama === 0) {
             // 1. AŞAMA: Sadece Kırmızı Vurgu
             document.querySelectorAll('.glass-box').forEach(b => {

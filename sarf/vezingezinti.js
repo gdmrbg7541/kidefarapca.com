@@ -107,6 +107,18 @@
         for (var i = 0; i < liste.length; i++) {
             if (refOku(liste[i]) === hedef) return liste[i];
         }
+        /* 769-1024 PX ARASI (08.12.2026): masaüstü sayfası bu enlerde
+           kendini "mobil" sayıyor ama mobil ızgara (#mobile-grid) boş
+           duruyor — kutular yine tablonun içinde. Eskiden kutu hiç
+           bulunamıyordu: İLERİ tuşu ve yüzen kumanda hiçbir şey
+           yapmıyordu (ölçüldü: 1000x700'de tuş hep aynı vezinde
+           kalıyordu). Mobil ızgarada yoksa tabloda aranır. */
+        if (mobilMi()) {
+            liste = Array.prototype.slice.call(document.querySelectorAll('.window-pencere .glass-box'));
+            for (var j = 0; j < liste.length; j++) {
+                if (refOku(liste[j]) === hedef) return liste[j];
+            }
+        }
         return null;
     }
 
@@ -129,6 +141,19 @@
         if (!h) return false;
         if (h.display === 'none' || h.visibility === 'hidden') return false;
         if (parseFloat(h.opacity || '1') < 0.05) return false;
+        /* KAPANMAKTA OLAN PENCERE "AÇIK" SAYILMAZ (08.12.2026)
+           -------------------------------------------------------------
+           Perdeler kapanırken hemen kaybolmuyor: önce solma animasyonu
+           (ör. «Fiil çekimleri hazırlanıyor…» 300 ms, kılavuz 220 ms),
+           sonra display:none. O aralıkta hâlâ "açık" sayılıyorlardı ve
+           bir vezne basan öğretmenin anlamı hiç görünmüyordu (ölçüldü:
+           perde kalkarken 0-200 ms arasında basılan her vezinde anlam
+           yok, 320 ms sonrasında var).
+           Dokunuşu artık yutmayan (pointer-events:none) bir perde
+           tahtayı da kapatmıyor demektir; sayfanın kendi kuralı bunu
+           zaten böyle işaretliyor (.fdm-yukleniyor kapanırken
+           pointer-events:none'a dönüyor). */
+        if (h.pointerEvents === 'none') return false;
         return el.getClientRects().length > 0;
     }
 
@@ -274,6 +299,11 @@
     function dongusuBitti(kutu) {
         if (!kutu) return true;
         var asama = parseInt(kutu.getAttribute('data-tiklama-sayisi') || '0', 10);
+        /* Kelime türemiş ve dev kutu kırmızı çarpıyla kapatılmış: o
+           vezin görülmüş demektir, İLERİ tuşu dev kutuyu yeniden açmak
+           yerine bir sonraki vezne geçer (08.12.2026). */
+        if (buyutmeAcik() && asama === 3 && kutu.classList.contains('kok-turendi') &&
+            !document.getElementById('crisp-zoom-clone')) return true;
         return asama >= sonAsama();
     }
 
@@ -512,8 +542,51 @@
         var cubuk = document.querySelector('.top-bar') || document.getElementById('tabSwitch');
         var r = cubuk ? cubuk.getBoundingClientRect() : null;
         var alt = (r && r.bottom > 0) ? r.bottom + 8 : 82;   /* çubuğun altında kalsın */
-        kumandaTasi(window.innerWidth - (kumanda.offsetWidth || 220) - 18,
-                    Math.max(alt, window.innerHeight - (kumanda.offsetHeight || 50) - 14));
+        var en = kumanda.offsetWidth || 220, boy = kumanda.offsetHeight || 50, p = 14;
+        var sag = window.innerWidth - en - 18;
+        var dip = Math.max(alt, window.innerHeight - boy - p);
+        /* ÖNTANIMLI YER BİR VEZNİN ÜSTÜNE DÜŞMESİN (08.12.2026)
+           -------------------------------------------------------------
+           Alt sağ köşe 1600x950'de tablonun altında boş; ama 768 boyunda
+           bir sınıf ekranında tablo oraya kadar uzanıyor ve kumanda
+           45 numaralı veznin TAM ÜSTÜNE oturuyordu (ölçüldü: kumanda
+           1133,704 — kutu 1113,705). Öğretmen o kutuya dokunuyor, tuş
+           dokunuşu yutuyor, kutuda hiçbir şey olmuyordu.
+           Dört köşe denenip en az vezin örten seçiliyor. Öğretmen
+           kumandayı eliyle taşımışsa buraya hiç girilmiyor: onun seçtiği
+           yer el üstünde tutuluyor. */
+        /* Engel sayılanlar: vezin kutuları, tablo başlıkları ve kahverengi
+           kök levhası — hepsi öğretmenin dokunduğu yerler. */
+        var engel = Array.prototype.slice
+            .call(document.querySelectorAll(
+                '.glass-box, th, .draggable-root-clone, #root-text-display'))
+            .filter(function (b) {
+                if (b.closest('#mobile-grid')) return false;
+                var q = b.getBoundingClientRect();
+                return q.width > 8 && q.height > 8 &&
+                       q.bottom > 0 && q.top < window.innerHeight &&
+                       q.right > 0 && q.left < window.innerWidth;
+            })
+            .map(function (b) { return b.getBoundingClientRect(); });
+        /* Önce alt köşeler (öğretmenin istediği yer), sonra sağ ve sol
+           kenar boyunca yukarı doğru birkaç durak. İlk BOŞ yer seçilir;
+           hiçbiri boş değilse en az örten. */
+        var adaylar = [[sag, dip], [p, dip]];
+        for (var yy = dip; yy > alt; yy -= Math.max(40, boy + 10)) {
+            adaylar.push([sag, Math.round(yy)]);
+            adaylar.push([p, Math.round(yy)]);
+        }
+        adaylar.push([sag, alt], [p, alt]);
+        var enIyi = adaylar[0], enAz = Infinity;
+        for (var i = 0; i < adaylar.length; i++) {
+            var a = adaylar[i];
+            var kap = { left: a[0], top: a[1], right: a[0] + en, bottom: a[1] + boy };
+            var c = 0;
+            for (var j = 0; j < engel.length; j++) c += ortusme(kap, engel[j]);
+            if (c < enAz) { enAz = c; enIyi = a; }
+            if (c === 0) break;                      /* bomboş yer bulundu */
+        }
+        kumandaTasi(enIyi[0], enIyi[1]);
     }
 
     function kumandaSurukle() {
@@ -828,6 +901,11 @@
     }
 
     function anlamGoster(kutu) {
+        /* YENİ İSTEK ESKİSİNİ GEÇERSİZ KILAR. Perdeye takılmış bir
+           istek beklerken öğretmen BAŞKA bir vezne basarsa, eski istek
+           düşmeli: yoksa perde kalkınca eskisi geri gelip yenisinin
+           üstüne biniyordu. */
+        istegiBirak();
         if (!anlamAcik()) { anlamGizle(); return; }
         var k = kok();
         if (!k || !kutu) { anlamGizle(); return; }
@@ -847,13 +925,65 @@
         katman.classList.toggle('vg-orneksiz', !bilgi.ornekler.length);
         katmanKutu = kutu;
         katman.classList.add('vg-acik');
-        konumla();
+        /* İZLEME KONUMLAMADAN ÖNCE BAŞLAR: konumla() bir perde görüp
+           katmanı kapatırsa anlamGizle izlemeyi de durdurabilsin.
+           Tersi sırada, kapalı katman için 400 ms'lik yoklama ve
+           kaydırma dinleyicileri boşuna açık kalıyordu. */
         izlemeyeBasla();
+        konumla();
         /* Büyütme klonu tıklamadan ~10 ms sonra doğuyor ve 0,25 sn'lik
            bir açılış animasyonu var: katman ölçüyü ona göre yeniden
            alsın, yerinde zıplama görünmesin. */
         [60, 180, 330].forEach(function (ms) { setTimeout(konumla, ms); });
         anlamSaatiKur();
+    }
+
+    /* ---- PERDE KALKINCA ANLAM GERİ GELİR (08.12.2026) ----
+       Geylani: "bazen kelimelerin anlamı, açık olduğu hâlde görünmüyor."
+
+       SEBEBİ: anlam TEK ATIŞLIK bir işti. anlamGoster katmanı açıyor,
+       konumla() o anda ekranda bir perde görürse kapatıyor ve BİR DAHA
+       DENEMİYORDU. Perde bir saniye sonra kalksa bile anlam geri
+       gelmiyordu; öğretmen yeşile dönmüş kelimeye bakıp "anlamı
+       çıkmadı" diyordu. İki durumda ölçüldü:
+         · kök seçilince açılan «Fiil çekimleri hazırlanıyor…» perdesi
+           kapanırken basılan vezinlerde (muhâdeseden gelişte de aynı
+           perde açılıyor) — 0-200 ms aralığında anlam HİÇ çıkmıyordu;
+         · anlam ekrandayken bir pencere açılıp kapanınca anlam bir
+           daha geri gelmiyordu.
+
+       ÇÖZÜM: istek unutulmuyor. Perde yüzünden kapandıysa kutu
+       "bekleyen istek" olarak saklanıyor; perde kalkar kalkmaz anlam
+       kendiliğinden açılıyor. İstek, öğretmen başka bir şey yaptığında
+       (sekme, çekim tablosu, büyütmenin kapanışı, anahtarın kapatılması,
+       başka yere tıklama) anlamGizle ile birlikte düşüyor — yani
+       bilerek kapatılan anlam geri gelmiyor, yalnız perdeye takılan
+       geliyor. */
+    var BEKLEME_SURESI = 6000;   /* perde kalkmazsa en çok bu kadar beklenir */
+    var BEKLEME_ARASI = 90;
+    var istekKutu = null, istekSaat = null, istekBitis = 0;
+
+    function istegiBirak() {
+        istekKutu = null;
+        if (istekSaat) { clearInterval(istekSaat); istekSaat = null; }
+    }
+
+    function istegeYaz(kutu) {
+        if (!kutu) return;
+        istekKutu = kutu;
+        istekBitis = Date.now() + BEKLEME_SURESI;
+        if (istekSaat) return;
+        istekSaat = setInterval(function () {
+            var k = istekKutu;
+            if (!k || Date.now() > istekBitis || !anlamAcik() ||
+                !k.isConnected || !k.classList.contains('kok-turendi')) {
+                istegiBirak();
+                return;
+            }
+            if (perdeAcikMi()) return;          /* perde duruyor: beklemeye devam */
+            istegiBirak();
+            anlamGoster(k);
+        }, BEKLEME_ARASI);
     }
 
     /* ---- KENDİLİĞİNDEN KAPANMA ----
@@ -912,6 +1042,12 @@
     function anlamGizle() {
         clearTimeout(anlamSaat);
         anlamSaat = null;
+        /* Bekleyen istek de düşer: anlam BİLEREK kapatıldığında (sekme
+           değişti, çekim tablosu açıldı, büyütme kapandı, anahtar
+           kapatıldı, başka yere tıklandı) perde kalkınca geri
+           gelmemeli. Perdeye takılan istek, bu satırdan SONRA
+           istegeYaz ile yeniden kuruluyor (bkz. konumla). */
+        istegiBirak();
         if (!katman) return;
         /* YAN KİP DE KALKAR. '.vg-yan' kuralı display:flex ve
            pointer-events:auto veriyordu; yalnız '.vg-acik' kaldırılınca
@@ -1114,7 +1250,15 @@
        klona, değilse kutunun kendisine. */
     function konumla() {
         if (!katman || !katman.classList.contains('vg-acik')) return;
-        if (!katmanKutu || !katmanKutu.isConnected || perdeAcikMi()) { anlamGizle(); return; }
+        if (!katmanKutu || !katmanKutu.isConnected) { anlamGizle(); return; }
+        /* PERDE YÜZÜNDEN KAPANIYORSA İSTEK SAKLANIR: perde kalkınca
+           anlam kendiliğinden geri gelsin (bkz. istegeYaz). */
+        if (perdeAcikMi()) {
+            var bekleyenKutu = katmanKutu;
+            anlamGizle();
+            istegeYaz(bekleyenKutu);
+            return;
+        }
 
         var klon = document.getElementById('crisp-zoom-clone');
         if (klon && yanaYerlestir(klon)) return;
@@ -1227,6 +1371,41 @@
         else anlamGizle();
     }
 
+    /* ANLAMI YENİDEN GÖSTER (08.12.2026)
+       Geylani: "bazen kelimelerin anlamı açık olduğu halde görünmüyor".
+       Büyütme kapalıyken anlam balonu 3 saniye sonra çekiliyor (istek
+       buydu). Öğretmen sonra yeşil kelimeye yeniden dokununca anlamı
+       yeniden görmek istiyor; ama o dokunuş kutunun "sıfırla" adımıydı:
+       anlam gelmiyor, kelime silinip vezin (فَعَلَ) geri geliyordu.
+       Artık seçili ve türemiş kutuya dokunulduğunda anlam EKRANDA
+       DEĞİLSE önce anlam yeniden açılır; anlam ekrandayken gelen
+       dokunuş eskisi gibi kutuyu sıfırlar.
+       Yalnız öğretmenin kendi dokunuşu: hazır çekim hazırlığı, ileri
+       tuşu ve yarışma köprüsü sayacı kendileri kurduğu için buraya
+       düşmez (sayaç son aşamada değil ya da hazırlık sürüyor). */
+    function anlamiYenidenGoster(kutu) {
+        if (!kutu || !kutu.classList) return false;
+        if (buyutmeAcik() || !anlamAcik() || !kok()) return false;
+        if (document.body && document.body.classList.contains('fdm-hazirlik')) return false;
+        if (!kutu.classList.contains('kok-turendi') ||
+            !kutu.classList.contains('current-active-red')) return false;
+        var asama = parseInt(kutu.getAttribute('data-tiklama-sayisi') || '0', 10);
+        if (asama < sonAsama()) return false;
+        /* Son dokunulan kutu bu mu? (başka kutudan dönülüyorsa sayfanın
+           kendi kuralı zaten anlamı gösteriyor) */
+        var son = (typeof lastClickedBoxTextSpan !== 'undefined') ? lastClickedBoxTextSpan : null;
+        if (!son || !kutu.contains(son)) return false;
+        var acik = !!(katman && katman.classList.contains('vg-acik'));
+        if (acik && katmanKutu === kutu) return false;   /* anlam ekranda: sıfırlama */
+        if (istekKutu === kutu) return false;            /* perde kalkınca zaten gelecek */
+        if (perdeAcikMi()) return false;
+        var b = anlamBul(kok(), refOku(kutu), kutu.getAttribute('data-active-suffix'));
+        if (!b.tr || !String(b.tr).trim()) return false;
+        if (typeof SoundEngine !== 'undefined' && SoundEngine.playClick) SoundEngine.playClick();
+        anlamGoster(kutu);
+        return true;
+    }
+
     /* Kutunun içeriği değişti (ek eklendi/kalktı): anlamı yeniden kur.
        Yerleşim imzası sıfırlanıyor ki panel yeni metne göre ölçülsün. */
     function anlamTazele(kutu) {
@@ -1268,6 +1447,7 @@
         if (typeof window.handleBoxClick === 'function' && !window.handleBoxClick._vg) {
             var eskiTik = window.handleBoxClick;
             window.handleBoxClick = function (kutu) {
+                try { if (anlamiYenidenGoster(kutu)) return; } catch (e) { /* yoksay */ }
                 var s = eskiTik.apply(this, arguments);
                 try { tiklamaSonrasi(kutu); } catch (e) { /* yoksay */ }
                 return s;
@@ -1354,6 +1534,8 @@
         if (typeof window.closeAllZoomedBoxes === 'function' && !window.closeAllZoomedBoxes._vg) {
             var eskiKapat = window.closeAllZoomedBoxes;
             window.closeAllZoomedBoxes = function () {
+                /* Çağrıldığı anda ekranda dev kutu var mıydı? */
+                var klonVardi = !!document.getElementById('crisp-zoom-clone');
                 var s = eskiKapat.apply(this, arguments);
                 /* KARAR BİR TIK SONRAYA. Bu işlev yalnız "kapat"ta değil,
                    VEZİNDEN VEZNE GEÇERKEN de çağrılıyor; hemen kapatsaydık
@@ -1364,6 +1546,15 @@
                 try {
                     setTimeout(function () {
                         if (document.getElementById('crisp-zoom-clone')) { tazele(); return; }
+                        /* KAPANAN BİR DEV KUTU YOKTU (08.12.2026).
+                           Sayfa her gerçek tıklamada bu işlevi "temizlik"
+                           için çağırıyor. Büyütme açıkken ekranda dev kutu
+                           yokken (çarpıyla kapanmış bir kutuya yeniden
+                           dokunulunca dev kutu 10 ms sonra doğuyor) bu
+                           temizlik az önce açılan anlamı kapatıyordu.
+                           Kapanan bir şey yoksa anlam yerinde kalır. */
+                        if (!klonVardi && katmanKutu && katmanKutu.isConnected &&
+                            katmanKutu.classList.contains('kok-turendi')) { tazele(); return; }
                         /* BÜYÜTME KAPALIYKEN DEV KUTU ZATEN DOĞMUYOR.
                            "Klon yok → kapat" kuralı bu durumda anlamı
                            haksız yere kapatıyordu: sayfanın dışarı-tıklama
@@ -1374,8 +1565,22 @@
                            tıklamayla görülmüyordu çünkü belge tıklaması
                            hiç doğmuyor). Kutu hâlâ türetilmişse anlam
                            durur, yalnız tazelenir. */
-                        if (!buyutmeAcik() && katmanKutu && katmanKutu.isConnected &&
-                            katmanKutu.classList.contains('kok-turendi')) { tazele(); return; }
+                        /* BEKLEYEN İSTEK DE KORUNUR (08.12.2026).
+                           Anlam bir perde yüzünden kapanıp "perde
+                           kalkınca aç" diye beklemeye alındığında
+                           katmanKutu boşalıyor; eski koşul yalnız ona
+                           baktığı için bu satır bekleyen isteği
+                           düşürüyordu. Ölçüldü: kılavuz kapanırken
+                           basılan vezinde anlam hiç gelmiyordu —
+                           konumla isteği kuruyor, sayfanın her gerçek
+                           tıklamada çağırdığı closeAllZoomedBoxes ise
+                           bir tık sonra siliyordu. */
+                        var izlenen = katmanKutu || istekKutu;
+                        if (!buyutmeAcik() && izlenen && izlenen.isConnected &&
+                            izlenen.classList.contains('kok-turendi')) {
+                            if (katmanKutu) tazele();   /* açık katman: yerinde tazele */
+                            return;                     /* bekleyen istek: dokunma */
+                        }
                         anlamGizle();
                     }, 0);
                 } catch (e) { /* yoksay */ }
@@ -1407,7 +1612,11 @@
        tıklamayı zaten yutuyor (örnekler kaydırılabilsin diye).
        Geri kalan her yer: katman kapanır. */
     document.addEventListener('click', function (e) {
-        if (!katman || !katman.classList.contains('vg-acik')) return;
+        var acik = !!(katman && katman.classList.contains('vg-acik'));
+        /* Perde kalkmasını bekleyen bir istek varsa o da buradan düşer:
+           öğretmen başka bir yere geçtiyse anlam sonradan tek başına
+           ortaya çıkmasın. */
+        if (!acik && !istekKutu) return;
         /* BÜYÜTMEDE ANLAM SABİT DURUR: dev kelime ekrandayken yanındaki
            anlam paneli başka bir yere dokunmakla kapanmıyor; büyütme
            kapanınca (kırmızı ✕) birlikte gidiyor (Geylani: "büyütme
