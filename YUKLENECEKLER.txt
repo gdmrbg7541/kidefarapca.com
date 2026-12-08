@@ -13145,3 +13145,12 @@ Ana sitenin gidecek boyutu: ~823 MiB.
   katmanına (z 1000006) konuyor ve kök harfleri yerine oturup anlam paneli açıldıktan sonra uçuşuna başlıyor. Ana betiğe dokunulmadı.
   kaliplartablosu.html: kokucus.js damgası fa4b5112 → dcef6048.
   YÜKLENECEK: sarf/kokucus.js · kaliplartablosu.html
+
+09.12.2026 — KALIPLAR TABLOSU: KÖK HARFLERİ BÜYÜTME KAPALIYKEN DE VEZNE UÇAR
+  (Geylani: "köklerin vezne girme animasyonu çok güzel olmuş, bunu büyütme olmadan da yapabilir miyiz")
+  sarf/kokucus.js (v=02816e24): büyütme kapalıyken (ve 1024 px altında) kelime tablodaki kutuda türediği an kök harfleri tablonun
+  üstündeki kahverengi levhadan kopup kavisle kutudaki yerlerine uçar; harfler inene kadar kutudaki kök harfleri gizli. Davet halkası
+  yalnız büyütmede. Uçuş sürerken kutuya yeniden dokunulursa uçuş kesilir (harfler silinir, kutu hemen görünür).
+  kaliplartablosu.html: kokucus.js damgası dcef6048 → 02816e24.
+  Deneme: büyütme kapalı 31 vezin + ileri tuşu, büyütme açık 22 vezin, çarpı/anlam senaryoları — hata yok.
+  YÜKLENECEK: sarf/kokucus.js · kaliplartablosu.html

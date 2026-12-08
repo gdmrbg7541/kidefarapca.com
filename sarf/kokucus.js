@@ -22,7 +22,8 @@
       inene kadar kelimedeki kök harfleri görünmez, son harf inince
       kelime tamamlanır.
 
-   Büyütme kapalıyken, mobilde, hazır çekim hazırlığında (arka plan
+   Büyütme kapalıyken uçuş tablodaki kutuya yapılır (davet yok).
+   Hazır çekim hazırlığında (arka plan
    tıklamaları) ve "hareketi azalt" ayarı açık cihazlarda hiçbir şey
    yapmaz.
    ========================================================================= */
@@ -68,7 +69,7 @@
             '@keyframes kuEl{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-10px) scale(1)}' +
             '60%{transform:translateY(-4px) scale(.9)}}' +
             /* Uçuş sürerken kelimedeki kök harfleri (siyah) gizli */
-            '#crisp-zoom-clone.ku-ucus .srf-char[style*="#000000"]{opacity:0 !important}' +
+            '.ku-ucus .srf-char[style*="#000000"]{opacity:0 !important}' +
             '.ku-harf{position:fixed;left:0;top:0;z-index:1000005;pointer-events:none;' +
             "font-family:'Arakom',sans-serif;font-weight:normal;line-height:1;white-space:nowrap;" +
             'color:#5c3a21;direction:rtl;will-change:transform,opacity;' +
@@ -126,9 +127,24 @@
 
     /* Levhadaki her kök harfinin ekrandaki yeri (yazı aralığıyla ölçülür;
        levhaya hiçbir şey eklenmez). */
+    function levhaYazisi() {
+        /* Büyütmede dev kutunun altındaki levha; büyütme kapalıyken
+           tablonun üstündeki kahverengi kök levhası. */
+        var dev = document.getElementById('crisp-root-clone');
+        if (dev) return dev.querySelector('.ar-root, .root-text-content');
+        var hepsi = document.querySelectorAll('.draggable-root-clone');
+        for (var i = 0; i < hepsi.length; i++) {
+            var q = hepsi[i].getBoundingClientRect();
+            if (q.width < 8 || q.height < 8) continue;
+            if (window.getComputedStyle(hepsi[i]).visibility === 'hidden') continue;
+            var y = hepsi[i].querySelector('.root-text-content, .ar-root');
+            if (y) return y;
+        }
+        return null;
+    }
+
     function levhaHarfleri() {
-        var lev = document.getElementById('crisp-root-clone');
-        var yazi = lev ? lev.querySelector('.ar-root') : null;
+        var yazi = levhaYazisi();
         if (!yazi) return [];
         var sonuc = [];
         var yuruyen = document.createTreeWalker(yazi, NodeFilter.SHOW_TEXT, null, false);
@@ -169,8 +185,12 @@
     var ucusSuruyor = 0;
     var ucusBitis = 0;          /* son harfin ineceği an (emoji ondan sonra çıkar) */
 
+    function hedefKap(kutu) {
+        return buyutmeAcik() ? document.getElementById('crisp-zoom-clone') : kutu;
+    }
+
     function uc(kutu) {
-        var klon = document.getElementById('crisp-zoom-clone');
+        var klon = hedefKap(kutu);
         if (!klon || typeof Element.prototype.animate !== 'function') return;
         var kaynak = levhaHarfleri();
         if (kaynak.length < 3) return;
@@ -192,8 +212,7 @@
 
         function hepsiIndi() {
             if (tur !== ucusSuruyor) return;
-            var k = document.getElementById('crisp-zoom-clone');
-            if (k) k.classList.remove('ku-ucus');
+            klon.classList.remove('ku-ucus');
         }
 
         for (var i = 0; i < n; i++) {
@@ -237,13 +256,12 @@
     function ucusBaslat(kutu) {
         /* Kelime dev kutuya yazıldıktan ve ek güncellemeleri bittikten
            sonra ölçülür (ana betik yazıyı bir tık sonra yeniden yazabiliyor). */
-        var klon = document.getElementById('crisp-zoom-clone');
+        var klon = hedefKap(kutu);
         if (klon) klon.classList.add('ku-ucus');      /* aynı karede gizle: harfler önce görünüp kaybolmasın */
         requestAnimationFrame(function () {
             setTimeout(function () {
                 try { uc(kutu); } catch (e) {
-                    var k = document.getElementById('crisp-zoom-clone');
-                    if (k) k.classList.remove('ku-ucus');
+                    if (klon) klon.classList.remove('ku-ucus');
                 }
             }, 20);
         });
@@ -325,9 +343,28 @@
         var sarili = function (kutu) {
             var once = kutu && kutu.getAttribute ? kutu.getAttribute('data-tiklama-sayisi') : null;
             var turemisti = !!(kutu && kutu.classList && kutu.classList.contains('kok-turendi'));
+            /* Uçuş sürerken kutuya yeniden dokunulursa uçuş yarıda kesilir:
+               harfler silinir, kutudaki harfler hemen görünür. */
+            try {
+                if (kutu && kutu.classList && kutu.classList.contains('ku-ucus')) {
+                    ucusSuruyor++;
+                    kutu.classList.remove('ku-ucus');
+                    document.querySelectorAll('.ku-harf').forEach(function (h) { h.remove(); });
+                }
+            } catch (e) { /* yoksay */ }
             var s = asil.apply(this, arguments);
             try {
-                if (!kutu || !buyutmeAcik() || hazirlikta()) return s;
+                if (!kutu || hazirlikta()) return s;
+                /* BÜYÜTME KAPALI (09.12.2026, Geylani: "bunu büyütme olmadan
+                   da yapabilir miyiz"): kelime tablodaki kutuda türediği an
+                   harfler tablonun üstündeki levhadan kutuya uçar. */
+                if (!buyutmeAcik()) {
+                    if (!turemisti && kutu.classList.contains('kok-turendi') && !hareketAzMi()) {
+                        var q = kutu.getBoundingClientRect();
+                        if (q.width > 0 && q.bottom > 0 && q.top < window.innerHeight) ucusBaslat(kutu);
+                    }
+                    return s;
+                }
                 var sonra = kutu.getAttribute('data-tiklama-sayisi');
                 if (sonra === '2' && !kutu.classList.contains('kok-turendi')) {
                     davetBekle(kutu);
