@@ -1571,6 +1571,7 @@
    yukarıya çıksın, sayfa numaraları hiç kıpırdamasın veya yaklaştırma vs": sol menüde ayarlar açıkken üstteki düğmeler gizlenir,
    kalem en üste çıkar; alttaki düğmeler kapalıykenki yerinde kalır (ayarlar sığmazsa kendi içinde kayar). */
 (function () {
+  if (window.__kkIcte) return;                                    /* KALEM TEK YERDE (08.12.2026): yeni motorda kalem bölümünde */
   var H = document.documentElement, sabit = null, kur = false;
   /* KALEM ÜSTTE 2 (30.11.2026): sabit kalan yer ünite / sayfa çubuğu */
   function ilk() { var y = document.querySelector('header.ust .yan-ilerleme'); if (y && y.offsetHeight) return y; var a = document.querySelector('header.ust .araclar'); if (!a) return null; var k = a.querySelector('#tKalem'); if (!k) return null; var n = k.nextElementSibling; while (n && (n.classList.contains('kk-ayar') || n.offsetHeight === 0)) n = n.nextElementSibling; return n; }
@@ -1606,6 +1607,7 @@
 
 /* KALEM AYARI DERSTE KAPANIR (30.11.2026) — öğretmen: "kalem araçları açıkken ders moduna geçilince popup kapansın" */
 (function () {
+  if (window.__kkIcte) return;                                    /* KALEM TEK YERDE (08.12.2026): yeni motorda kalem bölümünde */
   var H = document.documentElement, ders = H.classList.contains('ds-ders');
   new MutationObserver(function () {
     var d = H.classList.contains('ds-ders');
@@ -1620,6 +1622,7 @@
 /* KALEM ÜST ÇARPI (30.11.2026) — öğretmen: "çarpı yukarda olsun kalem yazan yerde … kalem popup ı açıkken en sağda yine kırmızı
    dolgulu beyaz bi çarpı olsun": Kalem düğmesinin sağ ucunda ✕ → kalem ayarlarını kapatır (kalem açık kalır) */
 (function () {
+  if (window.__kkIcte) return;                                    /* KALEM TEK YERDE (08.12.2026): yeni motorda kalem bölümünde */
   function kur() {
     var t = document.querySelector('header.ust #tKalem'); if (!t) return false;
     if (t.querySelector('.kk-ust-x')) return true;
@@ -1641,6 +1644,7 @@
 /* KALEM ARACI AYARI KAPATIR (30.11.2026) — öğretmen: "kalemde çarpıya basınca popup kaybolsun": şeritte araç seçilince açık kalem
    ayarları kutusu kapanır (kalem açık kalır) */
 (function () {
+  if (window.__kkIcte) return;                                    /* KALEM TEK YERDE (08.12.2026): yeni motorda kalem bölümünde */
   var KALIR = /^(tut|geri|ileri)$/;   /* KALEM KÜÇÜLÜNCE AYAR KAPANIR (30.11.2026): şeridi küçültmek de kapatır */
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('.kk-serit [data-kk]') : null;

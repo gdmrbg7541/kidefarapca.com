@@ -76,7 +76,19 @@
      yansıtmada büyük açılır (söz öğrencideyse köşede); «Küçült» köşeye alır, dokununca büyür; «Tam ekran»da öğretmenin
      kamerası ekranın köşesinde, telefonda görüntü yataysa ekran yataya döner. Eski sayfası açık öğrenci ekranı görmez;
      sayfayı yenileyince görür.
-   ====================================================================== */
+   ======================================================================
+
+   KARARLILIK (08.12.2026) — yönetici: "canlı dersi daha kararlı ve güzel çalışsın".
+   · Veritabanı bağlantısı bir an gidip gelince ses bozulmaz: «kopunca sil» öğretmenin ya da öğrencinin ses kaydını silse de
+     akan bağlantı 20 sn beklenir (yokBekle, D.ogtYokZ); öğrenci bağlantısı dönünce kaydını aynı teklifle / aynı SFU oturumuyla
+     yeniden yazar (kaydiTazele). Eskiden: öğretmen kopunca bütün öğrenciler yeniden bağlanıyordu, SFU'da öğrenci kopunca
+     öğretmen onu bir daha duymuyordu. «yenile»nin silinmesi yeniden bağlanma isteği sayılmaz.
+   · TURN kimliği: en az 90 dk kalmışsa önbellekten; 10 dk'da bir yoklanır, 1 saatten az kalınca yenilenir, açık bağlantılara
+     verilir (iceTazele). SFU bağlantısı da TURN'ü bilir (UDP kapalı ağlar).
+   · İnternet geri gelince / sekme öne gelince bekleyen yeniden denemeler hemen (hemenDene).
+   · Kamera payı: eşten eşede öğrenci başına en çok 0,7 Mbit/sn (toplam ≈ 3), 15–20 kare; ses gönderici önceliği yüksek.
+   Deneme: _kaynak/yedekler/betikler/canli-ekran/dene_canli_kararli.py (10/10), dene_canli_kararli_sfu.py (12/12).
+   */
 (function () {
   'use strict';
   if (window.KidefCanliOda) return;
@@ -588,7 +600,8 @@
   }
   function kamGonder(iz) {                      /* eşten eşe: görüntü yolu bütün bağlantılarda (öğrencide tek, öğretmende öğrenci başına) */
     var L = [V]; for (var u in P) if (has(P, u)) L.push(P[u]);
-    L.forEach(function (p) { if (p.vSender) { try { p.vSender.replaceTrack(iz); } catch (e) { } } });
+    var B = L.map(function (p) { if (!p.vSender) return null; try { var r = p.vSender.replaceTrack(iz); return (r && r.then) ? r.then(null, function () { }) : null; } catch (e) { return null; } });
+    if (iz) Promise.all(B).then(kamOranla);
   }
   function kameraDegistir() {
     if (V.kam) {
@@ -911,10 +924,10 @@
   }
 
   /* ------------------------------------------------------------ ses: bağlantı sunucuları */
-  function iceAl() {
+  function iceAl(enAz) {
     try {
       var v = JSON.parse(localStorage.getItem(TURN_DEPO) || 'null');
-      if (v && Array.isArray(v.iceServers) && v.iceServers.length && v.son > SIMDI() + 60000) return Promise.resolve(yap(v.iceServers));
+      if (v && Array.isArray(v.iceServers) && v.iceServers.length && v.son > SIMDI() + (enAz || 60000)) return Promise.resolve(yap(v.iceServers));
     } catch (e) { }
     var u = auth.currentUser;
     if (!u || typeof fetch !== 'function') return Promise.resolve(null);
@@ -1157,7 +1170,7 @@
     else goruntuBagla(tr);
   }
   function yeniPc(p, sfu) {
-    var pc = new RTCPeerConnection(sfu ? SFU_PC : (V.ice || YEDEK));
+    var pc = new RTCPeerConnection(sfu ? sfuIce() : (V.ice || YEDEK));
     pc.onicecandidate = function (e) {
       if (sfu || pc !== p.pc || !e.candidate) return;
       iz('adayGonder', p.n + ' ' + String(e.candidate.candidate).slice(0, 40));
@@ -1187,6 +1200,37 @@
     pc.oniceconnectionstatechange = durum;
     return pc;
   }
+  /* KARARLILIK (08.12.2026): SFU bağlantısı da TURN'ü bilir — UDP'si kapalı okul ağında aktarıcı (443) üzerinden kurulur */
+  function sfuIce() {
+    var l = SFU_PC.iceServers.slice();
+    try { (V.ice && V.ice.iceServers || []).forEach(function (s) { var u = [].concat(s.urls || []).filter(function (x) { return /^turns?:/.test(String(x)); }); if (u.length) l.push(Object.assign({}, s, { urls: u })); }); } catch (e) { }
+    return { iceServers: l, bundlePolicy: 'max-bundle' };
+  }
+  /* KARARLILIK (08.12.2026): kamera payı — eşten eşede öğretmen her öğrenciye ayrı gönderir; toplam ≈ 3 Mbit/sn'ye sığsın, ses önde */
+  function parametre(sender, f) {
+    if (!sender || typeof sender.getParameters !== 'function' || typeof sender.setParameters !== 'function') return;
+    try {
+      var p = sender.getParameters();
+      if (!p || !p.encodings || !p.encodings.length) return;
+      f(p.encodings[0], p);
+      var s = sender.setParameters(p);
+      if (s && s.catch) s.catch(function (e) { iz('parametreHata', e && e.message); });
+    } catch (e) { iz('parametreHata', e && e.message); }
+  }
+  function kamAyar(sender, n) {
+    var k = Math.max(1, n || 1), sfu = SFU.kip === 'sfu';
+    parametre(sender, function (e) {
+      e.maxBitrate = (sfu || OGR) ? 700000 : Math.max(150000, Math.min(700000, Math.round(3000000 / k)));
+      e.maxFramerate = (sfu || OGR || k <= 4) ? 20 : 15;
+    });
+  }
+  function sesOnde(sender) { parametre(sender, function (e) { e.priority = 'high'; e.networkPriority = 'high'; }); }
+  function kamOranla() {
+    if (OGR) { if (V.vSender) kamAyar(V.vSender, 1); return; }
+    if (SFU.kip === 'sfu') return;
+    var L = []; for (var u in P) if (has(P, u) && P[u].vSender && P[u].pc) L.push(P[u]);
+    L.forEach(function (p) { kamAyar(p.vSender, L.length); });
+  }
   function pcKapat(p) {
     p = p || V;
     iz('pcKapat', p.kim + ' ' + p.n);
@@ -1207,7 +1251,7 @@
   }
   function esKapat(uid) {                      /* öğretmen: öğrencinin bağlantısı ve kayıtları (çıkarıldı / ayrıldı) */
     var p = P[uid];
-    if (p) { clearTimeout(p.denemeZ); p.denemeZ = null; pcKapat(p); delete P[uid]; }
+    if (p) { clearTimeout(p.denemeZ); p.denemeZ = null; p.denemeIs = null; clearTimeout(p.yokZ); p.yokZ = null; pcKapat(p); delete P[uid]; }
     if (SFU.kip === 'sfu') { sfuBirak(uid, 'ses'); sfuBirak(uid, 'kamera'); }
     sesKopar(uid);
   }
@@ -1215,14 +1259,21 @@
     if (D.cikiyor || p.denemeZ) return;
     var bekle = Math.min(20000, 800 * Math.pow(2, p.deneme++));
     pcKapat(p);
-    p.denemeZ = setTimeout(function () {
-      p.denemeZ = null;
+    p.denemeIs = function () {
+      clearTimeout(p.denemeZ); p.denemeZ = null; p.denemeIs = null;
       if (D.cikiyor) return;
       if (SFU.kip === 'sfu') { sfuBasla(); return; }
       if (OGR) { if (D.ogt && D.ogt.kimlik) teklifEt(); }
-      else if (P[p.kim] === p && D.davetliler[p.kim]) yenileIste(p.kim);
-    }, bekle);
+      else if (P[p.kim] === p && D.davetliler[p.kim] && D.ogr && D.ogr[p.kim]) yenileIste(p.kim);
+    };
+    p.denemeZ = setTimeout(p.denemeIs, bekle);
     ciz();
+  }
+  /* internet geri geldi / sekme öne geldi: bekleyen yeniden denemeler hemen, bekleme baştan */
+  function hemenDene() {
+    if (D.cikiyor || !D.hazir) return;
+    var L = [V]; for (var u in P) if (has(P, u)) L.push(P[u]);
+    L.forEach(function (p) { if (p.denemeZ && p.denemeIs) { p.deneme = 0; iz('hemenDene', p.kim); p.denemeIs(); } });
   }
   function yenileIste(uid) { try { kok.child('ses/ogtk/' + uid + '/yenile').set(TS()); } catch (e) { } }
   function adayYolu(p) { return OGR ? 'ses/ogr/' + UID + '/aday' : 'ses/ogtk/' + p.kim + '/aday'; }
@@ -1266,7 +1317,8 @@
       if (pc !== V.pc) return;
       var r = kok.child('ses/ogr/' + UID);
       r.onDisconnect().remove();
-      return r.update({ n: n, icin: icin, kip: 'p2p', sfu: null, kamera: !!V.kam, mik: D.mik, teklif: { type: o.type, sdp: o.sdp }, aday: null, t: TS() }).then(function () { if (pc === V.pc) adayAkit(V); });
+      V.teklifSon = { type: o.type, sdp: o.sdp };
+      return r.update({ n: n, icin: icin, kip: 'p2p', sfu: null, kamera: !!V.kam, mik: D.mik, teklif: { type: o.type, sdp: o.sdp }, aday: null, t: TS() }).then(function () { if (pc === V.pc) { adayAkit(V); sesOnde(V.mSender || (pc.getSenders()[0])); kamOranla(); } });
     }).catch(function (e) { iz('teklifHata', e && e.message); bildir('Ses bağlantısı kurulamadı: ' + ((e && e.message) || e), 4000); });
     ciz();
   }
@@ -1311,7 +1363,7 @@
       if (!c || pc !== p.pc) return;
       return pc.setLocalDescription(c).then(function () {
         return kok.child('ses/ogtk/' + uid).update({ cevap: { type: c.type, sdp: c.sdp, n: v.n }, aday: null });
-      }).then(function () { if (pc === p.pc) { adayAkit(p); rolele(); ekranOranla(); } });
+      }).then(function () { if (pc === p.pc) { adayAkit(p); rolele(); ekranOranla(); kamOranla(); sesOnde(p.mSender); } });
     }).catch(function (e) { iz('cevapHata', uid + ' ' + (e && e.message)); bildir('Ses bağlantısı kurulamadı: ' + ((e && e.message) || e), 4000); });
     ciz();
   }
@@ -1465,7 +1517,7 @@
   function sfuKameraYayinla() {
     var t = SFU.izler.kamera;
     var p = t ? Promise.resolve(t.sender.replaceTrack(V.kam)) : sfuYayinla('kamera', V.kam);
-    p.then(function () { try { kok.child(benimYol() + '/sfu/kamera').set(true); } catch (e) { } }, function () { });
+    p.then(function () { kamAyar(SFU.izler.kamera && SFU.izler.kamera.sender, 1); try { kok.child(benimYol() + '/sfu/kamera').set(true); } catch (e) { } }, function () { });
   }
   /* kendi SFU kaydı odaya: karşı taraf görünce abone olur */
   function sfuKaydiYaz() {
@@ -1662,7 +1714,7 @@
     kok.child('davetliler').on('value', function (s) {
       var once = D.davetliler, u;
       D.davetliler = s.val() || {};
-      for (u in once) if (has(once, u) && !D.davetliler[u]) esKapat(u);        /* listeden çıkan öğrenci */
+      for (u in once) if (has(once, u) && !D.davetliler[u]) { if (YOK[u]) { clearTimeout(YOK[u]); delete YOK[u]; } esKapat(u); }        /* listeden çıkan öğrenci */
       if (D.ogrGeldi) ogrIsle(D.ogr);                                            /* ses kaydı çağrı kaydından önce gelmiş öğrenci */
       dersDenetle(); gorSec(); ciz();
     });
@@ -1693,10 +1745,12 @@
     for (u in v) if (has(v, u) && v[u] && v[u].kamera && D.davetliler[u]) kamAcik = true;
     kamKarsi(kamAcik);
     if (SFU.kip === 'sfu') {
-      for (u in once) if (has(once, u) && !v[u]) { sfuBirak(u, 'ses'); sfuBirak(u, 'kamera'); }
+      for (u in once) if (has(once, u) && !v[u]) yokBekle(u, true);
+      for (u in v) if (has(v, u) && v[u] && YOK[u]) { clearTimeout(YOK[u]); delete YOK[u]; }
       sfuKarsiBak();                                                     /* SFU: öğrencilerin oturumlarına abone ol (kendi bağlantısı sürer) */
     } else if (SFU.kip && !SFU.baslatiliyor) {                           /* SFU kuruluyorsa bağlantılara dokunma */
-      for (u in P) if (has(P, u) && !v[u]) esKapat(u);                   /* ses kaydı kalkan öğrenci (ayrıldı / koptu) */
+      for (u in P) if (has(P, u) && !v[u]) yokBekle(u, false);            /* ses kaydı kalkan öğrenci (ayrıldı / koptu) */
+      for (u in v) if (has(v, u) && v[u] && P[u] && P[u].yokZ) { clearTimeout(P[u].yokZ); P[u].yokZ = null; }
       for (u in v) {
         if (!has(v, u) || !v[u] || !D.davetliler[u] || v[u].kip === 'sfu') continue;
         cevapla(u, v[u]);
@@ -1704,6 +1758,24 @@
       }
       gorSec();
     }
+  }
+  /* KARARLILIK (08.12.2026): öğrencinin ses kaydı kalktı. Ayrıldıysa kapanır; yalnız veritabanı bağlantısı gidip geldiyse
+     ses (eşten eşe ya da SFU) zaten akıyordur — kayıt geri gelir (öğrenci yeniden yazar), bağlantı bozulmaz. */
+  var YOK_BEKLE = 20000, YOK = {};
+  function yokBekle(u, sfu) {
+    var kapat = function () { if (sfu) { sfuBirak(u, 'ses'); sfuBirak(u, 'kamera'); } else esKapat(u); };
+    if (D.cikiyor || !D.davetliler[u]) { kapat(); return; }
+    if (sfu) {
+      if (YOK[u]) return;
+      iz('yokBekle', u + ' (sfu)');
+      YOK[u] = setTimeout(function () { delete YOK[u]; if (!(D.ogr || {})[u]) kapat(); }, YOK_BEKLE);
+      return;
+    }
+    var p = P[u];
+    if (!p || !p.bagli) { kapat(); return; }
+    if (p.yokZ) return;
+    iz('yokBekle', u);
+    p.yokZ = setTimeout(function () { p.yokZ = null; if (P[u] === p && !(D.ogr || {})[u]) kapat(); }, YOK_BEKLE);
   }
   function ogretmenSes() {                   /* mikrofon ve bağlantı sunucuları hazır: işaretleşme */
     kok.child('ses/ogr').on('value', function (s) {
@@ -1731,6 +1803,7 @@
       if (D.baglanti && !once && !D.cikiyor) {
         if (SFU.kip) kimlikYaz();
         cagrilanlar().forEach(function (o) { if (!derste(o.uid)) cagriYaz(o.uid).catch(function () { }); });
+        hemenDene();
       }
       ciz();
     });
@@ -1767,12 +1840,33 @@
       ciz();
     }, function () { });
     kok.child('ses/ogr/' + UID + '/el').on('value', function (s) { D.el = !!s.val(); ciz(); }, function () { });
-    vt.ref('.info/connected').on('value', function (s) { D.baglanti = !!s.val(); ciz(); });
+    vt.ref('.info/connected').on('value', function (s) {
+      var once = D.baglanti;
+      D.baglanti = !!s.val();
+      if (D.baglanti && !once && D.bagGordu && !D.cikiyor && D.hazir) kaydiTazele();
+      if (D.baglanti) D.bagGordu = true;
+      ciz();
+    });
+  }
+  /* KARARLILIK (08.12.2026): veritabanı bağlantısı gidip geldi — «kopunca sil» kaydımı silmiş olabilir. Ses akıyorsa kayıt
+     aynen (aynı teklif) yeniden yazılır: öğretmen yeniden kurmaz, SFU'da yeniden abone olur. Akmıyorsa her zamanki yol. */
+  function kaydiTazele() {
+    if (SFU.kip === 'sfu') { sfuKaydiYaz(); return; }
+    if (V.pc && V.bagli && V.teklifSon && V.icin && D.ogt && D.ogt.kimlik === V.icin) {
+      iz('kaydiTazele', 'n=' + V.n);
+      try {
+        var r = kok.child('ses/ogr/' + UID);
+        r.onDisconnect().remove();
+        r.update({ n: V.n, icin: V.icin, kip: 'p2p', sfu: null, kamera: !!V.kam, mik: D.mik, teklif: V.teklifSon, t: TS() });
+      } catch (e) { }
+    }
+    hemenDene();
   }
   /* öğrenci: öğretmenin ses kaydı (ortak: ses/ogt; bu öğrenciye özel: ses/ogtk/<uid>) değişti */
   function ogtDegerlendir() {
     if (!D.ogtGeldi || !D.ogtkGeldi) return;
     var v = D.ogt, k = D.ogtk || {};
+    if (v && v.kimlik && D.ogtYokZ) { clearTimeout(D.ogtYokZ); D.ogtYokZ = null; }
     kamKarsi(!!(v && v.kamera));
     if (v && v.kip === 'sfu') {                                /* öğretmen SFU'da: kendi oturumunu aç, öğretmenin izlerine abone ol */
       if (SFU.kip !== 'sfu' && !SFU.baslatiliyor) { if (V.pc) pcKapat(V); sfuBasla().then(function (oldu) { if (!oldu) { SFU.kip = 'p2p'; } ciz(); }); }
@@ -1781,9 +1875,17 @@
     }
     if (SFU.baslatiliyor) { ciz(); return; }                        /* SFU kuruluyor: bağlantıya dokunma */
     if (SFU.kip === 'sfu' && v && v.kimlik) { SFU.kip = null; pcKapat(V); sfuSifirla(); }   /* öğretmen eşten eşe döndü */
-    if (!v || !v.kimlik) { if (V.pc) pcKapat(V); V.icin = null; ciz(); return; }
+    if (!v || !v.kimlik) {
+      /* KARARLILIK (08.12.2026): öğretmenin veritabanı bağlantısı gidip geldi («kopunca sil» kaydını sildi). Ses akıyorsa
+         hemen kapatılmaz; öğretmen kaydını yeniden yazınca (aynı kimlik) bağlantı olduğu gibi sürer. */
+      if (V.pc && V.bagli && !D.cikiyor) {
+        if (!D.ogtYokZ) { iz('ogtYok', 'bekleniyor'); D.ogtYokZ = setTimeout(function () { D.ogtYokZ = null; if (!D.ogt || !D.ogt.kimlik) { iz('ogtYok', 'kapandı'); if (V.pc) pcKapat(V); V.icin = null; ciz(); } }, YOK_BEKLE); }
+        ciz(); return;
+      }
+      if (V.pc) pcKapat(V); V.icin = null; ciz(); return;
+    }
     if (v.kimlik !== V.icin) { V.sonYenile = k.yenile || null; V.deneme = 0; teklifEt(); return; }     /* öğretmen (yeniden) geldi */
-    if ((k.yenile || null) !== V.sonYenile) { V.sonYenile = k.yenile || null; V.deneme = 0; teklifEt(); return; }   /* öğretmen yeniden istedi */
+    if (k.yenile && k.yenile !== V.sonYenile) { V.sonYenile = k.yenile; V.deneme = 0; teklifEt(); return; }   /* öğretmen yeniden istedi */
     if (k.cevap && V.pc && k.cevap.n === V.n && V.cevapN !== V.n && V.pc.signalingState === 'have-local-offer') {
       var pc = V.pc;
       V.cevapN = V.n;
@@ -1851,14 +1953,32 @@
       if (OGR) ogrenciBasla(); else ogretmenBasla();
       ciz();
       olcumBasla();
-      Promise.all([mikAc(false), iceAl()]).then(function (r) {
+      Promise.all([mikAc(false), iceAl(90 * 60000)]).then(function (r) {
         V.ice = r[1] || null;
+        setInterval(iceTazele, 10 * 60000);
         D.hazir = true;
         if (OGR) ogrenciSes(); else ogretmenSes();
         ciz();
       });
     });
     setInterval(sureYaz, 1000);
+    window.addEventListener('online', function () { setTimeout(hemenDene, 800); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') hemenDene(); });
+  }
+  /* KARARLILIK (08.12.2026): TURN kimliği uzun derste süresi dolmadan (en az 1 saat kalsın) yenilenir; açık bağlantılar
+     yenisini öğrenir (yeniden kurulan bağlantı süresi geçmiş kimlikle kalmaz). İlk açılışta alınamadıysa yeniden denenir. */
+  function iceTazele() {
+    if (D.cikiyor) return;
+    iceAl(60 * 60000).then(function (r) {
+      if (!r || (V.ice && JSON.stringify(r.iceServers) === JSON.stringify(V.ice.iceServers))) return;
+      V.ice = r;
+      iz('iceTazele', 'yeni kimlik');
+      var L = [V]; for (var u in P) if (has(P, u)) L.push(P[u]);
+      L.forEach(function (p) {
+        var pc = p.pc; if (!pc || typeof pc.setConfiguration !== 'function') return;
+        try { pc.setConfiguration((p === V && SFU.kip === 'sfu') ? sfuIce() : r); } catch (e) { iz('iceTazeleHata', e && e.message); }
+      });
+    });
   }
   window.KidefCanliOda = { acik: true, oda: ODA, ogrenci: OGR, D: D, V: V, P: P, IST: IST, SFU: SFU, SESLER: SESLER, iz: IZ, izd: IZD,
                            cagir: cagir, sinifiCagir: sinifiCagir, cikar: cikar, sozVer: sozVer, sozAl: sozAl, el: elDegistir,

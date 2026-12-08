@@ -243,6 +243,15 @@
         contain-intrinsic-size: none !important;
         contain: none !important;
       }
+      /* İKİLİ SÜTUN hariç (08.12.2026) — yönetici: "windows bilgisayarda etkileşimli kitaplar ve sınıfiçi materyaller
+         kategorileri dikey olarak görünüyor, kartların üstü görünüyor sadece". Bu iki bölüm .ikili-bolum ızgarasının
+         satırlarını ödünç alıyor (subgrid); Chrome/Edge bölüm ekran dışındayken içini atladığı için ızgara satırını
+         kartsız ölçüp (≈40 px) sabitliyordu, bölüm ekrana gelince de satır büyümüyordu: kartların yalnız tepesi
+         görünüyordu. İki bölüm küçük, çizimi atlamanın kazancı yok. */
+      #home-hub-section .ikili-bolum > .content-section {
+        content-visibility: visible !important;
+        contain-intrinsic-size: none !important;
+      }
     }
     </style>
     <style id="dusuk-guc-stil">
