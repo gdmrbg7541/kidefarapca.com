@@ -102,6 +102,76 @@ window.dismissAlarm = function(btn, teacherId, alarmId) {
     }
 };
 
+/* ======================================================================
+   HATIRLATICI BİLDİRİMİ VE VAKTİ (08.12.2026)
+   ----------------------------------------------------------------------
+   Eskiden öğretmen paneli açılır açılmaz tarayıcının bildirim izni KENDİLİĞİNDEN, açıklamasız soruluyordu
+   (hesap/teacher-admin.js) — «Engelle» denince kumanda bildirimleri de o cihazda bir daha çalışmıyordu. Hatırlatıcı
+   bildirimi «new Notification» ile gösteriliyordu: Android'de bu hata verir, döngü yarıda kalır, hatırlatıcının
+   «bildirildi» işareti kaydedilmezdi. Artık:
+     · izin yalnız öğretmen hatırlatıcı kurarken / ders onaylarken (dokunuşla) ve henüz sorulmadıysa istenir
+       (alarmBildirimIzni — hesap/teacher-admin.js çağırır);
+     · bildirim kumandanın bildirim servis çalışanıyla gösterilir (sistem/tahtabildirim-sw.js; kapsamı
+       sistem/tahtabildirim/ — orada sayfa yok, hiçbir sayfayı denetlemez); bildirime dokununca site öne gelir.
+       Servis çalışanı kurulamazsa masaüstünde sayfa bildirimi; o da olmazsa sessizce geçilir (ekrandaki pencere ve ses
+       her durumda çalışır). Simge sitenin kendi simgesi (eskiden dış bir siteden geliyordu).
+     · vakit: eskiden yalnız saat:dakika TAM eşitse çalıyordu; arka plandaki sekmede zamanlayıcı seyrelince (dakikada
+       bir) o dakika kaçabiliyordu. Artık vaktinden sonraki 5 dakika içinde (bir kez) çalar.
+   ====================================================================== */
+(function () {
+    var SW = 'sistem/tahtabildirim-sw.js', KAPSAM = 'sistem/tahtabildirim/', SIMGE = 'sistem/tahta-ikon-192.png';
+    function izin() { try { return typeof window.Notification === 'function' ? String(Notification.permission) : 'yok'; } catch (e) { return 'yok'; } }
+    function mobil() { var ua = navigator.userAgent || ''; return /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); }
+    /* bildirim servis çalışanı (kumandanın kaydı varsa o döner); etkin olunca çözülür */
+    function kayit() {
+        var sw = navigator.serviceWorker;
+        if (!sw || !sw.register || window.isSecureContext === false) return Promise.reject(new Error('servis çalışanı yok'));
+        return sw.register(SW, { scope: KAPSAM }).then(function (r) {
+            if (r.active) return r;
+            return new Promise(function (coz, red) {
+                var w = r.installing || r.waiting;
+                if (!w) { red(new Error('servis çalışanı etkin değil')); return; }
+                var z = setTimeout(function () { red(new Error('servis çalışanı gecikti')); }, 8000);
+                w.addEventListener('statechange', function () { if (r.active) { clearTimeout(z); coz(r); } });
+            });
+        });
+    }
+    function sayfaBildirimi(baslik, se) {
+        if (mobil()) return;                                          /* telefonda sayfadan bildirim yok (Android'de hata) */
+        try {
+            var b = new Notification(baslik, se);
+            b.onclick = function () { try { window.focus(); } catch (e) { } try { b.close(); } catch (e) { } };
+        } catch (e) { }
+    }
+    window.alarmBildirimi = function (alarm) {
+        if (!alarm || izin() !== 'granted') return;
+        var baslik = 'Ders hatırlatıcısı', govde = String(alarm.note || '') + (alarm.time ? ' · ' + alarm.time : ''), etiket = 'kidef-alarm-' + String(alarm.id);
+        kayit().then(function (r) {
+            return r.showNotification(baslik, { body: govde, tag: etiket, renotify: true, requireInteraction: true, icon: SIMGE, data: { tur: 'alarm', adres: location.href } });
+        }).catch(function () { sayfaBildirimi(baslik, { body: govde, tag: etiket, icon: SIMGE }); });
+    };
+    /* hatırlatıcı kurulurken (dokunuşla): izin henüz sorulmadıysa bir kez sorulur; verilirse servis çalışanı hazırlanır */
+    window.alarmBildirimIzni = function () {
+        var d = izin();
+        if (d === 'granted') { kayit().catch(function () { }); return; }
+        if (d !== 'default') return;
+        var bitti = function () { if (izin() === 'granted') kayit().catch(function () { }); };
+        try {
+            var p = Notification.requestPermission(bitti);                    /* eski Safari: geri çağırmayla */
+            if (p && p.then) p.then(bitti, bitti);
+        } catch (e) { }
+    };
+    /* vakti geldi mi: vaktinden sonraki 5 dakika içinde */
+    window.alarmVakti = function (saat, simdi) {
+        var p = String(saat || '').split(':'), h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+        if (p.length < 2 || isNaN(h) || isNaN(m)) return false;
+        var v = new Date(simdi.getTime());
+        v.setHours(h, m, 0, 0);
+        var fark = simdi.getTime() - v.getTime();
+        return fark >= 0 && fark < 5 * 60000;
+    };
+})();
+
 // 30 saniyede bir saati kontrol et
 setInterval(() => {
     // Sadece dashboard (sistem) veya öğretmen paneli içerisindeyken çalışsın
@@ -121,19 +191,15 @@ setInterval(() => {
     let alarmTriggered = false;
 
     alarms.forEach(alarm => {
-        if (!alarm.isCompleted && !alarm.isNotified && alarm.time === currentTime) {
-            alarm.isNotified = true; // Sadece o dakika içinde bir kez çalması için flag
+        /* vaktinden sonraki 5 dk içinde, bir kez (08.12.2026 — eskiden yalnız tam dakikada: alarm.time === currentTime) */
+        if (!alarm.isCompleted && !alarm.isNotified && alarmVakti(alarm.time, now)) {
+            alarm.isNotified = true; // Sadece bir kez çalması için flag
             alarmTriggered = true;
             playSineWaveAlarm();
-            showAlarmModal(alarm, teacherId);
-            
-            // Masaüstü Bildirimi Gönder
-            if ("Notification" in window && Notification.permission === "granted") {
-                new Notification("⏰ Ders Hatırlatıcısı", {
-                    body: alarm.note,
-                    icon: "https://cdn-icons-png.flaticon.com/512/825/825590.png"
-                });
-            }
+            try { showAlarmModal(alarm, teacherId); } catch (e) { console.warn('Hatırlatıcı penceresi açılamadı:', e); }
+            /* tarayıcı bildirimi servis çalışanıyla (08.12.2026): Android'de new Notification hata veriyor, döngü yarıda
+               kalıyor, «bildirildi» işareti kaydedilmiyordu */
+            try { alarmBildirimi(alarm); } catch (e) { }
         }
     });
 

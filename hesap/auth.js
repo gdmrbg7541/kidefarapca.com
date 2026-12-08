@@ -37,34 +37,175 @@ db = firebase.firestore();
         localStorage.setItem('teacherVersion', TEACHER_VERSION);
     }
 
-    const savedA = localStorage.getItem('mockTeacherApps');
-    if (savedA) appState.teacherApplications = JSON.parse(savedA);
-    
-    const savedAlarms = localStorage.getItem('mockTeacherAlarms');
-    const savedProgress = localStorage.getItem('mockStudentProgress');
-    if (savedAlarms) appState.teacherAlarms = JSON.parse(savedAlarms);
-    if (savedProgress) appState.studentProgress = JSON.parse(savedProgress);
+    /* ÖĞRETMEN NOTLARI KENDİ KAYDINDA (08.12.2026): öğretmen başvuruları, hatırlatıcılar ve öğrenci notları artık bu
+       cihazda saklanmaz — ortak cihazda (sınıf tahtası) sonraki kullanıcı görebiliyordu; eski kopyalar silinir. Notlar ve
+       hatırlatıcılar girişte öğretmenin kendi kaydından gelir (aşağıda ozelDersYukle). */
+    try { ['mockTeacherApps', 'mockTeacherAlarms', 'mockStudentProgress'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { }
 })();
 
 function saveTeachers() {
-    localStorage.setItem('mockTeacherApps', JSON.stringify(appState.teacherApplications));
-    localStorage.setItem('mockTeacherAlarms', JSON.stringify(appState.teacherAlarms));
-    localStorage.setItem('mockStudentProgress', JSON.stringify(appState.studentProgress));
+    /* 08.12.2026: ortak global/appState belgesi artık BÜTÜNÜYLE yazılmaz (sonra kaydeden, öbür cihazın / öğretmenin
+       notlarını siliyordu; belge giriş yapan herkese açıktı). Notlar ve hatırlatıcılar öğretmenin kendi kaydına, yalnız
+       değişen girişler yazılır; eski öğretmen başvuruları (yalnız yönetici) global/appState'in yalnız teacherApplications
+       alanına. Açıklama aşağıda: ÖĞRETMEN NOTLARI VE HATIRLATICILAR KENDİ KAYDINDA. */
+    if (typeof firebase === 'undefined' || !isFirebaseReady) return;
+    try { ozelDersKaydet(); } catch (e) { console.warn('Öğretmen notları kaydedilemedi:', e); }
+    try { basvurulariKaydet(); } catch (e) { console.warn('Öğretmen başvuruları kaydedilemedi:', e); }
+}
 
-    if (typeof firebase !== 'undefined' && isFirebaseReady) {
-        // studentProgress'ten "self" HARİÇ yaz: kullanıcıların kendi ilerlemesi zaten
-        // kullanicilar/{uid}.progress içinde tutuluyor. Böylece global/appState dokümanı
-        // kullanıcı sayısıyla sınırsız büyümez (Firestore 1MB doküman limiti korunur).
-        var _spSave = {};
-        for (var _k in appState.studentProgress) { if (_k !== 'self') _spSave[_k] = appState.studentProgress[_k]; }
-        // kazanimData YAZILMIYOR: global'den hiç geri okunmuyor (paketlerden yeniden kuruluyor) — ölü yük.
-        db.collection('global').doc('appState').set({
-            teacherApplications: appState.teacherApplications,
-            teacherAlarms: appState.teacherAlarms,
-            studentProgress: _spSave
-        }).catch(function(e){ console.warn('global/appState yazılamadı:', e && e.code); });
-        
+/* ======================================================================
+   ÖĞRETMEN NOTLARI VE HATIRLATICILAR KENDİ KAYDINDA (08.12.2026)
+   ----------------------------------------------------------------------
+   Eskiden öğretmen panelindeki «Öğrenci Gelişim Takibi» notları (studentProgress[öğretmen][öğrenci e-postası] =
+   {level, notes}), «Alarm ve Hatırlatıcılar» (teacherAlarms[öğretmen]) ve eski öğretmen başvuruları
+   (teacherApplications: e-posta, telefon, özgeçmiş) ortak global/appState belgesindeydi: her sayfa açılışında giriş
+   yapan HERKESE (öğrencilere de) iniyordu; her kayıtta belge baştan yazıldığı için iki cihaz ya da iki öğretmen
+   birbirinin notunu siliyordu. Artık:
+     · notlar ve hatırlatıcılar öğretmenin KENDİ kaydında (Firestore kuralı: yalnız kendisi ve yönetici okur):
+         kullanicilar/{uid}.ozelDers = {
+           not:   { <öğretmen kimliği>: { <öğrenci e-postası>: { level, notes } } },
+           alarm: { <öğretmen kimliği>: { <alarm kimliği>: { id, time, note, isCompleted, isNotified } } },
+           tasindi: <zaman> }                    (anahtarlar ozelAnahtar() ile kodlu: içlerinde nokta olmaz)
+       Öğretmen kimliği, panelin kullandığı eşleşme: hesap/ogretmen.js'teki listede e-postası olan hesap (hoca1, hoca2 …).
+     · saveTeachers() yalnız DEĞİŞEN girişleri yazar (update + alan yolu): iki cihaz birbirinin notunu silmez.
+     · eski ortak belgedeki kendi notları ve hatırlatıcıları ilk girişte kendi kaydına KOPYALANIR (ozelDers.tasindi);
+       kendi kaydında zaten olan girişin üstüne yazılmaz. Eski belgeden hiçbir şey silinmez.
+     · global/appState'i yalnız YÖNETİCİ okur (eski başvurular, girişte bir kez) ve yalnız teacherApplications alanını
+       yazar (belge baştan yazılmaz). Öğrenci ve öğretmen bu belgeyi artık okumaz: kural yalnız yöneticiye açılabilir
+       (_kaynak/firestore-kurallar-tam-2026-12-08.rules).
+     · çıkışta bellekteki notlar, hatırlatıcılar ve başvurular bırakılır.
+   ====================================================================== */
+var OZEL_DERS = { uid: '', tid: '', yuklendi: false, son: null, bsvSon: null, bsvYuklendi: false };
+function ozelAnahtar(s) {
+    return encodeURIComponent(String(s)).replace(/[.~*!'()]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
+}
+function ozelAnahtarCoz(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+function ozelSahip(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+/* öğretmen panelinin eşleşmesiyle aynı: listede bu e-postayla duran öğretmenin kimliği (yoksa '') */
+function ozelOgretmenKimligi(eposta) {
+    var l = (typeof appState !== 'undefined' && appState && appState.teachers) || [];
+    for (var i = 0; i < l.length; i++) if (eposta && l[i] && l[i].id && l[i].email === eposta) return String(l[i].id);
+    return '';
+}
+function ozelNotTemiz(v) { v = (v && typeof v === 'object') ? v : {}; return { level: String(v.level || ''), notes: String(v.notes || '') }; }
+function ozelAlarmTemiz(a) {
+    return { id: a.id, time: String(a.time || ''), note: String(a.note || ''), isCompleted: !!a.isCompleted, isNotified: !!a.isNotified };
+}
+function ozelSirala(l) { l.sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); }); return l; }
+/* bellekteki hâlin karşılaştırılabilir kopyası: { not: {kodlu e-posta: json}, alarm: {kodlu kimlik: json} } */
+function ozelAnlik(tid) {
+    var o = { not: {}, alarm: {} };
+    var sp = (appState.studentProgress && appState.studentProgress[tid]) || {};
+    for (var e in sp) if (ozelSahip(sp, e)) o.not[ozelAnahtar(e)] = JSON.stringify(ozelNotTemiz(sp[e]));
+    var al = (appState.teacherAlarms && appState.teacherAlarms[tid]) || [];
+    if (Array.isArray(al)) al.forEach(function (a) { if (a && a.id != null) o.alarm[ozelAnahtar(a.id)] = JSON.stringify(ozelAlarmTemiz(a)); });
+    return o;
+}
+function ozelHalaAyni(uid) { try { var c = firebase.auth().currentUser; return !!(uid && c && c.uid === uid); } catch (e) { return false; } }
+/* çıkışta ve her girişin başında: bellekte başka hesabın notu, hatırlatıcısı, başvurusu kalmaz */
+function ozelDersSifirla() {
+    OZEL_DERS.uid = ''; OZEL_DERS.tid = ''; OZEL_DERS.yuklendi = false; OZEL_DERS.son = null; OZEL_DERS.bsvSon = null; OZEL_DERS.bsvYuklendi = false;
+    try {
+        var kendi = appState.studentProgress && appState.studentProgress['self'];
+        appState.studentProgress = {};
+        if (kendi) appState.studentProgress['self'] = kendi;
+        appState.teacherAlarms = {};
+        appState.teacherApplications = [];
+    } catch (e) { }
+}
+function ozelYenidenCiz() {
+    try { if (document.getElementById('teacher-student-progress') && typeof renderStudentProgress === 'function') renderStudentProgress(); } catch (e) { }
+    try { if (document.getElementById('teacher-alarms-list') && typeof renderTeacherAlarms === 'function') renderTeacherAlarms(); } catch (e) { }
+}
+/* girişte (oturumBelgesiniIsle): öğretmenin notları ve hatırlatıcıları kendi kaydından; yönetici eski başvuruları okur */
+function ozelDersYukle(user, data, rol) {
+    ozelDersSifirla();
+    if (!user || user.isAnonymous) return;
+    OZEL_DERS.uid = user.uid;
+    OZEL_DERS.tid = ozelOgretmenKimligi(user.email || '');
+    var oz = (data && data.ozelDers && typeof data.ozelDers === 'object') ? data.ozelDers : {};
+    if (OZEL_DERS.tid) {
+        var tk = ozelAnahtar(OZEL_DERS.tid), nl = (oz.not && oz.not[tk]) || {}, al = (oz.alarm && oz.alarm[tk]) || {}, sp = {}, liste = [];
+        for (var k in nl) if (ozelSahip(nl, k)) sp[ozelAnahtarCoz(k)] = ozelNotTemiz(nl[k]);
+        for (var j in al) if (ozelSahip(al, j) && al[j] && typeof al[j] === 'object' && al[j].id != null) liste.push(ozelAlarmTemiz(al[j]));
+        appState.studentProgress[OZEL_DERS.tid] = sp;
+        appState.teacherAlarms[OZEL_DERS.tid] = ozelSirala(liste);
+        OZEL_DERS.son = ozelAnlik(OZEL_DERS.tid);
+        OZEL_DERS.yuklendi = true;
     }
+    var tasinacak = !!OZEL_DERS.tid && !oz.tasindi;
+    if (rol === 'admin' || tasinacak) ozelEskiBelge(user.uid, rol === 'admin', tasinacak);
+}
+/* eski ortak belge: yönetici her girişte (başvurular); öğretmen kimliği olan hesap, taşınmadıysa bir kez (kendi notları) */
+function ozelEskiBelge(uid, yonetici, tasinacak) {
+    db.collection('global').doc('appState').get().then(function (doc) {
+        if (!ozelHalaAyni(uid) || OZEL_DERS.uid !== uid) return;
+        var d = (doc && doc.exists && doc.data()) || {};
+        if (yonetici) {
+            appState.teacherApplications = Array.isArray(d.teacherApplications) ? d.teacherApplications : [];
+            OZEL_DERS.bsvSon = JSON.stringify(appState.teacherApplications);
+            OZEL_DERS.bsvYuklendi = true;
+            if (appState.teacherApplications.length && document.getElementById('admin-section') && typeof renderAdminPanel === 'function') {
+                try { renderAdminPanel(); } catch (e) { }
+            }
+        }
+        if (tasinacak) ozelTasi(uid, d);
+    }).catch(function () { /* öğretmen: kural yalnız yöneticiye açıldıysa okunamaz — taşınacak bir şey kalmamıştır */ });
+}
+/* eski ortak belgedeki KENDİ notları ve hatırlatıcıları → kendi kaydı (kendi kaydında olan girişin üstüne yazılmaz) */
+function ozelTasi(uid, d) {
+    var tid = OZEL_DERS.tid;
+    if (!tid || !OZEL_DERS.yuklendi) return;
+    var tk = ozelAnahtar(tid), g = {}, n = 0;
+    var esp = (d.studentProgress && typeof d.studentProgress === 'object' && d.studentProgress[tid]) || {};
+    var eal = (d.teacherAlarms && typeof d.teacherAlarms === 'object' && d.teacherAlarms[tid]) || [];
+    var sp = appState.studentProgress[tid] || (appState.studentProgress[tid] = {});
+    var al = appState.teacherAlarms[tid] || (appState.teacherAlarms[tid] = []);
+    if (esp && typeof esp === 'object') for (var e in esp) {
+        if (!ozelSahip(esp, e) || ozelSahip(sp, e)) continue;
+        sp[e] = ozelNotTemiz(esp[e]); g['ozelDers.not.' + tk + '.' + ozelAnahtar(e)] = sp[e]; n++;
+    }
+    if (Array.isArray(eal)) eal.forEach(function (a) {
+        if (!a || typeof a !== 'object' || a.id == null || al.some(function (b) { return String(b.id) === String(a.id); })) return;
+        var x = ozelAlarmTemiz(a); al.push(x); g['ozelDers.alarm.' + tk + '.' + ozelAnahtar(a.id)] = x; n++;
+    });
+    ozelSirala(al);
+    g['ozelDers.tasindi'] = firebase.firestore.FieldValue.serverTimestamp();
+    var once = OZEL_DERS.son, simdi = ozelAnlik(tid);
+    OZEL_DERS.son = simdi;
+    db.collection('kullanicilar').doc(uid).update(g).catch(function (e) {
+        console.warn('Eski öğretmen notları kendi kaydına taşınamadı:', e && e.code);
+        if (OZEL_DERS.son === simdi) OZEL_DERS.son = once;                 /* sonraki kayıt bunları da yazar; sonraki girişte yeniden denenir */
+    });
+    if (n) ozelYenidenCiz();
+}
+/* saveTeachers → yalnız değişen notlar / hatırlatıcılar, öğretmenin kendi kaydına */
+function ozelDersKaydet() {
+    if (!OZEL_DERS.yuklendi || !OZEL_DERS.tid || !OZEL_DERS.son || !ozelHalaAyni(OZEL_DERS.uid)) return;
+    var tk = ozelAnahtar(OZEL_DERS.tid), eski = OZEL_DERS.son, yeni = ozelAnlik(OZEL_DERS.tid), g = {}, n = 0, FV = firebase.firestore.FieldValue;
+    ['not', 'alarm'].forEach(function (t) {
+        var k;
+        for (k in yeni[t]) if (ozelSahip(yeni[t], k) && yeni[t][k] !== eski[t][k]) { g['ozelDers.' + t + '.' + tk + '.' + k] = JSON.parse(yeni[t][k]); n++; }
+        for (k in eski[t]) if (ozelSahip(eski[t], k) && !ozelSahip(yeni[t], k)) { g['ozelDers.' + t + '.' + tk + '.' + k] = FV.delete(); n++; }
+    });
+    if (!n) return;
+    OZEL_DERS.son = yeni;
+    db.collection('kullanicilar').doc(OZEL_DERS.uid).update(g).catch(function (e) {
+        console.warn('Öğretmen notları yazılamadı:', e && e.code);
+        if (OZEL_DERS.son === yeni) OZEL_DERS.son = eski;                  /* sonraki kayıt yeniden dener */
+    });
+}
+/* saveTeachers → eski öğretmen başvuruları (yalnız yönetici; yalnız teacherApplications alanı, belge baştan yazılmaz) */
+function basvurulariKaydet() {
+    if (!OZEL_DERS.bsvYuklendi || appState.userRole !== 'admin' || !ozelHalaAyni(OZEL_DERS.uid)) return;
+    var j = JSON.stringify(appState.teacherApplications || []);
+    if (j === OZEL_DERS.bsvSon) return;
+    var once = OZEL_DERS.bsvSon;
+    OZEL_DERS.bsvSon = j;
+    db.collection('global').doc('appState').set({ teacherApplications: JSON.parse(j) }, { merge: true }).catch(function (e) {
+        console.warn('Öğretmen başvuruları yazılamadı:', e && e.code);
+        if (OZEL_DERS.bsvSon === j) OZEL_DERS.bsvSon = once;
+    });
 }
 
 if (typeof firebase !== 'undefined' && isFirebaseReady) {
@@ -116,6 +257,8 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
                 appState.purchasedPackages = data.packages || [];
                 // Yönetici onaylı canlı dersler (siparişten tanımlanan) profil takvimine yüklensin
                 appState.approvedLessons = Array.isArray(data.dersler) ? data.dersler : [];
+                /* öğretmen notları ve hatırlatıcılar kendi kaydından; yönetici eski başvuruları okur (08.12.2026) */
+                try { ozelDersYukle(user, doc.exists ? data : {}, selectedRole); } catch (e) { console.warn('Öğretmen notları yüklenemedi:', e); }
                 if (!appState.studentProgress["self"]) appState.studentProgress["self"] = {};
                 if (user.email) appState.studentProgress["self"][user.email] = data.progress || {};
 
@@ -126,6 +269,7 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
             }).catch(err => {
                 if (!halaAyni()) return;
                 console.error("Firestore okuma hatası:", err);
+                try { ozelDersSifirla(); } catch (e) { }
                 const fallbackName = user.isAnonymous && appState.currentUserName && appState.currentUserName !== "Misafir Öğrenci" ? appState.currentUserName : (user.displayName || "Öğrenci");
                 basariliGiris(user.email || "anonim", "", fallbackName);
             });
@@ -140,29 +284,9 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
         }
     });
 
-    // Sayfa yüklendiğinde global verileri Firestore'dan al
-    db.collection('global').doc('appState').get().then(doc => {
-        if (doc.exists) {
-            const data = doc.data();
-            if (data.teacherApplications) appState.teacherApplications = data.teacherApplications;
-            if (data.teacherAlarms) appState.teacherAlarms = data.teacherAlarms;
-            if (data.studentProgress) {
-                // Global'den yalnızca öğretmen notları alınır; "self" (kişisel ilerleme) global'de tutulmaz
-                var _spLoad = {};
-                for (var _k in data.studentProgress) { if (_k !== 'self') _spLoad[_k] = data.studentProgress[_k]; }
-                if (appState.studentProgress && appState.studentProgress['self']) _spLoad['self'] = appState.studentProgress['self'];
-                appState.studentProgress = _spLoad;
-            }
-            
-            // Re-render UI if dashboard is active since we got new data
-            if(appState.currentView === 'dashboard-section') {
-                renderPackages();
-                renderOnlinePackages();
-            } else if (appState.userRole === 'admin' && document.getElementById('admin-section')) {
-                if (typeof renderAdminPanel === 'function') renderAdminPanel();
-            }
-        }
-    }).catch(err => console.log(err));
+    /* Sayfa açılışında global/appState artık HERKESE okunmuyor (08.12.2026): içindeki öğretmen notları, hatırlatıcılar
+       ve başvurular giriş yapan her kullanıcıya iniyordu. Öğretmen kendi notlarını girişte kendi kaydından alır;
+       eski başvuruları yalnız yönetici okur (ozelDersYukle). */
 
     
 
@@ -184,7 +308,20 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
     });
 }
 
+/* SAYFA YÜKLENİRKEN GİRİŞ (08.12.2026): oturum haberi sayfanın betikleri bitmeden gelebiliyor — yavaş bağlantıda
+   sistem/router.js henüz inmemişken misafir açılışı «initApp is not defined» hatası veriyor, açılışın bir kısmı
+   (görünüm, paketler) atlanıyordu; girişte de aynı yarış vardı. Belge hâlâ yükleniyorsa iş, bütün betikler (defer
+   dahil) çalıştıktan sonraya (DOMContentLoaded) ertelenir; gelen sıra korunur, o anki rol (selectedRole) saklanır. */
+function sayfaYukleniyorsaErtele(f, args) {
+    if (document.readyState !== 'loading') return false;
+    var rol = selectedRole, a = Array.prototype.slice.call(args || []);
+    document.addEventListener('DOMContentLoaded', function () { selectedRole = rol; f.apply(null, a); }, { once: true });
+    return true;
+}
+
 function initAppAsGuest() {
+    if (sayfaYukleniyorsaErtele(initAppAsGuest, arguments)) return;
+    try { ozelDersSifirla(); } catch (e) { }                 /* çıkışta öğretmen notları bellekte kalmaz (08.12.2026) */
     appState.currentUser = "Misafir Öğrenci";
     appState.userRole = "student";
     appState.purchasedPackages = [];
@@ -581,6 +718,7 @@ function kayitBelgesiYazildi(user, _kayit) {
 window.kidefKayitBelgesiYazildi = kayitBelgesiYazildi;
 
 function basariliGiris(userEmail, userPhone = "", userName = "") {
+    if (sayfaYukleniyorsaErtele(basariliGiris, arguments)) return;      /* 08.12.2026 — açıklama initAppAsGuest'in üstünde */
     appState.currentUser = userEmail;
     appState.currentUserPhone = userPhone;
     appState.currentUserName = userName;

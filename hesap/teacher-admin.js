@@ -949,7 +949,7 @@ function approveTeacherApplication(appId) {
         documentName: app.documentName || 'Yok'
     });
     
-    teacherSchedules[newId] = getDefaultSchedule();
+    teacherSchedules[newId] = (typeof createDefaultSchedule === 'function') ? createDefaultSchedule() : [];   /* getDefaultSchedule hiç yoktu: onay hata verip kaydedilmiyordu (08.12.2026) */
     
     appState.teacherApplications.splice(appIndex, 1);
     saveTeachers();
@@ -3552,9 +3552,9 @@ function renderTeacherPanel() {
     const teacherSection = document.getElementById('teacher-section');
     if (!teacherSection) return;
 
-    if ("Notification" in window && Notification.permission !== "granted") {
-        Notification.requestPermission();
-    }
+    /* Bildirim izni burada artık KENDİLİĞİNDEN sorulmuyor (08.12.2026): panel çizilir çizilmez gelen açıklamasız soruya
+       «Engelle» denince kumanda bildirimleri de o cihazda çalışmıyordu. İzin hatırlatıcı kurulurken / ders onaylanırken
+       (dokunuşla) sorulur — sistem/alarm.js alarmBildirimIzni. */
 
     // Get active teacher ID based on logged in email
     const activeTeacher = appState.teachers.find(t => t.email === appState.currentUser);
@@ -3768,6 +3768,7 @@ function approveLesson(lessonId) {
         });
         updatedCount++;
     });
+    if (updatedCount > 0) { try { if (typeof alarmBildirimIzni === 'function') alarmBildirimIzni(); } catch (e) { } }    /* 08.12.2026 */
     
     saveTeachers();
     
@@ -3929,6 +3930,7 @@ function addTeacherAlarm() {
     const note = document.getElementById('new-alarm-note').value.trim();
 
     if (!time || !note) return showCustomAlert("Lütfen saat ve not alanlarını doldurun.");
+    try { if (typeof alarmBildirimIzni === 'function') alarmBildirimIzni(); } catch (e) { }      /* dokunuşla, henüz sorulmadıysa (08.12.2026) */
 
     if (!appState.teacherAlarms[teacherId]) appState.teacherAlarms[teacherId] = [];
     
@@ -3971,7 +3973,7 @@ function toggleAlarmStatus(teacherId, alarmId) {
 async function removeTeacherAlarm(teacherId, alarmId) {
     appState.teacherAlarms[teacherId] = appState.teacherAlarms[teacherId].filter(a => a.id !== alarmId);
     saveTeachers();
-    renderTeacherAlarmsList();
+    renderTeacherAlarms();          /* eskiden olmayan renderTeacherAlarmsList çağrılıyordu: silinen hatırlatıcı listede kalıyordu (08.12.2026) */
 }
 
 function toggleTeacherPasswordVisibility() {

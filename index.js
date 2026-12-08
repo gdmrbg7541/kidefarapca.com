@@ -22,7 +22,10 @@ document.addEventListener("DOMContentLoaded", () => {
       a.addEventListener("click", function(e) {
         e.preventDefault();
         const targetId = this.getAttribute("href");
-        const targetElement = document.querySelector(targetId);
+        /* yalnız "#" (düğme gibi kullanılan bağlantı — başlıktaki sekmeler, kumanda tuşu): querySelector('#') her
+           dokunuşta hata veriyordu (08.12.2026) */
+        let targetElement = null;
+        try { targetElement = (targetId && targetId.length > 1) ? document.querySelector(targetId) : null; } catch (x) { targetElement = null; }
         
         if (targetElement) {
           targetElement.scrollIntoView({
