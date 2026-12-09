@@ -824,6 +824,30 @@
     '.th-araccip button{flex:none;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;',
     ' font:800 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:8px 12px;min-width:36px}',
     '.th-araccip button:hover{background:rgba(255,255,255,.26)}',
+    /* 09.12.2026: büyütme oranı kırmızı dolgu, beyaz yazı · yatay telefonda yan sütun */
+    '.th-araccip button[data-ac="kat"],.th-araccip button[data-ac="kat"]:hover{background:#E53935;color:#fff;box-shadow:0 2px 8px rgba(229,57,53,.45)}',
+    '.th-araccip.yan{top:50%;left:auto;right:auto;transform:translateY(-50%);flex-direction:column;gap:8px;padding:8px;border-radius:22px;max-width:none;',
+    ' max-height:calc(100vh - 16px);overflow:auto}',
+    '.th-araccip.yan.sag{right:calc(8px + env(safe-area-inset-right,0px))} .th-araccip.yan.sol{left:calc(8px + env(safe-area-inset-left,0px))}',
+    '.th-araccip.yan button{width:46px;height:46px;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:14px}',
+    '.th-araccip.yan button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
+    '.th-araccip.yan button[data-ac="arac"][aria-pressed="true"]{background:#fff;color:#0f2a43}',
+    '.th-araccip.yan.lazer button[data-arac="lazer"][aria-pressed="true"]{background:#ef4444;color:#fff}',
+    '.th-araccip.yan.buyutec button[data-arac="buyutec"][aria-pressed="true"]{background:#16A085;color:#fff}',
+    '.th-araccip.yan button[data-ac="kat"]{border-radius:999px;font-weight:900}',
+    /* panel: lazer ve büyüteç ayarları */
+    '.th-kpanel .th-arayar{margin:10px 0 0;padding:10px 10px 4px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}',
+    '.th-kpanel .th-arayar-bas{font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.75;margin:0 0 6px}',
+    '.th-kpanel .th-ay-satir{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;font-size:13.5px;cursor:pointer}',
+    '.th-kpanel .th-ay-seg{display:inline-flex;flex:none;background:rgba(255,255,255,.1);border-radius:999px;padding:3px;gap:2px}',
+    '.th-kpanel .th-ay-seg button{border:0;border-radius:999px;background:transparent;color:#fff;font:700 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:8px 12px;cursor:pointer}',
+    '.th-kpanel .th-ay-seg button[aria-pressed="true"]{background:#fff;color:#0f2a43}',
+    '.th-kpanel .th-ay-ac{position:relative;flex:none;width:46px;height:28px;border-radius:999px;background:rgba(255,255,255,.22);transition:background .2s}',
+    '.th-kpanel .th-ay-ac::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}',
+    '.th-kpanel .th-ay-satir input{position:absolute;opacity:0;pointer-events:none}',
+    '.th-kpanel .th-ay-satir input:checked + .th-ay-ac{background:#16A085}',
+    '.th-kpanel .th-ay-satir input:checked + .th-ay-ac::after{transform:translateX(18px)}',
+    '.th-kpanel .th-ay-satir input:focus-visible + .th-ay-ac{outline:3px solid #FFC107;outline-offset:2px}',
     /* tahta: lazer tuvali (sayfanın üstünde, perdenin altında), büyüteç */
     '.th-lazer{position:fixed;left:0;top:0;width:100%;height:100%;z-index:28;pointer-events:none}',
     '.th-cerceve.th-buyuk{will-change:transform}',
@@ -3200,9 +3224,10 @@
     var adSatir = '<div class="th-zad th-kad"><span class="th-zsinif">' + kac(kd('th.bu_cihaz', 'Bu cihaz:')) + '</span><b id="thKAd"></b>' +
       '<button type="button" class="th-zadver" data-th="ad" id="thKAdTus"></button></div>';
     c.innerHTML = MOBIL
-      ? '<div class="th-bas">' + isim + cip + '</div>' + adSatir + hedef + '<div class="th-tuslar">' + tuslar + '</div>'
+      ? '<div class="th-bas">' + isim + cip + '</div>' + adSatir + hedef + '<div class="th-tuslar">' + tuslar + '</div>' + arayarHtml()
       : isim + cip + hedef + '<span class="th-bos"></span>' + tuslar;
     if (MOBIL) kumandaTus(); else c.hidden = false;      /* panel yalnız tuşla açılır */
+    if (MOBIL) arayarBagla(c);
     adGosterTazele();
     $('thDurakDug').dataset.durum = '';
     $('thKipDug').addEventListener('click', function () {
@@ -3240,6 +3265,41 @@
     });
     hedefSeciciTazele();
     arayuzTazele();
+  }
+  /* kumanda paneli: LAZER VE BÜYÜTEÇ ayarları (09.12.2026) */
+  function arayarHtml() {
+    var a = aracAyar();
+    var ac = function (ad, metin, deger) {
+      return '<label class="th-ay-satir"><span>' + kac(metin) + '</span><input type="checkbox" data-ay="' + ad + '"' + (deger ? ' checked' : '') + '><i class="th-ay-ac" aria-hidden="true"></i></label>';
+    };
+    return '<div class="th-arayar"><div class="th-arayar-bas">' + kac(kd('th.ay_bas', 'Lazer ve büyüteç')) + '</div>' +
+      '<div class="th-ay-satir"><span>' + kac(kd('th.ay_el', 'Yatay telefonda araçlar')) + '</span><span class="th-ay-seg" role="group">' +
+        '<button type="button" data-ay-el="sol" aria-pressed="' + (a.el === 'sol' ? 'true' : 'false') + '">' + kac(kd('th.ay_sol', 'Solda')) + '</button>' +
+        '<button type="button" data-ay-el="sag" aria-pressed="' + (a.el === 'sag' ? 'true' : 'false') + '">' + kac(kd('th.ay_sag', 'Sağda')) + '</button></span></div>' +
+      ac('lazerKal', kd('th.ay_lazer_kal', 'Lazer bıraktığım yerde kalsın'), a.lazerKal) +
+      ac('buyutecKal', kd('th.ay_buyutec_kal', 'Büyüteç bıraktığım yerde kalsın'), a.buyutecKal) +
+      '</div>';
+  }
+  function arayarBagla(c) {
+    [].forEach.call(c.querySelectorAll('[data-ay-el]'), function (b) {
+      b.addEventListener('click', function () {
+        var el = b.getAttribute('data-ay-el') === 'sol' ? 'sol' : 'sag';
+        aracAyarYaz({ el: el });
+        [].forEach.call(c.querySelectorAll('[data-ay-el]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        if (IA.cip) aracCipKur();
+      });
+    });
+    [].forEach.call(c.querySelectorAll('input[data-ay]'), function (g) {
+      g.addEventListener('change', function () {
+        var o = {}; o[g.getAttribute('data-ay')] = !!g.checked;
+        aracAyarYaz(o);
+        /* araç açık ve şu an bırakılmışsa yeni ayar hemen: kalsın → bırakılan yerde görünür, kalmasın → gizlenir */
+        if (IA.arac && !IA.basili && IA.sonBilgi) {
+          if (kalsinMi()) { IA.gizli = false; isaretGonder(dinlenBilgi(), true); halkaDinlen(); kCapa(true); }
+          else { IA.gizli = true; isaretGonder(gizleBilgi(), true); halkaYerlestir(0, 0, false); kCapa(false); }
+        }
+      });
+    });
   }
   /* ------------------------------------------------ HEDEF TAHTA (bilgisayar) */
   function tahtaListesi() {
@@ -3746,6 +3806,45 @@
   var IA = { arac: null, alan: null, halka: null, cip: null, n: 0, son: 0, z: null, bekleyen: null, sonBilgi: null,
              basili: false, k: 2, fare: false, tur: null, sonYer: null, capa: null, mx: null, my: null, tekerZ: null };
   function sayfaNo() { return S.lider ? Y.d : Z.d; }
+  /* ARAÇ AYARLARI (09.12.2026) — yönetici: "telefonu kumanda olarak kullandığımda ve yatay çevirdiğimde büyüteç ve lazer
+     araçları ekranın sağına veya soluna alınsın, solak ve sağlaklara göre ayarlanabilsin, ayrıca büyüteç x leri kırmızı
+     dolgu beyaz yazı olsun, büyüteçte iken diyelimki 2 parmakla ekranı sürükledik büyüteç kapansın, bi yerden bi yere
+     sürekli açık kalarak ya da sürüklenerek gitmesin dokunma nasılsa öyle olsun, tıklanan yerde büyüteç veya lazerin
+     sürekli kalıp kalmayacağı ilgili ayarlara eklensin".
+       · el: 'sag' | 'sol' — yatay telefonda araç çubuğu ekranın sağında / solunda, dikey sütun (aracCipKur).
+       · lazerKal / buyutecKal: parmak kalkınca tahtada bırakılan yerde kalsın mı. Kalmasın: kalkınca tahtada gizlenir
+         (isaret.gz), yeni dokunuşta dokunulan yerde belirir. Varsayılan: lazer kalır (22.10.2026 isteği), büyüteç kalmaz.
+       · Her yeni dokunuşta tahtadaki nokta / mercek eski yerinden süzülmez, dokunulan yere atlar (isaretUygula).
+       · Büyüteç açıkken iki parmak: büyüteç kapanır (tahta alanı dışında; alanda iki parmak sayfayı kaydırır).
+     Ayarlar kumanda panelinde «Lazer ve büyüteç» bölümünde; bu cihazda saklanır (kidef_arac_ayar). */
+  function aracAyar() {
+    var a = { el: 'sag', lazerKal: true, buyutecKal: false };
+    try {
+      var v = JSON.parse(localStorage.getItem('kidef_arac_ayar') || 'null');
+      if (v && typeof v === 'object') {
+        if (v.el === 'sol') a.el = 'sol';
+        if (typeof v.lazerKal === 'boolean') a.lazerKal = v.lazerKal;
+        if (typeof v.buyutecKal === 'boolean') a.buyutecKal = v.buyutecKal;
+      }
+    } catch (e) { }
+    return a;
+  }
+  function aracAyarYaz(d) {
+    var a = aracAyar();
+    for (var k in d) if (has(d, k)) a[k] = d[k];
+    try { localStorage.setItem('kidef_arac_ayar', JSON.stringify(a)); } catch (e) { }
+    return a;
+  }
+  function kalsinMi(a) { var y = aracAyar(); return (a || IA.arac) === 'lazer' ? y.lazerKal : y.buyutecKal; }
+  /* yatay telefon: araç çubuğu yanda */
+  function yanCubuk() {
+    if (!MOBIL) return false;
+    var kaba = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var kisa = Math.min(screen.width || 9999, screen.height || 9999);
+    return kaba && kisa < 600 && window.innerWidth > window.innerHeight;
+  }
+  /* parmak kalktı, ayar «kalmasın»: tahtada gizlenir (yer bilgisi korunur: kat değişince boşuna gösterilmez) */
+  function gizleBilgi() { var o = dinlenBilgi(); o.gz = 1; return o; }
   function sinirla(v) { v = +v; return isNaN(v) ? 0.5 : Math.min(1, Math.max(0, v)); }
   function caretAl(doc, x, y) {
     try {
@@ -3977,6 +4076,7 @@
   /* bırakılan yer kumandada da işaretli kalır; sayfa kayınca kelimesiyle gider */
   function halkaDinlen() {
     if (!IA.arac || IA.basili) return;
+    if (IA.gizli) { halkaYerlestir(0, 0, false); if (ALAN.nokta && ALAN.aktif === null) ALAN.nokta.hidden = true; return; }
     if (alanAcikMi()) { halkaYerlestir(0, 0, false); alanNoktaTazele(); return; }   /* tahta alanında işaret alanın içinde */
     var p = IA.sonBilgi ? isaretNokta(IA.sonBilgi) : null;
     if (!p) { halkaYerlestir(0, 0, false); return; }
@@ -3994,11 +4094,19 @@
     h.id = 'thIsaretHalka'; h.className = 'th-isaret-halka'; h.hidden = true;
     document.body.appendChild(h);
     IA.alan = al; IA.halka = h;
-    var aktif = null;
+    var aktif = null, dokun = {};
     function bas(e) {
       if (alanAcikMi()) return;                         /* tahta alanı açıkken sayfadan gösterilmez */
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
+      if (e.pointerType !== 'mouse') {
+        if (aktif === null) dokun = {};                   /* kaçan kalkış haberi birikmesin */
+        dokun[e.pointerId] = 1;
+        /* 09.12.2026: büyüteç açıkken iki parmak → büyüteç kapanır */
+        if (Object.keys(dokun).length >= 2 && IA.arac === 'buyutec') { dokun = {}; aktif = null; IA.basili = false; aracSec(null); return; }
+        if (aktif !== null && aktif !== e.pointerId) return;   /* ikinci parmak (lazer): yok sayılır */
+      }
+      IA.gizli = false;
       aktif = e.pointerId; IA.fare = e.pointerType === 'mouse'; turGor(e.pointerType);
       if (!IA.fare) { try { al.setPointerCapture(e.pointerId); } catch (x) { } }
       IA.basili = true; kCapa(false);
@@ -4031,8 +4139,17 @@
       if (alanAcikMi()) return;
       if (e.pointerType === 'mouse') {
         if (e.type === 'pointerup') return;             /* fare: tıklayınca bırakılmaz, yüzeyden çıkınca */
-      } else if (aktif !== e.pointerId) return;
+      } else {
+        delete dokun[e.pointerId];
+        if (aktif !== e.pointerId) return;
+      }
       aktif = null; IA.basili = false;
+      if (e.pointerType !== 'mouse' && !kalsinMi()) {          /* 09.12.2026: «kalmasın» — parmak kalkınca gizlenir */
+        IA.gizli = true;
+        if (IA.sonBilgi) isaretGonder(gizleBilgi(), true);
+        halkaYerlestir(0, 0, false); kCapa(false);
+        return;
+      }
       if (IA.sonBilgi) isaretGonder(dinlenBilgi(), true);   /* 2. sürüm: nokta bırakılan yerde durur */
       halkaDinlen(); kCapa(true);
     }
@@ -4082,6 +4199,7 @@
         var b = e.target && e.target.closest ? e.target.closest('button') : null;
         if (!b) return;
         if (b.getAttribute('data-ac') === 'kapat') aracSec(null);
+        else if (b.getAttribute('data-ac') === 'arac') { var ya = b.getAttribute('data-arac'); if (ya && ya !== IA.arac) aracSec(ya); }
         else if (b.getAttribute('data-ac') === 'alan') alanDegistir();
         else if (b.getAttribute('data-ac') === 'kat') {
           /* 8× (09.12.2026) — yönetici: "kumanda olan cihazda büyütme özelliğini daha da arttırabilmek istiyorum en fazla 3x
@@ -4089,14 +4207,24 @@
           var KATLAR = [1.5, 2, 3, 4, 6, 8], ki = KATLAR.indexOf(+IA.k);
           IA.k = KATLAR[(ki + 1) % KATLAR.length];
           aracCipKur();
-          if (IA.sonBilgi) isaretGonder(IA.basili ? IA.sonBilgi : dinlenBilgi(), true);
+          if (IA.sonBilgi && !IA.gizli) isaretGonder(IA.basili ? IA.sonBilgi : dinlenBilgi(), true);
         }
       });
     }
     var fare = IA.tur ? IA.tur === 'fare' : !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
     var lazer = IA.arac === 'lazer';
-    c.className = 'th-araccip ' + IA.arac;
     var alan = alanAcikMi();
+    if (yanCubuk()) {                                                /* 09.12.2026: yatay telefon — sağda / solda dikey sütun */
+      c.className = 'th-araccip yan ' + aracAyar().el + ' ' + IA.arac;
+      c.innerHTML =
+        '<button type="button" data-ac="arac" data-arac="lazer" aria-pressed="' + (lazer ? 'true' : 'false') + '" title="' + kac(kd('th.lazer', 'Lazer')) + '" aria-label="' + kac(kd('th.lazer', 'Lazer')) + '">' + SVG.lazer + '</button>' +
+        '<button type="button" data-ac="arac" data-arac="buyutec" aria-pressed="' + (lazer ? 'false' : 'true') + '" title="' + kac(kd('th.buyutec', 'Büyüteç')) + '" aria-label="' + kac(kd('th.buyutec', 'Büyüteç')) + '">' + SVG.buyutec + '</button>' +
+        (lazer ? '' : '<button type="button" data-ac="kat" title="' + kac(kd('th.buyutec_kat', 'Büyütme oranı')) + '">' + String(IA.k).replace('.', ',') + '×</button>') +
+        '<button type="button" data-ac="alan" aria-pressed="' + (alan ? 'true' : 'false') + '" title="' + kac(kd('th.alan_ip', 'Tahtanın oranında alan: içinde tahtanın görüntüsü')) + '" aria-label="' + kac(kd('th.alan', 'Alan')) + '">' + IK_ALAN + '</button>' +
+        '<button type="button" data-ac="kapat" title="' + kac(kd('th.arac_kapat', 'Kapat')) + '" aria-label="' + kac(kd('th.arac_kapat', 'Kapat')) + '">✕</button>';
+      return;
+    }
+    c.className = 'th-araccip ' + IA.arac;
     c.innerHTML = '<i class="th-acnokta"></i><span>' + kac(alan
         ? (lazer ? kd('th.lazer_cip_alan', 'Lazer açık') : kd('th.buyutec_cip_alan', 'Büyüteç açık'))
         : lazer
@@ -4137,7 +4265,10 @@
     if (ALAN.acik) alanKur(); else alanKaldir();
     aracCipKur();
     cubukTazele();
-    if (son) { IA.sonBilgi = son; isaretGonder(dinlenBilgi(), true); halkaDinlen(); kCapa(true); }
+    IA.gizli = false;
+    if (son && !kalsinMi(a) && !(window.matchMedia && window.matchMedia('(pointer: fine)').matches)) {   /* 09.12.2026: dokununca görünür */
+      IA.sonBilgi = son; IA.gizli = true; halkaYerlestir(0, 0, false);
+    } else if (son) { IA.sonBilgi = son; isaretGonder(dinlenBilgi(), true); halkaDinlen(); kCapa(true); }
     IA.oto = oto;
   }
   document.addEventListener('keydown', function (e) { if (IA.arac && (e.key === 'Escape' || e.key === 'Esc')) aracSec(null); });
@@ -4477,6 +4608,7 @@
   function alanNoktaTazele() {
     if (!ALAN.nokta) return;
     if (ALAN.aktif !== null) return;
+    if (IA.gizli) { ALAN.nokta.hidden = true; return; }
     var C = ALAN.canli, v = IA.sonBilgi, p = null, b = C || ALAN.G;
     if (!b || !(b.w > 0) || !v) { ALAN.nokta.hidden = true; return; }
     if (C) {
@@ -4517,6 +4649,13 @@
     function gosterBitir() {
       if (ALAN.aktif === null) return;
       ALAN.aktif = null; IA.basili = false;
+      if (!IA.fare && !kalsinMi()) {                           /* 09.12.2026: «kalmasın» */
+        IA.gizli = true;
+        if (IA.sonBilgi) isaretGonder(gizleBilgi(), true);
+        if (ALAN.nokta) ALAN.nokta.hidden = true;
+        kCapa(false);
+        return;
+      }
       if (IA.sonBilgi) isaretGonder(dinlenBilgi(), true);
       alanNoktaTazele(); kCapa(true);
     }
@@ -4527,7 +4666,7 @@
       if (!has(P, e.pointerId)) sayi++;
       P[e.pointerId] = e.clientY;
       if (sayi >= 2) { gosterBitir(); kayY = ort(); return; }   /* iki parmak: kaydırma */
-      ALAN.aktif = e.pointerId; IA.fare = e.pointerType === 'mouse'; turGor(e.pointerType);
+      ALAN.aktif = e.pointerId; IA.fare = e.pointerType === 'mouse'; turGor(e.pointerType); IA.gizli = false;
       IA.basili = true; kCapa(false);
       GOR.girdi = SIMDI(); UYANIK.dokunus = SIMDI();
       var p = nokta(e);
@@ -4557,6 +4696,8 @@
     y.addEventListener('wheel', function (e) { e.preventDefault(); alanKaydir(e.deltaY * (ALAN.canli ? ALAN.s : 1)); }, { passive: false });
   }
   window.addEventListener('resize', function () { if (ALAN.kap) alanBoyut(); });
+  var CIP_YAN = null;
+  window.addEventListener('resize', function () { var y = yanCubuk(); if (IA.cip && y !== CIP_YAN) aracCipKur(); CIP_YAN = y; });
 
   /* ---------------------------------------------------------- tahtada çizim */
   var IZ = { tuval: null, nokta: null, raf: 0, tz: 0, x: null, y: null, hx: null, hy: null, vx: 0, vy: 0, iz: [], up: true,
@@ -4646,7 +4787,7 @@
     return true;
   }
   function isaretSifirla() {
-    IZ.a = null; IZ.v = null; IZ.n = null; IZ.x = null; IZ.vx = IZ.vy = 0; IZ.up = true; IZ.dene = 0;
+    IZ.a = null; IZ.v = null; IZ.n = null; IZ.x = null; IZ.vx = IZ.vy = 0; IZ.up = true; IZ.dene = 0; IZ.gz = false;
     clearTimeout(IZ.deneZ); tCapa(false);
     lazerGizle(); mercekKapat(); buyutecKapat();
   }
@@ -4664,8 +4805,19 @@
     if (IZ.a === v.a && IZ.n === v.n) return;                   /* bu kayıt zaten uygulandı */
     if (v.a !== 'lazer' && v.a !== 'buyutec') { isaretSifirla(); return; }
     /* «bırakıldı» ya da 15 sn'den eski (kalkış haberi gelmemiş) kayıt: yerinde durur */
+    if (v.gz) { isaretGizle(v); return; }                      /* 09.12.2026: kumandada parmak kalktı, ayar «kalmasın» */
     var hareket = !v.up && !(typeof v.z === 'number' && sunucuZaman() - v.z > 15000);
     isaretUygula(v, hareket);
+  }
+  function isaretGizle(v) {
+    if (IZ.a && IZ.a !== v.a) isaretSifirla();
+    IZ.a = v.a; IZ.v = v; IZ.n = v.n; IZ.up = true; IZ.gz = true;
+    if (IZ.raf) { cancelAnimationFrame(IZ.raf); IZ.raf = 0; }
+    IZ.tz = 0; IZ.vx = IZ.vy = 0;
+    tCapa(false);
+    lazerGizle();
+    if (IZ.mercek && IZ.mercek.kap) IZ.mercek.kap.classList.add('gizli');
+    if (IZ.zoom) buyutecKapat();
   }
   function isaretUygula(v, hareket) {
     if (IZ.a && IZ.a !== v.a) isaretSifirla();
@@ -4684,10 +4836,12 @@
     IZ.amp = Math.min(5, Math.max(1, gw / Math.max(240, +v.w || gw)));
     var yeni = !IZ.a;
     IZ.a = v.a;
-    if (yeni || IZ.x === null) { IZ.x = p.x; IZ.y = p.y; IZ.vx = IZ.vy = 0; IZ.iz = []; }
+    /* 09.12.2026: yeni dokunuş (önceki bırakılmış ya da gizli) — eski yerinden süzülmez, dokunulan yere atlar */
+    if (yeni || IZ.x === null || IZ.gz || (IZ.up && hareket)) { IZ.x = p.x; IZ.y = p.y; IZ.vx = IZ.vy = 0; IZ.iz = []; }
+    IZ.gz = false;
     IZ.hx = p.x; IZ.hy = p.y; IZ.up = !hareket;
     if (v.a === 'lazer') noktaGoster();
-    else if (mercekAc(v)) { if (IZ.zoom) buyutecKapat(); mercekYerlestir(); }
+    else if (mercekAc(v)) { if (IZ.zoom) buyutecKapat(); if (IZ.mercek && IZ.mercek.hazir) IZ.mercek.kap.classList.remove('gizli'); mercekYerlestir(); }
     else tamBuyut(v, p);                                        /* mercek kurulamadı: eskisi gibi */
     tCapa(true);
     lazerCalis();
@@ -4853,7 +5007,7 @@
   }
   function lazerCiz() {
     IZ.raf = 0;
-    if (IZ.x === null || !IZ.a) { IZ.tz = 0; return; }
+    if (IZ.x === null || !IZ.a || IZ.gz) { IZ.tz = 0; return; }
     var now = SIMDI(), dt = IZ.tz ? Math.min(0.05, Math.max(0.004, (now - IZ.tz) / 1000)) : 1 / 60;
     IZ.tz = now;
     izleyici(dt);
@@ -5303,7 +5457,7 @@
       IZ.mercek = M;
       mercekBoyut();
       M.A = aynaAc(od, ifr, null);
-      aynaHazirBekle(M.A, function () { if (IZ.mercek === M) { M.kap.classList.remove('gizli'); mercekYerlestir(); } });
+      aynaHazirBekle(M.A, function () { M.hazir = true; if (IZ.mercek === M && !IZ.gz) { M.kap.classList.remove('gizli'); mercekYerlestir(); } });
       return true;
     } catch (e) {
       mercekKapat();
