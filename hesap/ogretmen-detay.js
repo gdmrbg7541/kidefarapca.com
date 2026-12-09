@@ -184,10 +184,13 @@
 
     /* NEREDE (02.11.2026): sistem/kullanimsure.js sayfa türüne göre de yazar (kullanim.alan) */
     var ALANLAR = [['site', 'Ana sayfa'], ['kitap', 'Dijital kitap'], ['defter', 'Defter'],
-                   ['tahta', 'Tahta'], ['kumanda', 'Kumanda'], ['canli', 'Canlı ders'], ['etkinlik', 'Etkinlik ve araçlar']];
+                   ['tahta', 'Tahta'], ['canli', 'Canlı ders'], ['etkinlik', 'Etkinlik ve araçlar']];
     /* KUMANDA AYRI (04.12.2026): tahta.html'in kumanda yanı ve canlı ders ayrı sayılıyor; tahtaya yansıtılan gün (tahtaGun) */
     function alanSatiri(A, TG) {
-        A = A || {};
+        /* TAHTA TEK BAŞLIK (09.12.2026): kumanda ile tahta aynı dersin iki ucu — tek «Tahta», ikisinden büyüğü */
+        var B = {}; A = A || {};
+        Object.keys(A).forEach(function (k) { if (k !== 'kumanda') B[k] = A[k]; });
+        B.tahta = Math.max(+A.tahta || 0, +A.kumanda || 0); A = B;
         var p = ALANLAR.filter(function (x) { return (+A[x[0]] || 0) >= 60; }).map(function (x) {
             return '<span><b>' + esc(sure(A[x[0]])) + '</b> ' + esc(x[1]) + '</span>';
         });

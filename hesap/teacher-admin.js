@@ -1503,10 +1503,11 @@ function openStudentCard(uidEnc) {
         try { sonYazi = new Date(o.son).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
         catch (x) { sonYazi = _aogGun(o.son); }
     }
-    var ALAN = [['site', 'Ana sayfa'], ['kitap', 'Dijital kitap'], ['defter', 'Defter'], ['tahta', 'Tahta'], ['kumanda', 'Kumanda'],
+    var ALAN = [['site', 'Ana sayfa'], ['kitap', 'Dijital kitap'], ['defter', 'Defter'], ['tahta', 'Tahta'],
                 ['canli', 'Canlı ders'], ['etkinlik', 'Etkinlik ve araçlar']];        /* KUMANDA AYRI (04.12.2026) */
-    var alan = ALAN.filter(function (x) { return (+o.alan[x[0]] || 0) >= 60; })
-        .map(function (x) { return '<span><b>' + e(_sureBicim(o.alan[x[0]])) + '</b> ' + x[1] + '</span>'; }).join('');
+    var _al = _tahtaAlan(o.alan);                               /* TAHTA TEK BAŞLIK (09.12.2026) */
+    var alan = ALAN.filter(function (x) { return (+_al[x[0]] || 0) >= 60; })
+        .map(function (x) { return '<span><b>' + e(_sureBicim(_al[x[0]])) + '</b> ' + x[1] + '</span>'; }).join('');
     var kul = (o.sure || o.gun)
         ? '<div class="sc-kutular">' + kutu(e(_sureBicim(o.sure)), 'toplam süre') + kutu(o.gun, 'gün girdi') +
           kutu(e(_sureBicim(o.hafta)), 'son 7 gün') + (o.oturum ? kutu(o.oturum, 'ziyaret') : '') + '</div>' +
@@ -2427,15 +2428,20 @@ function _aogOturumDilim(n) {
    çok siteyi kullanandan en az kullanana, en son kullanandan en eski kullanana
    göre sıralayabilelim". ad | sure | son; seçim hatırlanır. */
 /* + ogrenci (21.10.2026): "en çok öğrencisi bulunanlardan da" — kendi sınıf listesindeki öğrenci sayısı */
-var _aogSira = (function () { try { var v = localStorage.getItem('kidef_aog_sira'); return /^(ad|sure|son|ogrenci|kayit|oturum|kumanda)$/.test(v || '') ? v : 'ad'; } catch (e) { return 'ad'; } })();
+var _aogSira = (function () { try { var v = localStorage.getItem('kidef_aog_sira'); if (v === 'kumanda') v = 'tahta'; return /^(ad|sure|son|ogrenci|kayit|oturum|tahta)$/.test(v || '') ? v : 'ad'; } catch (e) { return 'ad'; } })();
 /* KUMANDA SÜZGECİ (04.12.2026) — yönetici: "yönetici kısmında en çok tahtayı başka bi cihazı kumanda olarak kullananlara göre de
    filtreleyebilmek istiyorum". Tahtaya yansıtmanın süresi: kumanda yanı (kullanim.alan.kumanda — bilgisayar ya da telefon,
    tahta.html?rol=yansit) + tahta yanı (alan.tahta); canlı ders ayrı (alan.canli). sistem/kullanimsure.js bunları 04.12.2026'dan
    beri ayırır; öncesinde üçü de alan.tahta'daydı. Gün: kullanim.tahtaGun. Süzgeç «Kumandayla tahta» (en az 1 dk), sıralama
    «En çok kumanda»; kartta «tahta 3 sa 10 dk · 12 gün». */
+/* TAHTA TEK BAŞLIK (09.12.2026) — yönetici: "kumanda ismi olmasın filtrelerde iptal edelim, tahta başlığında birleşsin,
+   aynı şeye denk geliyor". Kumanda (öğretmenin cihazı) ile tahta (sınıf ekranı) aynı dersin iki ucu: ikisi toplanınca süre
+   iki kat çıkıyordu. Artık tek «Tahta» değeri = ikisinden BÜYÜĞÜ. Kayıt (sistem/kullanimsure.js) eskisi gibi ayrı tutar. */
+function _tahtaSn(a) { a = a || {}; return Math.round(Math.max(+a.tahta || 0, +a.kumanda || 0)); }
+function _tahtaAlan(a) { var b = {}; a = a || {}; Object.keys(a).forEach(function (k) { if (k !== 'kumanda') b[k] = a[k]; }); b.tahta = _tahtaSn(a); return b; }
 function _aogKumanda(kul) {
     var a = (kul && kul.alan) || {}, g = (kul && kul.tahtaGun) || {};
-    return { sn: Math.round((+a.kumanda || 0) + (+a.tahta || 0)), gun: Object.keys(g).length };
+    return { sn: _tahtaSn(a), gun: Object.keys(g).length };
 }
 /* ÖĞRETMENLER BİR ARADA (02.11.2026) — birleşik bölüm, iç liste, büyük sayılar, kayıt tarihi,
    en alttaki Beklenen Destek için biçim (yalnız yönetici panelinde). */
@@ -3099,7 +3105,7 @@ function renderAdminTeacherList(kaynak) {
                     '<button type="button" class="aog-kart" data-aog-ara="' + _fbEsc(ara) + '" data-aog-durum="' + durumAd + '"' +
                     ' data-aog-ad="' + _fbEsc(siraAd) + '" data-aog-sure="' + (kul.toplamSn || 0) + '" data-aog-son="' + sonMs + '"' +
                     ' data-aog-ogrenci="' + (say.ogrenci || 0) + '" data-aog-sinif="' + (say.sinif || 0) + '"' +
-                    ' data-aog-kayit="' + kayitMs + '" data-aog-oturum="' + _aogOturumSayi(kul.oturum) + '" data-aog-kumanda="' + kmd.sn + '"' +
+                    ' data-aog-kayit="' + kayitMs + '" data-aog-oturum="' + _aogOturumSayi(kul.oturum) + '" data-aog-tahta="' + kmd.sn + '"' +
                     ' data-aog-uid="' + _fbEsc(uid) + '"' +
                     ' onclick="adminOgretmenDetay(\'' + uid + '\')" title="Ayrıntılar, ücret durumu, takvim ve anket">' +
                       '<span class="aog-avatar" style="background:hsl(' + ton + ',70%,93%); color:hsl(' + ton + ',45%,32%);">' + _fbEsc(harf) + '</span>' +
@@ -3126,7 +3132,7 @@ function renderAdminTeacherList(kaynak) {
                        : (id === 'ogrenci' ? 'Sınıf listesindeki öğrenci sayısına göre, çoktan aza'
                        : (id === 'kayit' ? 'Kayıt tarihine göre, yeniden eskiye (ay başlıklarıyla)'
                        : (id === 'oturum' ? 'Oturum (siteye giriş) sayısına göre, çoktan aza'
-                       : (id === 'kumanda' ? 'Tahtayı başka bir cihazı kumanda yaparak kullanma süresine göre, çoktan aza' : 'Ada göre, baş harf başlıklarıyla')))));
+                       : (id === 'tahta' ? 'Tahtaya yansıtma süresine göre, çoktan aza' : 'Ada göre, baş harf başlıklarıyla')))));
                 return '<button type="button" class="aog-suz aog-sir' + (_aogSira === id ? ' sec' : '') + '" data-aog-sira="' + id + '" title="' + ip + '"' +
                     ' onclick="adminOgretmenSirala(\'' + id + '\')">' + yazi + '</button>';
             };
@@ -3166,7 +3172,7 @@ function renderAdminTeacherList(kaynak) {
                 '<div class="aogk-panel" data-aogk-panel="suz" hidden>' +
                   '<div class="aogk-grup" data-ad="Durum"><span class="aogk-etiket">Durum</span>' +
                     suz('hepsi', 'Hepsi') + suz('onayli', 'Onaylı') + suz('bekliyor', 'Onay bekleyen') + suz('reddedildi', 'Reddedilen') +
-                    suz('destek', _aik('kalp') + 'Destek bildirimi') + suz('kumanda', 'Kumandayla tahta') + '</div>' +              /* KUMANDA SÜZGECİ (04.12.2026) */
+                    suz('destek', _aik('kalp') + 'Destek bildirimi') + suz('tahta', 'Tahta') + '</div>' +              /* KUMANDA SÜZGECİ (04.12.2026) */
                   /* OTURUM SÜZGECİ (08.11.2026): durum süzgeciyle birlikte uygulanır */
                   '<div class="aogk-grup" data-ad="Oturum"><span class="aogk-etiket" title="Oturum: siteye giriş sayısı — 30 dakikadan uzun aradan sonraki her giriş yeni oturum sayılır">Oturum</span>' +
                     oturumCip('hepsi', 'Hepsi') + _AOG_OTURUM.map(function (d) { return oturumCip(d[0], d[1]); }).join('') + '</div>' +
@@ -3174,7 +3180,7 @@ function renderAdminTeacherList(kaynak) {
                 '<div class="aogk-panel" data-aogk-panel="sir" hidden>' +
                   '<div class="aogk-grup"><span class="aogk-etiket">Sırala</span>' +
                     sira('ad', 'A → Z') + sira('sure', 'En çok kullanan') + sira('son', 'Son kullanan') + sira('ogrenci', 'En çok öğrencisi') +
-                    sira('kayit', 'Kayıt tarihi') + sira('oturum', 'En çok oturum') + sira('kumanda', 'En çok kumanda') + '</div>' +
+                    sira('kayit', 'Kayıt tarihi') + sira('oturum', 'En çok oturum') + sira('tahta', 'En çok tahta') + '</div>' +
                 '</div>' +
                 '<div class="aog-grid" id="aogGrid">' + kartlar +
                   '<p class="aog-bos" id="aogBos" style="display:none;">Bu süzgece uyan öğretmen yok.</p></div>';
@@ -3246,7 +3252,7 @@ function adminOgretmenSuz(yeni) {
         else if (uy && _aogSuzgec === 'bekliyor') uy = k.getAttribute('data-aog-durum') === 'bekliyor';
         else if (uy && _aogSuzgec === 'reddedildi') uy = k.getAttribute('data-aog-durum') === 'reddedildi';
         else if (uy && _aogSuzgec === 'destek') uy = !!k.querySelector('[data-dst-rozet] .dst-cip.bekliyor');
-        else if (uy && _aogSuzgec === 'kumanda') uy = (parseFloat(k.getAttribute('data-aog-kumanda')) || 0) >= 60;   /* KUMANDA SÜZGECİ (04.12.2026) */
+        else if (uy && _aogSuzgec === 'tahta') uy = (parseFloat(k.getAttribute('data-aog-tahta')) || 0) >= 60;   /* KUMANDA SÜZGECİ (04.12.2026) */
         /* OTURUM SÜZGECİ (08.11.2026): oturum aralığı da uymalı */
         if (uy && _aogOturum !== 'hepsi') uy = _aogOturumDilim(k.getAttribute('data-aog-oturum')) === _aogOturum;
         k.style.display = uy ? '' : 'none';
@@ -3300,7 +3306,7 @@ function adminOgretmenSirala(yeni) {
         else if (_aogSira === 'ogrenci') f = (say(b, 'data-aog-ogrenci') - say(a, 'data-aog-ogrenci')) || (say(b, 'data-aog-sinif') - say(a, 'data-aog-sinif'));
         else if (_aogSira === 'kayit') f = (say(b, 'data-aog-kayit') || -1) - (say(a, 'data-aog-kayit') || -1);
         else if (_aogSira === 'oturum') f = say(b, 'data-aog-oturum') - say(a, 'data-aog-oturum');   /* OTURUM SÜZGECİ (08.11.2026) */
-        else if (_aogSira === 'kumanda') f = say(b, 'data-aog-kumanda') - say(a, 'data-aog-kumanda');   /* KUMANDA SÜZGECİ (04.12.2026) */
+        else if (_aogSira === 'tahta') f = say(b, 'data-aog-tahta') - say(a, 'data-aog-tahta');   /* KUMANDA SÜZGECİ (04.12.2026) */
         return f || ad(a).localeCompare(ad(b), 'tr');
     });
     var bos = document.getElementById('aogBos'), sonHarf = null;
@@ -4615,7 +4621,7 @@ function _aspSure(sn) {
 /* bagli: true / false / null (bağlar okunamadı: o işaret konmaz) */
 function _aspIsaretler(v, bagli) {
     var I = [], kul = v.kullanim || {}, alan = kul.alan || {};
-    var tahta = (+alan.tahta || 0) + (+alan.kumanda || 0);          /* KUMANDA AYRI (04.12.2026): tahtanın iki yanı; canlı ders ayrı */
+    var tahta = _tahtaSn(alan);          /* KUMANDA AYRI (04.12.2026): tahtanın iki yanı; canlı ders ayrı */
     if (tahta >= 60) I.push({ p: 3, ik: 'tahta', y: 'Tahtada ' + _aspSure(tahta) });
     var meslek = String(v.meslek || '').trim();
     if (meslek && ASP_MESLEK.test(meslek.toLocaleLowerCase('tr'))) I.push({ p: 3, ik: 'canta', y: meslek });
@@ -4715,7 +4721,7 @@ function adminSupheliYukle(zorla) {
             var kal = (v.kullanim || {}).alan || {}, adaylar = [];
             I.forEach(function (i) { (i.ogt || []).forEach(function (u) { if (u && adaylar.indexOf(u) < 0) adaylar.push(u); }); });
             L.push({ uid: d.id, ad: (v.name && v.name !== 'Belirtilmedi') ? v.name : (v.email || d.id), email: v.email || '',
-                     kayit: _aogKayitMs(v), I: I, p: p, tahta: (+kal.tahta || 0) + (+kal.kumanda || 0),
+                     kayit: _aogKayitMs(v), I: I, p: p, tahta: _tahtaSn(kal),
                      top: +(v.kullanim || {}).toplamSn || 0, engel: v.engel || null, adaylar: adaylar,
                      ogrenci: !!(_asp.ogr[d.id] || (v.inceleme && v.inceleme.karar === 'ogrenci')) });
         });
