@@ -4320,6 +4320,19 @@
       return Z.length === q.kl.length ? Z : null;
     }
     function dsCvGrup(a, b) { var g = null; (dsCevapVeri(a) ? dsCvNoktalar(dsCevapVeri(a)) : []).forEach(function (p) { if (p.grup && p.grup.indexOf(b) >= 0) g = p.grup; }); return g || [b]; }
+    /* EK KUTU (04.12.2026) — öğretmen (s.98/10): «hem kelime hem de görsel daire içine alınsın, hatta görselden ortak olan bi
+       yere dokunca diğer görselde de daire içine alınsın ve kelime işaretlensin». Seçme cevabında (pick) «ek»: şık no → o şıkkın
+       sayfadaki öbür yerleri [[x,y,en,boy] %…] (resimdeki nesne). Ek kutular şıkla AYNI birimdir: birine dokununca (kelime ya da
+       resimlerden biri) hepsi birden halkalanır; ileri okuyla da öyle. Yanlış şıkkın ek kutusuna dokununca ✗ çıkar. */
+    function dsCvEk(q, i) { var E = q && q.ek && (q.ek[i] || q.ek[String(i)]); return Array.isArray(E) ? E.filter(function (r) { return Array.isArray(r) && r.length >= 4; }) : []; }
+    /* BULMACA RESİMLE (04.12.2026) — öğretmen (s.99/13): «cevaplar görsellere tıklanınca çıksın, harfler için her kutu vurgulanmasın».
+       Harf kutuları (fill) «bg» ile ipucu resmine (pick şıkkı) bağlanır: resme dokununca kelimenin bütün harfleri birden açılır.
+       Kesişen harf iki kelimeye bağlıdır: bg değeri virgüllü («1:0,1:1») → hangisi açılırsa görünür. */
+    function dsCvBg(q, i, rk, B) {
+      var v = q.bg && q.bg[i]; if (v == null) return B(i);
+      var L = String(v).split(',').map(function (k) { return rk[k.trim()]; }).filter(function (x) { return x != null; });
+      return L.length ? (L.length === 1 ? L[0] : L) : B(i);
+    }
     function dsCvNoktalar(Q) {                                         /* dokunulacak yerler: birim (b) · yanlış şık (y) */
       var R = [];
       dsCvBirimler(Q).forEach(function (u, r) {
@@ -4335,9 +4348,9 @@
           if (wi >= 0 && Array.isArray(q.kl) && q.kl[wi]) R.push({ b: r, kv: wi, x: [q.kl[wi]] });
           return;
         }
-        if (m[2]) { var e = q.p[+m[3]]; R.push({ b: r, es: 1, x: [X[e[0]], X[e[1]]] }); } else R.push({ b: r, x: [X[+m[3]]] });
+        if (m[2]) { var e = q.p[+m[3]]; R.push({ b: r, es: 1, x: [X[e[0]], X[e[1]]] }); } else R.push({ b: r, x: [X[+m[3]]].concat(q.t === 'pick' ? dsCvEk(q, +m[3]) : []) });   /* EK KUTU */
       });
-      Q.forEach(function (q) { if (q && q.t === 'pick' && !dsKav(q)) (q.x || []).forEach(function (x, j) { if (x && (q.ok || []).indexOf(j) < 0) R.push({ b: 'y', x: [x] }); }); });
+      Q.forEach(function (q) { if (q && q.t === 'pick' && !dsKav(q)) (q.x || []).forEach(function (x, j) { if (x && (q.ok || []).indexOf(j) < 0) R.push({ b: 'y', x: [x].concat(dsCvEk(q, j)) }); }); });   /* EK KUTU: yanlış şıkkın resimdeki yeri de ✗ */
       return R;
     }
     function dsCvVurguKur(s, a, j) {
@@ -4565,10 +4578,10 @@
         if (!q) return;
         var X = q.x || [], B = function (i) { return rk[qi + ':' + i]; };
         if (q.t === 'pick' && dsKav(q)) dsKav(q).forEach(function (w, n) { h += dsKavCiz(X, w, 'cv-fill cv-kav kav-' + (n % 10), B(w[0]), oran); });   /* KELİME AVI LİSTE: renk · çapraz kelime eğik kapsül */   /* KELİME AVI */
-        else if (q.t === 'pick') (q.ok || []).forEach(function (i) { var r = X[i], m = q.m || 'ring'; if (!r) return; if (m === 'hrk') { h += dsCvHareke((q.bx && q.bx[i]) || r, (q.h || [])[i], B(i)); return; }   /* HAREKE ÇİZİM (01.12.2026) */ if (m === 'renk') { h += dsCvRenk((q.bx && q.bx[i]) || r, B(i), y); return; } h += dsCvKutu(r, 'cv-' + m, m === 'tick' ? DS_CV_TIK : '', B(i)); });   /* HAREKE KIRMIZI (01.12.2026) */
+        else if (q.t === 'pick') (q.ok || []).forEach(function (i) { var r = X[i], m = q.m || 'ring'; if (!r) return; if (m === 'hrk') { h += dsCvHareke((q.bx && q.bx[i]) || r, (q.h || [])[i], B(i)); return; }   /* HAREKE ÇİZİM (01.12.2026) */ if (m === 'renk') { h += dsCvRenk((q.bx && q.bx[i]) || r, B(i), y); return; } h += dsCvKutu(r, 'cv-' + m, m === 'tick' ? DS_CV_TIK : '', B(i)); dsCvEk(q, i).forEach(function (r2) { h += dsCvKutu(r2, 'cv-ring2 cv-ek', '', B(i)); }); });   /* EK KUTU (04.12.2026) */   /* HAREKE KIRMIZI (01.12.2026) */
         else if (q.t === 'tf') X.forEach(function (r, i) { if (!r) return; var d = +(q.a || [])[i] === 1; h += dsCvKutu(r, d ? 'cv-dogru' : 'cv-yanlis', d ? DS_CV_TIK : DS_CV_CARPI, B(i)); });
         else if (q.t === 'shape') X.forEach(function (r, i) { var sk = DS_CV_SEKIL[(q.a || [])[i]]; if (r && sk) h += dsCvKutu(r, 'cv-sekil', '<svg viewBox="0 0 40 40" aria-hidden="true">' + sk + '</svg>', B(i)); });
-        else if (q.t === 'fill' || q.t === 'seq') X.forEach(function (r, i) { var t = (q.a || [])[i]; if (r && t != null && t !== '') h += dsCvZr(q.zr && q.zr[i], dsCvKutu(r, 'cv-yaz' + (q.ince ? ' cv-bit' : '') + (q.sf === 1 || (Array.isArray(q.sf) && q.sf.indexOf(i) >= 0) ? ' cv-seffaf' : ''), q.ince ? dsCvYazi(String(t), r, q.fs, oran).replace('<b lang', '<b class="cv-ince" lang') : dsCvYazi(String(t), r, q.fs, oran), q.bg && q.bg[i] != null && rk[q.bg[i]] != null ? rk[q.bg[i]] : B(i))); });   /* SEÇİNCE YAZ: bağlı şıkla birlikte açılır */
+        else if (q.t === 'fill' || q.t === 'seq') X.forEach(function (r, i) { var t = (q.a || [])[i]; if (r && t != null && t !== '') h += dsCvZr(q.zr && q.zr[i], dsCvKutu(r, 'cv-yaz' + (q.ince ? ' cv-bit' : '') + (q.sf === 1 || (Array.isArray(q.sf) && q.sf.indexOf(i) >= 0) ? ' cv-seffaf' : ''), q.ince ? dsCvYazi(String(t), r, q.fs, oran).replace('<b lang', '<b class="cv-ince" lang') : dsCvYazi(String(t), r, q.fs, oran), dsCvBg(q, i, rk, B))); });   /* SEÇİNCE YAZ: bağlı şıkla birlikte açılır · BULMACA: birden çok şıkka bağlı harf */
         else if (q.t === 'iz') X.forEach(function (r, i) { var Y = (q.iz || [])[i]; if (r && Y) h += dsCvIz(r, Y, B(i), oran, q.hz); });   /* YAZI HIZI (11.11.2026) */   /* YAZILIŞ */
         else if (q.t === 'match') {
           var mb = {}, mr = {}, ZR = {};                              /* EŞLEŞTİRME RENKLİ (01.12.2026): eş başına renk (zincirde zincir başına) */

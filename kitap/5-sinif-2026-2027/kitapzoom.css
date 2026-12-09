@@ -1413,6 +1413,9 @@ html.ds-ders .ds-ebd > .ds-yon.aktif { background: rgba(250, 204, 21, .14); box-
 .ds-vek.ds-rk .cv-yaz b { color: var(--rk); }
 .ds-vek.ds-rk .cv-sekil svg, .ds-vek.ds-rk .cv-cizgi path, .ds-vek.ds-rk .cv-iz path, .ds-vek.ds-rk .cv-tick svg, .ds-vek.ds-rk .cv-dogru svg { stroke: var(--rk); }
 .ds-vek.ds-rk .cv-iz circle { fill: var(--rk); }
+/* TİKLER YEŞİL (04.12.2026) — öğretmen: «tikler yeşil olsun, tüm cevaplar kırmızı olsun derken yazıları kastetmiştim».
+   Kitabın varsayılan cevap rengi (ds-rkv) ✓ imini boyamaz; ✓ yeşil, ✗ kırmızı kalır. Tezgâh'ta cevaba kendi rengi verilirse o geçer. */
+.ds-vek.ds-rkv .cv-tick svg, .ds-vek.ds-rkv .cv-dogru svg { stroke: #1E8E3E; }
 .ds-vek.ds-rk .cv-ring, .ds-vek.ds-rk .cv-ring2, .ds-vek.ds-rk .cv-box, .ds-vek.ds-rk .cv-es { border-color: var(--rk); }
 
 /* CEVAP PANELİ (11.11.2026): derste cevaplı etkinlikte sağ kenarda okla açılan ayarlar */
