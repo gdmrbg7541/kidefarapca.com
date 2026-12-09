@@ -1999,6 +1999,10 @@
   /* olay kaçırıldı (bağlantı koptu): sayfayı yeniden aç, liderden bu sayfanın geçmişini iste */
   function esitIste() {
     if (!S.kok || S.lider || !oturumVar()) return;
+    if (CIHAZ === 'tahta' && !CANLI && S.yayin && S.yayin.bas && ES.tahtaBas !== S.yayin.bas) {      /* 09.12.2026: eşleşme perdesi */
+      ES.tahtaBas = S.yayin.bas;
+      eslesGoster(2500, kd('th.es_t_bas', 'Kumandayla eşleşiyor'), kd('th.es_t_alt', 'Ders birkaç saniye içinde burada.'));
+    }
     var en = Z.sonN || 0;
     for (var k in Z.bek) if (has(Z.bek, k) && +k > en) en = +k;
     Z.sonN = en; Z.bek = {}; Z.bosluk = null; Z.esitAkis = false;
@@ -2910,6 +2914,99 @@
     clearTimeout(S.devamZ); clearTimeout(S.devamSonZ);
     var d = $('thDevam'); if (d) d.hidden = true;
     arayuzTazele();
+  }
+  /* EŞLEŞME PERDESİ (09.12.2026) — yönetici: "kumanda bağlanırken, bağlantı gerçekleşince 3-5 saniyelik bi ayarlama yapılıyor vs
+     gibi bi yazı animasyon vs çıksın, çok çirkin şeyler oluyor ekran kayıp duruyor hiç stabil çalışmıyor gibi duruyor, tüm
+     eşleşmeler olsun sonra ben kullanabileyim". Kumanda ile tahta ilk eşleşirken (sayfa açılıyor, geçmiş geliyor, kaydırma ve
+     tahta alanı ayarlanıyor) önde şık bir perde durur; dokunuş geçmez. Kumandada: tahta bağlanınca en az 3,5 sn. Tahtada:
+     bu derse ilk eşitlenişte, geçmiş gelip uygulanınca biter (en az 2,5 sn). Sayfa hâlâ yükleniyorsa beklenir; en çok 9 sn.
+     Bitince «Hazır» görünür, perde yumuşakça kalkar. */
+  var ES = { z: null, bas: 0, enAz: 0, bitti: false, ust: null, tahtaBas: null, gordu: {}, cik: {} };
+  function eslesStil() {
+    if ($('thEslesStil')) return;
+    var st = document.createElement('style'); st.id = 'thEslesStil';
+    st.textContent = [
+      '.th-esles{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;',
+      ' background:rgba(11,29,46,.62);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);touch-action:none;opacity:0;transition:opacity .3s ease;',
+      ' font-family:Arakom,system-ui,-apple-system,"Segoe UI",sans-serif}',
+      '.th-esles.gor{opacity:1} .th-esles.git{opacity:0}',
+      '.th-esles-k{width:min(380px,100%);background:#fff;border-radius:24px;padding:22px 22px 18px;box-sizing:border-box;text-align:center;color:#0f2a43;',
+      ' box-shadow:0 24px 60px rgba(0,0,0,.35);transform:translateY(10px) scale(.97);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}',
+      '.th-esles.gor .th-esles-k{transform:none}',
+      '.th-esles-s{display:block;width:220px;max-width:100%;height:96px;margin:0 auto 6px}',
+      '.th-esles h3{margin:4px 0 4px;font-size:1.25rem;line-height:1.25;color:#12463B}',
+      '.th-esles p{margin:0 0 14px;font-size:.92rem;line-height:1.4;color:#53606E}',
+      '.th-esles-c{height:8px;border-radius:999px;background:#E6F2EE;overflow:hidden}',
+      '.th-esles-c i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#16A085,#2563EB);transition:width .25s linear}',
+      '.th-esles-n{fill:#16A085;animation:thEsN 1.2s ease-in-out infinite} .th-esles-n.n2{animation-delay:.2s} .th-esles-n.n3{animation-delay:.4s}',
+      '@keyframes thEsN{0%,100%{opacity:.2;transform:translateX(0)}50%{opacity:1;transform:translateX(4px)}}',
+      '.th-esles-dalga{fill:none;stroke:#16A085;stroke-width:2;opacity:0;transform-origin:center;animation:thEsD 1.8s ease-out infinite}',
+      '@keyframes thEsD{0%{opacity:.6;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}',
+      '.th-esles.hazir .th-esles-n,.th-esles.hazir .th-esles-dalga{animation:none;opacity:0}',
+      '.th-esles-tik{opacity:0;transform:scale(.4);transform-origin:110px 48px;transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}',
+      '.th-esles.hazir .th-esles-tik{opacity:1;transform:none}',
+      '@media (prefers-reduced-motion:reduce){.th-esles-n,.th-esles-dalga{animation:none;opacity:.7}}',
+      'html.dusuk-guc .th-esles-n,html.dusuk-guc .th-esles-dalga{animation:none;opacity:.7}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+  function eslesGoster(enAz, baslik, alt) {
+    eslesStil();
+    var d = $('thEsles');
+    if (!d) {
+      d = document.createElement('div');
+      d.id = 'thEsles'; d.className = 'th-esles'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
+      d.innerHTML = '<div class="th-esles-k">' +
+        '<svg class="th-esles-s" viewBox="0 0 220 96" aria-hidden="true">' +
+          '<rect x="14" y="26" width="30" height="50" rx="6" fill="#fff" stroke="#2563EB" stroke-width="3"/><rect x="19" y="32" width="20" height="34" rx="2" fill="#EAF1FD"/>' +
+          '<circle class="th-esles-n" cx="70" cy="51" r="4"/><circle class="th-esles-n n2" cx="88" cy="51" r="4"/><circle class="th-esles-n n3" cx="106" cy="51" r="4"/>' +
+          '<circle class="th-esles-dalga" cx="110" cy="48" r="16"/>' +
+          '<g class="th-esles-tik"><circle cx="110" cy="48" r="16" fill="#16A085"/><path d="M102 48.5l5.5 5.5 10-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+          '<rect x="134" y="16" width="74" height="50" rx="5" fill="#fff" stroke="#16A085" stroke-width="3"/><rect x="140" y="22" width="62" height="38" rx="2" fill="#EAF7F2"/>' +
+          '<path d="M147 32h34M147 40h44M147 48h26" stroke="#9FD9C6" stroke-width="3" stroke-linecap="round"/><path d="M162 66v12M150 80h24" stroke="#16A085" stroke-width="3" stroke-linecap="round"/>' +
+        '</svg><h3></h3><p></p><div class="th-esles-c"><i></i></div></div>';
+      ['pointerdown', 'pointerup', 'click', 'touchstart', 'wheel', 'keydown'].forEach(function (t) {
+        d.addEventListener(t, function (e) { e.stopPropagation(); if (t !== 'touchstart') e.preventDefault(); }, t === 'wheel' || t === 'touchstart' ? { passive: false } : false);
+      });
+      document.body.appendChild(d);
+      requestAnimationFrame(function () { d.classList.add('gor'); });
+    }
+    d.classList.remove('hazir', 'git');
+    d.querySelector('h3').textContent = baslik;
+    d.querySelector('p').textContent = alt;
+    var simdi = SIMDI();
+    if (!ES.z || ES.bitti) { ES.bas = simdi; ES.enAz = simdi + enAz; }
+    else ES.enAz = Math.max(ES.enAz, simdi + enAz);
+    ES.bitti = false; ES.ust = simdi + 9000;
+    clearInterval(ES.z);
+    ES.z = setInterval(eslesTik, 120);
+    eslesTik();
+  }
+  /* bitti mi: en az süre doldu, sayfa yüklendi, (tahtada) geçmiş geldi */
+  function eslesTik() {
+    var d = $('thEsles');
+    if (!d) { clearInterval(ES.z); ES.z = null; return; }
+    var simdi = SIMDI(), oran = Math.min(1, (simdi - ES.bas) / Math.max(1, ES.enAz - ES.bas));
+    var yukleniyor = false;
+    try { var b = CERCEVE.contentDocument; yukleniyor = !b || b.readyState === 'loading'; } catch (e) { yukleniyor = false; }
+    var bekle = yukleniyor || (CIHAZ === 'tahta' && (Z.esit || S.esitBekle));
+    var c = d.querySelector('.th-esles-c i');
+    if (c) c.style.width = Math.round((bekle ? Math.min(oran, 0.92) : oran) * 100) + '%';
+    if (simdi < ES.enAz || (bekle && simdi < ES.ust)) return;
+    eslesBitir();
+  }
+  function eslesBitir() {
+    clearInterval(ES.z); ES.z = null; ES.bitti = true;
+    var d = $('thEsles');
+    if (!d) return;
+    var c = d.querySelector('.th-esles-c i'); if (c) c.style.width = '100%';
+    d.classList.add('hazir');
+    d.querySelector('h3').textContent = kd('th.es_hazir', 'Hazır');
+    d.querySelector('p').textContent = CIHAZ === 'tahta' ? kd('th.es_hazir_tahta', 'Tahta kumandayla eşleşti.') : kd('th.es_hazir_k', 'Tahtayla eşleşti; artık kullanabilirsin.');
+    setTimeout(function () {
+      d.classList.add('git');
+      setTimeout(function () { if (d.parentNode && ES.bitti) d.parentNode.removeChild(d); }, 320);
+    }, 650);
   }
   /* lider yokken geçmişi (yeniden) iste: istek gelince tahta dersi üstlenip gönderir */
   function devamIste() {
@@ -5657,7 +5754,12 @@
     arayuzTazele();
   }
   function izleGeldi(s) {
-    var v = s.val() || {}, istek = [], yeniTahta = false;
+    var v = s.val() || {}, istek = [], yeniTahta = false, esYeni = false;
+    for (var ok in S.izle) {                                    /* kopan tahtalar: ne zaman koptu (eşleşme perdesi) */
+      if (!has(S.izle, ok)) continue;
+      var ot = S.izle[ok];
+      if (ot && ot.cevrimici && !(v[ok] && v[ok].cevrimici)) ES.cik[ot.kimlik || ok] = SIMDI();
+    }
     for (var k in v) {
       if (!has(v, k) || k === BEN) continue;
       var t = v[k];
@@ -5667,14 +5769,23 @@
         /* eski istekler (önceki yansıtmadan kalan) karşılanmaz */
         if (typeof t.isteZ === 'number' && sunucuZaman() - t.isteZ < 15000) istek.push([k, t.iste]);
       }
-      if (t.cevrimici && t.cihaz !== 'bilgisayar' && !(S.izle[k] && S.izle[k].cevrimici)) yeniTahta = true;
+      if (t.cevrimici && t.cihaz !== 'bilgisayar' && !(S.izle[k] && S.izle[k].cevrimici)) {
+        yeniTahta = true;
+        /* eşleşme perdesi yalnız ilk bağlanışta ya da 20 sn'den uzun kopukluktan sonra (kısa ağ kesintisinde değil) */
+        var kim = t.kimlik || k, kz = ES.cik[kim];
+        if (!ES.gordu[kim] || (kz && SIMDI() - kz > 20000)) esYeni = true;
+        ES.gordu[kim] = 1; delete ES.cik[kim];
+      }
     }
     S.izle = v;
     if (S.lider) istek.forEach(function (h) { yEsitle(h[0], h[1]); });     /* yalnız isteyene */
     /* lider yokken geçmiş istendi (kumanda yeniden açıldı): tahta dersi üstlenip
        gönderir (vekilOl bekleyen istekleri karşılar) */
     else if (istek.length && CIHAZ === 'tahta' && uzaktaMi()) vekilOl();
-    if (yeniTahta && S.lider && CIHAZ === 'bilgisayar') bildir(kd('th.b_tahta_geldi', 'Tahta bağlandı.'));
+    if (yeniTahta && S.lider && CIHAZ === 'bilgisayar') {
+      bildir(kd('th.b_tahta_geldi', 'Tahta bağlandı.'));
+      if (!CANLI && esYeni) eslesGoster(3500, kd('th.es_k_bas', 'Tahtayla eşleşiyor'), kd('th.es_k_alt', 'Sayfa, kaydırma ve görünüm tahtaya ayarlanıyor. Birkaç saniye sürer; hazır olunca kullanabilirsin.'));   /* 09.12.2026 */
+    }
     arayuzTazele();
   }
   function ortakDinle(kok) {
