@@ -267,6 +267,7 @@
     if (!u || !yetkili()) return Promise.resolve(false);           /* öğrencinin kaydı yok */
     var b = D.liste[CID], sil = silDeger();
     if (!b || !sil) return Promise.resolve(false);
+    if (b.kaldir) return zamanAsimi(alanYaz(u.uid, sil), 1500);         /* başka cihazdan kaldırıldı: kayıt tamamen gider (09.12.2026) */
     if (adliMi(b, CID) && ozelAd()) {
       var g = {}, simdi = Date.now();
       g['cihazlar.' + CID + '.kapali'] = simdi;
@@ -316,7 +317,8 @@
     for (var k in D.liste) {
       if (!sahip(D.liste, k) || k === CID) continue;
       var c = D.liste[k], son = (c && +c.son) || 0;
-      if (!c || typeof c !== 'object' || (!adliMi(c, k) && simdi - son > SIL_ADSIZ) || simdi - son > SIL_ESKI) {
+      if (!c || typeof c !== 'object' || (!adliMi(c, k) && simdi - son > SIL_ADSIZ) || simdi - son > SIL_ESKI ||
+          (c.kaldir && simdi - (+c.kaldir || 0) > 7 * 864e5)) {
         g['cihazlar.' + k] = sil; n++;
       }
     }
@@ -427,6 +429,7 @@
       if (!sahip(D.liste, k) || k === CID) continue;
       var c = D.liste[k];
       if (!adliMi(c, k)) continue;                                   /* adsız (eski sürüm) kayıt gösterilmez */
+      if (c.kaldir) continue;                                        /* kaldırıldı (09.12.2026) */
       var surer = oturumSurer(c);
       var durum = c.cik ? (surer ? 'istendi' : 'kapali') : (surer ? 'acik' : 'kapali');
       l.push({ id: k, ad: c.ad, adli: true, tarayici: typeof c.tarayici === 'string' ? c.tarayici : '', tur: c.tur || 'bilgisayar',
@@ -705,7 +708,7 @@
     for (var k in D.liste) {
       if (!sahip(D.liste, k) || k === CID) continue;
       var c = D.liste[k];
-      if (adliMi(c, k) && ayniAd(c.ad, ad)) return { id: k, c: c };
+      if (adliMi(c, k) && !c.kaldir && ayniAd(c.ad, ad)) return { id: k, c: c };
     }
     return null;
   }
@@ -791,10 +794,18 @@
     zamanAsimi(Promise.resolve(p).then(function () { return true; }, function () { return false; }), 1500)
       .then(function () { buradanCik(); });
   }
+  /* KALDIR = ÇIKIŞ + SİLME (09.12.2026) — yönetici: "çıkış yaparken eski cihazları kaldırınca kumanda özelliğini kullanırken
+     kaldırılan eski cihazlar hala duruyor ve çevrimiçi gibi kalıyor". «Kapalı» görünen kayıt yalnız son görülmeye göre
+     kapalıydı: o cihazda oturum (arka planda açık sekme, gece yarısına dek telefon) sürebiliyordu; «Kaldır» kaydı silince
+     cihaz açık kalıyor, kumandanın «Açık cihazlar»ında görünmeye devam ediyor, açılınca kaydını yeniden yazıyordu.
+     Şimdi «Kaldır» kayda kaldir + cik işareti koyar: listeden hemen düşer, kumandada görünmez (sistem/tahtagir.js), cihazda
+     oturum sürüyorsa kapanır ve kaydını tamamen siler; hiç açılmazsa işaretli kayıt 7 gün sonra silinir. */
   function kayitSil(id) {
     var u = kullanici(); if (!u || id === CID) return;
     var sil = silDeger(); if (!sil) return;
-    var g = {}; g['cihazlar.' + id] = sil;
+    var g = {}, c = D.liste[id], simdi = Date.now();
+    if (c && typeof c === 'object') { g['cihazlar.' + id + '.kaldir'] = simdi; g['cihazlar.' + id + '.cik'] = simdi; }
+    else g['cihazlar.' + id] = sil;
     delete D.liste[id];
     pencereCiz();
     guncelle(u.uid, g);

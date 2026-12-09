@@ -817,6 +817,7 @@
       var kim = String(h.kimlik || k);
       if (kim === ben || gor[kim]) continue;
       if (!Yn[kim]) continue;                         /* YALNIZ AÇIK CİHAZLAR (07.12.2026): sitesi şu an ekranda değil — yoklamaya cevap vermedi */
+      if (kapatilanMi(kim)) continue;                 /* kaldırıldı / çıkış yaptırıldı (09.12.2026) */
       gor[kim] = 1;
       l.push({ kimlik: kim, ad: String(h.ad || '') || tahtaAdi({ kimlik: kim }), acik: true, sinif: '', sinifAcik: false, ben: false, izle: false });
     }
@@ -1197,10 +1198,17 @@
   }
   /* şu an açık öbür cihazlar: süren yoklamaya cevap verenler (yanitlayanlar) + Sınıf Ekranı sayfası açık cihazlar ve
      yoklamaya cevap veren işaretli cihazlar (hazirlar) */
+  /* KALDIRILAN / ÇIKIŞ YAPTIRILAN CİHAZ (09.12.2026): Çıkış yap penceresinde «Kaldır» ya da «Çıkış yaptır» denen cihaz
+     (cihazlar.<kimlik>.kaldir / .cik — hesap/cihazlar.js) yoklamaya son bir cevap verdiyse de «açık» sayılmaz. */
+  function kapatilanMi(k) {
+    var c = FB.v && FB.v.cihazlar && typeof FB.v.cihazlar === 'object' ? FB.v.cihazlar[k] : null;
+    return !!(c && typeof c === 'object' && (c.kaldir || c.cik));
+  }
   function acikCihazlar() {
     var l = [], gor = {}, Yn = yanitlayanlar();
     for (var k in Yn) {
       if (!sahip(Yn, k)) continue;
+      if (kapatilanMi(k)) continue;
       var r = Yn[k];
       gor[k] = 1;
       l.push({ kimlik: k, ad: String(r.ad || '').slice(0, 40) || tahtaAdi({ kimlik: k }), tur: SIM_TUR[r.tur] ? String(r.tur) : 'bilgisayar', izle: false, ab: !!r.ab });
