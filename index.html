@@ -8643,7 +8643,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- Oturum güvenliği: 40 dk boşta kalınca çıkış (telefon ve tablette 40 dk yok,
          elle çıkılmadıysa gece 00:00'da çıkış) + duyarlı işlemde PIN.
          listelerim.js'ten SONRA yüklenmeli: switchTab/behKaydet'i sarıyor. -->
-    <script src="hesap/oturumguvenlik.js?v=a63124e5"></script>
+    <script src="hesap/oturumguvenlik.js?v=8e30b473"></script>
     <!-- Sınıf Defteri: şubenin 36 haftalık ders defteri.
          listelerim.js ve oturumguvenlik.js'ten SONRA: switchTab'ı sarıyor. -->
     <script src="hesap/sinifdefteri.js?v=ce80dc4d"></script>
@@ -9838,6 +9838,7 @@ html.dusuk-guc #kamusFab.kb-gir .kb-arayan{ display:none !important }
     function _fixSarfMobil(){
       var isMobile = window.innerWidth<=768 || /Mobi|Android/i.test(navigator.userAgent);
       if(!isMobile) return;
+      try { if (window.name === 'kidefTahta') return; } catch (e) { }   /* 09.12.2026: kumanda çerçevesinde masaüstü sürümü */
       var i, idler=['smpTablo','vezinKart'];
       for(i=0;i<idler.length;i++){
         var a=document.getElementById(idler[i]);

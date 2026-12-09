@@ -5530,6 +5530,96 @@
   }
 
   /* ======================================================= BAŞLATMA */
+  /* KUMANDA TAVSİYESİ (09.12.2026) — yönetici: "bi uyarı yapalım kumanda özelliğinin en iyi tabletlerde yatay ve bilgisayarlarda
+     kullanılabileceğine dair tavsiye verelim, tabletlerin kalemli olmasının kitaplarda kolaylıkla yazmaya yardımcı olabileceğine
+     de değinelim, şık olsun". Telefonda ve dik tutulan tablette kumanda açılınca bir kez (oturum başına) çıkar; «Bir daha
+     gösterme» ile kalıcı kapanır (kidef_kumanda_tavsiye). Bilgisayarda ve yatay tablette çıkmaz. Canlı derste çıkmaz. */
+  function tavsiyeGerekli() {
+    if (CANLI || ROL !== 'yansit') return false;
+    try { if (localStorage.getItem('kidef_kumanda_tavsiye') === 'kapali' || sessionStorage.getItem('kidef_kumanda_tavsiye')) return false; } catch (e) { }
+    var kaba = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var kisa = Math.min(screen.width || 0, screen.height || 0) || Math.min(window.innerWidth, window.innerHeight);
+    var dik = window.innerHeight > window.innerWidth;
+    if (kisa && kisa < 600) return true;                 /* telefon */
+    return kaba && dik;                                   /* tablet, dik */
+  }
+  function tavsiyeGoster() {
+    if (!tavsiyeGerekli() || $('thTavsiye')) return;
+    try { sessionStorage.setItem('kidef_kumanda_tavsiye', '1'); } catch (e) { }
+    if (!$('thTavsiyeStil')) {
+      var st = document.createElement('style'); st.id = 'thTavsiyeStil';
+      st.textContent = [
+        '.th-tav{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;',
+        ' background:rgba(15,42,67,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:thTavA .25s ease;font-family:Arakom,system-ui,-apple-system,"Segoe UI",sans-serif}',
+        '.th-tav-k{position:relative;width:min(460px,100%);max-height:calc(100% - 8px);overflow:auto;background:#fff;border-radius:24px;padding:22px 20px 18px;box-sizing:border-box;',
+        ' box-shadow:0 24px 60px rgba(15,42,67,.32);animation:thTavK .38s cubic-bezier(.2,.9,.3,1.2);color:#0f2a43}',
+        '.th-tav-k::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:24px 24px 0 0;background:linear-gradient(90deg,#16A085,#2563EB,#F39C12)}',
+        '.th-tav-ust{display:flex;align-items:center;gap:10px;font-size:.78rem;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#16A085}',
+        '.th-tav-ust svg{width:22px;height:22px;flex:none}',
+        '.th-tav h2{margin:8px 0 4px;font-size:1.35rem;line-height:1.25;color:#12463B}',
+        '.th-tav p.th-tav-g{margin:0 0 14px;font-size:.95rem;line-height:1.45;color:#3B4A5A}',
+        '.th-tav-l{display:grid;gap:10px;margin:0 0 14px}',
+        '.th-tav-o{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:#F4F8FB;border:1px solid #E3ECF3}',
+        '.th-tav-o.iyi{background:linear-gradient(135deg,#ECFAF5,#F4FBF8);border-color:#BFE9DA}',
+        '.th-tav-o svg{width:64px;height:48px;flex:none}',
+        '.th-tav-o b{display:block;font-size:1rem;color:#12463B}',
+        '.th-tav-o small{display:block;margin-top:2px;font-size:.84rem;line-height:1.35;color:#53606E}',
+        '.th-tav-rz{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:#16A085;color:#fff;font-size:.7rem;font-weight:800;vertical-align:2px}',
+        '.th-tav-not{display:flex;gap:8px;align-items:flex-start;margin:0 0 14px;padding:9px 12px;border-radius:12px;background:#FFF8EC;border:1px solid #F6D49A;font-size:.85rem;line-height:1.4;color:#7A4A00}',
+        '.th-tav-not svg{width:18px;height:18px;flex:none;margin-top:1px}',
+        '.th-tav-a{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}',
+        '.th-tav-a label{display:flex;align-items:center;gap:8px;font-size:.88rem;color:#53606E;cursor:pointer;min-height:40px}',
+        '.th-tav-a input{width:20px;height:20px;accent-color:#16A085}',
+        '.th-tav-a button{border:0;border-radius:999px;background:#16A085;color:#fff;font:inherit;font-weight:800;font-size:1rem;padding:11px 26px;min-height:46px;cursor:pointer;',
+        ' box-shadow:0 8px 18px rgba(22,160,133,.32);touch-action:manipulation}',
+        '.th-tav-a button:focus-visible{outline:3px solid #FFC107;outline-offset:2px}',
+        '.th-tav-kalem{animation:thTavKalem 2.6s ease-in-out infinite;transform-origin:50% 100%}',
+        '.th-tav-iz{stroke-dasharray:40;stroke-dashoffset:40;animation:thTavIz 2.6s ease-in-out infinite}',
+        '@keyframes thTavA{from{opacity:0}to{opacity:1}}',
+        '@keyframes thTavK{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}',
+        '@keyframes thTavKalem{0%,100%{transform:translate(0,0)}50%{transform:translate(9px,1px)}}',
+        '@keyframes thTavIz{0%{stroke-dashoffset:40}50%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:40}}',
+        '@media (prefers-reduced-motion:reduce){.th-tav,.th-tav-k,.th-tav-kalem,.th-tav-iz{animation:none!important}.th-tav-iz{stroke-dashoffset:0}}',
+        'html.dusuk-guc .th-tav-kalem,html.dusuk-guc .th-tav-iz{animation:none!important}'
+      ].join('\n');
+      document.head.appendChild(st);
+    }
+    var TABLET = '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="6" width="50" height="34" rx="5" fill="#fff" stroke="#16A085" stroke-width="2.6"/>' +
+      '<rect x="8" y="11" width="40" height="24" rx="2" fill="#EAF7F2"/><path d="M12 17h18M12 22h24M12 27h14" stroke="#9FD9C6" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path class="th-tav-iz" d="M14 31 q5 -5 9 0 t9 0" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<g class="th-tav-kalem"><g transform="translate(36 31) rotate(-35)"><path d="M0 0 l4 -2.4 v4.8z" fill="#F6D7A7"/><rect x="4" y="-2.4" width="18" height="4.8" rx="1" fill="#F39C12"/><rect x="22" y="-2.4" width="4" height="4.8" rx="1.4" fill="#EE5253"/></g></g></svg>';
+    var PC = '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="10" y="6" width="44" height="28" rx="3" fill="#fff" stroke="#2563EB" stroke-width="2.6"/>' +
+      '<rect x="14" y="10" width="36" height="20" rx="1.5" fill="#EAF1FD"/><path d="M18 16h20M18 21h26M18 26h12" stroke="#B9CDF5" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M4 38h56l-4 5H8z" fill="#2563EB" opacity=".85"/></svg>';
+    var TEL = '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="24" y="3" width="16" height="42" rx="4" fill="#fff" stroke="#94A3B8" stroke-width="2.4"/>' +
+      '<rect x="27" y="8" width="10" height="30" rx="1.5" fill="#F1F5F9"/><circle cx="32" cy="41.5" r="1.4" fill="#94A3B8"/>' +
+      '<path d="M44 18 a10 10 0 0 1 0 12" fill="none" stroke="#F39C12" stroke-width="2.4" stroke-linecap="round"/><path d="M41.5 28.5 l2.6 1.7 0.9 -3" fill="none" stroke="#F39C12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var t = document.createElement('div');
+    t.id = 'thTavsiye'; t.className = 'th-tav'; t.setAttribute('role', 'dialog'); t.setAttribute('aria-modal', 'true');
+    t.setAttribute('aria-label', kd('th.tav_bas', 'Kumanda en rahat nerede kullanılır?'));
+    t.innerHTML = '<div class="th-tav-k">' +
+      '<div class="th-tav-ust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>' + kac(kd('th.tav_ust', 'Kumanda tavsiyesi')) + '</div>' +
+      '<h2>' + kac(kd('th.tav_bas', 'Kumanda en rahat nerede kullanılır?')) + '</h2>' +
+      '<p class="th-tav-g">' + kac(kd('th.tav_giris', 'Kumandada açtığın sayfa tahtada aynen görünür. Ekranı geniş cihazda sayfalar tahtadaki gibi rahat sığar.')) + '</p>' +
+      '<div class="th-tav-l">' +
+        '<div class="th-tav-o iyi">' + TABLET + '<div><b>' + kac(kd('th.tav_tablet', 'Tablet, yatay')) + '<span class="th-tav-rz">' + kac(kd('th.tav_en_iyi', 'En iyisi')) + '</span></b><small>' +
+          kac(kd('th.tav_tablet_ac', 'Kalemli bir tabletle kitabın sayfasına elle yazar, çizer, işaretlersin; öğrenciler tahtada anında görür.')) + '</small></div></div>' +
+        '<div class="th-tav-o iyi">' + PC + '<div><b>' + kac(kd('th.tav_pc', 'Bilgisayar')) + '</b><small>' +
+          kac(kd('th.tav_pc_ac', 'Fare ve klavyeyle bütün sayfalar tam boy; lazer ve büyüteç fareyle çok rahat.')) + '</small></div></div>' +
+        '<div class="th-tav-o">' + TEL + '<div><b>' + kac(kd('th.tav_tel', 'Telefon')) + '</b><small>' +
+          kac(kd('th.tav_tel_ac', 'Çalışır, ama ekran küçük: geniş sayfalar sığmayabilir. Kullanacaksan telefonu yan çevir.')) + '</small></div></div>' +
+      '</div>' +
+      '<div class="th-tav-a"><label><input type="checkbox" id="thTavHep"> ' + kac(kd('th.tav_gosterme', 'Bir daha gösterme')) + '</label>' +
+        '<button type="button" id="thTavTamam">' + kac(kd('th.tav_tamam', 'Anladım')) + '</button></div>' +
+    '</div>';
+    function kapat() {
+      try { if ($('thTavHep') && $('thTavHep').checked) localStorage.setItem('kidef_kumanda_tavsiye', 'kapali'); } catch (e) { }
+      if (t.parentNode) t.parentNode.removeChild(t);
+    }
+    t.addEventListener('click', function (e) { if (e.target === t) kapat(); });
+    document.body.appendChild(t);
+    $('thTavTamam').addEventListener('click', kapat);
+  }
   function yansitBasla(kok) {
     if (S.kok || OGR_KAPALI) return;
     if (S.devam && !S.karar) { devamKarar(kok); return; }       /* önce: ders tahtada sürüyor mu? */
@@ -5736,6 +5826,7 @@
       }
       belgeIzle();
       baglan(yansitBasla);
+      setTimeout(tavsiyeGoster, 1600);                    /* 09.12.2026: telefonda / dik tablette kumanda tavsiyesi */
       /* kumandanın ekranı kararmasın: dokunuşta kilit yeniden denenir, süre dolunca bırakılır */
       ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) {
         document.addEventListener(t, function (e) {

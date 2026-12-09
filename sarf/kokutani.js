@@ -670,6 +670,7 @@ document.addEventListener('DOMContentLoaded', () => {
             var ref = '';
             try { ref = (document.referrer || '').toLowerCase(); } catch (e) { ref = ''; }
 
+            try { if (window.name === 'kidefTahta') return 'kaliplartablosu.html'; } catch (e) { }   /* 09.12.2026: kumanda çerçevesinde masaüstü */
             if (ref.indexOf('kaliplartablosumobil') !== -1) return 'kaliplartablosumobil.html';
             if (ref.indexOf('kaliplartablosu') !== -1) return 'kaliplartablosu.html';
             /* index'ten (Oyunlar kategorisi) gelinmişse ana sayfaya dön */

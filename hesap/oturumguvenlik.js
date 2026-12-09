@@ -811,6 +811,16 @@
     /* Saklanan oturumla açılış: '' sürer · 'gun' · 'bosta' (çıkış nedeni). */
     function acilisDenetle(u) {
         var simdi = suan(), k = gunOku(), mobil = mobilMi();
+        /* AZ ÖNCE GİRİŞ (09.12.2026) — yönetici: "mobil cihazlarda bazen giriş yapıldığı halde 12'den sonra çıkış
+           yapılmıştır giriş yapın uyarısı çıkıyor ama zaten giriş yapmışım". Telefon dünden kalan kaydı (gece yarısı sayfa
+           kapalıydı, çıkış yazılmadı) taşırken giriş, bu dosya Firebase'i dinlemeye başlamadan yapılınca (sayfa yüklenirken,
+           giriş sonrası sayfa yenilenince) ilk olay «saklanan oturum» sanılıyordu: kayıt dünkü → hemen çıkış + uyarı.
+           Hesabın son girişi son 2 dakikadaysa ve kayıttan yeniyse bu bir YENİ girişidir. */
+        var sonGiris = 0;
+        try { sonGiris = Date.parse((u.metadata && u.metadata.lastSignInTime) || '') || 0; } catch (e) { }
+        if (k && k.uid === u.uid && sonGiris && Math.abs(simdi - sonGiris) < 2 * 60000 && sonGiris > (+k.giris || 0) + 1000) {
+            gunYaz(u.uid, simdi); return '';
+        }
         if (k && k.uid === u.uid) {
             if (k.gun !== bugun()) return 'gun';
             if (mobil) return '';
@@ -828,6 +838,30 @@
         }
         return (ILK_HAREKET && !gunAyni(ILK_HAREKET, simdi)) ? 'gun' : 'bosta';
     }
+    /* GİRİŞ ANINDA KAYIT (09.12.2026): şifre, karekod, Google — başarılı giriş bu cihazın gün kaydını hemen yazar;
+       sayfa giriş sonrası yenilense de, bu dosya dinlemeye geç başlasa da dünkü kayıt yeni girişi kapatmaz. */
+    function girisSar() {
+        try {
+            var AP = firebase.auth.Auth && firebase.auth.Auth.prototype;
+            if (!AP) return;
+            ['signInWithEmailAndPassword', 'signInWithCustomToken', 'signInWithPopup', 'signInWithCredential'].forEach(function (ad) {
+                var es = AP[ad];
+                if (typeof es !== 'function' || es.__kg) return;
+                var yeni = function () {
+                    var r = es.apply(this, arguments);
+                    try {
+                        if (r && typeof r.then === 'function') r.then(function (c) {
+                            var uu = c && c.user;
+                            if (uu && !uu.isAnonymous) { gunYaz(uu.uid); try { sessionStorage.removeItem(NEDEN_ANAHTAR); } catch (e) { } }
+                        }, function () { });
+                    } catch (e) { }
+                    return r;
+                };
+                yeni.__kg = true;
+                AP[ad] = yeni;
+            });
+        } catch (e) { }
+    }
     var izlemeDeneme = 0;
     function girisiIzle() {
         try {
@@ -841,9 +875,12 @@
             var izle = firebase.auth();
             etkin = true;
             try { if (window.KidefGuvenlik) window.KidefGuvenlik.etkin = true; } catch (e) { }
+            girisSar();
             izle.onAuthStateChanged(function (u) {
                 var ilkOlay = ilk; ilk = false;
                 var uid = (u && !u.isAnonymous) ? u.uid : null;
+                /* 09.12.2026: giriş yapılmışken çıkış uyarısı ekranda kalmasın (uyarı 15 sn duruyordu; o arada giriş yapılınca da) */
+                if (uid) { try { sessionStorage.removeItem(NEDEN_ANAHTAR); var bb = document.getElementById('kgBildirim'); if (bb && bb.parentNode) bb.parentNode.removeChild(bb); } catch (e) { } }
                 var yeniGiris = !ilkOlay && !!uid && uid !== onceki;          /* sayfa açıkken giriş (bu ya da başka sekme) */
                 onceki = uid;
                 if (!uid) {

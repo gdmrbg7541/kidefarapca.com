@@ -125,7 +125,7 @@
                 var _ge = document.createElement('script');
                 _ge.id = 'kidefGuvenlikJs';
                 _ge.setAttribute('data-kg-hafif', '1');
-                _ge.src = _gs.replace(/sistem\/kapi\.js[\s\S]*$/, 'hesap/oturumguvenlik.js?v=a63124e5');
+                _ge.src = _gs.replace(/sistem\/kapi\.js[\s\S]*$/, 'hesap/oturumguvenlik.js?v=8e30b473');
                 (document.head || document.documentElement).appendChild(_ge);
             };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _gYukle); else _gYukle();
