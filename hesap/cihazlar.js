@@ -327,6 +327,15 @@
     guncelle(u.uid, g);
   }
 
+  /* YENİ GİRİŞ İZİ (09.12.2026) — yönetici: "şifreyi girdiğim halde girişe basınca girmiyor" · "giriş yaptığım halde ... beni
+     siteden attı". Başka cihazdan «Kaldır» / «Çıkış yaptır» denen kayıttaki cik işareti, bu cihazda sonradan yapılan girişi de
+     düşürüyordu: giriş sonrası sayfa yenilenince (ya da kapıdan dönüşte) giriş «saklanan oturum» sayılıp çıkış yaptırılıyordu.
+     Şifre / karekod girişi başarılı olunca hesap/oturumguvenlik.js bu cihaza iz bırakır (kidef_yeni_giris); iz varken eski
+     işaret yok sayılır, kayıt yeniden yazılır, iz silinir. İz 10 dakika geçerli. */
+  function yeniGirisIzi(uid) {
+    try { var v = JSON.parse(yerelAl('kidef_yeni_giris') || 'null'); return !!(v && v.uid === uid && Date.now() - (+v.z || 0) < 600000); }
+    catch (e) { return false; }
+  }
   function snapGeldi(doc) {
     if (!doc || !doc.exists) { D.ilkGeldi = true; D.liste = {}; arayuzTazele(); return; }
     var v = doc.data() || {};
@@ -351,6 +360,8 @@
     }
     /* BÜTÜN CİHAZLARDAN ÇIKIŞ (03.12.2026): girişte görülen numara saklanır (önbellekten değil, sunucudan gelince);
        belge daha büyük numara gösterirse bu cihazın oturumu o çıkıştan önce açılmıştır. */
+    var iz = yeniGirisIzi(D.uid);
+    if (iz) { D.yeniGiris = true; D.taze = true; }
     var no = +v.oturumNo || 0, yerel = noOku(), onbellek = !!(doc.metadata && doc.metadata.fromCache);
     if (D.taze || !yerel || yerel.uid !== D.uid) { if (!onbellek) { noYaz(D.uid, no); D.taze = false; } }
     else if (no > (+yerel.no || 0)) { uzaktanKapat(); return; }
@@ -360,6 +371,7 @@
        kalkar). Cihazların saati farklı olabildiği için zaman karşılaştırılmaz. */
     if (b && b.cik && !D.yeniGiris) { uzaktanKapat(); return; }
     if (ilk || !b || b.cik || (b && !ozelAd())) kayitYaz(true);
+    if (iz && !onbellek) yerelSil('kidef_yeni_giris');
     temizle();
     arayuzTazele();
   }

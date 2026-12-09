@@ -695,6 +695,30 @@
     '.th-ktus[hidden]{display:none}',
     '.th-kpanel .th-dug[disabled]{opacity:.42;cursor:default}',
     '.th-kpanel .th-dug[hidden]{display:none}',
+    /* KOMPAKT, KAYDIRILABİLİR PANEL (09.12.2026) — yönetici: "kumanda popup mobilde açıldığında bazı tuşları görünmüyor kompakt ve
+       içinde gezilebilir bi sistem yap". Panel ekrandan uzun olamaz (en çok ekran boyu − 20 px); taşarsa içinde kaydırılır, üst
+       satır (ad, durum) kayarken üstte kalır. Alçak ekranda (yatay telefon) tuşlar küçülür, üç-dört sütun dizilir; «Lazer ve
+       büyüteç» ayarları açılır-kapanır bölüm. */
+    '.th-kpanel{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;',
+    ' scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}',
+    '.th-kpanel::-webkit-scrollbar{width:6px} .th-kpanel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}',
+    '.th-kpanel .th-bas{position:sticky;top:-12px;z-index:2;background:#0f2a43;margin:-12px -12px 8px;padding:12px 14px 8px}',
+    '@media (max-height:560px){',
+    ' .th-kpanel{padding:10px;border-radius:16px} .th-kpanel .th-bas{top:-10px;margin:-10px -10px 6px;padding:10px 12px 6px}',
+    ' .th-kpanel .th-zad{margin:0 2px 6px} .th-kpanel .th-hedef{height:34px;margin:0 0 6px}',
+    ' .th-kpanel .th-tuslar{gap:6px} .th-kpanel .th-dug{height:38px;font-size:13px;padding:0 8px;border-radius:10px}',
+    ' .th-kpanel .th-dug svg{width:15px;height:15px}',
+    ' .th-kpanel .th-arayar{margin-top:6px}}',
+    '@media (max-height:560px) and (orientation:landscape){',
+    ' body.th-mobil .th-kpanel{width:min(600px,calc(100vw - 20px))}',
+    ' body.th-mobil .th-kpanel .th-tuslar{grid-template-columns:repeat(4,1fr)}',
+    ' body.th-mobil .th-kpanel .th-dug.kirmizi{grid-column:auto}}',
+    '.th-kpanel details.th-arayar > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin:0}',
+    '.th-kpanel details.th-arayar > summary::-webkit-details-marker{display:none}',
+    '.th-kpanel details.th-arayar > summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;',
+    ' transform:rotate(45deg);margin:-4px 4px 0;transition:transform .2s;opacity:.8}',
+    '.th-kpanel details.th-arayar[open] > summary::after{transform:rotate(-135deg);margin-top:4px}',
+    '.th-kpanel details.th-arayar:not([open]){padding-bottom:10px}',
     /* TAHTADA KUMANDA TUŞU (21.10.2026): öğrenciler görür — soluk durur, dokununca belirginleşir */
     'body.th-izle .th-ktus{opacity:.42;transition:opacity .2s}',
     'body.th-izle .th-ktus:hover,body.th-izle .th-ktus:active,body.th-izle .th-ktus.acik,body.th-izle .th-ktus.suruk{opacity:1}',
@@ -796,6 +820,7 @@
        yeri ve boyu betikten (alanBoyut), tam pikselde. */
     '.th-talan{position:fixed;left:0;top:0;z-index:42;box-sizing:border-box;display:flex;flex-direction:column;border-radius:16px;',
     ' box-shadow:0 18px 50px rgba(0,0,0,.45);touch-action:none}',
+    '.th-talan.yan .th-talan-bas{display:none} .th-talan.yan .th-talan-govde{border-top-width:8px;border-radius:16px}',
     '.th-talan-bas{display:flex;align-items:baseline;gap:8px;color:#cfe3f5;font:600 12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;',
     ' padding:9px 12px 7px;border-radius:16px 16px 0 0;background:#0f2a43}',
     '.th-talan-bas b{color:#fff;letter-spacing:.08em;text-transform:uppercase;font-size:11px;font-weight:800}',
@@ -3272,21 +3297,29 @@
     var ac = function (ad, metin, deger) {
       return '<label class="th-ay-satir"><span>' + kac(metin) + '</span><input type="checkbox" data-ay="' + ad + '"' + (deger ? ' checked' : '') + '><i class="th-ay-ac" aria-hidden="true"></i></label>';
     };
-    return '<div class="th-arayar"><div class="th-arayar-bas">' + kac(kd('th.ay_bas', 'Lazer ve büyüteç')) + '</div>' +
+    var acik = false; try { acik = localStorage.getItem('kidef_arayar_acik') === '1'; } catch (e) { }
+    return '<details class="th-arayar"' + (acik ? ' open' : '') + '><summary class="th-arayar-bas">' + kac(kd('th.ay_bas2', 'Lazer ve büyüteç ayarları')) + '</summary>' +
       '<div class="th-ay-satir"><span>' + kac(kd('th.ay_el', 'Yatay telefonda araçlar')) + '</span><span class="th-ay-seg" role="group">' +
         '<button type="button" data-ay-el="sol" aria-pressed="' + (a.el === 'sol' ? 'true' : 'false') + '">' + kac(kd('th.ay_sol', 'Solda')) + '</button>' +
         '<button type="button" data-ay-el="sag" aria-pressed="' + (a.el === 'sag' ? 'true' : 'false') + '">' + kac(kd('th.ay_sag', 'Sağda')) + '</button></span></div>' +
       ac('lazerKal', kd('th.ay_lazer_kal', 'Lazer bıraktığım yerde kalsın'), a.lazerKal) +
       ac('buyutecKal', kd('th.ay_buyutec_kal', 'Büyüteç bıraktığım yerde kalsın'), a.buyutecKal) +
-      '</div>';
+      '</details>';
   }
   function arayarBagla(c) {
+    var d = c.querySelector('details.th-arayar');
+    if (d) d.addEventListener('toggle', function () {
+      try { localStorage.setItem('kidef_arayar_acik', d.open ? '1' : '0'); } catch (e) { }
+      if (d.open) { try { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } }
+      kumandaYerlestir();
+    });
     [].forEach.call(c.querySelectorAll('[data-ay-el]'), function (b) {
       b.addEventListener('click', function () {
         var el = b.getAttribute('data-ay-el') === 'sol' ? 'sol' : 'sag';
         aracAyarYaz({ el: el });
         [].forEach.call(c.querySelectorAll('[data-ay-el]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
         if (IA.cip) aracCipKur();
+        if (ALAN.kap) alanBoyut();
       });
     });
     [].forEach.call(c.querySelectorAll('input[data-ay]'), function (g) {
@@ -4355,6 +4388,26 @@
     if (!ALAN.kap) return;
     var G = ALAN.G, C = ALAN.canli, b = C || ((G && G.w > 0 && G.h > 0) ? G : { w: 1600, h: 900 });
     var W = window.innerWidth, H = window.innerHeight;
+    /* YATAY TELEFON (09.12.2026) — yönetici: "kumanda telefonsa ve yatay çevrildiğinde tahta ekranı büyük olmalı, bu nedenle
+       araçları kenara aldık ama hala küçük, dikey olarak kaplasın telefonu yan çevirince". Araç çubuğu yanda (yanCubuk):
+       kutunun başlığı kalkar, kutu ekranın boyunu kaplar (üstte altta 4 px), çubuğun öbür yanındaki genişliğe ortalanır. */
+    var yan = yanCubuk();
+    ALAN.kap.classList.toggle('yan', yan);
+    if (yan) {
+      var CUB = 74, sol = aracAyar().el === 'sol', bosW = W - CUB - 12;
+      var hy = Math.max(80, H - 8 - 16);                                    /* 8 px çerçeve (üst+alt) · 4+4 px pay */
+      var wy = Math.round(Math.max(120, Math.min(bosW - 16, hy * b.w / b.h)));
+      var hh = Math.round(wy * b.h / b.w);
+      ALAN.kap.style.width = (wy + 16) + 'px';
+      ALAN.govde.style.height = hh + 'px';
+      var x0 = sol ? CUB + 6 : 6;
+      ALAN.kap.style.left = Math.round(x0 + (bosW - wy - 16) / 2) + 'px';
+      ALAN.kap.style.top = Math.max(2, Math.round((H - hh - 16) / 2)) + 'px';
+      ALAN.s = wy / b.w;
+      alanCerceveYerlestir();
+      alanNoktaTazele();
+      return;
+    }
     var w = Math.round(Math.max(120, Math.min(W - 40, (H - (H < 560 ? 124 : 190)) * b.w / b.h)));
     var h = Math.round(w * b.h / b.w);
     ALAN.kap.style.width = (w + 16) + 'px';
@@ -4597,7 +4650,7 @@
     n.className = 'th-talan-nokta' + (dinlen ? ' dinlen' : '');
     var cap = 0, b = ALAN.canli || ALAN.G;
     if (IA.arac === 'buyutec' && b && b.w > 0 && b.h > 0) {     /* halka: merceğin tahtada büyüttüğü yer kadar */
-      var R = Math.min(300, Math.max(110, Math.min(b.w, b.h) * 0.21));
+      var R = mercekYaricap(b.w, b.h, +IA.k || 2);
       cap = Math.max(18, Math.round(2 * R / Math.min(BUYUTEC_EN, Math.max(1.25, +IA.k || 2)) * ALAN.s));
     }
     n.style.width = n.style.height = cap ? cap + 'px' : '';
@@ -5438,10 +5491,19 @@
   /* ------------------------------------------------------- tahta: MERCEK
      Tahtada yuvarlak mercek: sayfanın aynası (AYNA) içinde k kat büyük durur;
      merceğin ortası parmağın yeri; gerisi olduğu gibi görünür. */
+  /* MERCEK BÜYÜKLÜĞÜ (09.12.2026) — yönetici: "büyüteçte x ler büyüdükçe büyütecin çevresi de daha çok alanı büyütsün".
+     Yarıçap kat arttıkça büyür: 2× eski boy (kısa kenarın %21'i, 110–300 px); 4× ~1,5 kat, 8× ~2,5 kat; en çok kısa
+     kenarın %46'sı. Kumandadaki halka (tahtada büyütülen yer) aynı formülle. */
+  function mercekYaricap(W, H, k) {
+    k = Math.min(BUYUTEC_EN, Math.max(1.25, +k || 2));
+    var kisa = Math.min(W, H), taban = Math.min(300, Math.max(110, kisa * 0.21));
+    var carpan = Math.max(0.85, 1 + 0.25 * (k - 2));
+    return Math.min(taban * carpan, Math.max(taban, kisa * 0.46));
+  }
   function mercekAc(v) {
     var k = Math.min(BUYUTEC_EN, Math.max(1.25, +v.k || 2));
     var M = IZ.mercek;
-    if (M) { M.k = k; return true; }
+    if (M) { if (M.k !== k) { M.k = k; mercekBoyut(); } return true; }
     var od = null;
     try { od = CERCEVE.contentDocument; } catch (e) { od = null; }
     if (!od || !od.body || !od.defaultView) return false;
@@ -5479,7 +5541,7 @@
     var M = IZ.mercek;
     if (!M) return;
     var W = CERCEVE.clientWidth || window.innerWidth, H = CERCEVE.clientHeight || window.innerHeight;
-    M.R = Math.round(Math.min(300, Math.max(110, Math.min(W, H) * 0.21)));
+    M.R = Math.round(mercekYaricap(W, H, M.k));
     M.kap.style.width = M.kap.style.height = (2 * M.R) + 'px';
     M.ifr.style.width = W + 'px'; M.ifr.style.height = H + 'px';
   }

@@ -85,5 +85,19 @@
   }
   if (typeof window.sifremiUnuttum !== 'function') window.sifremiUnuttum = sifremiUnuttum;
 
+  /* ENTER İLE GİRİŞ (09.12.2026) — yönetici: "bilgisayarda entere basınca da giriş yapsın". Giriş / kayıt penceresindeki
+     bir kutuda Enter: pencerenin ana düğmesine (Giriş Yap / Kayıt Ol) basılmış gibi. */
+  if (!window.__kidefGirisEnter) {
+    window.__kidefGirisEnter = true;
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      var t = e.target, m = document.getElementById('login-modal');
+      if (!t || !m || !m.contains(t) || t.tagName !== 'INPUT' || /^(checkbox|radio|button|submit)$/i.test(t.type || '')) return;
+      var b = document.getElementById('auth-action-btn');
+      if (!b || b.disabled || !b.offsetParent) return;
+      e.preventDefault();
+      b.click();
+    }, true);
+  }
   window.KidefGirisPenceresi = { ac: ac, kapat: kapat, kur: kur, html: HTML };
 })();

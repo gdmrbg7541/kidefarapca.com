@@ -852,7 +852,12 @@
                     try {
                         if (r && typeof r.then === 'function') r.then(function (c) {
                             var uu = c && c.user;
-                            if (uu && !uu.isAnonymous) { gunYaz(uu.uid); try { sessionStorage.removeItem(NEDEN_ANAHTAR); } catch (e) { } }
+                            if (uu && !uu.isAnonymous) {
+                                gunYaz(uu.uid);
+                                try { sessionStorage.removeItem(NEDEN_ANAHTAR); } catch (e) { }
+                                /* 09.12.2026: hesap/cihazlar.js bu girişten ÖNCE konmuş «çıkış yaptır / kaldır» işaretini yok sayar */
+                                try { localStorage.setItem('kidef_yeni_giris', JSON.stringify({ uid: uu.uid, z: Date.now() })); } catch (e) { }
+                            }
                         }, function () { });
                     } catch (e) { }
                     return r;
