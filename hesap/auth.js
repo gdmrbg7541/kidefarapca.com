@@ -219,6 +219,7 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
             const halaAyni = () => { try { const c = firebase.auth().currentUser; return !!(c && c.uid === user.uid); } catch (e) { return true; } };
             db.collection('kullanicilar').doc(user.uid).get().then(doc => {
                 if (!halaAyni()) return;
+                oturumBelgesiniIsle._den = 0;
                 const data = doc.exists ? doc.data() : { role: 'student', packages: [], phone: '', name: '' };
                 /* KAYDI EKSİK (26.10.2026): hesap var, site kaydı yok (yönetici silmiş ya da
                    kayıt yarım kalmış) → «Kaydını tamamla» penceresi (hesap/kayittamamla.js);
@@ -269,6 +270,19 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
             }).catch(err => {
                 if (!halaAyni()) return;
                 console.error("Firestore okuma hatası:", err);
+                /* YÖNETİCİ ÖĞRENCİ SANILIYORDU (09.12.2026) — yönetici: "bazen yönetici olarak siteye girdiğimde ve bi
+                   sınıf açtığımda beni öğrenci olarak algılıyor". Belge okunamayınca (açılışta Firestore'un sık verdiği
+                   «client is offline» gibi geçici hatalar) rol hiç çözülmeden varsayılan 'student' ile giriş
+                   tamamlanıyor, sayfa boyunca öyle kalıyordu. Artık: (1) bu hesabın tarayıcıdaki rol önbelleği varsa
+                   o rol kullanılır (sistem/rol.js — yalnız aynı uid için); (2) belge 2, 5 ve 12 sn sonra yeniden
+                   okunur, gelince giriş gerçek rolle tazelenir. */
+                try {
+                    const _o = (window.KidefRol && KidefRol.onbellekOku) ? KidefRol.onbellekOku(user.uid) : null;
+                    if (_o && _o.rol) selectedRole = _o.rol;
+                } catch (e) { }
+                const _den = (oturumBelgesiniIsle._den = (oturumBelgesiniIsle._uid === user.uid ? (oturumBelgesiniIsle._den || 0) : 0) + 1);
+                oturumBelgesiniIsle._uid = user.uid;
+                if (_den <= 3) setTimeout(function () { if (halaAyni()) oturumBelgesiniIsle(user); }, [2000, 5000, 12000][_den - 1]);
                 try { ozelDersSifirla(); } catch (e) { }
                 const fallbackName = user.isAnonymous && appState.currentUserName && appState.currentUserName !== "Misafir Öğrenci" ? appState.currentUserName : (user.displayName || "Öğrenci");
                 basariliGiris(user.email || "anonim", "", fallbackName);
