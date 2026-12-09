@@ -76,7 +76,7 @@
      ekleyelim ... fare lazer veya büyüteç gibi". Üst çubuk kalktı: bilgisayarda
      da yüzen kumanda tuşu + panel. Panelde «Lazer» ve «Büyüteç»: parmağın ya da
      farenin altındaki öğe (yazıdaysa harf) tahtada kendi düzeninde bulunur.
-     Lazer: kırmızı nokta + kısa iz. Büyüteç: tahtada o yer 2× (3×, 1,5×) büyür.
+     Lazer: kırmızı nokta + kısa iz. Büyüteç: tahtada o yer 2× (1,5× … 8×; 09.12.2026'dan önce en çok 3×) büyür.
    · 7. SÜRÜM (26.10.2026) — BİRLİKTE ÇIKIŞ. Öğretmen: "kumanda kullanılırken bi
      cihazın kumanda özelliğinden çıkınca diğerinden de otomatik çıkılsın".
      Kumanda «Bitir» deyince Sınıf Ekranı da kabuktan çıkar (ana sayfa; yeni
@@ -3742,6 +3742,7 @@
          parmağın/farenin altındaki yeri k kat büyütür, gerisi olduğu gibi görünür.
          (Mercek kurulamazsa eskisi gibi bütün çerçeve büyür.) */
   var ISARET_ARA = 50;
+  var BUYUTEC_EN = 8;                                    /* büyüteç en çok kaç kat (09.12.2026: 4 → 8) */
   var IA = { arac: null, alan: null, halka: null, cip: null, n: 0, son: 0, z: null, bekleyen: null, sonBilgi: null,
              basili: false, k: 2, fare: false, tur: null, sonYer: null, capa: null, mx: null, my: null, tekerZ: null };
   function sayfaNo() { return S.lider ? Y.d : Z.d; }
@@ -4083,7 +4084,10 @@
         if (b.getAttribute('data-ac') === 'kapat') aracSec(null);
         else if (b.getAttribute('data-ac') === 'alan') alanDegistir();
         else if (b.getAttribute('data-ac') === 'kat') {
-          IA.k = IA.k === 2 ? 3 : (IA.k === 3 ? 1.5 : 2);
+          /* 8× (09.12.2026) — yönetici: "kumanda olan cihazda büyütme özelliğini daha da arttırabilmek istiyorum en fazla 3x
+             vardı". Sıra 1,5 → 2 → 3 → 4 → 6 → 8 → 1,5 (eskiden 2 → 3 → 1,5). Tahta en çok 8× uygular (BUYUTEC_EN). */
+          var KATLAR = [1.5, 2, 3, 4, 6, 8], ki = KATLAR.indexOf(+IA.k);
+          IA.k = KATLAR[(ki + 1) % KATLAR.length];
           aracCipKur();
           if (IA.sonBilgi) isaretGonder(IA.basili ? IA.sonBilgi : dinlenBilgi(), true);
         }
@@ -4463,7 +4467,7 @@
     var cap = 0, b = ALAN.canli || ALAN.G;
     if (IA.arac === 'buyutec' && b && b.w > 0 && b.h > 0) {     /* halka: merceğin tahtada büyüttüğü yer kadar */
       var R = Math.min(300, Math.max(110, Math.min(b.w, b.h) * 0.21));
-      cap = Math.max(22, Math.round(2 * R / Math.min(4, Math.max(1.25, +IA.k || 2)) * ALAN.s));
+      cap = Math.max(18, Math.round(2 * R / Math.min(BUYUTEC_EN, Math.max(1.25, +IA.k || 2)) * ALAN.s));
     }
     n.style.width = n.style.height = cap ? cap + 'px' : '';
     n.style.margin = cap ? (-cap / 2) + 'px 0 0 ' + (-cap / 2) + 'px' : '';
@@ -5281,7 +5285,7 @@
      Tahtada yuvarlak mercek: sayfanın aynası (AYNA) içinde k kat büyük durur;
      merceğin ortası parmağın yeri; gerisi olduğu gibi görünür. */
   function mercekAc(v) {
-    var k = Math.min(4, Math.max(1.25, +v.k || 2));
+    var k = Math.min(BUYUTEC_EN, Math.max(1.25, +v.k || 2));
     var M = IZ.mercek;
     if (M) { M.k = k; return true; }
     var od = null;
@@ -5336,7 +5340,7 @@
 
   /* mercek kurulamazsa (yedek): eskisi gibi bütün çerçeve o noktanın çevresinde büyür */
   function tamBuyut(v, p) {
-    var k = Math.min(4, Math.max(1.25, +v.k || 2));
+    var k = Math.min(BUYUTEC_EN, Math.max(1.25, +v.k || 2));
     var W = CERCEVE.clientWidth || window.innerWidth, H = CERCEVE.clientHeight || window.innerHeight;
     var ox = Math.min(W, Math.max(0, p.x - CERCEVE.offsetLeft)), oy = Math.min(H, Math.max(0, p.y - CERCEVE.offsetTop));
     var ilk = !IZ.zoom;
