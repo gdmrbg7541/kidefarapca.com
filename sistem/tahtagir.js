@@ -287,6 +287,15 @@
     '.thg-cip small{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:.72rem;font-weight:700;color:#5b6b7c}',
     '.thg-cip small .thg-nokta{width:7px;height:7px}',
     '.thg-cip:disabled{opacity:.75;cursor:progress;transform:none}',
+    /* listeden çıkar × (11.12.2026) */
+    '.thg-cipkap{position:relative;display:inline-flex;max-width:100%}',
+    '.thg-cipkap > .thg-cip{padding-right:34px}',
+    '.thg-cipx{position:absolute;top:50%;right:5px;transform:translateY(-50%);z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:50%;',
+    ' display:flex;align-items:center;justify-content:center;background:rgba(15,42,67,.07);color:#5b6b7c;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.thg-cipx::after{content:"";position:absolute;inset:-8px;border-radius:50%}',
+    '.thg-cipx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}',
+    '.thg-cipx:hover,.thg-cipx:focus-visible{background:#fee2e2;color:#b91c1c;outline:none}',
+    '.thg-gorunum .thg-cipkap{display:flex;width:100%}',
     '@media (prefers-reduced-motion:reduce){.thg-radar::before,.thg-radar::after{animation:none;opacity:.5;transform:scale(.8)}}',
     '#thgBildir{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2600;background:#0f2a43;color:#fff;border-radius:14px;',
     ' padding:12px 16px;font-family:inherit;font-weight:600;font-size:.92rem;line-height:1.4;box-shadow:0 16px 40px rgba(0,0,0,.3);',
@@ -579,6 +588,7 @@
       else if (is === 'izle-ac') { cihazYaz('tahta'); git('izle'); }
       else if (is === 'unut') { cihazYaz(null); hazirSil(); panelAc(); }
       else if (is === 'cagir') cagir(t.getAttribute('data-k'), t.getAttribute('data-rol'));
+      else if (is === 'gizle') gizle(t.getAttribute('data-k'));                 /* listeden çıkar (11.12.2026) */
       else if (is === 'istek-iptal') istekBit('iptal');
       else if (is === 'bildirim-izin') bildirimIste(true);
       else if (is === 'ad') adDuzenAc();                              /* bu cihazın adı (07.12.2026) */
@@ -1231,17 +1241,22 @@
   function gizliOku() { try { var v = JSON.parse(localStorage.getItem('kidef_thg_gizli') || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } }
   function gizliYaz(v) { try { localStorage.setItem('kidef_thg_gizli', JSON.stringify(v)); } catch (e) { } }
   function gizliSuz(l) {
-    var G = gizliOku(), degisti = false, gor = {};
+    var G = gizliOku(), degisti = false, gor = {}, simdi = Date.now();
     var c = l.filter(function (x) {
       gor[x.kimlik] = 1;
       var g = G[x.kimlik];
       if (!g) return true;
-      if (!x.izle && !x.ab && g.ab) { delete G[x.kimlik]; degisti = true; return true; }   /* arka planda iken çıkarılmıştı, şimdi önde açık */
-      if (g.izle && !x.izle && !x.ab) { delete G[x.kimlik]; degisti = true; return true; }
+      if (g.yok) { delete g.yok; degisti = true; }
+      if (g.ab && !x.izle && !x.ab) { delete G[x.kimlik]; degisti = true; return true; }   /* arka plandayken çıkarılmıştı, şimdi önde açık */
       return false;
     });
-    /* Sınıf Ekranı olarak çıkarılan cihaz listeden düştüyse (sayfası kapandı) işaret silinir: yeniden açılınca görünür */
-    for (var k in G) if (sahip(G, k) && G[k] && G[k].izle && !gor[k]) { delete G[k]; degisti = true; }
+    /* çıkarılan cihaz listede yoksa (kapandı): arama sürerken 30 sn görünmezse işaret silinir — yeniden açılınca görünür */
+    if (!YK.durdu && YK.j) for (var k in G) {
+      if (!sahip(G, k) || gor[k] || !G[k]) continue;
+      if (!G[k].yok) { G[k].yok = simdi; degisti = true; }
+      else if (simdi - G[k].yok > 30000) { delete G[k]; degisti = true; }
+    }
+    for (var k2 in G) if (sahip(G, k2) && G[k2] && simdi - (+G[k2].z || 0) > 30 * 864e5) { delete G[k2]; degisti = true; }   /* 30 günden eski */
     if (degisti) gizliYaz(G);
     return c;
   }
@@ -1250,7 +1265,7 @@
     var x = null;
     acikCihazlar().forEach(function (c) { if (c.kimlik === k) x = c; });
     var G = gizliOku();
-    G[k] = { z: Date.now(), izle: !!(x && x.izle), ab: !!(x && !x.izle && x.ab) || !(x && x.izle) };
+    G[k] = { z: Date.now(), izle: !!(x && x.izle), ab: !!(x && !x.izle && x.ab) };
     gizliYaz(G);
     cihazImza = ''; tahtaImza = '';
     tahtalarCiz();
