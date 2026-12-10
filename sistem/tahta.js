@@ -1899,6 +1899,12 @@
       setTimeout(hazir, 4000);                      /* resmi beklemeden */
     }
   }
+  /* CANLI DERS · ÇAĞRI GECİKMESİ (10.12.2026): öğretmenin sayfası aynadan gösterilecekse (hesap/canliAyna.js) öğrencinin çerçevesi
+     o ağır sayfayı (ör. ana sayfa) kendi hesabıyla ayrıca açmaz; hafif bir yer tutucu açılır. Ayna gelmezse ayna yerini açtırır. */
+  function canliYer(y) {
+    if (CANLI_OGR && window.__kidefCanliYer) { try { var r = window.__kidefCanliYer(y); if (r) return r; } catch (e) { } }
+    return y.u || 'index.html';
+  }
   function zGezin(y) {
     var w = CERCEVE.contentWindow;
     /* sayfa kendini başka yere yönlendiriyorsa döngüye girilmez */
@@ -1908,9 +1914,10 @@
     Z.hazir = false;
     try { if (y.dil && localStorage.getItem('kidef_dil') !== y.dil) localStorage.setItem('kidef_dil', y.dil); } catch (e) { }
     try {
-      if (adresAl(w) === y.u && w.document && w.document.readyState !== 'loading') w.location.reload();
-      else { GECMIS.yerine = true; w.location.replace(y.u || 'index.html'); }
-    } catch (e) { CERCEVE.src = y.u || 'index.html'; }
+      var hedef = canliYer(y);
+      if (adresAl(w) === hedef && w.document && w.document.readyState !== 'loading') w.location.reload();
+      else { GECMIS.yerine = true; w.location.replace(hedef); }
+    } catch (e) { CERCEVE.src = canliYer(y); }
   }
   function zYayinUygula(y) {
     if (!y || S.lider) return;
@@ -5602,7 +5609,7 @@
     var M = IZ.mercek;
     if (M) { if (M.k !== k) { M.k = k; mercekBoyut(); } return true; }
     var od = null;
-    try { od = CERCEVE.contentDocument; } catch (e) { od = null; }
+    try { od = (CANLI_OGR && window.__kidefAynaBelge && window.__kidefAynaBelge()) || CERCEVE.contentDocument; } catch (e) { od = null; }   /* canlı ders: aynadaki kopya */
     if (!od || !od.body || !od.defaultView) return false;
     try {
       M = { kap: null, ifr: null, R: 0, k: k, A: null };
@@ -6024,7 +6031,7 @@
       Z.esit = { z: SIMDI(), tekrar: 0 };
       Z.gezilen = { d: y.d, u: y.u, s0: y.s0 }; Z.hazir = false;
       try { if (y.dil && localStorage.getItem('kidef_dil') !== y.dil) localStorage.setItem('kidef_dil', y.dil); } catch (e) { }
-      CERCEVE.src = y.u || 'index.html';
+      CERCEVE.src = canliYer(y);
       ortakDinle(kok);
       baglantiDinle();
       varlikYaz(true);                             /* dinleyiciler kurulduktan sonra: cevap kaçmasın */
@@ -6197,6 +6204,7 @@
     soz: { ver: sozVer, kim: function () { return S.ayar.soz || null; }, bende: function () { return CANLI_OGR && cift(); } },
     arac: function (a) { aracSec(a); return IA.arac; }, IA: IA, IZ: IZ, ALAN: ALAN, noktaBilgisi: noktaBilgisi, isaretNokta: isaretNokta,
     isaretBelgede: isaretBelgede,
+    canliYerel: function () { if (Z.yayin && !S.lider) { Z.gezSay = { d: null, n: 0, z: 0 }; zGezin(Z.yayin); } },   /* ayna gelmedi: sayfayı kendisi açsın */
     kanal: { kur: kanalKur, durum: kanalDurum }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();

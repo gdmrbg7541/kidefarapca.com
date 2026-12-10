@@ -45,6 +45,19 @@
    · Öğretmenin faresi: sayfanın üstünde gezerken konumu (görünüme göre oran) ≈ 14 kez/sn yazılır (canli/<oda>/fare =
      { x, y, g, d }); öğrencide ok imleci aynı yerde, yumuşak geçişle. Dokunmatik ve kalem sayılmaz; fare sayfadan çıkınca
      ya da 5 sn kıpırdamazsa gizlenir. Söz öğrencideyken görünmez. Aynada da aynı imleç (rrweb'inki gizli).
+   ÇAĞRI GECİKMESİ (10.12.2026) — öğretmen: "Canlı derse öğrenci çağırınca sesi gelmiyor geç hareket ediyor".
+   · Aynadan gösterilecek sayfayı (öğretmen kullanıyor ve sayfa her zaman aynalı) öğrencinin çerçevesi kendi hesabıyla ayrıca
+     açmaz: sistem/canli-yer.html (boş, hafif) açılır; telefonda ana sayfanın yüklenmesi aynayı yavaşlatmaz. Ayna 9 sn'de
+     gelmezse sayfa öğrencinin cihazında açılır (eskisi gibi).
+   · Oynatıcı (rrweb-oynat.js) ve kayıt (rrweb-kayit.js) derse girer girmez arkada indirilir; taze görüntü en çok 1,2 sn beklenir.
+   · Büyüteç aynada aynadaki kopyayı büyütür (__kidefAynaBelge).
+   BEKLEME SİMGESİ (10.12.2026) — öğretmen: "beklenmesi gereken bi saniye varsa bunu bi zaman simgesi vs ile sitede gösterelim ki
+   çalışmadığı düşünülmesin". Öğrencide:
+   · Derse girerken sayfa gelene dek boş ekran yerine ortada kart: dönen saat + «Derse bağlanılıyor…» (öğretmen yoksa
+     «Öğretmen bekleniyor…»).
+   · Öğretmen sayfa değiştirince yeni sayfa açılana dek üstte küçük şerit: saat + «Sayfa açılıyor…» (0,4 sn'den kısa
+     beklemede görünmez; 10 sn'yi geçerse «bağlantı yavaş»). Sayfa görünür kalır, dokunuş geçer.
+   · «Öğretmenin sayfası açılıyor…» perdesinde de aynı saat. Ses ve ekran beklemeleri pencerede (hesap/canliOda.js).
    İz: KidefCanliAyna.iz (son 120 olay), KidefCanliAyna.durum().
    ====================================================================== */
 (function () {
@@ -422,8 +435,24 @@
     '.kd-ayna-perde{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;',
     'font:500 16px/1.4 Arakom,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;padding:24px;background:#1b2733}',
     '.kd-ayna-perde[hidden]{display:none}',
-    '.kd-ayna-don{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:kdAynaDon .9s linear infinite}',
-    '@keyframes kdAynaDon{to{transform:rotate(360deg)}}',
+    '.kd-saat{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;flex:none}',
+    '.kd-saat-a{transform-origin:12px 12px;animation:kdSaat 1.2s linear infinite}',
+    '.kd-saat-y{transform-origin:12px 12px;animation:kdSaat 14.4s linear infinite}',
+    '@keyframes kdSaat{to{transform:rotate(360deg)}}',
+    /* derse girerken: ortada kart */
+    '.kd-giris{position:fixed;inset:0;z-index:23;display:flex;align-items:center;justify-content:center;padding:20px;background:#eef3f7;',
+    'font:500 17px/1.4 Arakom,system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f2a43;text-align:center}',
+    '.kd-giris[hidden]{display:none}',
+    '.kd-giris-k{display:flex;flex-direction:column;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:26px 30px;box-shadow:0 14px 40px rgba(15,42,67,.14);max-width:340px}',
+    '.kd-giris-k .kd-saat{width:52px;height:52px;color:#16A085}',
+    '.kd-giris-k small{display:block;font-size:14px;color:#5b6b7a}',
+    /* sayfa değişirken: üstte şerit */
+    '.kd-serit{position:fixed;z-index:27;left:50%;top:10px;transform:translate(-50%,-6px);display:flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;',
+    'border-radius:999px;background:rgba(15,42,67,.92);color:#fff;font:500 14px/1.2 Arakom,system-ui,-apple-system,"Segoe UI",sans-serif;',
+    'box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease;white-space:nowrap}',
+    '.kd-serit.acik{opacity:1;transform:translate(-50%,0)}',
+    '.kd-serit .kd-saat{width:20px;height:20px;stroke-width:2}',
+    '@media (prefers-reduced-motion:reduce){.kd-saat-a,.kd-saat-y{animation-duration:6s}.kd-serit{transition:none}}',
     '.kd-ayna .replayer-mouse{display:none !important}',
     '.kd-fare{position:fixed;left:0;top:0;z-index:27;width:22px;height:22px;margin:-2px 0 0 -3px;pointer-events:none;opacity:0;',
     'transition:transform 75ms linear,opacity .2s ease;will-change:transform;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}',
@@ -434,17 +463,18 @@
     'box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .35s ease;white-space:nowrap;max-width:calc(100vw - 24px)}',
     '.kd-ayna-etiket.acik{opacity:1}',
     '.kd-ayna-etiket svg{width:18px;height:18px;flex:none}',
-    '@media (prefers-reduced-motion:reduce){.kd-ayna-don{animation:none}.kd-ayna-etiket{transition:none}}'
+    '@media (prefers-reduced-motion:reduce){.kd-ayna-etiket{transition:none}}'
   ].join('\n');
+  var SAAT = '<svg class="kd-saat" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="kd-saat-a" d="M12 12V7.5"/><path class="kd-saat-y" d="M12 12h3.5"/></svg>';
   var IK_GOZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2.2"/></svg>';
-  function ogrKur() {
+  function ogrKurArayuz() {
     if (O.kap) return;
     var st = document.createElement('style'); st.id = 'kdAynaStil'; st.textContent = STIL; document.head.appendChild(st);
     var k = document.createElement('div'); k.className = 'kd-ayna'; k.id = 'kdAyna'; k.hidden = true;
     k.setAttribute('aria-label', 'Öğretmenin sayfası');
     k.innerHTML = '<div class="kd-ayna-ic"></div>' +
-      '<div class="kd-ayna-perde" hidden><div class="kd-ayna-don" aria-hidden="true"></div><div>Öğretmenin sayfası açılıyor…</div></div>' +
+      '<div class="kd-ayna-perde" hidden>' + SAAT + '<div>Öğretmenin sayfası açılıyor…</div></div>' +
       '';
     document.body.appendChild(k);
     var et = document.createElement('div'); et.className = 'kd-ayna-etiket'; et.setAttribute('role', 'status');
@@ -452,7 +482,13 @@
     var fa = document.createElement('div'); fa.className = 'kd-fare'; fa.id = 'kdFare'; fa.setAttribute('aria-hidden', 'true');
     fa.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 2l15 11-6.5 1 3.6 7.3-2.7 1.3-3.6-7.4L4 19z" fill="#fff" stroke="#0f2a43" stroke-width="1.6" stroke-linejoin="round"/></svg>';
     document.body.appendChild(fa);
-    O.kap = k; O.ic = k.firstChild; O.perde = k.querySelector('.kd-ayna-perde'); O.etiket = et; O.fare = fa;
+    var gi = document.createElement('div'); gi.className = 'kd-giris'; gi.id = 'kdGiris'; gi.hidden = true; gi.setAttribute('role', 'status');
+    gi.innerHTML = '<div class="kd-giris-k">' + SAAT + '<div><span>Derse bağlanılıyor…</span><small>Öğretmenin açtığı sayfa birazdan burada.</small></div></div>';
+    document.body.appendChild(gi);
+    var sr = document.createElement('div'); sr.className = 'kd-serit'; sr.id = 'kdSerit'; sr.setAttribute('role', 'status'); sr.setAttribute('aria-live', 'polite');
+    sr.innerHTML = SAAT + '<span>Sayfa açılıyor…</span>';
+    document.body.appendChild(sr);
+    O.kap = k; O.ic = k.firstChild; O.perde = k.querySelector('.kd-ayna-perde'); O.etiket = et; O.fare = fa; O.giris = gi; O.serit = sr;
     /* aynaya dokunmak öğretmenin sayfasına gitmez; söz bu öğrencideyse kısa bir not */
     var dokun = function (e) {
       e.stopPropagation();
@@ -460,6 +496,11 @@
     };
     ['pointerdown', 'pointerup', 'click', 'touchstart', 'wheel'].forEach(function (t) { k.addEventListener(t, dokun, { passive: true }); });
     window.addEventListener('resize', function () { olcekle(); cerceveOlcekle(); });
+  }
+  function ogrKur() {
+    ogrKurArayuz();
+    if (O.dinleGF || !kok()) return;
+    O.dinleGF = true;
     var rg = odaRef('gorunum'), rf = odaRef('fare');
     if (rg) rg.on('value', function (s) { var v = s.val(); O.GV = (v && v.w > 0 && v.h > 0) ? v : null; cerceveOlcekle(); }, function () { });
     if (rf) rf.on('value', function (s) { O.FV = s.val(); fareCiz(); }, function () { });
@@ -520,6 +561,35 @@
     f.classList.toggle('acik', ac);
   }
   A.fareCiz = fareCiz;
+  /* BEKLEME SİMGESİ: derse girerken kart, sayfa değişirken şerit (ayna görünürken ve perde varken gösterilmez) */
+  var BK = { ilk: false, z: 0, d: null };
+  function beklemeCiz() {
+    if (!O.giris) return;
+    var y = T.S.yayin, Z = T.Z, canli = !!(y && y.cevrimici && !y.baska);
+    var hazir = !!(canli && Z.belge && Z.hazir && Z.d === y.d);
+    var aynada = O.gorunur;                                      /* ayna ya da perdesi görünüyor: kendi bekleme yazısı var */
+    if (hazir || aynada) BK.ilk = true;
+    /* 1) ilk giriş: henüz hiç sayfa yok */
+    var kart = !BK.ilk && !aynada && !hazir;
+    if (kart) {
+      var yazi = !T.S.kok ? 'Derse bağlanılıyor…' : (!y ? 'Derse bağlanılıyor…' : (!y.cevrimici ? 'Öğretmen bekleniyor…' : 'Sayfa açılıyor…'));
+      var alt = (y && !y.cevrimici) ? 'Öğretmen dersi açınca sayfa burada kendiliğinden görünür.' : 'Öğretmenin açtığı sayfa birazdan burada.';
+      var sp = O.giris.querySelector('span'), sm = O.giris.querySelector('small');
+      if (sp.textContent !== yazi) sp.textContent = yazi;
+      if (sm.textContent !== alt) sm.textContent = alt;
+    }
+    if (O.giris.hidden === kart) O.giris.hidden = !kart;
+    /* 2) sayfa değişiyor: eski sayfa görünürken üstte şerit */
+    var bekle = BK.ilk && canli && !aynada && !hazir;
+    if (bekle) {
+      if (BK.d !== y.d) { BK.d = y.d; BK.z = simdi(); }
+      var gecen = simdi() - BK.z;
+      var ys = gecen > 10000 ? 'Sayfa açılıyor… (bağlantı yavaş)' : 'Sayfa açılıyor…';
+      var s2 = O.serit.querySelector('span'); if (s2.textContent !== ys) s2.textContent = ys;
+      O.serit.classList.toggle('acik', gecen > 400);
+    } else { O.serit.classList.remove('acik'); BK.d = null; }
+  }
+  A.beklemeCiz = beklemeCiz;
   function goster(perde) {
     if (!O.kap) return;
     var once = O.gorunur;
@@ -561,13 +631,14 @@
 
   function ogrTick() {
     var r = kok();
-    if (!r) return;
+    if (!r) { if (document.body) { ogrKurArayuz(); beklemeCiz(); } return; }     /* bağlantı kurulmadan da bekleme kartı */
     if (!O.dinle) {
       O.dinle = true;
       r.child('durum').on('value', function (s) { O.D = s.val(); ogrTick(); }, function () { O.dinle = false; });
       try { firebase.database().ref('.info/serverTimeOffset').on('value', function (s) { OFSET = +s.val() || 0; }); } catch (e) { }
     }
     ogrKur();
+    beklemeCiz();
     if (O.GV) cerceveOlcekle();                    /* tahta.js'in büyüteci bıraktıysa yine */
     fareCiz();
     var D = O.D, y = T.S.yayin;
@@ -580,13 +651,17 @@
     if ((O.R || O.yukle) && (!canli || !D || D.d !== O.d || !D.on)) temizle(!canli ? 'ders yok' : 'sayfa değişti');
     if (hedef) {
       if (!O.R && !O.yukle) ogrYukle(D);
-      if (O.yukle && O.yukle.bekle && (D.n !== O.yukle.n0 || simdi() - O.yukle.z > 2500)) ogrTamAl(D.n);
+      if (O.yukle && O.yukle.bekle && (D.n !== O.yukle.n0 || simdi() - O.yukle.z > 1200)) ogrTamAl(D.n);
       goster(!O.R || !O.hazir);
       sesKis();
       ogrBoslukDenetle();
     } else if (oy || sabit) {
       if (!O.perdeZ) O.perdeZ = simdi();
-      if (simdi() - O.perdeZ < 9000) { goster(true); sesKis(); } else gizle();       /* öğretmenden ses yok: kendi görünümü */
+      if (simdi() - O.perdeZ < 9000) { goster(true); sesKis(); }
+      else {                                                                          /* öğretmenden ses yok: kendi görünümü */
+        if (O.yer === y.d && !O.yerel[y.d]) { O.yerel[y.d] = 1; iz('öğrenci: ayna gelmedi → sayfa bu cihazda açılıyor'); try { T.canliYerel(); } catch (e) { } }
+        gizle();
+      }
     } else {
       gizle();
     }
@@ -699,6 +774,17 @@
   }
 
   /* lazer: ayna görünürken nokta öğretmenin sayfasının kopyasında bulunur (sistem/tahta.js isaretNokta) */
+  /* yer tutucu: öğretmen kullanırken her zaman aynalı sayfa (sistem/tahta.js canliYer) */
+  O.yerel = {}; O.yer = -1;
+  window.__kidefCanliYer = function (y) {
+    if (!OGR || !y || y.cihaz !== 'bilgisayar' || !sabitMi(y.u) || O.yerel[y.d]) return null;
+    O.yer = y.d;
+    return KOK_URL + 'sistem/canli-yer.html';
+  };
+  window.__kidefAynaBelge = function () {
+    if (!OGR || !O.gorunur || !O.R || !O.hazir) return null;
+    try { return O.R.iframe.contentDocument; } catch (e) { return null; }
+  };
   window.__kidefAynaNokta = function (v) {
     if (!OGR || !O.gorunur || !O.R || !O.hazir || !T.isaretBelgede) return undefined;
     var f = O.R.iframe, d = null, w = null;
@@ -717,5 +803,6 @@
   A.O = O; A.K = K;
 
   setInterval(OGR ? ogrTick : ogtTick, 250);
+  setTimeout(function () { kodAl(OGR ? SURUM_OYNAT : SURUM_KAYIT).catch(function () { }); }, 1200);   /* önceden indir */
   iz((OGR ? 'öğrenci' : 'öğretmen') + ' hazır');
 })();

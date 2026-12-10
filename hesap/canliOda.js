@@ -121,6 +121,7 @@
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   var SIMDI = function () { return Date.now(); };
   function $(id) { return document.getElementById(id); }
+  var SAAT = '<svg class="cd-saat" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="cd-saat-a" d="M12 12V7.5"/><path class="cd-saat-y" d="M12 12h3.5"/></svg>';        /* bekleme simgesi (10.12.2026) */
   function kac(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function rastgele() { try { var a = new Uint32Array(2); crypto.getRandomValues(a); return a[0].toString(36) + a[1].toString(36); } catch (e) { return Math.random().toString(36).slice(2) + SIMDI().toString(36); } }
   function bildir(m, ms) { try { T.bildir(m, ms); } catch (e) { } }
@@ -178,6 +179,15 @@
       '.cd-kutu.kucuk .cd-govde{display:none}',
       '.cd-durum{font-weight:500;opacity:.9;margin:0 0 8px;min-height:1em}',
       '.cd-durum.uyari{color:#F4D03F;opacity:1}',
+      /* BEKLEME SİMGESİ (10.12.2026) — öğretmen: "beklenmesi gereken bi saniye varsa bunu bi zaman simgesi vs ile sitede gösterelim ki
+         çalışmadığı düşünülmesin". Bekleme yazılarının (…) başında dönen ibreli saat. */
+      '.cd-durum.bekliyor{display:flex;align-items:center;gap:7px}',
+      '.cd-saat{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}',
+      '.cd-saat-a{transform-origin:12px 12px;animation:cdSaat 1.2s linear infinite}',
+      '.cd-saat-y{transform-origin:12px 12px;animation:cdSaat 14.4s linear infinite}',
+      '@keyframes cdSaat{to{transform:rotate(360deg)}}',
+      '@media (prefers-reduced-motion:reduce){.cd-saat-a,.cd-saat-y{animation-duration:6s}}',
+      '.cd-ekran-bekle .cd-saat{width:30px;height:30px;margin-right:10px}',
       '.cd-video{position:relative;display:none;margin:0 0 8px;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:4/3}',
       '.cd-video.var{display:block}',
       '.cd-video video{display:block;width:100%;height:100%;object-fit:cover;background:#000}',
@@ -345,7 +355,7 @@
       '<div id="cdUyari"></div>' +
       (OGR ? '' : '<p class="cd-veri" id="cdVeri"></p>') +
       (OGR ? '' : '<div class="cd-liste" id="cdListe" hidden></div>') +
-      (OGR ? '' : '<p class="cd-ipucu">Kitaplar, etkinlikler ve oyunlar öğrencilerde aynen görünür; Sınıflarım, Listelerim ve ders modu gibi öğretmen araçları yansımaz. Söz verdiğin öğrenci sayfayı kullanır, herkes onu izler.</p>') +
+      (OGR ? '' : '<p class="cd-ipucu">Kitaplar, etkinlikler ve oyunlar öğrencilerde aynen görünür; ana sayfa, Sınıflarım ve Listelerim öğrencilerde senin gördüğün gibi yansır (yalnız izlenir). Söz verdiğin öğrenci sayfayı kullanır, herkes onu izler.</p>') +
       '</div><div id="cdSesler"></div>';
     document.body.appendChild(k);
     $('cdBas').addEventListener('click', function (e) {
@@ -503,7 +513,10 @@
     if (D.mikHata) { durum += (durum ? ' · ' : '') + D.mikHata; uyari = true; }
     $('cdNokta').className = 'cd-nokta ' + nokta;
     $('cdBaslik').textContent = baslik;
-    var du = $('cdDurum'); du.textContent = durum; du.className = 'cd-durum' + (uyari ? ' uyari' : '');
+    var du = $('cdDurum'), bekliyor = !uyari && /…/.test(durum);
+    var duH = (bekliyor ? SAAT : '') + '<span>' + kac(durum) + '</span>';
+    if (D.durumSon !== duH) { du.innerHTML = duH; D.durumSon = duH; }
+    du.className = 'cd-durum' + (uyari ? ' uyari' : '') + (bekliyor ? ' bekliyor' : '');
     /* söz bandı */
     var sb = $('cdSoz'), sh = '';
     if (D.soz) {
@@ -573,11 +586,7 @@
       s.getAudioTracks().forEach(function (t) { t.enabled = D.mik; });
       D.mikHata = '';
       if (!OGR && V.ekranSes) { karisimKur(); ciz(); return true; }      /* EKRAN YANSITMA: karışım yeni mikrofonla kurulur, ses yoluna geçer */
-      if (elle) {                                /* sonradan izin verildi: iz bağlantıya eklenir (SFU: yayınla; eşten eşe: yeniden teklif) */
-        if (SFU.kip === 'sfu') { if (V.pc && !SFU.izler.ses) sfuYayinla('ses', s.getAudioTracks()[0]).then(sfuKaydiYaz, function () { }); }
-        else if (OGR) { if (V.pc) teklifEt(); }
-        else cagrilanlar().forEach(function (o) { if (P[o.uid]) yenileIste(o.uid); });
-      }
+      if (elle && D.hazir) mikSonradan();        /* sonradan izin verildi */
       ciz();
       return true;
     }).catch(function (e) {
@@ -586,6 +595,14 @@
       ciz();
       return false;
     });
+  }
+  /* mikrofon bağlantı kurulduktan sonra geldi: iz bağlantıya eklenir (SFU: yayınla; eşten eşe: yeniden teklif) */
+  function mikSonradan() {
+    var s = V.yerel; if (!s) return;
+    iz('mikSonradan', OGR ? 'öğrenci' : 'öğretmen');
+    if (SFU.kip === 'sfu') { if (V.pc && !SFU.izler.ses) sfuYayinla('ses', sesIzi() || s.getAudioTracks()[0]).then(sfuKaydiYaz, function () { }); }
+    else if (OGR) { if (V.pc) teklifEt(); }
+    else cagrilanlar().forEach(function (o) { if (P[o.uid]) yenileIste(o.uid); });
   }
   function mikDegistir() {
     D.mik = !D.mik;
@@ -778,7 +795,7 @@
       '<button type="button" data-ek="kucuk" id="cdEkranKucukDug"></button><button type="button" data-ek="tam" id="cdEkranTamDug"></button></div>' +
       '<div class="cd-ekran-alan"><video id="cdEkranV" autoplay playsinline muted></video>' +
       '<video id="cdEkranKam" class="cd-ekran-kam" autoplay playsinline muted></video>' +
-      '<div class="cd-ekran-bekle" id="cdEkranBekle">Öğretmenin ekranı geliyor…</div></div>';
+      '<div class="cd-ekran-bekle" id="cdEkranBekle">' + SAAT + 'Öğretmenin ekranı geliyor…</div></div>';
     document.body.appendChild(e);
     e.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-ek]') : null;
@@ -1953,12 +1970,20 @@
       if (OGR) ogrenciBasla(); else ogretmenBasla();
       ciz();
       olcumBasla();
-      Promise.all([mikAc(false), iceAl(90 * 60000)]).then(function (r) {
-        V.ice = r[1] || null;
+      /* ÇAĞRI GECİKMESİ (10.12.2026) — öğretmen: "Canlı derse öğrenci çağırınca sesi gelmiyor geç hareket ediyor".
+         Bağlantı artık mikrofon iznini BEKLEMEZ: izin penceresi cevaplanmamış (ya da reddedilmiş) öğrenci de öğretmeni hemen
+         duyar; izin sonradan gelince mikrofon bağlantıya eklenir (mikSonradan). TURN kimliği önbellekte en az 10 dk geçerliyse
+         beklenmeden kullanılır, 90 dk'dan az kaldıysa arkada yenilenir (eskiden 90 dk'dan azsa işlev cevabı beklenirdi). */
+      var mikP = mikAc(false);
+      iceAl(10 * 60000).then(function (r) {
+        V.ice = r || null;
         setInterval(iceTazele, 10 * 60000);
+        setTimeout(function () { iceTazele(90 * 60000); }, 2000);
+        var mikVardi = !!V.yerel;
         D.hazir = true;
         if (OGR) ogrenciSes(); else ogretmenSes();
         ciz();
+        mikP.then(function (ok) { if (ok && !mikVardi && !D.cikiyor) mikSonradan(); });
       });
     });
     setInterval(sureYaz, 1000);
@@ -1967,9 +1992,9 @@
   }
   /* KARARLILIK (08.12.2026): TURN kimliği uzun derste süresi dolmadan (en az 1 saat kalsın) yenilenir; açık bağlantılar
      yenisini öğrenir (yeniden kurulan bağlantı süresi geçmiş kimlikle kalmaz). İlk açılışta alınamadıysa yeniden denenir. */
-  function iceTazele() {
+  function iceTazele(enAz) {
     if (D.cikiyor) return;
-    iceAl(60 * 60000).then(function (r) {
+    iceAl(typeof enAz === 'number' ? enAz : 60 * 60000).then(function (r) {
       if (!r || (V.ice && JSON.stringify(r.iceServers) === JSON.stringify(V.ice.iceServers))) return;
       V.ice = r;
       iz('iceTazele', 'yeni kimlik');

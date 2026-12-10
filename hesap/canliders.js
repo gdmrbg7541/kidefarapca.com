@@ -49,6 +49,25 @@
     var VT_ADRES = 'https://kidefarapca-98f9c-default-rtdb.europe-west1.firebasedatabase.app';
     var SDK = 'https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js';
     var RED_ANAHTAR = 'kidef_canli_red';
+    /* ÇAĞRI GECİKMESİ (10.12.2026): ses bağlantısının sunucu kimliği (TURN) ana sayfada önceden alınır — öğrencide çağrı kartı
+       görününce, öğretmende canlı ders düğmesi görününce. Ders sayfası (hesap/canliOda.js, aynı depo «kidef_turn») beklemez. */
+    var TURN_ADRES = 'https://europe-west1-kidefarapca-98f9c.cloudfunctions.net/turnKimlik', TURN_DEPO = 'kidef_turn', turnZ = 0;
+    function turnOnden() {
+        if (Date.now() - turnZ < 5 * 60000 || typeof fetch !== 'function') return;
+        try { var v = JSON.parse(localStorage.getItem(TURN_DEPO) || 'null'); if (v && v.son > Date.now() + 90 * 60000) return; } catch (e) { }
+        var u = oturum(); if (!u || u.isAnonymous) return;
+        turnZ = Date.now();
+        u.getIdToken().then(function (j) {
+            return fetch(TURN_ADRES, { method: 'POST', cache: 'no-store', credentials: 'omit',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + j }, body: '{"data":{}}' });
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+            var d = j && j.result;
+            if (!d || !Array.isArray(d.iceServers) || !d.iceServers.length) return;
+            var cf = d.iceServers.map(function (s) { return Object.assign({}, s, { urls: [].concat(s.urls || []).filter(function (x) { return !/:53(\?|$)/.test(String(x)); }) }); })
+                                 .filter(function (s) { return s.urls.length; });
+            localStorage.setItem(TURN_DEPO, JSON.stringify({ iceServers: cf, son: Date.now() + Math.max(600, (+d.ttl || 3600) - 600) * 1000 }));
+        }).catch(function () { });
+    }
 
     /* ---------------------------------------------------------------- yardımcılar */
     function fb() { return (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) ? firebase : null; }
@@ -249,6 +268,7 @@
         };
         document.body.appendChild(k);
         S.kart = { oda: oda, ad: ad, t: t, el: k };
+        turnOnden();
         zil();
         if (S.zilZaman) clearTimeout(S.zilZaman);
         S.zilZaman = setTimeout(function () { if (S.kart && S.kart.oda === oda) zil(); }, 8000);
@@ -357,6 +377,7 @@
             }
         }
         if (d) d.style.display = gor ? 'inline-flex' : 'none';
+        if (gor) setTimeout(turnOnden, 4000);
         /* Listelerim: «Bekleyen İstekler»in altına */
         var it = $('ohIstekTus'), lt = $('kcdListeTus');
         if (gor && it && !lt && it.parentNode) {
