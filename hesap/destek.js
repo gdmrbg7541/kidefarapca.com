@@ -1129,6 +1129,13 @@
             '#tpDestek .dst-kazanc li{display:flex; gap:9px; align-items:flex-start; font-size:.88rem; line-height:1.5; color:#35524A;}',
             '#tpDestek .dst-kazanc li svg{flex:none; width:20px; height:20px; margin-top:1px; color:#16A085;}',
             '#tpDestek .dst-kazanc li b{color:#0E6E55;}',
+            /* KISACA NASIL İŞLER (10.12.2026) */
+            '#tpDestek .dst-kisaca{margin:12px 0 0; padding:13px 15px; border-radius:14px; background:#F5F8FF; border:1px solid #D9E3F7;}',
+            '#tpDestek .dst-kisaca-bas{display:block; color:#2B4A8B; font-size:.96rem; margin-bottom:9px;}',
+            '#tpDestek .dst-kisaca ul{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:8px 16px;}',
+            '#tpDestek .dst-kisaca li{display:flex; gap:9px; align-items:flex-start; font-size:.88rem; line-height:1.5; color:#3D4A63;}',
+            '#tpDestek .dst-kisaca li svg{flex:none; width:20px; height:20px; margin-top:1px; color:#4A6FC4;}',
+            '#tpDestek .dst-kisaca li b{color:#2B4A8B;}',
             '.dst-durgun .dst-cizgi{animation:none; stroke-dashoffset:0;}',
             '.dst-durgun .dst-alan, .dst-durgun .dst-isaret{animation:none; opacity:1;}',
             '.dst-durgun .dst-cubuk{animation:none;}',
@@ -1589,6 +1596,19 @@
               '<span><b>Verilerin bulutta:</b> hangi cihazdan girersen gir, kaldığın yerden devam edersin.</span></li>' +
             '</ul></div>';
 
+        /* KISACA NASIL İŞLER (10.12.2026) — yönetici: "ilk ayın ücretsiz olduğunu ve bu bilgileri detaya girmeden özet halde
+           profildeki ücret kısımlarına ekleyelim". Her öğretmene aynı dört satır. */
+        var kisaca = rol() === 'teacher' ? '<div class="dst-kisaca"><b class="dst-kisaca-bas">Kısaca nasıl işler</b><ul>' +
+            '<li>' + ikK('<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9c2 0 5.5 1 5.5-1.5S13.5 5.5 12 9"/>') +
+              '<span><b>İlk ay ücretsiz:</b> kayıt olduğun günden itibaren 30 gün her şey açık.</span></li>' +
+            '<li>' + ikK('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>') +
+              '<span><b>Sonra dönemlik sabit pay:</b> dönemin ortasında katıldıysan kalan süreye göre; bir kerede ya da parça parça.</span></li>' +
+            '<li>' + ikK('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') +
+              '<span><b>1. dönem desteği yoksa:</b> 2. dönemde yalnız MEB ders kitapları ve Pratik Sayfalar açık kalır. Aralık ve sonrasında katılanlar muaf.</span></li>' +
+            '<li>' + ikK('<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/>') +
+              '<span><b>Verilerin silinmez:</b> destek gelince her şey kaldığın yerden açılır.</span></li>' +
+            '</ul></div>' : '';
+
         /* kişisel durum — «borç / kalan» kelimesi yok */
         var dy;
         if (h.refD === 'tam') {
@@ -1626,7 +1646,7 @@
         /* KİDEF KİTABI DA KİLİTLİ (03.11.2026): kilitli öğretmene yalnız MEB ders kitapları ve Pratik Sayfalar açık */
         var dkK = rol() === 'teacher' ? donemKilidi(v, h) : null;
         var d2not = (rol() === 'teacher' && dn.no === 1 && h.kisi > 0 && h.refD !== 'tam' && h.durum !== 'tamam' && h.durum !== 'hazirlaniyor' &&
-                     !(h.verilen > 0) && !(h.ileri > 0))
+                     !(h.verilen > 0) && !(h.ileri > 0) && !aralikMuaf(v.belge, dn))      /* ARALIK MUAFİYETİ (10.12.2026) */
             ? '<p class="dst-d2not" role="note">' + takvimSvg() + '<span><b>Not:</b> Ücretsiz kullanım 1. dönemin sonunda bitiyor. ' +
               '1. dönem için destek vermezsen 2. dönemde (1 Şubat ' + dn.bit.getFullYear() + ' itibarıyla) yalnız <b>MEB ders kitaplarının flipbookları</b> ' +
               've Pratik Sayfalar ücretsiz açık kalır; <b>Kidef Arapça kitabı ve defter dahil</b> sitedeki diğer bütün hizmetler kapanır. ' +
@@ -1662,7 +1682,7 @@
             }).join('') + '</div>';
         }
         ben += '</div>';
-        return { imza: imza + (d2not ? (dkK ? '|dk' : '|d2') : ''), html: bas + '<div class="dst-ust">' + tutar + grafik + '</div>' + aciklama + kazanc + sinirsizBlok(h, dkK) + ben + kose.html };
+        return { imza: imza + (d2not ? (dkK ? '|dk' : '|d2') : ''), html: bas + '<div class="dst-ust">' + tutar + grafik + '</div>' + aciklama + kisaca + kazanc + sinirsizBlok(h, dkK) + ben + kose.html };
     }
 
     /* REFERANS bloğu (destek kartı): kod, Kopyala/Paylaş, 5 adım */
@@ -3278,6 +3298,12 @@
        (kısmi de) gelince kalkar. Kısıt tarayıcıda (sistem/hak.js ana sayfa ve kitaplar, sistem/kapi.js öbür
        sayfalar); hiçbir veri silinmez. Durumda: dk = {d: '2026-27/1', bas: 2. dönemin başı (ms)}.
        ------------------------------------------------------------------ */
+    /* ARALIK MUAFİYETİ (10.12.2026) — yönetici: "Aralıkta katılanları muaf tutalım o zaman". 1. dönemin Aralık'ında ya da
+       sonra kayıt olan öğretmen (d1: 1. dönem) 2. dönem kilidine girmez; profilde 2. dönem notunu da görmez. */
+    function aralikMuaf(b, d1) {
+        var k = kayitTarihi(b || {});
+        return !!(k && d1 && d1.no === 1) && k.getTime() >= new Date(d1.bit.getFullYear() - 1, 11, 1).getTime();
+    }
     function donemKilidi(v, h) {
         if (!v || !h || !h.donem || h.donem.no !== 2) return null;
         /* SUNUCU KİLİDİ (06.12.2026): yöneticinin yazdığı donemKilit belgesi (v.skilit) varsa kilit ondan — öğretmenin kendi
@@ -3286,6 +3312,7 @@
         if (h.refD === 'tam' || h.durum === 'tamam' || h.durum === 'kismi' || (h.verilen || 0) > 0) return null;
         var b = v.belge || {};
         var d1 = donemBul(new Date(h.donem.bas.getTime() - GUN / 2));
+        if (aralikMuaf(b, d1)) return null;                           /* ARALIK MUAFİYETİ (10.12.2026) */
         var p1 = kisiPay(d1, donemPayi(v.ozet, d1.kod), kayitTarihi(b), refCarpan(b.referans, d1));
         if (!(p1 > 0)) return null;
         if (((h.dagilim || {})[d1.kod] || 0) > 0) return null;
