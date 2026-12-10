@@ -1705,9 +1705,19 @@
        Ogrenci bir gorevi bitirince (gorevSonuc kaydi), ogretmen profilinde
        "N gorev tamamlandi" seridi cikar. "Gordum" son gorulme zamanini
        kaydeder; ondan yeni kayitlar tekrar sayilir. */
+    /* GÖRDÜM HESAPTA (11.12.2026) — öğretmen: «yeni bi tarayıcıdan girdiğimde, eskiden defalarca gördüm'e tıklasam da
+       hâlâ eski bir öğrencinin yaptığı etkinlikler bildirim olarak geliyor». «Gördüm» zamanı yalnız bu tarayıcıda
+       (localStorage) tutuluyordu; artık hesapta da (kullanicilar/{uid}.bildirimGoruldu.gvSonuc) — hangi tarayıcıdan
+       girilirse girilsin en yenisi geçerli. Hiç «Gördüm» kaydı yoksa son 7 günden eskisi bildirim sayılmaz. */
     GV.sonucGoruldu = function () {
         var u = oturum(); if (!u) return;
-        try { localStorage.setItem('gvSonucGoruldu_' + u.uid, String(Date.now())); } catch (e) { }
+        var t = Date.now();
+        try { localStorage.setItem('gvSonucGoruldu_' + u.uid, String(t)); } catch (e) { }
+        try {
+            var D = veri();
+            if (D) D.collection('kullanicilar').doc(u.uid).set({ bildirimGoruldu: { gvSonuc: t } }, { merge: true })
+                .catch(function (e) { console.warn('GV gördüm (bulut):', e && (e.code || e.message)); });
+        } catch (e) { }
         window._gvYeniSonuc = { n: 0, son: null, etk: 0 };
         GV.noktaGuncelle(false);
     };
@@ -1725,14 +1735,23 @@
     GV.ogretmenBildirimYukle = function () {
         var u = oturum(), D = veri();
         if (!u || !D || !ogretmenMi()) return;
-        var sonGorulme = 0;
-        try { sonGorulme = parseInt(localStorage.getItem('gvSonucGoruldu_' + u.uid)) || 0; } catch (e) { }
+        var yerelGorulme = 0, sonGorulme = 0, bulutGorulme = null;
+        try { yerelGorulme = parseInt(localStorage.getItem('gvSonucGoruldu_' + u.uid)) || 0; } catch (e) { }
+        /* GÖRDÜM HESAPTA: hesaptaki «Gördüm» zamanı da okunur, en yenisi geçerli */
+        D.collection('kullanicilar').doc(u.uid).get().then(function (d) {
+            var v = d && d.exists ? (d.data() || {}) : {};
+            bulutGorulme = parseInt(v.bildirimGoruldu && v.bildirimGoruldu.gvSonuc) || 0;
+            bitir();
+        }).catch(function () { bulutGorulme = 0; bitir(); });
         /* Iki kaynak birden sayilir: gorev sonuclari (gorevSonuc) VE gorevden
            bagimsiz etkinlik oynanislari (ogrenciIlerleme.sonTarih). Ikisi de
            gelince serit + avatar yesil nokta guncellenir. */
         var sonuclar = null, etkinlik = null;
         var bitir = function () {
-            if (sonuclar === null || etkinlik === null) return;
+            if (sonuclar === null || etkinlik === null || bulutGorulme === null) return;
+            sonGorulme = Math.max(yerelGorulme, bulutGorulme);
+            if (bulutGorulme > yerelGorulme) { try { localStorage.setItem('gvSonucGoruldu_' + u.uid, String(bulutGorulme)); } catch (e) { } }
+            if (!sonGorulme) sonGorulme = Date.now() - 7 * 864e5;      /* hiç «Gördüm» yok: son 7 gün */
             var yb = GV.yeniSonucSay(sonuclar, sonGorulme);
             var etkSay = GV.yeniSonucSay(etkinlik.map(function (r) {
                 return { bitis: r.sonTarih, baslik: oyunAdi(r.oyun), email: r.email,
