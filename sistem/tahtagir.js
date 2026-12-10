@@ -1219,16 +1219,52 @@
       l.push({ kimlik: t.kimlik, ad: t.ad, tur: 'tahta', izle: !!t.izle });
     });
     var ek = (ekran && ekran.kimlik) || '';
+    l = gizliSuz(l);
     l.sort(function (a, b) { return ((b.kimlik === ek) - (a.kimlik === ek)) || (a.ad < b.ad ? -1 : (a.ad > b.ad ? 1 : 0)); });
     return l;
+  }
+  /* LİSTEDEN ÇIKAR (11.12.2026) — yönetici: "cihazı kumanda olarak kullanmak istediğimde daha önceden yansıttığım ve kapalı
+     olan cihazlar görünüyor, ayrıca bu cihazlarda çarpıya basarak listeden çıkarabilmeliyim". Listede arka planda kalmış
+     (ekranı kapalı, sekmesi açık) cihazlar da görünüyordu. Her çipin köşesinde × : o cihaz bu cihazın listesinden çıkar
+     (bu cihazda saklanır: kidef_thg_gizli). Çıkarılan cihaz, sitesi o cihazda yeniden ÖNDE açılınca (arka planda değil)
+     kendiliğinden listeye döner; Sınıf Ekranı sayfası açık cihaz, sayfası kapanıp yeniden açılınca döner. */
+  function gizliOku() { try { var v = JSON.parse(localStorage.getItem('kidef_thg_gizli') || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } }
+  function gizliYaz(v) { try { localStorage.setItem('kidef_thg_gizli', JSON.stringify(v)); } catch (e) { } }
+  function gizliSuz(l) {
+    var G = gizliOku(), degisti = false, gor = {};
+    var c = l.filter(function (x) {
+      gor[x.kimlik] = 1;
+      var g = G[x.kimlik];
+      if (!g) return true;
+      if (!x.izle && !x.ab && g.ab) { delete G[x.kimlik]; degisti = true; return true; }   /* arka planda iken çıkarılmıştı, şimdi önde açık */
+      if (g.izle && !x.izle && !x.ab) { delete G[x.kimlik]; degisti = true; return true; }
+      return false;
+    });
+    /* Sınıf Ekranı olarak çıkarılan cihaz listeden düştüyse (sayfası kapandı) işaret silinir: yeniden açılınca görünür */
+    for (var k in G) if (sahip(G, k) && G[k] && G[k].izle && !gor[k]) { delete G[k]; degisti = true; }
+    if (degisti) gizliYaz(G);
+    return c;
+  }
+  function gizle(k) {
+    if (!k) return;
+    var x = null;
+    acikCihazlar().forEach(function (c) { if (c.kimlik === k) x = c; });
+    var G = gizliOku();
+    G[k] = { z: Date.now(), izle: !!(x && x.izle), ab: !!(x && !x.izle && x.ab) || !(x && x.izle) };
+    gizliYaz(G);
+    cihazImza = ''; tahtaImza = '';
+    tahtalarCiz();
   }
   function cipHtml(x, rol) {
     var arka = !x.izle && !!x.ab;                     /* arka planda: istek bildirimle sorulur (07.12.2026) */
     var alt = x.izle ? kd('th.p_cip_ekran_acik', 'Sınıf Ekranı açık') : (arka ? kd('th.p_cip_arkada', 'arka planda · bildirimle sorulur') : kd('th.p_cip_acik', 'şimdi açık'));
     var et = rol === 'izle' ? kd('th.p_cip_ekran_et', '{ad} Sınıf Ekranı olsun, bu cihaz kumanda', { ad: x.ad })
                             : kd('th.p_cip_kumanda_et', '{ad} kumanda olsun, bu cihaz Sınıf Ekranı', { ad: x.ad });
-    return '<button type="button" class="thg-cip" data-thg="cagir" data-rol="' + rol + '" data-k="' + kac(x.kimlik) + '" title="' + kac(et) + '" aria-label="' + kac(et) + '">' +
-      (SIM_TUR[x.tur] || SIM_TUR.bilgisayar) + '<span><b>' + kac(x.ad) + '</b><small><span class="thg-nokta ' + (arka ? 'bekle' : 'canli') + '"></span>' + kac(alt) + '</small></span></button>';
+    var cik = kd('th.p_cip_cikar', '{ad} listeden çıksın', { ad: x.ad });
+    return '<span class="thg-cipkap"><button type="button" class="thg-cipx" data-thg="gizle" data-k="' + kac(x.kimlik) + '" title="' + kac(cik) + '" aria-label="' + kac(cik) + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' +
+      '<button type="button" class="thg-cip" data-thg="cagir" data-rol="' + rol + '" data-k="' + kac(x.kimlik) + '" title="' + kac(et) + '" aria-label="' + kac(et) + '">' +
+      (SIM_TUR[x.tur] || SIM_TUR.bilgisayar) + '<span><b>' + kac(x.ad) + '</b><small><span class="thg-nokta ' + (arka ? 'bekle' : 'canli') + '"></span>' + kac(alt) + '</small></span></button></span>';
   }
   function cihazlarCiz() {
     var kc = $('thgKCihaz'), ec = $('thgECihaz');
