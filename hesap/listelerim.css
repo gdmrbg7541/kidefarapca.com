@@ -4531,3 +4531,35 @@ html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
 @keyframes hiSaatSn{ to{ transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce){ #ll-root #llAracHaplar .hi-saat-sn{ animation: none; } }
 html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }
+
+/* ==========================================================================
+   TELEFONDA OKUL VE SINIFLAR KÜÇÜK (10.12.2026) — yönetici: "Mobilde okul sağ si ve sınıflar çok daha küçük olsun".
+   Telefonda (≤600 px) her seviye tek başına bir satır kaplıyor, okul 8 seviyede iki-üç ekran boyu uzuyordu.
+     · Seviyeler yan yana dizilir (sığdığı kadar; masaüstündeki gibi alttan üste), satır payı küçüldü.
+     · Kapı 52×91 → 36×63 px (oran aynı); tabela 15 → 11 px; kapılar arası 16 → 10 px; kapının ⋯ tuşu 24 → 20 px
+       (dokunma alanı yine 32 px).
+     · Seviyenin adı 12 px, dişli 28 px; katın üst/alt boşluğu 22/18 → 10/8 px.
+   Masaüstü ve tablet aynı. Yalnız biçim.
+   ========================================================================== */
+@media (max-width: 600px){
+    #llOkulPopup .okul-govde > .okul-kat[data-lid]{ flex: 1 1 auto; width: auto; padding: 10px 8px 8px; row-gap: 6px; column-gap: 4px; }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid]:nth-child(even){ background: transparent; }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid] .okul-kapilar{ gap: 8px 10px; }
+    #llOkulPopup .okul-kapi{ min-width: 36px; min-height: 63px; }
+    #llOkulPopup .okul-kapi.giydirme,
+    #llOkulPopup .okul-kapi[data-kapi]:not(.giydirme){ width: 36px; height: 63px; padding: 2px 3px 0; }
+    #llOkulPopup .okul-kapi.giydirme::before{ right: 5px; width: 4px; height: 5px; }
+    #llOkulPopup .okul-cerceve{ padding: 4px 4px 0; border-radius: 7px 7px 0 0; }
+    #llOkulPopup .okul-kapi-yuva.tabelali{ gap: 4px; }
+    #llOkulPopup .okul-kapi-yuva.tabelali > .okul-kapi-tabela{ font-size: 11px; padding: 1px 2px 2px; border-radius: 3px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(15, 27, 38, .7); }
+    #llOkulPopup .okul-kapi-ad,
+    #llOkulPopup .okul-kapi.giydirme .okul-kapi-ad{ font-size: 11px; padding: 1px 3px 1px; }
+    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta{ width: 20px; height: 20px; right: -5px; bottom: 5px; }
+    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta svg{ width: 13px; height: 13px; }
+    #llOkulPopup .okul-govde > .okul-kat[data-lid] .okul-kat-ad{ font-size: 12px; }
+    #llOkulPopup .okul-kat[data-lid] .okul-mtus.okul-ayar-tus{ width: 28px; height: 28px; }
+    #llOkulPopup .okul-kat[data-lid] .okul-mtus.okul-ayar-tus .lli{ width: 17px; height: 17px; }
+    #llOkulPopup .okul-sinif-arti{ width: 32px; height: 32px; }
+    #llOkulPopup .okul-sinif-arti svg{ width: 16px; height: 16px; }
+}

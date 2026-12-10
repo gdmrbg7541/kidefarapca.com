@@ -3015,7 +3015,6 @@ function renderStudents() {
                 <div class="action-cell">
                     <button class="big-action-btn" onclick="openNoteModal(${i})" title="Özel Notlar">${llIcon('not')}</button>
                     <button class="big-action-btn" onclick="openSkillModal(${i})" title="Beceriler">${llIcon('grafik')}</button>
-                    <button class="big-action-btn veli-btn${veliDolu(s) ? ' dolu' : ''}" onclick="openVeliModal(${i})" title="Veli Bilgileri">${llIcon('veli')}</button>
                 </div>
             </td>
             <td>
@@ -6341,7 +6340,8 @@ function renderTeacherProfile(deneme) {
 
     /* SIRALAMA: Kurumlarim & Siniflarim -> Tatiller -> Kisisel Bilgilerim ->
        Veli & Durum Taramasi (Kisisel Bilgilerim'in ALTINDA) -> Yonetim kilidi */
-    sec.innerHTML = html + tatilAkordiyon + kisiselAkordiyon + taramaAkordiyon + kilitAkordiyon;
+    /* VELİ BİLGİLERİ KALDIRILDI (10.12.2026) — yönetici: "veli bilgileri kısmına baksana … siteden silelim, bu kadar özel bilgilere gerek yok": Veli & Durum Taraması profilde çizilmez. */
+    sec.innerHTML = html + tatilAkordiyon + kisiselAkordiyon + kilitAkordiyon;
 
     /* Tarama tablosu ancak akordiyon acilinca cizilir (yuzlerce ogrencide
        kapali dururken bosuna DOM kurmasin). */
@@ -6357,6 +6357,7 @@ function renderTeacherProfile(deneme) {
 /* Veli & Durum taramasini dogrudan acar: profile gecer, akordiyonu acar,
    ekrani oraya kaydirir. Eski switchTab(10) cagrilari da buraya duser. */
 function llTaramaAc() {
+    return;                                   /* VELİ BİLGİLERİ KALDIRILDI (10.12.2026) — yönetici: "veli bilgileri kısmına baksana … siteden silelim, bu kadar özel bilgilere gerek yok" */
     try {
         if (typeof changeView === 'function' &&
             !(window.appState && appState.currentView === 'student-profile-section')) {
@@ -7361,6 +7362,7 @@ function veliSecenek(liste, secili) {
 }
 
 function openVeliModal(idx) {
+    return;                                   /* VELİ BİLGİLERİ KALDIRILDI (10.12.2026) — yönetici: "veli bilgileri kısmına baksana … siteden silelim, bu kadar özel bilgilere gerek yok": pencere açılmaz */
     curVeliStuIdx = idx;
     const s = data.levels[curLId].classes[curCId].students[idx];
     if (!s) return;
