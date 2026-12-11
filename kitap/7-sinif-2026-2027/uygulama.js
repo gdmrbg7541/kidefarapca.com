@@ -48,10 +48,9 @@
     clearTimeout(tostZ); tostZ = setTimeout(function () { t.classList.remove('gor'); }, sure || 2600);
   }
   var YEREL = location.protocol === 'file:';
-  /* SAYFALAR BAŞKA ADRESTE (10. sınıftaki gibi): ana site GitHub Pages'in 1 GB
-     sınırında olduğu için bu kitabın sayfa resimleri materyal deposunda
-     (veri.js → sayfaKok). İndirilen ZIP'te sayfalar kitabın yanında durur;
-     bilgisayardan (file://) açılınca oradan okunur. sayfaKok yoksa eskisi gibi. */
+  /* SAYFALAR BAŞKA ADRESTE (10. sınıftaki gibi; TÜM KİTAPLARA 11.12.2026): ana site GitHub Pages'in 1 GB
+     sınırında olduğu için bazı kitapların sayfa resimleri materyal deposunda (veri.js → sayfaKok).
+     İndirilen ZIP'te sayfalar kitabın yanında durur; bilgisayardan (file://) açılınca oradan okunur. sayfaKok yoksa eskisi gibi. */
   var SAYFA_KOK = (!YEREL && K.sayfaKok) || '';
   function dosyaAdresi(p) { return (SAYFA_KOK && p.indexOf('sayfa/') === 0) ? SAYFA_KOK + p : p; }
   var ACILIS = new URLSearchParams(location.search).get('s');
@@ -68,11 +67,11 @@
       var k = K.kaynak[h.k];
       var b = document.createElement('button');
       b.className = 'nokta n-' + k.tur;
-      if (h.q) b.classList.add('kz-qr');                          /* KAREKOD 9. SINIF TARZI (03.12.2026): karekodun tam üstünde, şeffaf */
+      if (h.q) b.classList.add('kz-qr');                          /* KAREKOD ŞEFFAF (25.11.2026): karekodun tam üstünde, şeffaf */
       b.style.left = h.x + '%'; b.style.top = h.y + '%';
       b.style.width = h.w + '%'; b.style.height = h.h + '%';
       b.dataset.k = h.k;
-      b.title = k.ad + (k.tur === 'eba' ? ' — EBA’da açılır (internet gerekir)' : '');
+      b.title = k.ad + (k.tur === 'eba' && !k.yerel ? ' — EBA’da açılır (internet gerekir)' : '');
       b.setAttribute('aria-label', k.ad);
       b.innerHTML = SVG[k.tur] + '<b>' + (k.tur === 'eba' ? (k.et || 'EBA') : (TUR_AD[k.tur] + ' ' + k.no)) + '</b>';
       b.addEventListener('click', function (e) { e.stopPropagation(); ac(h.k); });
@@ -91,21 +90,18 @@
   /* ---------- flipbook ---------- */
   var flip = new window.Flip($('#ayna'), {
     toplam: TOPLAM, oran: K.oran, rtl: true,
-    /* SAYFA SÜRÜMÜ (03.12.2026): sayfa silinip/taşınınca resim adları aynı kalıyor; tarayıcı eski resmi göstermesin diye veri.js'teki sayfaV adrese eklenir */
-    gorselYolu: function (no) { return dosyaAdresi('sayfa/' + ('00' + no).slice(-3) + '.webp') + (K.sayfaV ? '?v=' + K.sayfaV : ''); },
-    kucukYolu: function (no) { return dosyaAdresi('sayfa/k/' + ('00' + no).slice(-3) + '.webp') + (K.sayfaV ? '?v=' + K.sayfaV : ''); },
+    /* PDF KİTAP (13.11.2026): uzantı veri.js'ten (sayfaUz) · SAYFA SÜRÜMÜ (03.12.2026): veri.js'teki sayfaV adrese eklenir (eski resim görünmesin) */
+    gorselYolu: function (no) { return dosyaAdresi('sayfa/' + ('00' + no).slice(-3) + (K.sayfaUz === 'jpg' ? '.jpg' : '.webp')) + (K.sayfaV ? '?v=' + K.sayfaV : ''); },
+    kucukYolu: function (no) { return dosyaAdresi('sayfa/k/' + ('00' + no).slice(-3) + (K.sayfaUz === 'jpg' ? '.jpg' : '.webp')) + (K.sayfaV ? '?v=' + K.sayfaV : ''); },
     katmanKur: katmanKur,
     degisti: degisti
   });
   function olcuYaz() { document.documentElement.style.setProperty('--sayfaEn', (flip.sayfaEn || 500) + 'px'); }
   olcuYaz();
-  /* Sayfalar başka adresteyse ve gelmiyorsa (bağlantı yok ya da depo henüz
-     yayında değil) boş kitap yerine açık bir uyarı. */
+  /* Sayfalar başka adresteyse ve gelmiyorsa (bağlantı yok ya da depo henüz yayında değil) boş kitap yerine açık bir uyarı. */
   if (SAYFA_KOK) {
     var sayfaDene = new Image();
-    sayfaDene.onerror = function () {
-      tost('Kitabın sayfaları yüklenemedi. İnternet bağlantınızı denetleyip sayfayı yenileyin.', 9000);
-    };
+    sayfaDene.onerror = function () { tost('Kitabın sayfaları yüklenemedi. İnternet bağlantınızı denetleyip sayfayı yenileyin.', 9000); };
     sayfaDene.src = dosyaAdresi('sayfa/k/001.webp');
   }
   window.addEventListener('resize', function () { flip.olcekle(); olcuYaz(); if (Z) Z.olcekle(); });
@@ -217,11 +213,14 @@
   var calanK = null;
   /* Analytics olayı: hangi ses/etkinlik/video açıldı (gtag yoksa sessizce geçer) */
   function olay(ad, veri) { try { if (window.gtag) window.gtag('event', ad, veri); } catch (e) {} }
+  function basitYerel(k) { return !!(k && k.tur === 'eba' && k.yerel); }   /* EBA'YA HİÇ GİTMEDEN (10.12.2026): kopyası varsa her modda kitabın içinden */
   function ac(i) {
     var k = K.kaynak[i];
+    if (basitYerel(k)) k = { tur: 'etkinlik', ad: k.ad, s: k.s, no: k.no, yol: k.yerel };   /* BASİT MOD · EBA'YA GİTMEDEN (09.12.2026): kitabın içindeki kopya */
     olay((K.olay || 'kitap6') + '_kaynak', { kaynak_turu: k.tur, kaynak_adi: k.ad, kitap_sayfasi: k.s });
     if (k.tur === 'ses') return sesCal(i);
-    if (k.tur === 'video' || k.tur === 'sarki') {
+    var sayfaMi = /\.html?(\?|#|$)/i.test(k.yol || '');          /* ÜNİTE ŞARKISI (08.12.2026): sözlü şarkı sayfası etkinlik penceresinde */
+    if ((k.tur === 'video' || k.tur === 'sarki') && !sayfaMi) {
       panelAc('#pVideo');
       $('#videoRozet').textContent = TUR_AD[k.tur];
       $('#videoBaslik').textContent = k.ad + ' · s. ' + k.s;
@@ -236,8 +235,10 @@
       sesDurdur();
       return;
     }
-    if (k.tur === 'etkinlik') {
+    if (k.tur === 'etkinlik' || (k.tur === 'sarki' && sayfaMi)) {
       panelAc('#pEtkinlik');
+      $('#pEtkinlik').classList.toggle('sarkiGenis', k.tur === 'sarki');   /* ŞARKI GENİŞ (09.12.2026): şarkı penceresi yatayda %95 */
+      var rz = $('#pEtkinlik .rozet'); if (rz) rz.textContent = TUR_AD[k.tur] || 'Etkinlik';   /* şarkıda rozet «Şarkı» */
       $('#etkinlikBaslik').textContent = k.ad + ' · s. ' + k.s;
       $('#etkinlikYeni').href = k.yol;
       yukleniyorGoster('#pEtkinlik', 'Etkinlik açılıyor…');
@@ -330,7 +331,7 @@
       ? '<a class="gizle-kucuk" href="' + k.yol + '" download title="Bilgisayara indir">İndir</a>' : '';
     return '<div class="ksatir"><span class="ik i-' + k.tur + '">' + SVG[k.tur] + '</span>' +
       '<span class="ad">' + k.ad + (k.s ? '<small>Kitap sayfası ' + k.s + '</small>' : '') + '</span>' +
-      '<span class="dgm"><button data-ac="' + i + '">' + (k.tur === 'ses' ? 'Dinle' : (k.tur === 'eba' ? 'EBA’da aç' : 'Aç')) + '</button>' +
+      '<span class="dgm"><button data-ac="' + i + '">' + (k.tur === 'ses' ? 'Dinle' : (k.tur === 'eba' && !k.yerel ? 'EBA’da aç' : 'Aç')) + '</button>' +
       (k.s ? '<button data-sayfa="' + k.s + '" class="gizle-kucuk">Sayfaya git</button>' : '') + indir + '</span></div>';
   }
   function kaynakKur() {
@@ -544,9 +545,123 @@
     setTimeout(function () { tost('Kaldığınız sayfadan açıldı: ' + (etiket(SON) || SON) + ' — kapağa dönmek için Home tuşu', 3800); }, 600);
   }
   if (!s && !(SON > 1)) setTimeout(function () { tost('Sayfa çevirmek için sayfanın kenarına dokunun, parmakla sürükleyin ya da oklara basın', 4200); }, 700);
+
+  /* SAYFA ÇUBUĞU OKLARI + ÜNİTE DÜĞMELERİ (25.11.2026) — öğretmen: "sayfa ilerleme çubuğunun orada da ileri geri tuşu
+     olsun". Çubuğun iki yanında geri / ileri (basılı tutunca sürer); altında ünite düğmeleri. */
+  (function () {
+    var inp = $('#kaydiracInput'); if (!inp || inp.parentNode.classList.contains('kz-cubuk')) return;
+    var sar = document.createElement('div'); sar.className = 'kz-cubuk';
+    function dug(cls, ad, d, is) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'kz-ok ' + cls; b.title = ad; b.setAttribute('aria-label', ad);
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+      var t1 = null, t2 = null, sur = false;
+      function bit() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+      b.addEventListener('pointerdown', function () { sur = false; bit(); t1 = setTimeout(function () { sur = true; t2 = setInterval(is, 260); }, 450); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (o) { b.addEventListener(o, bit); });
+      b.addEventListener('click', function () { if (!sur) is(); sur = false; });
+      return b;
+    }
+    /* sağdan sola kitap: çubukta 1. sayfa sağda → sağdaki düğme geri, soldaki ileri */
+    var ileri = dug('kz-ileri', 'Sonraki sayfa', 'M15 5l-7 7 7 7', function () { flip.ileri(); });
+    var geri = dug('kz-geri', 'Önceki sayfa', 'M9 5l7 7-7 7', function () { flip.geri(); });
+    inp.parentNode.insertBefore(sar, inp);
+    var son = dug('kz-son', 'Son sayfa', 'M18 5l-7 7 7 7M12 5l-7 7 7 7', function () { flip.git(TOPLAM); });   /* İLK / SON (25.11.2026) */
+    var ilk = dug('kz-ilk', 'İlk sayfa (kapak)', 'M6 5l7 7-7 7M12 5l7 7-7 7', function () { flip.git(1); });
+    [[son, 'Son'], [ileri, 'İleri'], [geri, 'Geri'], [ilk, 'İlk']].forEach(function (x) { var s = document.createElement('span'); s.textContent = x[1]; x[0].appendChild(s); });
+    sar.appendChild(inp);
+    var dz = document.createElement('div'); dz.className = 'kz-dugmeler';
+    dz.appendChild(son); dz.appendChild(ileri); dz.appendChild(geri); dz.appendChild(ilk);
+    sar.parentNode.insertBefore(dz, sar.nextSibling);
+    var U = (K.uniteler || []).filter(function (x) { return x && x.bas; });
+    if (U.length) {
+      var ub = document.createElement('div'); ub.className = 'kz-uniteler';
+      U.forEach(function (x) {
+        if (!x.no && !/s[öo]zl[üu]k/i.test(x.ad || '')) return;
+        var b = document.createElement('button'); b.type = 'button';
+        b.textContent = x.no ? String(x.no) : 'Sözlük'; if (!x.no) b.className = 'kz-soz';
+        b.title = x.no ? x.no + '. Ünite: ' + x.ad + ' (s. ' + x.bas + ')' : x.ad + ' (s. ' + x.bas + ')';
+        b.dataset.bas = x.bas; b.dataset.son = x.son;
+        b.addEventListener('click', function () { sayfayaGit(+x.bas); });
+        ub.appendChild(b);
+      });
+      dz.parentNode.insertBefore(ub, dz.nextSibling);
+      function isaretle() {
+        var d = sonDurum; if (!d) return;
+        var pr = basili(d.aktif), pr2 = d.sol ? basili(d.sol) : pr;
+        [].forEach.call(ub.children, function (b) { var a = +b.dataset.bas, s = +b.dataset.son; b.classList.toggle('acik', (pr >= a && pr <= s) || (pr2 >= a && pr2 <= s)); });
+        geri.disabled = ilk.disabled = !!d.ilk; ileri.disabled = son.disabled = !!d.son;
+      }
+      inp.addEventListener('input', isaretle);
+      try { new MutationObserver(isaretle).observe($('#sayfaEt'), { childList: true, characterData: true, subtree: true }); } catch (e) { }
+      setTimeout(isaretle, 300);
+    }
+  })();
+
+  /* SES ŞERİDİ SAYFAYI ÖRTMEZ (25.11.2026) — öğretmen: "aşağıdaki ses şeridi sayfayı engellemesin, ekran çözünürlüğü hd olan
+     bilgisayarlarda sıkıntı oluyor": ses çubuğu açıkken sahnenin altı çubuk kadar kısalır, kitap çubuğun üstünde kalır. */
+  (function () {
+    var cal = $('#calar'); if (!cal) return; var son = -1;
+    function olc() {
+      var h = 0;
+      try {
+        if (!cal.hidden && getComputedStyle(cal).display !== 'none') {
+          var r = cal.getBoundingClientRect();
+          if (r.height > 0 && r.top > window.innerHeight * 0.45) h = Math.ceil(window.innerHeight - r.top + 6);
+        }
+      } catch (e) { }
+      if (Math.abs(h - son) < 3) return; son = h;
+      document.documentElement.style.setProperty('--kz-alt', h + 'px');
+      document.documentElement.classList.toggle('kz-calar', h > 0);
+      setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) { } }, 280);
+    }
+    try { new MutationObserver(function () { setTimeout(olc, 30); }).observe(cal, { attributes: true, childList: true, subtree: true }); } catch (e) { }
+    window.addEventListener('resize', function () { setTimeout(olc, 60); });
+    setInterval(olc, 1200);
+  })();
+  /* YAKINLAŞMADAN ÇIKIŞ (25.11.2026) — öğretmen: "Tıklama ile herhangi bir yeri zoomlayınca sadece esc ile çıkış yapılıyor,
+     kapatma ikonu eklenebilir" */
+  (function () {
+    var sh = document.querySelector('.sahne'); if (!sh || document.getElementById('kzUzak')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'kzUzak'; b.className = 'kz-uzak';
+    b.title = 'Uzaklaş (Esc)'; b.setAttribute('aria-label', 'Uzaklaş');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    b.addEventListener('click', function () { try { Z.sifirla(); } catch (e) { } });
+    sh.parentNode.insertBefore(b, sh.nextSibling);
+  })();
+  /* KİTAP KALINLIĞI (25.11.2026) — öğretmen: "kitap kalınlığını temsil eden sağ ve sol kısımlarda kitap alt sayfa kenarları
+     gösteren efekt": okunan sayfalar sağda (sağdan sola kitap), kalanlar solda birikir. */
+  (function () {
+    function kur() {
+      var k = document.querySelector('.kitap'); if (!k) return;
+      ['sol', 'sag'].forEach(function (y) { if (!k.querySelector(':scope > .kz-kalin.' + y)) { var e = document.createElement('div'); e.className = 'kz-kalin ' + y; e.setAttribute('aria-hidden', 'true'); k.appendChild(e); } });
+      var d = sonDurum, o = d ? Math.max(0, Math.min(1, (d.aktif - 1) / Math.max(1, TOPLAM - 1))) : 0, M = 16;
+      var oku = Math.round(M * o), kal = Math.round(M * (1 - o));
+      var sol = k.querySelector(':scope > .kz-kalin.sol'), sag = k.querySelector(':scope > .kz-kalin.sag');
+      if (sag) sag.style.setProperty('--kw', (d && d.ilk ? 0 : Math.max(2, oku)) + 'px');
+      if (sol) sol.style.setProperty('--kw', (d && d.son ? 0 : Math.max(2, kal)) + 'px');
+    }
+    try { new MutationObserver(kur).observe($('#sayfaEt'), { childList: true, characterData: true, subtree: true }); } catch (e) { }
+    window.addEventListener('resize', function () { setTimeout(kur, 50); });
+    setTimeout(kur, 400);
+  })();
 })();
 
-/* KAREKOD 9. SINIF TARZI (03.12.2026) — 9. sınıftan */
+/* YAN ÇUBUK ŞIK (25.11.2026) — öğretmen: "ünite 1-4 rakamlarının altında çok küçük bi şekilde ünite yazsın, ilerleme çizgisi
+   daralt tuşunun üstünde olsun, ileri geri tuşları daha şık olsun" */
+(function () {
+  function kur() {
+    var yi = document.querySelector('.yan-ilerleme'), c = yi && yi.querySelector('.kz-cubuk'), s = yi && yi.querySelector('#sayfaEt');
+    if (!yi || !c) { setTimeout(kur, 200); return; }
+    var alt = document.createElement('div'); alt.className = 'kz-alt';
+    if (s) alt.appendChild(s);
+    alt.appendChild(c); yi.appendChild(alt);                         /* sayfa çubuğu en altta: Daralt'ın üstü */
+    [].forEach.call(yi.querySelectorAll('.kz-uniteler button:not(.kz-soz)'), function (b) {
+      var n = b.textContent; b.innerHTML = '<b>' + n + '</b><small>ünite</small>';
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(kur, 0); }); else setTimeout(kur, 0);
+})();
+
 /* KAREKOD ANİMASYONU (25.11.2026) · KAREKOD DALGA (25.11.2026) — öğretmen: "karekodun yukarısından aşağısına bi kere tarama
    olsun sonra bi tane de dokunma vurgusu ama aşırı olmasın ... her sayfa açıldığında bi kere oynasın sadece" · "hala birden
    fazla, ve son büyüyüp küçülen kutu vurgusunu değiştir": sayfa başına bir kez, kutular birlikte; tarama + dokunma dalgası. */
@@ -569,3 +684,51 @@
   try { new MutationObserver(sonra).observe(document.getElementById('sayfaEt'), { childList: true, characterData: true, subtree: true }); } catch (e) { }
   var dene = 0; (function ilk() { oyna(); if (sonSayfa === null && ++dene < 30) setTimeout(ilk, 1000); })();   /* tanıtım kapanınca da */
 })();
+
+/* HIZLI UÇLAR (30.11.2026) — öğretmen: "ilk sayfa ve son sayfa için hızlı navigatörler eklenebilir": sayfa çubuğunun iki ucunda
+   kapak / arka kapak düğmeleri (gizli İlk / Son düğmelerini tetikler) */
+(function () {
+  function svg(sag) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (sag ? '<polyline points="8 6 14 12 8 18"/><line x1="18" y1="5" x2="18" y2="19"/>' : '<polyline points="16 6 10 12 16 18"/><line x1="6" y1="5" x2="6" y2="19"/>') + '</svg>';
+  }
+  function kur() {
+    var c = document.querySelector('.yan-ilerleme .kz-cubuk'), inp = c && c.querySelector('#kaydiracInput');
+    if (!c || !inp) return false;
+    if (c.querySelector('.kz-uc')) return true;
+    var ilkSagda = (inp.getAttribute('dir') || getComputedStyle(inp).direction) === 'rtl';
+    var kapRtl = getComputedStyle(c).direction === 'rtl';
+    function dugme(ilk) {
+      var b = document.createElement('button'), ad = ilk ? 'Kapak (ilk sayfa)' : 'Arka kapak (son sayfa)', sag = ilk === ilkSagda;
+      b.type = 'button'; b.className = 'kz-uc ' + (ilk ? 'kz-uc-ilk' : 'kz-uc-son'); b.title = ad; b.setAttribute('aria-label', ad);
+      b.innerHTML = svg(sag);
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var h = document.querySelector('.kz-dugmeler .' + (ilk ? 'kz-ilk' : 'kz-son'));
+        if (h) h.click();
+      });
+      return b;
+    }
+    var sol = dugme(!ilkSagda), sag = dugme(ilkSagda);
+    if (kapRtl) { c.insertBefore(sag, inp); c.appendChild(sol); } else { c.insertBefore(sol, inp); c.appendChild(sag); }
+    return true;
+  }
+  if (!kur()) { var n = 0, t = setInterval(function () { if (kur() || ++n > 40) clearInterval(t); }, 250); }
+})();
+
+/* ETKİNLİK TAM EKRAN OLMAZ (06.12.2026) — öğretmen: «html lere basınca bazıları tam ekran açılıyor sonra flipbooka dönemiyorum».
+   Etkinlik çerçevesi tam ekran olursa hemen çıkılır: kitabın «kapat» düğmesi hep görünür kalır. */
+(function () {
+  function bak() {
+    var e = document.fullscreenElement || document.webkitFullscreenElement;
+    if (e && e.tagName === 'IFRAME') { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (x) { } }
+  }
+  document.addEventListener('fullscreenchange', bak); document.addEventListener('webkitfullscreenchange', bak);
+})();
+
+/* ETKİNLİKTE GERİ = KİTABA DÖN (06.12.2026) — etkinlik (sistem/etkinlik-kapat.js) «geri»ye basılınca haber verir: etkinlik penceresi kapanır. */
+window.addEventListener('message', function (e) {
+  if (!e.data || e.data.kidef !== 'etkinlik-kapat') return;
+  var p = document.getElementById('pEtkinlik'), fr = document.getElementById('etkinlikCerceve');
+  if (!p || !p.classList.contains('acik') || !fr || e.source !== fr.contentWindow) return;
+  var b = p.querySelector('[data-kapat]'); if (b) b.click();
+});
