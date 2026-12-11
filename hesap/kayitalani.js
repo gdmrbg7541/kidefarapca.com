@@ -69,7 +69,7 @@
        Öğrenci kaydı eskisi gibi (SOYAD_ZORUNLU.student). Harf: Latin (Türkçe),
        Kiril, Arap alfabesi. Ana sayfanın kayıt formu (hesap/auth.js) da aynı
        denetimi buradan kullanır. */
-    K.SOYAD_ZORUNLU = { teacher: true, student: false };
+    K.SOYAD_ZORUNLU = { teacher: true, student: true };    /* SOYAD SORULUR (11.12.2026): öğrenci kaydında da ad + soyad */
     K.AD_SOYAD_HATA = 'Lütfen adını ve soyadını birlikte yaz (örn. Ayşe Yılmaz).';
     K.adSoyadTam = function (ad) {
         var s = String(ad == null ? '' : ad).replace(/\s+/g, ' ').trim();
@@ -129,6 +129,28 @@
     /* KAYIT ANKETI: rol + 4 kisa soru (hesap/kayitanketi.js). Cevaplar
        zorunlu; kapi gecilmeden e-posta alanlari gorunmuyor, bu yuzden
        burada ayrica dogrulanmiyor - yalniz belgeye ekleniyor. */
+    /* E-POSTA YAZIM DENETİMİ (11.12.2026) — ÇİFT KAYIT ENGELİ işinde: Firebase'de gmail.con, outlook.coö, gotmail.com,
+       icoloud.com, hotmaik.com, ü/ö'lü Gmail adresleri ve «…mail.com@gmail.com» gibi adreslerle hesaplar vardı; bu
+       adreslere şifre sıfırlama gitmez. Kayıtta durdurulur (girişte değil: eski hesabın sahibi girebilsin). '' = sorun yok. */
+    var EP_YANLIS = {
+        'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmail.comm': 'gmail.com',
+        'gmail.com.tr': 'gmail.com', 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gamil.com': 'gmail.com',
+        'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'gimail.com': 'gmail.com', 'hotmial.com': 'hotmail.com',
+        'hotmaik.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.con': 'hotmail.com',
+        'hotmail.co': 'hotmail.com', 'gotmail.com': 'hotmail.com', 'hormail.com': 'hotmail.com', 'icoloud.com': 'icloud.com',
+        'iclod.com': 'icloud.com', 'icloud.con': 'icloud.com', 'icloud.co': 'icloud.com', 'outlok.com': 'outlook.com',
+        'outlook.con': 'outlook.com', 'outlook.co': 'outlook.com', 'yahoo.con': 'yahoo.com'
+    };
+    K.epostaHatasi = function (email) {
+        var e = String(email || '').trim();
+        if (!e) return '';
+        if (/[^\x21-\x7e]/.test(e)) return 'E-posta adresinde Türkçe harf (ç, ğ, ı, ö, ş, ü) ya da boşluk olamaz; yazımını kontrol et.';
+        var p = e.toLowerCase().split('@');
+        if (p.length !== 2 || !p[0] || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(p[1])) return 'E-posta adresi geçerli görünmüyor (örn. ad.soyad@gmail.com).';
+        if (/(mail|outlook|icloud|yahoo)\.com$/.test(p[0]) || /^(gmail|hotmail|outlook|icloud)$/.test(p[0])) return 'E-posta adresinin @ işaretinden önceki kısmında «' + p[0] + '» var; adresini yeniden yaz.';
+        if (EP_YANLIS[p[1]]) return '«@' + p[1] + '» yanlış yazılmış görünüyor; «@' + EP_YANLIS[p[1]] + '» olmalı.';
+        return '';
+    };
     K.dogrula = function (a, sec) {
         a = a || {};
         var sifresiz = !!(sec && sec.sifresiz);     /* «Kaydı tamamla»: hesap zaten açık, şifre sorulmaz (26.10.2026) */
@@ -141,6 +163,7 @@
         var cinsiyet = String(a.cinsiyet || '').trim();
 
         if (!email || (!pass && !sifresiz)) return { tamam: false, hata: 'Lütfen tüm alanları doldurun.' };
+        if (!sifresiz && K.epostaHatasi(email)) return { tamam: false, hata: K.epostaHatasi(email) };   /* E-POSTA YAZIM DENETİMİ (11.12.2026) */
         if (!sifresiz && pass !== pass2) return { tamam: false, hata: 'Şifreler uyuşmuyor.' };
         if (!ad) return { tamam: false, hata: 'Lütfen isminizi girin.' };
         if (sec && K.soyadGerekli(sec.rol) && !K.adSoyadTam(ad)) return { tamam: false, hata: K.AD_SOYAD_HATA };   /* AD + SOYAD ZORUNLU (06.11.2026) */

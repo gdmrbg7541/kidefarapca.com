@@ -456,6 +456,9 @@ function girisHataMetni(e, kip) {
 }
 
 function authIslemi() {
+    /* ÇİFT KAYIT ENGELİ (11.12.2026): kayıt sürerken «Kayıt Ol»a ya da Enter'a yeniden basmak yeni bir hesap açmasın
+       (üst üste basınca aynı e-postayla birden çok hesap açılmıştı). 60 sn'den uzun süren takılma kilidi bırakır. */
+    if (isRegistering && Date.now() - (window._kidefKayitBas || 0) < 60000) return;
     const email = document.getElementById('email').value.trim();
     const pass = document.getElementById('password').value;
     const errorEl = document.getElementById('hata-mesaji');
@@ -559,6 +562,8 @@ function authIslemi() {
         const sGender = document.getElementById('student-gender') ? document.getElementById('student-gender').value : '';
 
         if (pass !== pass2) { errorEl.innerText = "Şifreler uyuşmuyor."; return; }
+        /* E-POSTA YAZIM DENETİMİ (11.12.2026): gmail.con, outlook.coö, ü/ö'lü adres… (hesap/kayitalani.js) */
+        if (window.KidefKayit && KidefKayit.epostaHatasi) { const _eh = KidefKayit.epostaHatasi(email); if (_eh) { errorEl.innerText = _eh; return; } }
         if (!sName) { errorEl.innerText = "Lütfen isminizi girin."; return; }
         /* AD + SOYAD ZORUNLU (06.11.2026): öğretmen kaydında soyadsız ad durur (hesap/kayitalani.js) */
         if (window.KidefKayit && KidefKayit.adSoyadTam && KidefKayit.soyadGerekli(selectedRole === 'admin' ? 'student' : selectedRole) && !KidefKayit.adSoyadTam(sName)) {
@@ -591,6 +596,7 @@ function authIslemi() {
             if (_ik && KidefKayit.ikinciKayitSor(errorEl, _ik, email, ikinciKayitGiris, function () { authIslemi(); })) return;
         }
         isRegistering = true;
+        window._kidefKayitBas = Date.now();                     /* ÇİFT KAYIT ENGELİ (11.12.2026) */
         firebase.auth().createUserWithEmailAndPassword(email, pass)
         .then((userCredential) => {
             // Firestore'a kaydet

@@ -307,6 +307,69 @@
     /* İKİNCİ KAYIT UYARISI (04.12.2026): bu tarayıcıda açılan öğretmen hesabı belleğe (hesap/kayitalani.js;
        öğretmen kaydında başka e-postayla yeniden kayda uyarı) */
     function ogtIz(u, v) { try { if (window.KidefKayit && KidefKayit.ogtHatirla) KidefKayit.ogtHatirla(u, v); } catch (e) { } }
+    /* SOYAD SORULUR (11.12.2026) — yönetici: "soyismi olmayanlar var … kendileri düzeltmek zorunda mı kalsalar" →
+       «Girişte soyad sorulsun», öğretmen ve öğrenci. Kayıttaki ad iki sözcük değilse (KidefKayit.adSoyadTam) kapatılamayan
+       kutu çıkar; yazılan ad kullanicilar/{uid}.name'e gider (kural: sahibi yazabilir). Yönetici ve misafir sorulmaz. */
+    var _soyadUid = null;
+    function soyadBak(u, v) {
+        try {
+            var K = window.KidefKayit;
+            if (!u || !v || !K || !K.adSoyadTam || u.isAnonymous) return;
+            if (v.role !== 'teacher' && v.role !== 'student') return;
+            var ad = (v.name && v.name !== 'Belirtilmedi') ? String(v.name) : '';
+            var kutu = document.getElementById('kidefSoyadKutu');
+            if (K.adSoyadTam(ad)) { if (kutu) kutu.remove(); return; }
+            if (kutu && _soyadUid === u.uid) return;
+            if (kutu) kutu.remove();
+            _soyadUid = u.uid;
+            if (!document.body) { setTimeout(function () { soyadBak(u, v); }, 500); return; }
+            if (!document.getElementById('kidefSoyadStil')) {
+                var st = document.createElement('style');
+                st.id = 'kidefSoyadStil';
+                st.textContent =
+                    '#kidefSoyadKutu{position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px;font-family:inherit}' +
+                    '#kidefSoyadKutu .ks-kart{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.25);color:#1f2937}' +
+                    '#kidefSoyadKutu h3{margin:0 0 8px;font-size:1.15rem;color:#0f3d6e}' +
+                    '#kidefSoyadKutu p{margin:0 0 14px;font-size:.95rem;line-height:1.5;color:#475569}' +
+                    '#kidefSoyadKutu input{width:100%;box-sizing:border-box;font:inherit;font-size:1.05rem;padding:12px 14px;border:2px solid #cbd5e1;border-radius:12px;outline:none}' +
+                    '#kidefSoyadKutu input:focus{border-color:#2563eb}' +
+                    '#kidefSoyadKutu .ks-hata{min-height:1.3em;margin:8px 2px 0;font-size:.88rem;color:#b91c1c}' +
+                    '#kidefSoyadKutu button{margin-top:10px;width:100%;font:inherit;font-size:1rem;padding:12px;border:0;border-radius:12px;background:#2563eb;color:#fff;cursor:pointer}' +
+                    '#kidefSoyadKutu button[disabled]{opacity:.6;cursor:default}';
+                document.head.appendChild(st);
+            }
+            kutu = document.createElement('div');
+            kutu.id = 'kidefSoyadKutu';
+            kutu.setAttribute('role', 'dialog');
+            kutu.setAttribute('aria-modal', 'true');
+            kutu.innerHTML = '<div class="ks-kart"><h3>Adını ve soyadını yaz</h3>' +
+                '<p>Hesabında soyadın eksik görünüyor. ' + (v.role === 'teacher' ? 'Öğrencilerinin ve yönetimin seni doğru tanıması' : 'Öğretmeninin seni sınıf listesinde doğru tanıması') +
+                ' için adını ve soyadını birlikte yaz.</p>' +
+                '<input type="text" autocomplete="name" maxlength="60" placeholder="Örn. Ayşe Yılmaz">' +
+                '<div class="ks-hata" aria-live="polite"></div><button type="button">Kaydet</button></div>';
+            document.body.appendChild(kutu);
+            var inp = kutu.querySelector('input'), tus = kutu.querySelector('button'), hata = kutu.querySelector('.ks-hata');
+            inp.value = ad;
+            setTimeout(function () { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { } }, 50);
+            function kaydet() {
+                var yeni = K.adDuzelt ? K.adDuzelt(inp.value) : String(inp.value || '').trim();
+                if (!K.adSoyadTam(yeni)) { hata.textContent = K.AD_SOYAD_HATA || 'Lütfen adını ve soyadını birlikte yaz.'; return; }
+                tus.disabled = true; hata.textContent = '';
+                firebase.firestore().collection('kullanicilar').doc(u.uid).update({ name: yeni }).then(function () {
+                    try { if (typeof appState !== 'undefined' && appState) appState.currentUserName = yeni; } catch (e) { }
+                    try { if (E._kisi) E._kisi.ad = yeni; } catch (e) { }
+                    kutu.remove();
+                    try { if (typeof window.updateUI === 'function') window.updateUI(); } catch (e) { }
+                }, function (e) {
+                    tus.disabled = false;
+                    hata.textContent = 'Kaydedilemedi, bağlantını kontrol edip yeniden dene.';
+                });
+            }
+            tus.addEventListener('click', kaydet);
+            inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') kaydet(); });
+        } catch (e) { }
+    }
+    E.soyadBak = soyadBak;
     /* hesap/auth.js belgeyi okuyunca (ya da kayıtta yazınca) çağırır */
     E.belgeGeldi = function (u, v) {
         if (!u || !v) return;
@@ -318,6 +381,7 @@
         kisiYaz(v, u);
         ogtIz(u, v);
         uygula();
+        soyadBak(u, v);                                  /* SOYAD SORULUR (11.12.2026) */
     };
 
     /* --------------------------------------------------- BULUT BAĞLANTISI */
@@ -347,6 +411,7 @@
                     kisiYaz(v, u);
                     ogtIz(u, v);
                     uygula();
+                    soyadBak(u, v);                          /* SOYAD SORULUR (11.12.2026) */
                 }, function () { /* kural/çevrimdışı: son bilinen durum korunur */ });
         } catch (e) { }
     }
@@ -465,9 +530,40 @@
     /* bilgi = {ad, email} — yönetici panelindeki bekleyen kaydından gelir.
        Mesaj yazılamazsa ONAY YİNE GEÇERLİDİR: asıl iş rol güncellemesidir,
        mesaj ikincil. Bu yüzden hata yutulur, söz reddedilmez. */
+    /* İLK KAYIT KORUNUR (11.12.2026) — yönetici: "bi hesabı sildim diyelim sonra tekrar kayıt oldu bi hatadan dolayı,
+       tekrar bi ay ücretsiz kullanmasın". Silinen öğretmenin ilk kayıt tarihi ilkKayit/{uid}'de (hesap/teacher-admin.js ›
+       _ilkKayitSakla). Onayda aynı uid ya da aynı e-posta varsa ve daha eskiyse createdAt o tarihe çekilir: ilk ay ve
+       dönem payı ilk kayda göre işler. Okunamazsa (kural eki yayında değil) onay eskisi gibi. */
+    function ikMs(t) {
+        try { if (!t) return 0; if (typeof t === 'number') return t; if (t.toMillis) return t.toMillis(); if (t.toDate) return t.toDate().getTime(); } catch (e) { }
+        return 0;
+    }
+    function ilkKayitBul(uid, bilgi) {
+        try {
+            var D = firebase.firestore(), ep = String((bilgi && bilgi.email) || '').trim().toLowerCase();
+            return Promise.all([
+                D.collection('kullanicilar').doc(uid).get().then(function (s) { return s.exists ? (s.data() || {}) : {}; }),
+                D.collection('ilkKayit').doc(uid).get().then(function (s) { return s.exists ? [{ uid: uid, x: s.data() || {} }] : []; }),
+                ep ? D.collection('ilkKayit').where('e', '==', ep).limit(5).get().then(function (q) {
+                    var L = []; q.forEach(function (d) { L.push({ uid: d.id, x: d.data() || {} }); }); return L;
+                }) : Promise.resolve([])
+            ]).then(function (r) {
+                var simdi = ikMs(r[0].createdAt) || Date.now(), en = null;
+                r[1].concat(r[2]).forEach(function (k) {
+                    var t = +k.x.t || 0;
+                    if (t > 0 && t < simdi && (!en || t < en.t)) en = { uid: k.uid, t: t };
+                });
+                return en;
+            }).catch(function (e) { try { console.warn('ilkKayit okunamadı:', e && (e.code || e.message)); } catch (z) { } return null; });
+        } catch (e) { return Promise.resolve(null); }
+    }
+    E.ilkKayitBul = ilkKayitBul;
     E.onayla = function (uid, bilgi) {
-        return firebase.firestore().collection('kullanicilar').doc(uid)
-            .update({ ogretmenOnay: 'onayli', role: 'teacher' })
+        return ilkKayitBul(uid, bilgi).then(function (ik) {
+            var v = { ogretmenOnay: 'onayli', role: 'teacher' };
+            if (ik) { v.createdAt = new Date(ik.t); v.ilkKayitBag = { uid: ik.uid, t: ik.t }; }
+            return firebase.firestore().collection('kullanicilar').doc(uid).update(v);
+        })
             .then(function () {
                 return hosgeldinYolla(uid, bilgi).catch(function (e) {
                     try { console.warn('Hoş geldin mesajı gönderilemedi:', e); } catch (x) {}

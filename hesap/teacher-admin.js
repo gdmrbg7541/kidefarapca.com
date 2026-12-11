@@ -3460,6 +3460,31 @@ window.adminOgretmenDurum = adminOgretmenDurum;
    bilerek ELLENMİYOR: tarayıcıdan toplu silme yarı yolda kalırsa
    veriyi tutarsız bırakır. Onlar gerekiyorsa konsoldan temizlenmeli.
    =================================================================== */
+/* İLK KAYIT KORUNUR (11.12.2026) — yönetici: "bi hesabı sildim diyelim sonra tekrar kayıt oldu bi hatadan dolayı, tekrar bi
+   ay ücretsiz kullanmasın". Silmeden önce ilk kayıt tarihi ilkKayit/{uid}'e (yalnız yönetici okur/yazar): createdAt, yoksa
+   kullanımın ilk günü; önceden kayıt varsa en eskisi kalır. Yeniden kaydolan onaylanınca (sistem/erisim.js › E.onayla)
+   createdAt bu tarihe çekilir. Hiç reddetmez: yazılamazsa silme yine yapılır (konsola uyarı). */
+function _ilkKayitSakla(uid) {
+    function ms(t) {
+        try { if (!t) return 0; if (typeof t === 'number') return t; if (t.toMillis) return t.toMillis(); if (t.toDate) return t.toDate().getTime(); } catch (e) { }
+        return 0;
+    }
+    try {
+        var D = firebase.firestore(), ref = D.collection('ilkKayit').doc(uid);
+        return Promise.all([D.collection('kullanicilar').doc(uid).get(), ref.get()]).then(function (r) {
+            var o = r[0].exists ? (r[0].data() || {}) : {}, x = r[1].exists ? (r[1].data() || {}) : {};
+            var t = ms(o.createdAt);
+            if (!t && o.kullanim && o.kullanim.gun) {
+                var g = Object.keys(o.kullanim.gun).sort()[0], p = g ? g.split('-') : null;
+                if (p) t = new Date(+p[0], +p[1] - 1, +p[2]).getTime() || 0;
+            }
+            var eski = +x.t || 0;
+            if (eski && (!t || eski < t)) t = eski;
+            if (!t) return null;
+            return ref.set({ t: t, e: String(o.email || x.e || '').trim().toLowerCase(), g: firebase.firestore.FieldValue.serverTimestamp() });
+        }).catch(function (e) { try { console.warn('ilkKayit yazılamadı:', e && (e.code || e.message)); } catch (z) { } return null; });
+    } catch (e) { return Promise.resolve(null); }
+}
 function adminOgretmenSil(uid) {
     var bilgi = _adminOgretmenler[uid] || {};
     var kim = bilgi.ad || bilgi.email || uid;
@@ -3488,7 +3513,8 @@ function adminOgretmenSil(uid) {
     /* _abSor: varsa sitenin kendi onay kutusunu, yoksa confirm'i kullanır
        (bkz. dosya sonu). Onay verilmezse hiçbir şey yazılmaz. */
     _abSor(soru, function () {
-        firebase.firestore().collection('kullanicilar').doc(uid).delete()
+        _ilkKayitSakla(uid)                                     /* İLK KAYIT KORUNUR (11.12.2026) */
+            .then(function () { return firebase.firestore().collection('kullanicilar').doc(uid).delete(); })
             .then(function () {
                 delete _adminOgretmenler[uid];
                 _abUyar(kim + ' kaydı silindi. Kimlik hesabını Firebase konsolundan da silmeyi unutma.');

@@ -162,6 +162,8 @@
     }
 
     function gonder() {
+        /* ÇİFT KAYIT ENGELİ (11.12.2026): işlem sürerken (tuş kilitli) Enter / ikinci basış bir şey yapmaz */
+        var _mt = $('biyg-gonder'); if (_mt && _mt.disabled) return;
         hata('');
         var email = ($('biyg-email').value || '').trim();
         var pass = $('biyg-pass').value || '';

@@ -129,6 +129,8 @@
   }
 
   function gonder() {
+    /* ÇİFT KAYIT ENGELİ (11.12.2026): işlem sürerken (tuş kilitli) Enter / ikinci basış bir şey yapmaz */
+    var _mt = el('auth-action-btn'); if (_mt && _mt.disabled) return;
     if (typeof firebase === 'undefined' || !firebase.auth) {
       hata('Bağlantı kurulamadı. Sayfayı yenileyip tekrar dene.'); return;
     }
