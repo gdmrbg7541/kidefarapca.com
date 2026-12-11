@@ -187,6 +187,67 @@ function hideAdminDock() {
 /* ==========================================
    GERİ BİLDİRİM (Öneri/Eleştiri/Soru) — yalnızca yönetici okur
    ========================================== */
+/* ARAMA (11.12.2026) — yönetici: "öğretmen ve öğrenci panelindeki aramada e-posta da arayabilmeliyim". E-posta aranan
+   metindeydi ama Türkçe küçültme büyük «I»yı «ı» yapıyordu (Ismail@… → ısmail@…, «ismail» bulunmuyordu); ş/ğ/ü/ö/ç ile
+   s/g/u/o/c de birbirini tutmuyordu. Artık iki yan da aynı biçime çevrilir: Türkçe harfler sadeleşir, boşluk ve
+   noktalama (e-postadaki . _ - + ve telefondaki boşluklar) yok sayılır; @ korunur. */
+function _araNorm(t) {
+    var s = String(t == null ? '' : t);
+    try { s = s.toLocaleLowerCase('tr-TR'); } catch (e) { s = s.toLowerCase(); }
+    s = s.toLowerCase().replace(/\u0307/g, '');
+    var M = { 'ı': 'i', 'ş': 's', 'ğ': 'g', 'ü': 'u', 'ö': 'o', 'ç': 'c', 'â': 'a', 'î': 'i', 'û': 'u' };
+    return s.replace(/[ışğüöçâîû]/g, function (c) { return M[c]; }).replace(/[\s._\-+()]/g, '');
+}
+/* AYNI AD, FARKLI E-POSTA (11.12.2026) — yönetici: "aynı isimden ama farklı e-posta ile kayıtlı olanları da gösteren bi
+   filtre". Öğretmen ve öğrenci listeleri birlikte taranır (ikisi de yüklüyse): ad aynı (büyük/küçük, Türkçe harf ve boşluk
+   farkı yok sayılır), e-postalar farklıysa o adın bütün hesapları işaretlenir — öğrenci hesabı da açmış öğretmen de çıkar.
+   Dönen: { uid: 'öğretmen' | 'öğrenci' | 'öğretmen+öğrenci' (o adın öbür hesaplarının türü) }. */
+function _ayniAdKume() {
+    var G = {};
+    function ekle(uid, ad, ep, tur) {
+        var a = _araNorm(ad);
+        if (!uid || a.length < 3 || a === 'belirtilmedi' || a === 'isimyok') return;
+        (G[a] = G[a] || []).push({ uid: uid, ep: String(ep || '').trim().toLowerCase(), tur: tur });
+    }
+    try { Object.keys(_adminOgretmenler || {}).forEach(function (u) { var o = _adminOgretmenler[u]; ekle(u, o.ad, o.email, 'öğretmen'); }); } catch (e) { }
+    try { ((_aos && _aos.L) || []).forEach(function (o) { ekle(o.uid, o.ad, o.email, 'öğrenci'); }); } catch (e) { }
+    var K = {};
+    Object.keys(G).forEach(function (a) {
+        var L = G[a], ep = {};
+        L.forEach(function (x) { ep[x.ep || ('#' + x.uid)] = 1; });
+        if (Object.keys(ep).length < 2) return;
+        L.forEach(function (x) {
+            var t = {};
+            L.forEach(function (y) { if (y.uid !== x.uid) t[y.tur] = 1; });
+            K[x.uid] = Object.keys(t).sort().join('+');
+        });
+    });
+    return K;
+}
+function _ayniAdSay(sec) {
+    var K = _ayniAdKume(), n = 0;
+    [].forEach.call(document.querySelectorAll(sec), function (k) {
+        if (K[k.getAttribute('data-aos-uid') || k.getAttribute('data-aog-uid')]) n++;
+    });
+    return n;
+}
+function _ayniAdEtiket(grid, sec, K, acik) {
+    [].forEach.call(grid ? grid.querySelectorAll(sec) : [], function (k) {
+        var uid = k.getAttribute('data-aos-uid') || k.getAttribute('data-aog-uid'), e = k.querySelector('.ayni-ad-not');
+        if (acik && K[uid]) {
+            if (!e) {
+                e = document.createElement('span');
+                e.className = 'ayni-ad-not';
+                e.style.cssText = 'display:inline-block; margin-top:6px; padding:2px 9px; border-radius:999px; background:#FFF4E0;' +
+                    'color:#9A5B00; font-size:.76rem; font-weight:800;';
+                var ic = k.querySelector('.aog-eposta');
+                if (ic && ic.parentNode) ic.parentNode.insertBefore(e, ic.nextSibling); else k.appendChild(e);
+            }
+            e.textContent = 'Aynı adla başka ' + K[uid].replace('+', ' ve ') + ' hesabı var';
+        } else if (e && e.parentNode) e.parentNode.removeChild(e);
+    });
+}
+function _araUyar(metin, q) { return !q || _araNorm(metin).indexOf(q) >= 0; }
 function _fbEsc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function loadAdminFeedback() {
     const list = document.getElementById('admin-feedback-list');
@@ -1229,7 +1290,9 @@ function _aosCiz(kap) {
         '<div class="aogk-etkin"></div>' +
         '<div class="aogk-panel" data-aogk-panel="suz" hidden>' +
           '<div class="aogk-grup" data-ad="Durum"><span class="aogk-etiket">Durum</span>' +
-            suz('hepsi', 'Hepsi') + suz('bagli', 'Bağlı') + suz('bekliyor', 'Onay bekleyen') + suz('bagsiz', 'Bağlı değil') + suz('hafta', 'Son 7 gün') + '</div>' +
+            suz('hepsi', 'Hepsi') + suz('bagli', 'Bağlı') + suz('bekliyor', 'Onay bekleyen') + suz('bagsiz', 'Bağlı değil') + suz('hafta', 'Son 7 gün') +
+            suz('ayniad', _aik('ogrenci') + 'Aynı ad, farklı e-posta' + (function () { var n = _ayniAdSay('#aosGrid .aos-kart');
+                return ' <small data-ayni-say>(' + (n || Object.keys(_ayniAdKume()).filter(function (u) { return _aos.L.some(function (o) { return o.uid === u; }); }).length) + ')</small>'; })()) + '</div>' +
           (ogtler.length ? '<div class="aogk-grup" data-ad="Öğretmen"><span class="aogk-etiket">Öğretmen</span>' +
             '<select id="aosOgt" class="aos-ogt" onchange="adminOgrenciSuz()" title="Yalnız seçilen öğretmenin öğrencileri">' + ogtOpt + '</select></div>' : '') +
         '</div>' +
@@ -1306,16 +1369,19 @@ window._aogkSil = function (b, i) {
 /* Arama kutusu, süzgeç çipleri ve öğretmen seçimi: kartları gizler/gösterir (yeniden sorgu yok). */
 function adminOgrenciSuz(yeni) {
     if (yeni) _aos.suzgec = yeni;
-    var ara = ((document.getElementById('aosAra') || {}).value || '').trim().toLocaleLowerCase('tr-TR');
+    var ara = _araNorm((document.getElementById('aosAra') || {}).value || '');
+    var AK = _aos.suzgec === 'ayniad' ? _ayniAdKume() : null;
+    if (yeni === 'ayniad' && _aos.sira !== 'ad' && typeof adminOgrenciSirala === 'function') { try { adminOgrenciSirala('ad'); } catch (e) { } }
     var sel = document.getElementById('aosOgt');
     _aos.ogtSec = sel ? sel.value : '';
     var gorunen = 0;
     [].forEach.call(document.querySelectorAll('#aosGrid .aos-kart'), function (k) {
-        var uy = !ara || (k.getAttribute('data-aos-ara') || '').indexOf(ara) >= 0, d = k.getAttribute('data-aos-durum');
+        var uy = _araUyar(k.getAttribute('data-aos-ara') || '', ara), d = k.getAttribute('data-aos-durum');
         if (uy && _aos.suzgec === 'bagli') uy = d === 'bagli';
         else if (uy && _aos.suzgec === 'bekliyor') uy = d === 'bekliyor';
         else if (uy && _aos.suzgec === 'bagsiz') uy = d === 'bagsiz';
         else if (uy && _aos.suzgec === 'hafta') uy = k.getAttribute('data-aos-hafta') === '1';
+        else if (uy && AK) uy = !!AK[k.getAttribute('data-aos-uid')];
         if (uy && _aos.ogtSec) uy = (k.getAttribute('data-aos-ogt') || '').indexOf(' ' + _aos.ogtSec + ' ') >= 0;
         k.style.display = uy ? '' : 'none';
         if (uy) gorunen++;
@@ -1326,6 +1392,7 @@ function adminOgrenciSuz(yeni) {
         while (e && !e.classList.contains('aog-harf')) { if (e.classList.contains('aos-kart') && e.style.display !== 'none') { var_ = true; break; } e = e.nextElementSibling; }
         h.style.display = var_ ? '' : 'none';
     });
+    _ayniAdEtiket(document.getElementById('aosGrid'), '.aos-kart', AK || {}, !!AK);
     [].forEach.call(document.querySelectorAll('#admin-student-list [data-aos-suz]'), function (b) {
         b.classList.toggle('sec', b.getAttribute('data-aos-suz') === _aos.suzgec);
     });
@@ -3095,14 +3162,14 @@ function renderAdminTeacherList(kaynak) {
                 if (sonMs) ozet.push(_aogMadde('goz', 'son görülme ' + _aogGun(sonMs)));
                 /* CANLI DERS KULLANIMI (06.11.2026): bu ayki ders, süre, veri (hesap/canlikullanim.js) */
                 try { var _ckl = (window.KidefCanliKullanim && KidefCanliKullanim.satir) ? KidefCanliKullanim.satir(o) : ''; if (_ckl) ozet.push(_aogMadde('kamera', _ckl, 'genis')); } catch (e) { }
-                var ara = (ad + ' ' + (o.email || '') + ' ' + kod + ' ' + (o.phone || '')).toLocaleLowerCase('tr-TR');
+                var ara = (ad + ' ' + (o.email || '') + ' ' + kod + ' ' + (o.phone || '') + ' ' + (o.meslek || '')).toLocaleLowerCase('tr-TR');
                 /* isimsizler en sonda, «#» başlığı altında (U+FFFF her harften sonra dizilir) */
                 var siraAd = ad ? ad.trim().toLocaleLowerCase('tr-TR') : ('￿' + (o.email || '').toLocaleLowerCase('tr-TR'));
                 var durumAd = onay === 'bekliyor' ? 'bekliyor' : (onay === 'reddedildi' ? 'reddedildi' : 'onayli');
                 var kayitMs = _aogKayitMs(o);                 /* KAYIT TARİHİ (02.11.2026) */
 
                 kartlar +=
-                    '<button type="button" class="aog-kart" data-aog-ara="' + _fbEsc(ara) + '" data-aog-durum="' + durumAd + '"' +
+                    '<button type="button" class="aog-kart" data-aog-ara="' + _fbEsc(ara).replace(/"/g, '&quot;') + '" data-aog-durum="' + durumAd + '"' +
                     ' data-aog-ad="' + _fbEsc(siraAd) + '" data-aog-sure="' + (kul.toplamSn || 0) + '" data-aog-son="' + sonMs + '"' +
                     ' data-aog-ogrenci="' + (say.ogrenci || 0) + '" data-aog-sinif="' + (say.sinif || 0) + '"' +
                     ' data-aog-kayit="' + kayitMs + '" data-aog-oturum="' + _aogOturumSayi(kul.oturum) + '" data-aog-tahta="' + kmd.sn + '"' +
@@ -3172,7 +3239,9 @@ function renderAdminTeacherList(kaynak) {
                 '<div class="aogk-panel" data-aogk-panel="suz" hidden>' +
                   '<div class="aogk-grup" data-ad="Durum"><span class="aogk-etiket">Durum</span>' +
                     suz('hepsi', 'Hepsi') + suz('onayli', 'Onaylı') + suz('bekliyor', 'Onay bekleyen') + suz('reddedildi', 'Reddedilen') +
-                    suz('destek', _aik('kalp') + 'Destek bildirimi') + suz('tahta', 'Tahta') + '</div>' +              /* KUMANDA SÜZGECİ (04.12.2026) */
+                    suz('destek', _aik('kalp') + 'Destek bildirimi') + suz('tahta', 'Tahta') +
+                    suz('ayniad', _aik('ogretmen') + 'Aynı ad, farklı e-posta <small>(' +
+                        (function () { var K = _ayniAdKume(); return Object.keys(K).filter(function (u) { return !!_adminOgretmenler[u]; }).length; })() + ')</small>') + '</div>' +              /* KUMANDA SÜZGECİ (04.12.2026) */
                   /* OTURUM SÜZGECİ (08.11.2026): durum süzgeciyle birlikte uygulanır */
                   '<div class="aogk-grup" data-ad="Oturum"><span class="aogk-etiket" title="Oturum: siteye giriş sayısı — 30 dakikadan uzun aradan sonraki her giriş yeni oturum sayılır">Oturum</span>' +
                     oturumCip('hepsi', 'Hepsi') + _AOG_OTURUM.map(function (d) { return oturumCip(d[0], d[1]); }).join('') + '</div>' +
@@ -3244,15 +3313,18 @@ window.adminDemoTemizle = adminDemoTemizle;
    sorgu yok). "Destek bildirimi" = onay bekleyen ödeme bildirimi olan. */
 function adminOgretmenSuz(yeni) {
     if (yeni) _aogSuzgec = yeni;
-    var ara = ((document.getElementById('aogAra') || {}).value || '').trim().toLocaleLowerCase('tr-TR');
+    var ara = _araNorm((document.getElementById('aogAra') || {}).value || '');
+    var AK = _aogSuzgec === 'ayniad' ? _ayniAdKume() : null;
+    if (yeni === 'ayniad' && _aogSira !== 'ad' && typeof adminOgretmenSirala === 'function') { try { adminOgretmenSirala('ad'); } catch (e) { } }
     var gorunen = 0;
     [].forEach.call(document.querySelectorAll('#aogGrid .aog-kart'), function (k) {
-        var uy = !ara || (k.getAttribute('data-aog-ara') || '').indexOf(ara) >= 0;
+        var uy = _araUyar(k.getAttribute('data-aog-ara') || '', ara);
         if (uy && _aogSuzgec === 'onayli') uy = k.getAttribute('data-aog-durum') === 'onayli';
         else if (uy && _aogSuzgec === 'bekliyor') uy = k.getAttribute('data-aog-durum') === 'bekliyor';
         else if (uy && _aogSuzgec === 'reddedildi') uy = k.getAttribute('data-aog-durum') === 'reddedildi';
         else if (uy && _aogSuzgec === 'destek') uy = !!k.querySelector('[data-dst-rozet] .dst-cip.bekliyor');
         else if (uy && _aogSuzgec === 'tahta') uy = (parseFloat(k.getAttribute('data-aog-tahta')) || 0) >= 60;   /* KUMANDA SÜZGECİ (04.12.2026) */
+        else if (uy && AK) uy = !!AK[k.getAttribute('data-aog-uid')];                                        /* AYNI AD (11.12.2026) */
         /* OTURUM SÜZGECİ (08.11.2026): oturum aralığı da uymalı */
         if (uy && _aogOturum !== 'hepsi') uy = _aogOturumDilim(k.getAttribute('data-aog-oturum')) === _aogOturum;
         k.style.display = uy ? '' : 'none';
@@ -3264,6 +3336,7 @@ function adminOgretmenSuz(yeni) {
         while (e && !e.classList.contains('aog-harf')) { if (e.classList.contains('aog-kart') && e.style.display !== 'none') { var_ = true; break; } e = e.nextElementSibling; }
         h.style.display = var_ ? '' : 'none';
     });
+    _ayniAdEtiket(document.getElementById('aogGrid'), '.aog-kart', AK || {}, !!AK);
     [].forEach.call(document.querySelectorAll('#admin-teacher-list .aog-suz:not(.aog-sir):not(.aog-otr)'), function (b) {
         b.classList.toggle('sec', b.getAttribute('data-aog-suz') === _aogSuzgec);
     });
@@ -4385,14 +4458,13 @@ function _abSuz() {
     var l = document.getElementById('abListe');
     if (!l) return;
     var q = (document.getElementById('abAra') || {}).value || '';
-    q = q.toLocaleLowerCase('tr').trim();
+    q = _araNorm(q);
 
     var secili = _abSecilenler();
     var satir = '';
     var n = 0;
     _abVeri.ogrenciler.forEach(function (o) {
-        var metin = (o.ad + ' ' + o.email).toLocaleLowerCase('tr');
-        if (q && metin.indexOf(q) === -1) return;
+        if (!_araUyar(o.ad + ' ' + o.email, q)) return;
         n++;
         var d = _abDurum(o.uid);
         var emj = _aik('kisi', 'tek');
@@ -4621,6 +4693,10 @@ function _aspSure(sn) {
 /* bagli: true / false / null (bağlar okunamadı: o işaret konmaz) */
 function _aspIsaretler(v, bagli) {
     var I = [], kul = v.kullanim || {}, alan = kul.alan || {};
+    /* ÖĞRETMEN HESABINA GEÇİŞ İSTEĞİ (11.12.2026) — öğretmenler: "öğretmen olarak kayıt yaptığımız halde bilgilerde
+       öğrenci görülüyor". Öğrenci hesabı profilinden istek gönderir (hesap/ogretmengecis.js → ogretmenIstek); en üste çıkar. */
+    var ist = v.ogretmenIstek;
+    if (ist && ist.t) I.push({ p: 6, ik: 'ogretmen', y: 'Öğretmen hesabı istedi' + (ist.not ? ': ' + String(ist.not).slice(0, 80) : ''), istek: _khtMs(ist.t) || 1 });
     var tahta = _tahtaSn(alan);          /* KUMANDA AYRI (04.12.2026): tahtanın iki yanı; canlı ders ayrı */
     if (tahta >= 60) I.push({ p: 3, ik: 'tahta', y: 'Tahtada ' + _aspSure(tahta) });
     var meslek = String(v.meslek || '').trim();
@@ -4723,7 +4799,9 @@ function adminSupheliYukle(zorla) {
             L.push({ uid: d.id, ad: (v.name && v.name !== 'Belirtilmedi') ? v.name : (v.email || d.id), email: v.email || '',
                      kayit: _aogKayitMs(v), I: I, p: p, tahta: _tahtaSn(kal),
                      top: +(v.kullanim || {}).toplamSn || 0, engel: v.engel || null, adaylar: adaylar,
-                     ogrenci: !!(_asp.ogr[d.id] || (v.inceleme && v.inceleme.karar === 'ogrenci')) });
+                     ogrenci: !!(_asp.ogr[d.id] || (v.inceleme && v.inceleme.karar === 'ogrenci' &&
+                                 /* istek, «öğrenci» kararından sonra geldiyse yeniden açık listeye çıkar */
+                                 !(v.ogretmenIstek && _khtMs(v.ogretmenIstek.t) > _khtMs(v.inceleme.t)))) });
         });
         L.sort(function (a, b) {
             return (b.p - a.p) || (b.tahta - a.tahta) || (b.top - a.top) || String(a.ad).localeCompare(String(b.ad), 'tr');
@@ -4754,7 +4832,9 @@ function _aspCiz() {
     var rz = document.getElementById('admin-supheli-badge');
     if (rz) rz.innerHTML = acik.length ? '<span class="asp-rozet">' + acik.length + '</span>' : '';
     kap.innerHTML =
-        '<div class="asp-ust"><span>' + (acik.length ? acik.length + ' hesap · en olası üstte' : 'Öğretmen gibi görünen öğrenci hesabı yok') + '</span>' +
+        '<div class="asp-ust"><span>' + (acik.length ? acik.length + ' hesap · en olası üstte' +
+          (function () { var n = acik.filter(function (x) { return x.I.some(function (i) { return i.istek; }); }).length;
+                         return n ? ' · ' + n + ' geçiş isteği' : ''; })() : 'Öğretmen gibi görünen öğrenci hesabı yok') + '</span>' +
           '<button type="button" class="btn" data-asp="yenile" style="font-size:.85rem;">' + _aik('yenile') + 'Yenile</button></div>' +
         acik.map(_aspKart).join('') +
         (gizli.length ? '<details class="asp-gizli"><summary>Öğrenci dediklerin (' + gizli.length + ')</summary>' +
