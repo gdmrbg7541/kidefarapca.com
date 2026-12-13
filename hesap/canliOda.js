@@ -243,6 +243,16 @@
       '.cd-ekran-ust button:hover{background:rgba(255,255,255,.2)}',
       '.cd-ekran-alan{position:relative;flex:1;min-height:0}',
       '.cd-ekran-alan>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0b1520;display:block}',
+      /* EKRAN ÜSTÜNE ÇİZİM (13.12.2026) */
+      '.cd-ekran-alan>canvas.cd-ciz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}',
+      '.cd-kalem{position:fixed;inset:0;z-index:44;display:flex;flex-direction:column;background:#0b1520;color:#fff;font:600 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}',
+      '.cd-kalem-ust{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#0f2a43}',
+      '.cd-kalem-ust b{flex:1;min-width:120px}',
+      '.cd-kalem-renk{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}',
+      '.cd-kalem-renk.secili{border-color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)}',
+      '.cd-kalem-alan{position:relative;flex:1;min-height:0;touch-action:none}',
+      '.cd-kalem-alan>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}',
+      '.cd-kalem-alan>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}',
       '.cd-ekran-bekle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;font-weight:500;opacity:.85;pointer-events:none}',
       '.cd-ekran-bekle[hidden]{display:none}',
       '.cd-ekran-alan>.cd-ekran-kam{inset:auto 12px 12px auto;width:min(24%,260px);height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;',
@@ -371,6 +381,7 @@
       else if (is === 'kameraEvet') { D.kameraSor = false; D.kameraOnay = true; kameraDegistir(); }
       else if (is === 'kameraHayir') { D.kameraSor = false; ciz(); }
       else if (is === 'ekran') ekranIste();
+      else if (is === 'kalem') kalemAc();                                /* EKRAN ÜSTÜNE ÇİZİM (13.12.2026) */
       else if (is === 'ekranEvet') { D.ekranSor = false; D.ekranOnay = true; ciz(); ekranBasla(); }
       else if (is === 'ekranHayir') { D.ekranSor = false; ciz(); }
       else if (is === 'ses') sesAc();
@@ -538,8 +549,10 @@
     t += '<button type="button" class="cd-dug" data-cd="mik" aria-pressed="' + (D.mik ? 'true' : 'false') + '" title="' + (D.mik ? 'Mikrofonu kapat' : 'Mikrofonu aç') + '">' + (D.mik ? SVG.mik : SVG.mikKapali) + '</button>';
     t += '<button type="button" class="cd-dug" data-cd="kamera" aria-pressed="' + (V.kam ? 'true' : 'false') + '" title="' + (V.kam ? 'Kamerayı kapat' : 'Kamerayı aç (isteğe bağlı)') + '">' + (V.kam ? SVG.kamera : SVG.kameraKapali) + '</button>';
     if (ekranDestek()) t += '<button type="button" class="cd-dug' + (V.ekran ? ' sari' : '') + '" data-cd="ekran" title="' +
-      (V.ekran ? 'Ekran yansıtmayı durdur' : 'Ekranını yansıt: sunu, PDF, başka bir program ya da site — öğrencilerde büyük görünür') + '">' +
-      (V.ekran ? SVG.ekranDur + '<span>Ekranı durdur</span>' : SVG.ekran + '<span>Ekran</span>') + '</button>';
+      (belgeKip() ? (V.ekran ? 'Belge kamerasını durdur' : 'Belge kamerası: arka kamerayla defteri ya da kitabı göster — öğrencilerde büyük görünür')
+                  : (V.ekran ? 'Ekran yansıtmayı durdur' : 'Ekranını yansıt: sunu, PDF, başka bir program ya da site — öğrencilerde büyük görünür')) + '">' +
+      (V.ekran ? SVG.ekranDur + '<span>' + (belgeKip() ? 'Belgeyi durdur' : 'Ekranı durdur') + '</span>' : SVG.ekran + '<span>' + (belgeKip() ? 'Belge' : 'Ekran') + '</span>') + '</button>';
+    if (!OGR && V.ekran) t += '<button type="button" class="cd-dug" data-cd="kalem" title="Yansıyan görüntünün üstüne çiz: öğrenciler çizdiğini görür">' + CIZ_SVG + '<span>Kalem</span></button>';   /* 13.12.2026 */
     if (D.sesKilit) t += '<button type="button" class="cd-dug sari" data-cd="ses">' + SVG.ses + '<span>Sesi aç</span></button>';
     if (D.mikHata) t += '<button type="button" class="cd-dug" data-cd="mikdene" title="Mikrofonu yeniden dene">' + SVG.yenile + '</button>';
     if (OGR) {
@@ -554,8 +567,8 @@
     }
     if (D.tusSon !== t) { $('cdTuslar').innerHTML = t; D.tusSon = t; }
     var uy = D.ekranSor
-      ? '<div class="cd-uyari">Ekran yansıtma veri harcar (öğrenci başına saatte ~0,1–1 GB); aylık pay aşılırsa ücret sana ait.' +
-        '<div class="cd-tuslar"><button type="button" class="cd-dug yesil" data-cd="ekranEvet">' + SVG.ekran + '<span>Ekranı seç</span></button>' +
+      ? '<div class="cd-uyari">' + (belgeKip() ? 'Belge kamerası' : 'Ekran yansıtma') + ' veri harcar (öğrenci başına saatte ~0,1–1 GB); aylık pay aşılırsa ücret sana ait.' +
+        '<div class="cd-tuslar"><button type="button" class="cd-dug yesil" data-cd="ekranEvet">' + SVG.ekran + '<span>' + (belgeKip() ? 'Kamerayı aç' : 'Ekranı seç') + '</span></button>' +
         '<button type="button" class="cd-dug" data-cd="ekranHayir">Vazgeç</button></div></div>'
       : D.kameraSor
       ? '<div class="cd-uyari">Kamera veri harcar (saatte ~0,4 GB); aylık pay aşılırsa ücret ' + (OGR ? 'öğretmene' : 'sana') + ' ait.' +
@@ -644,7 +657,11 @@
     }).catch(function () { bildir('Kamera açılamadı.'); });
   }
   /* ------------------------------------------------------------ EKRAN YANSITMA (01.12.2026; bkz. baştaki not) */
-  function ekranDestek() { return !OGR && !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function'); }
+  function ekranDestek() { return !OGR && !!(navigator.mediaDevices && (typeof navigator.mediaDevices.getDisplayMedia === 'function' || typeof navigator.mediaDevices.getUserMedia === 'function')); }
+  /* BELGE KAMERASI (13.12.2026) — öğretmen: telefonda ekran paylaşımı yok; telefonun arka kamerası defteri / kitabı öğrencilere
+     büyük gösterir. Ekran paylaşımı olmayan cihazda (telefon, tablet) «Ekran» tuşu «Belge» olur; görüntü ekran yansıtmanın
+     yolundan gider (aynı büyük kutu, aynı netlik ayarı). ses/ogt/ekranTur = 'belge' | 'ekran' (öğrencide kutunun adı). */
+  function belgeKip() { return !OGR && !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia !== 'function' && typeof navigator.mediaDevices.getUserMedia === 'function'); }
   function ekranIste() {
     if (V.ekran) { ekranDurdur(); return; }
     if (D.ekranOnay) { ekranBasla(); return; }
@@ -721,30 +738,32 @@
   }
   function ekranKaydiYaz() {
     try {
-      var g = { ekran: !!V.ekran };
+      var g = { ekran: !!V.ekran, ekranTur: V.ekran && V.ekranBelge ? 'belge' : 'ekran' };
       if (SFU.kip === 'sfu' && SFU.sid) g['sfu/ekran'] = !!(V.ekran && SFU.izler.ekran);
       kok.child('ses/ogt').update(g);
     } catch (e) { }
   }
   function ekranBasla() {
     if (OGR || V.ekran || D.cikiyor || D.ekranIsteniyor || !ekranDestek()) return;
-    var md = navigator.mediaDevices, ilk;
-    var iste = function (ses) {
+    var md = navigator.mediaDevices, ilk, belge = belgeKip();
+    var iste = belge ? function () {                    /* BELGE KAMERASI: arka kamera, yazı okunsun diye yüksek çözünürlük */
+      return md.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } } });
+    } : function (ses) {
       return md.getDisplayMedia({ video: { frameRate: { ideal: 30, max: 30 }, width: { max: 1920 }, height: { max: 1080 } }, audio: ses,
                                   selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include' });
     };
     D.ekranIsteniyor = true;
     try { ilk = iste(true); } catch (e) { ilk = Promise.reject(e); }
     Promise.resolve(ilk).catch(function (e) {
-      if (e && (e.name === 'TypeError' || e.name === 'NotSupportedError')) return iste(false);   /* ekran sesini desteklemeyen tarayıcı */
+      if (!belge && e && (e.name === 'TypeError' || e.name === 'NotSupportedError')) return iste(false);   /* ekran sesini desteklemeyen tarayıcı */
       throw e;
     }).then(function (s) {
       D.ekranIsteniyor = false;
       var v = s && s.getVideoTracks()[0];
       if (!v || V.ekran || D.cikiyor) { try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } return; }
       try { if ('contentHint' in v) v.contentHint = 'detail'; } catch (e) { }
-      V.ekranAkis = s; V.ekran = v; V.ekranSes = s.getAudioTracks()[0] || null;
-      v.addEventListener('ended', function () { if (V.ekran === v) { ekranDurdur(); bildir('Ekran yansıtma durdu.', 2500); } });   /* tarayıcının «Paylaşmayı durdur»u */
+      V.ekranAkis = s; V.ekran = v; V.ekranSes = s.getAudioTracks()[0] || null; V.ekranBelge = belge;
+      v.addEventListener('ended', function () { if (V.ekran === v) { ekranDurdur(); bildir(belge ? 'Belge kamerası durdu.' : 'Ekran yansıtma durdu.', 2500); } });   /* tarayıcının «Paylaşmayı durdur»u */
       if (V.ekranSes) { var es = V.ekranSes; es.addEventListener('ended', function () { if (V.ekranSes === es) { V.ekranSes = null; karisimKur(); } }); }
       ekrBen(true);
       if (V.ekranSes) karisimKur();
@@ -755,24 +774,159 @@
           ekranAyar(SFU.izler.ekran && SFU.izler.ekran.sender, 1); ekranKaydiYaz();
         }, function (e) {
           iz('sfuHata', 'ekran: ' + (e && e.message));
-          if (V.ekran === v) { ekranDurdur(); bildir('Ekran yansıtılamadı.', 3500); }
+          if (V.ekran === v) { ekranDurdur(); bildir(belge ? 'Belge kamerası açılamadı.' : 'Ekran yansıtılamadı.', 3500); }
         });
       } else { ekranGonder(v); ekranKaydiYaz(); }
       iz('ekran', 'başladı' + (V.ekranSes ? ' +ses' : ''));
-      bildir('Ekranın öğrencilere yansıtılıyor' + (V.ekranSes ? ' (sesiyle)' : '') + '.', 3000);
+      bildir(belge ? 'Belge kamerası öğrencilerde büyük görünüyor.' : 'Ekranın öğrencilere yansıtılıyor' + (V.ekranSes ? ' (sesiyle)' : '') + '.', 3000);
       ciz();
     }).catch(function (e) {
       D.ekranIsteniyor = false;
       var ad = (e && e.name) || '';
       iz('ekranHata', ad + ' ' + ((e && e.message) || ''));
-      if (ad !== 'NotAllowedError' && ad !== 'AbortError') bildir('Ekran yansıtılamadı.', 3500);   /* vazgeçti: sessiz */
+      if (belge) bildir(ad === 'NotAllowedError' ? 'Kamera izni verilmedi: tarayıcının site ayarlarından izin ver.'
+                       : ad === 'NotReadableError' ? 'Belge kamerası açılamadı: ön kamerayı kapatıp yeniden dene.' : 'Belge kamerası açılamadı.', 4000);
+      else if (ad !== 'NotAllowedError' && ad !== 'AbortError') bildir('Ekran yansıtılamadı.', 3500);   /* vazgeçti: sessiz */
       ciz();
     });
   }
+  /* ------------------------------------------------------------ EKRAN ÜSTÜNE ÇİZİM (13.12.2026)
+     Öğretmen: "yansıyan ekranın üstüne kalemle işaret koyabilsin". Ekran ya da belge kamerası yansırken öğretmende «Kalem»:
+     yansıyan görüntü kendi cihazında büyük açılır, üstüne parmakla / fareyle çizer. Çizgiler görüntüye göre (0–1) kaydedilir,
+     öğrencide görüntünün tam üstüne aynı yere çizilir (görüntü küçülse, tam ekrana geçse de yerinde kalır).
+       canli/<oda>/cizim = { c: { <anahtar>: { r: renk, p: 'x,y,x,y…' } }, su: { r, p } (çizilmekte olan) }
+     Geri al son çizgiyi, Temizle hepsini siler; yansıtma durunca çizimler de silinir. Oda öğretmenin: kural eki yok. */
+  var CIZ_SVG = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/></svg>';
+  var CIZ_RENK = ['#e74c3c', '#F4D03F', '#2ecc71', '#3498db', '#ffffff'];
+  var CIZ = { veri: null, renk: CIZ_RENK[0], su: null, suZ: 0, suT: null, sira: [] };
+  function cizYol() { try { return kok.child('cizim'); } catch (e) { return null; } }
+  function cizTemizle() { var r = cizYol(); CIZ.sira = []; CIZ.su = null; CIZ.yerel = {}; if (r) { try { r.remove(); } catch (e) { } } }
+  /* video öğesinde görüntünün kapladığı dikdörtgen (object-fit: contain) */
+  function cizKutu(v, el) {
+    var W = el.clientWidth, H = el.clientHeight, vw = v.videoWidth || 16, vh = v.videoHeight || 9;
+    var o = Math.min(W / vw, H / vh), w = vw * o, h = vh * o;
+    return { x: (W - w) / 2, y: (H - h) / 2, w: w, h: h, W: W, H: H };
+  }
+  function cizCizgi(c, k, x) {
+    if (!x || typeof x.p !== 'string') return;
+    var p = x.p.split(',').map(Number);
+    if (p.length < 2) return;
+    c.strokeStyle = /^#[0-9a-f]{6}$/i.test(x.r || '') ? x.r : CIZ_RENK[0];
+    c.lineWidth = Math.max(2, k.w * 0.005); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(k.x + p[0] * k.w, k.y + p[1] * k.h);
+    for (var i = 2; i + 1 < p.length; i += 2) c.lineTo(k.x + p[i] * k.w, k.y + p[i + 1] * k.h);
+    if (p.length === 2) c.lineTo(k.x + p[0] * k.w + 0.1, k.y + p[1] * k.h);
+    c.stroke();
+  }
+  function cizHepsi(cv, v, veri) {
+    if (!cv || !v) return;
+    var el = cv.parentNode, dpr = window.devicePixelRatio || 1, k = cizKutu(v, el);
+    if (cv.width !== Math.round(k.W * dpr) || cv.height !== Math.round(k.H * dpr)) { cv.width = Math.round(k.W * dpr); cv.height = Math.round(k.H * dpr); }
+    var c = cv.getContext('2d'); if (!c) return;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, k.W, k.H);
+    var C = (veri && veri.c) || {};
+    Object.keys(C).sort().forEach(function (a) { cizCizgi(c, k, C[a]); });
+    if (veri && veri.su) cizCizgi(c, k, veri.su);
+  }
+  /* öğrenci: görüntünün üstündeki tuval */
+  function cizOgrCiz() {
+    if (!OGR) return;
+    var v = $('cdEkranV'), e = $('cdEkran');
+    if (!v || !e) return;
+    var cv = e.querySelector('canvas.cd-ciz');
+    if (!cv) {
+      cv = document.createElement('canvas'); cv.className = 'cd-ciz'; v.parentNode.insertBefore(cv, v.nextSibling);
+      v.addEventListener('loadedmetadata', cizOgrCiz); v.addEventListener('resize', cizOgrCiz);
+      window.addEventListener('resize', function () { setTimeout(cizOgrCiz, 60); });
+    }
+    cizHepsi(cv, v, e.hidden ? null : CIZ.veri);
+  }
+  /* öğretmen: kalem perdesi */
+  function kalemAc() {
+    if (OGR || !V.ekran || $('cdKalem')) return;
+    stilKur();
+    var p = document.createElement('div'); p.id = 'cdKalem'; p.className = 'cd-kalem';
+    p.innerHTML = '<div class="cd-kalem-ust"><b>' + CIZ_SVG.replace('<svg', '<svg style="width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2"') + ' Kalem — çizdiğin öğrencilerde görünür</b>' +
+      CIZ_RENK.map(function (r) { return '<button type="button" class="cd-kalem-renk' + (r === CIZ.renk ? ' secili' : '') + '" data-kr="' + r + '" style="background:' + r + '" aria-label="Renk"></button>'; }).join('') +
+      '<button type="button" class="cd-dug" data-kk="geri">Geri al</button><button type="button" class="cd-dug" data-kk="temizle">Temizle</button>' +
+      '<button type="button" class="cd-dug yesil" data-kk="kapat">Bitti</button></div>' +
+      '<div class="cd-kalem-alan"><video autoplay playsinline muted></video><canvas></canvas></div>';
+    document.body.appendChild(p);
+    var v = p.querySelector('video'), cv = p.querySelector('canvas');
+    try { v.srcObject = new MediaStream([V.ekran]); var q = v.play(); if (q && q.catch) q.catch(function () { }); } catch (e) { }
+    var tazele = function () { cizHepsi(cv, v, { c: kalemYerel(), su: CIZ.su }); };
+    v.addEventListener('loadedmetadata', tazele); v.addEventListener('resize', tazele);
+    p._tazele = tazele; window.addEventListener('resize', tazele);
+    p.addEventListener('click', function (e) {
+      var r = e.target.closest ? e.target.closest('[data-kr],[data-kk]') : null;
+      if (!r) return;
+      if (r.hasAttribute('data-kr')) {
+        CIZ.renk = r.getAttribute('data-kr');
+        [].forEach.call(p.querySelectorAll('.cd-kalem-renk'), function (b) { b.classList.toggle('secili', b === r); });
+        return;
+      }
+      var k = r.getAttribute('data-kk');
+      if (k === 'kapat') kalemKapat();
+      else if (k === 'temizle') { cizTemizle(); CIZ.yerel = {}; tazele(); }
+      else if (k === 'geri') {
+        var a = CIZ.sira.pop(); if (!a) return;
+        delete CIZ.yerel[a]; var y = cizYol(); if (y) { try { y.child('c/' + a).remove(); } catch (x) { } }
+        tazele();
+      }
+    });
+    var nokta = function (e) {
+      var k = cizKutu(v, cv.parentNode), b = cv.getBoundingClientRect();
+      var x = (e.clientX - b.left - k.x) / k.w, y = (e.clientY - b.top - k.y) / k.h;
+      return [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))];
+    };
+    var yuvarla = function (n) { return Math.round(n * 1000) / 1000; };
+    cv.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+      var n = nokta(e); CIZ.su = { r: CIZ.renk, n: [yuvarla(n[0]), yuvarla(n[1])] }; CIZ.su.p = CIZ.su.n.join(',');
+      tazele(); kalemSuYaz();
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!CIZ.su) return;
+      var n = nokta(e), a = CIZ.su.n, lx = a[a.length - 2], ly = a[a.length - 1];
+      if (Math.abs(n[0] - lx) + Math.abs(n[1] - ly) < 0.003 || a.length >= 1200) return;
+      a.push(yuvarla(n[0]), yuvarla(n[1])); CIZ.su.p = a.join(',');
+      tazele(); kalemSuYaz();
+    });
+    var bitir = function () {
+      if (!CIZ.su) return;
+      var x = { r: CIZ.su.r, p: CIZ.su.p }, y = cizYol();
+      CIZ.su = null; clearTimeout(CIZ.suT); CIZ.suT = null;
+      var a = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      CIZ.yerel = CIZ.yerel || {}; CIZ.yerel[a] = x; CIZ.sira.push(a);
+      if (y) { var u = {}; u['c/' + a] = x; u.su = null; try { y.update(u); } catch (e) { } }
+      tazele();
+    };
+    cv.addEventListener('pointerup', bitir); cv.addEventListener('pointercancel', bitir);
+    tazele();
+  }
+  function kalemYerel() { return CIZ.yerel || (CIZ.yerel = {}); }
+  /* çizilmekte olan çizgi en çok 120 ms'de bir yazılır (öğrenci çizilirken görür) */
+  function kalemSuYaz() {
+    if (CIZ.suT) return;
+    var bekle = Math.max(0, 120 - (Date.now() - CIZ.suZ));
+    CIZ.suT = setTimeout(function () {
+      CIZ.suT = null; CIZ.suZ = Date.now();
+      var y = cizYol(); if (y && CIZ.su) { try { y.child('su').set({ r: CIZ.su.r, p: CIZ.su.p }); } catch (e) { } }
+    }, bekle);
+  }
+  function kalemKapat() {
+    var p = $('cdKalem'); if (!p) return;
+    if (p._tazele) window.removeEventListener('resize', p._tazele);
+    try { var v = p.querySelector('video'); if (v) v.srcObject = null; } catch (e) { }
+    p.parentNode.removeChild(p);
+  }
+
   function ekranDurdur() {
     if (!V.ekran) return;
+    kalemKapat(); cizTemizle();                                          /* EKRAN ÜSTÜNE ÇİZİM: yansıtma bitince çizimler de silinir */
     var s = V.ekranAkis;
-    V.ekran = null; V.ekranSes = null; V.ekranAkis = null;
+    V.ekran = null; V.ekranSes = null; V.ekranAkis = null; V.ekranBelge = false;
     try { if (s) s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
     ekrBen(false);
     karisimKur();                                /* ekranın sesi yok: ses yolunda yalnız mikrofon */
@@ -864,6 +1018,9 @@
     }
     var tam = tamEkranda(), kucuk = !!D.ekranKucuk && !tam;
     e.classList.toggle('kucuk', kucuk);
+    cizOgrCiz();                                                         /* EKRAN ÜSTÜNE ÇİZİM */
+    var bel = !!(D.ogt && D.ogt.ekranTur === 'belge'), ey = e.querySelector('.cd-ekran-yazi'), eyY = bel ? 'Öğretmenin belge kamerası' : 'Öğretmenin ekranı';   /* 13.12.2026 */
+    if (ey && ey.textContent !== eyY) { ey.textContent = eyY; e.setAttribute('aria-label', eyY); }
     var bk = $('cdEkranBekle'); if (bk) bk.hidden = !!(D.ekranGeldi && gelen);
     var kd = $('cdEkranKucukDug');
     if (kd && kd.getAttribute('data-s') !== String(kucuk)) {
@@ -1915,6 +2072,7 @@
   function ogrenciSes() {                    /* mikrofon ve bağlantı sunucuları hazır: işaretleşme */
     kok.child('ses/ogtk/' + UID).on('value', function (s) { D.ogtk = s.val() || null; D.ogtkGeldi = true; ogtDegerlendir(); },
       function () { D.ogtkGeldi = true; ogtDegerlendir(); });
+    kok.child('cizim').on('value', function (s) { CIZ.veri = s.val() || null; cizOgrCiz(); }, function () { });   /* EKRAN ÜSTÜNE ÇİZİM */
     kok.child('ses/ogt').on('value', function (s) {
       var v = s.val() || null;
       D.ogt = v; D.ogtGeldi = true;

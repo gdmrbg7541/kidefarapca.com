@@ -130,6 +130,15 @@
          alınamaz; kapalı bir kaydın adı seçilirse bu cihaz onun yerine geçer). Ad verilen cihaz kayıtlı cihazlara HEMEN yazılır.
        - Yeni ad öbür cihazların açık listesine hemen gider: bu cihazın süren yoklamaya verdiği cevaptaki ad düzeltilir (cevap
          yoksa yoklama yeniden cevaplanır); Sınıf Ekranı olarak işaretli cihazın «hazır» kaydı da yeni adla (adYay).
+   · TAHTAYI HATIRLA (13.12.2026) — öğretmen: "telefon tahtayla bir kez eşleşsin, sonraki derslerde kendiliğinden bağlansın".
+       - Bağlanma kartında «Bu cihazı hatırla» kutusu (önceden işaretli). Onaylanınca İKİ cihaz da birbirini hatırlar
+         (yalnız o cihazda: localStorage kidef_tahta_guven = { <kimlik>: { ad, r, t } } · r: öbür cihazın olduğu şey —
+         'izle' Sınıf Ekranı | 'yansit' kumanda). Kartı onaylayan kendisi yazar; isteyen cihaz cevaptaki h: 1'i görünce yazar.
+       - Hatırlanan cihazdan gelen istek kart sormadan onaylanır (ana sayfada onayCagri, Sınıf Ekranı sayfasında
+         sistem/tahta.js istekGeldi). Listeden seçme kuralı (10.11.2026) sürer: bağlantıyı yine öğretmen başlatır.
+       - Pencerenin ana görünümünde, hatırlanan cihaz şu an açıksa tek dokunuşluk «<ad> ile bağlan» düğmesi; altında
+         «Hatırlanan cihazlar: … · Unut» (Unut yalnız bu cihazın listesini siler). 180 gün kullanılmayan kayıt düşer.
+       - Kural değişikliği yok (tahtaCevap.<kimlik>.h ve istekCevap/<kimlik>/h yeni alan; sahibinin belgesi / kendi dalı).
    Motor ve veritabanı kuralı: sistem/tahta.js.
    ===================================================================== */
 (function () {
@@ -344,6 +353,18 @@
     '#thgOnay .thg-onay-sure i{display:block;height:100%;background:#16A085;animation:thgOnaySure linear forwards}',
     '@keyframes thgOnaySure{from{width:100%}to{width:0}}',
     '#thgOnay small{display:block;margin-top:8px;color:#64748b;font-size:.8rem;line-height:1.4}',
+    /* TAHTAYI HATIRLA (13.12.2026) */
+    '#thgOnay .thg-hatirla{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 14px;color:#334155;font-size:.92rem;cursor:pointer}',
+    '#thgOnay .thg-hatirla input{width:20px;height:20px;accent-color:#16A085;margin:0;cursor:pointer}',
+    '.thg-hatir{display:flex;flex-direction:column;gap:8px;margin-top:10px}',
+    '.thg-hatir[hidden]{display:none}',
+    '.thg-hatir .thg-sec{background:linear-gradient(135deg,#16A085,#0E7C66);border-color:#0E7C66;color:#fff;box-shadow:0 8px 22px rgba(14,124,102,.3)}',
+    '.thg-hatir .thg-sec small{color:rgba(255,255,255,.9)}',
+    '.thg-hatir .thg-sec .thg-sim{background:rgba(255,255,255,.2);box-shadow:none}',
+    '.thg-hatir .thg-sec .thg-ok{color:#fff}',
+    '.thg-hatir .thg-sec:disabled{opacity:.6;cursor:default;transform:none}',
+    '.thg-hatir-alt{color:#64748b;font-size:.8rem;line-height:1.45;margin:0 2px}',
+    '.thg-hatir-alt a{color:#0E7C66;font-weight:700;cursor:pointer;text-decoration:underline}',
     /* İKİ ADIMLI PENCERE (07.12.2026): önce iki seçenek, dokununca o seçeneğin menüsü */
     '.thg-ana[hidden],.thg-gorunum[hidden],.thg-bos[hidden]{display:none}',
     '#thgKutu[data-gorunum="kumanda"] .thg-ust,#thgKutu[data-gorunum="ekran"] .thg-ust{display:none}',
@@ -557,6 +578,7 @@
       '<small>' + kac(kd('th.p_ekran_alt', 'Kumandadan yaptıkların bu ekranda görünür. Cihaz bunu hatırlar: sonraki derslerde kumandadan başlatman yeter.')) + '</small>' +
       '<span class="thg-ara" id="thgAraE" aria-live="polite"></span></span>' + SIM.ok + '</button>' +
       '</div>' +
+      '<div class="thg-hatir" id="thgHatir" hidden></div>' +             /* hatırlanan cihazla tek dokunuşta bağlan (13.12.2026) */
       '<div class="thg-durum" id="thgDurum"></div>' +
       '<div class="thg-bildirim" id="thgBildirim" hidden></div>' +       /* bildirim izni (07.12.2026) */
       '<p class="thg-not">' + kac(kd('th.p_not', 'Yalnız bu site yansır. Şifre ve e-posta alanları tahtaya gitmez; hiçbir şey iki kez kaydedilmez.')) +
@@ -589,6 +611,8 @@
       else if (is === 'unut') { cihazYaz(null); hazirSil(); panelAc(); }
       else if (is === 'cagir') cagir(t.getAttribute('data-k'), t.getAttribute('data-rol'));
       else if (is === 'gizle') gizle(t.getAttribute('data-k'));                 /* listeden çıkar (11.12.2026) */
+      else if (is === 'hatir-bagla') hatirBagla(t.getAttribute('data-k'), t.getAttribute('data-rol'));   /* 13.12.2026 */
+      else if (is === 'hatir-unut') { guvenYaz({}); hatirCiz(); }
       else if (is === 'istek-iptal') istekBit('iptal');
       else if (is === 'bildirim-izin') bildirimIste(true);
       else if (is === 'ad') adDuzenAc();                              /* bu cihazın adı (07.12.2026) */
@@ -613,6 +637,7 @@
     canliDinle();
     yoklaBaslat();                                    /* açık cihazdan seç: «kim açık?» (01.11.2026) */
     istekCiz();                                       /* bekleyen / son bağlantı isteği (10.11.2026) */
+    hatirCiz();                                       /* hatırlanan cihazlar (13.12.2026) */
     bildirimSatir();
     adSatirCiz();                                     /* bu cihazın adı (07.12.2026) */
     document.addEventListener('keydown', escKapat);
@@ -1270,6 +1295,63 @@
     cihazImza = ''; tahtaImza = '';
     tahtalarCiz();
   }
+
+  /* ------------------------------------------ TAHTAYI HATIRLA (13.12.2026)
+     Açıklama dosyanın başında. Kayıt yalnız bu cihazda (kidef_tahta_guven); r: öbür cihazın olduğu şey. */
+  var GUVEN_A = 'kidef_tahta_guven', GUVEN_SURE = 180 * 864e5, KIMLIK_RE = /^[a-z0-9]{8,24}$/;
+  function guvenOku() {
+    var v = {};
+    try { v = JSON.parse(localStorage.getItem(GUVEN_A) || '{}') || {}; } catch (e) { v = {}; }
+    if (typeof v !== 'object') return {};
+    var c = {};
+    for (var k in v) if (sahip(v, k) && KIMLIK_RE.test(k) && v[k] && Date.now() - (+v[k].t || 0) < GUVEN_SURE) c[k] = v[k];
+    return c;
+  }
+  function guvenYaz(v) {
+    try { if (v && Object.keys(v).length) localStorage.setItem(GUVEN_A, JSON.stringify(v)); else localStorage.removeItem(GUVEN_A); } catch (e) { }
+  }
+  function guvenli(k) { return !!(k && sahip(guvenOku(), k)); }
+  function guvenEkle(k, ad, r) {
+    if (!k || !KIMLIK_RE.test(k) || k === kimlik()) return;
+    var G = guvenOku();
+    G[k] = { ad: String(ad || '').slice(0, 40), r: r === 'yansit' ? 'yansit' : 'izle', t: Date.now() };
+    guvenYaz(G);
+  }
+  /* ana görünüm: hatırlanan ve şu an açık cihaz için «… ile bağlan» (en çok 2), altında hatırlananların adları ve Unut */
+  function hatirCiz(l) {
+    var el = $('thgHatir');
+    if (!el) return;
+    var G = guvenOku(), adlar = [];
+    for (var k in G) if (sahip(G, k)) adlar.push(G[k].ad || tahtaAdi({ kimlik: k }));
+    if (!adlar.length) { el.hidden = true; el.innerHTML = ''; return; }
+    l = l || acikCihazlar();
+    var d = [];
+    l.forEach(function (x) {
+      var g = G[x.kimlik];
+      if (!g || d.length >= 2) return;
+      if (g.r === 'yansit' && x.izle) return;                 /* Sınıf Ekranı sayfasındaki cihaz kumanda yapılamaz */
+      d.push({ k: x.kimlik, ad: x.ad || g.ad, r: g.r, tur: x.tur, ab: !x.izle && !!x.ab });
+    });
+    var kilit = !!ISTEK || gidiyor;
+    el.innerHTML = d.map(function (x) {
+      var alt = x.r === 'izle' ? kd('th.p_hatir_izle', '{ad} Sınıf Ekranı olur, bu cihaz kumanda · onay sorulmaz', { ad: x.ad })
+                               : kd('th.p_hatir_yansit', '{ad} kumanda olur, bu cihaz Sınıf Ekranı · onay sorulmaz', { ad: x.ad });
+      return '<button type="button" class="thg-sec" data-thg="hatir-bagla" data-k="' + kac(x.k) + '" data-rol="' + x.r + '"' + (kilit ? ' disabled' : '') + '>' +
+        '<span class="thg-sim">' + (x.r === 'izle' ? SIM.tahta : SIM.kumanda) + '</span><span class="thg-yazi"><b>' +
+        kac(kd('th.p_hatir_bagla', '{ad} ile bağlan', { ad: x.ad })) + '</b><small>' + kac(alt) + '</small></span>' + SIM.ok + '</button>';
+    }).join('') +
+      '<p class="thg-hatir-alt">' + kac(kd('th.p_hatir_liste', 'Hatırlanan cihazlar: {adlar}', { adlar: adlar.join(', ') })) +
+      ' · <a data-thg="hatir-unut">' + kac(kd('th.p_hatir_unut', 'Unut')) + '</a></p>';
+    el.hidden = false;
+  }
+  /* tek dokunuş: o cihazın menüsüne geçip isteği gönderir (karşı taraf bu cihazı hatırlıyorsa kart sormadan onaylar) */
+  function hatirBagla(k, r) {
+    if (!k || ISTEK || gidiyor) return;
+    r = r === 'yansit' ? 'yansit' : 'izle';
+    gorunumAc(r === 'izle' ? 'kumanda' : 'ekran');
+    cihazImza = ''; cihazlarCiz();
+    cagir(k, r);
+  }
   function cipHtml(x, rol) {
     var arka = !x.izle && !!x.ab;                     /* arka planda: istek bildirimle sorulur (07.12.2026) */
     var alt = x.izle ? kd('th.p_cip_ekran_acik', 'Sınıf Ekranı açık') : (arka ? kd('th.p_cip_arkada', 'arka planda · bildirimle sorulur') : kd('th.p_cip_acik', 'şimdi açık'));
@@ -1286,6 +1368,7 @@
     if (!kc || !ec || gidiyor) return;
     var l = acikCihazlar(), e = l.filter(function (x) { return !x.izle; });        /* Sınıf Ekranı sayfasındaki cihaz kumanda yapılamaz */
     araYazE(e);
+    hatirCiz(l);                                      /* hatırlanan cihaz açıksa tek dokunuşluk düğme (13.12.2026) */
     var im = JSON.stringify(l);
     if (im === cihazImza) return;
     cihazImza = im;
@@ -1376,7 +1459,7 @@
   }
   function istekCevapGeldi(I, c) {
     if (!I || ISTEK !== I || I.bitti || !c || typeof c !== 'object' || String(c.n) !== I.n) return;
-    if (c.d === 'onay') istekBit('onay');
+    if (c.d === 'onay') { if (c.h) guvenEkle(I.k, I.ad, I.rol); istekBit('onay'); }   /* karşı taraf «hatırla» dedi: bu cihaz da onu hatırlar (13.12.2026) */
     else if (c.d === 'red') istekBit('red');
     else if (c.d === 'goruldu' && I.durum !== 'goruldu') { I.durum = 'goruldu'; I.goruldu = true; istekCiz(); }
   }
@@ -1493,6 +1576,7 @@
   /* istek sürerken çipler kilitli; istek yapılan cihazın çipinde «onay bekleniyor» */
   function chipKilit() {
     var I = ISTEK;
+    [].forEach.call(document.querySelectorAll('#thgHatir .thg-sec'), function (b) { b.disabled = !!I || gidiyor; });   /* 13.12.2026 */
     [].forEach.call(document.querySelectorAll('#thgPerde .thg-cip'), function (b) {
       b.disabled = !!I;
       var hedef = !!(I && b.getAttribute('data-rol') === I.rol && b.getAttribute('data-k') === I.k);
@@ -1523,6 +1607,19 @@
     if (ONAY && !ONAY.bitti) { ONAY.bitti = true; onayKaldir(); bildirimKapat(ONAY.n); }      /* yeni istek eskisinin yerini alır */
     var O = ONAY = { n: n, k: String(x.k || ''), ad: String(x.ad || '').slice(0, 40), rol: x.rol === 'yansit' ? 'yansit' : 'izle',
                      cevapli: !!x.onay, z: null, bitti: false, bildirim: false };
+    if (guvenli(O.k)) {                                       /* hatırlanan cihaz: kart sormadan onay (13.12.2026) */
+      O.oto = true;
+      var otoCalis = function () {                            /* aynı cihazın sekmelerinden yalnız biri (tekSekme) */
+        var s2 = '';
+        try { s2 = localStorage.getItem('kidef_tahta_cagri') || ''; } catch (e) { }
+        if (ONAY !== O || O.bitti || s2 === n || gidiyor) return false;
+        onayBitir('onay');
+        return true;
+      };
+      var otoKilit = function () { tekSekme(otoCalis); };
+      if (document.visibilityState === 'hidden') setTimeout(otoKilit, 700); else otoKilit();
+      return;
+    }
     onayGoster();
     onayBildir();                                             /* site arka plandaysa tarayıcı bildirimi de (07.12.2026) */
     O.z = setTimeout(function () { onayBitir('zaman'); }, istekSure());
@@ -1561,6 +1658,12 @@
       '<button type="button" class="thg-onay-dug evet" data-onay="onay">' + kac(kd('th.p_onay_btn_evet', 'Onayla')) + '</button></div>' +
       '<div class="thg-onay-sure"><i style="animation-duration:' + istekSure() + 'ms"></i></div>' +
       '<small>' + kac(kd('th.p_onay_not', 'Cevap vermezsen istek kendiliğinden kapanır.')) + '</small></div>';
+    /* TAHTAYI HATIRLA (13.12.2026): düğmelerin üstünde, önceden işaretli */
+    var hat = document.createElement('label');
+    hat.className = 'thg-hatirla';
+    hat.innerHTML = '<input type="checkbox" id="thgOnayHat" checked> <span>' + kac(kd('th.p_onay_hatirla', 'Bu cihazı hatırla: sonraki derslerde sormadan bağlansın')) + '</span>';
+    var dg = p.querySelector('.thg-onay-dugmeler');
+    if (dg) dg.parentNode.insertBefore(hat, dg);
     p.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-onay]') : null;
       if (b) onayBitir(b.getAttribute('data-onay'));
@@ -1584,7 +1687,14 @@
     var ben = kimlik();
     try { localStorage.setItem('kidef_tahta_cagri', O.n); } catch (e) { }       /* aynı cihazın öbür sekmeleri bu isteği yeniden sormasın */
     var o = {}; o['tahtaCagri.' + ben] = silme();
-    if (d !== 'zaman' && O.k && O.cevapli) o['tahtaCevap.' + O.k] = { n: O.n, d: d, t: Date.now() };
+    /* TAHTAYI HATIRLA (13.12.2026): kutu işaretliyse (bildirimden onayda da kutunun hâli) iki cihaz birbirini hatırlar;
+       işaret kaldırılarak onaylanırsa bu cihaz o cihazı unutur */
+    var hatEl = $('thgOnayHat'), hat = d === 'onay' && (O.oto || !hatEl || hatEl.checked);
+    if (d === 'onay' && O.k) {
+      if (hat) guvenEkle(O.k, O.ad, O.rol === 'yansit' ? 'izle' : 'yansit');
+      else { var G = guvenOku(); if (sahip(G, O.k)) { delete G[O.k]; guvenYaz(G); } }
+    }
+    if (d !== 'zaman' && O.k && O.cevapli) { o['tahtaCevap.' + O.k] = { n: O.n, d: d, t: Date.now() }; if (hat) o['tahtaCevap.' + O.k].h = 1; }
     onayKaldir();
     bildirimKapat(O.n);
     if (d === 'onay') {
@@ -1592,11 +1702,11 @@
       gecisYaz();
       soruKapat(); panelKapat();
       if (O.rol === 'yansit') {                               /* bu cihaz kumanda olur, istek yapan Sınıf Ekranı (06.12.2026) */
-        bildirGoster(kd('th.p_onay_aciliyor_k', 'Onaylandı — kumanda açılıyor…'));
+        bildirGoster(O.oto ? kd('th.p_oto_aciliyor_k', '{ad} hatırlanan cihaz — kumanda açılıyor…', { ad: O.ad || kd('th.p_onay_biri', 'Bir cihaz') }) : kd('th.p_onay_aciliyor_k', 'Onaylandı — kumanda açılıyor…'));
         sureli(belgeYaz(o), 1500).then(function () { cihazYaz(null); hedefYaz(null); git('yansit'); });
         return;
       }
-      bildirGoster(kd('th.p_onay_aciliyor', 'Onaylandı — Sınıf Ekranı açılıyor…'));
+      bildirGoster(O.oto ? kd('th.p_oto_aciliyor', '{ad} hatırlanan cihaz — Sınıf Ekranı açılıyor…', { ad: O.ad || kd('th.p_onay_biri', 'Bir cihaz') }) : kd('th.p_onay_aciliyor', 'Onaylandı — Sınıf Ekranı açılıyor…'));
       sureli(belgeYaz(o), 1500).then(function () { cihazYaz('tahta'); git('izle'); });
       return;
     }

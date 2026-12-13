@@ -112,6 +112,8 @@
    BAĞLANTI ONAYI (10.11.2026): Sınıf Ekranı sayfası açıkken kumanda, listeden bu cihazı seçince
    tahta/<uid>/istek/<bu cihazın kalıcı kimliği> = { n, k, ad, t (sunucu saati) } yazar; burada «… bağlanmak istiyor —
    Onayla / Reddet» penceresi çıkar (istekKur). Cevap: tahta/<uid>/istekCevap/<kumandanın kimliği> = { n, d, t }
+   (TAHTAYI HATIRLA 13.12.2026: kartta «Bu cihazı hatırla»; cevapta h: 1; hatırlanan kumandanın isteği kart sormadan onaylanır —
+   kayıt localStorage kidef_tahta_guven, sistem/tahtagir.js ile ortak)
    (d: goruldu | onay | red). Kural değişmedi (tahta/$uid sahibine açık). Ana sayfadaki hedef: sistem/tahtagir.js.
 
    CANLI DERS (05.11.2026, hesap/canliOda.js + hesap/canliders.js): aynı motor, kök
@@ -913,6 +915,8 @@
     '.th-onay-sure i{display:block;height:100%;background:#16A085;animation:thOnaySure linear forwards}',
     '@keyframes thOnaySure{from{width:100%}to{width:0}}',
     '.th-onay small{display:block;margin-top:8px;color:#64748b;font-size:13px;line-height:1.4}',
+    '.th-onay .th-hatirla{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 14px;color:#334155;font-size:15px;cursor:pointer}',   /* TAHTAYI HATIRLA (13.12.2026) */
+    '.th-onay .th-hatirla input{width:20px;height:20px;accent-color:#16A085;margin:0;cursor:pointer}',
     /* ad penceresi ve paneldeki «Bu cihaz» satırı (07.12.2026) */
     '.th-adp{z-index:58;overflow:auto}',
     '.th-adp .th-onay-kutu{text-align:start;padding:22px 20px 16px}',
@@ -3153,7 +3157,21 @@
      Ana sayfadaki hedef için aynı iş sistem/tahtagir.js'te (Firestore kapı zili).
      BİLDİRİMLE İSTEK (07.12.2026): sayfa arka plandayken (ya da pencere odakta değilken) istek gelirse kartla birlikte
      tarayıcı bildirimi de çıkar — aşağıda IBIL. */
-  var IST = { ref: null, n: '', k: '', ad: '', z: null, ofs: 0, ofsGeldi: false, bekleyen: undefined, bitti: true };
+  var IST = { ref: null, n: '', k: '', ad: '', z: null, ofs: 0, ofsGeldi: false, bekleyen: undefined, bitti: true, oto: false };
+  /* TAHTAYI HATIRLA (13.12.2026) — sistem/tahtagir.js ile aynı kayıt (kidef_tahta_guven = { <kimlik>: { ad, r, t } };
+     r: öbür cihazın olduğu şey). Hatırlanan kumandanın isteği kart sormadan onaylanır; kartta «Bu cihazı hatırla» kutusu. */
+  var GUVEN_A = 'kidef_tahta_guven', GUVEN_SURE = 180 * 864e5;
+  function guvenOku() {
+    var v = {};
+    try { v = JSON.parse(localStorage.getItem(GUVEN_A) || '{}') || {}; } catch (e) { v = {}; }
+    if (typeof v !== 'object') return {};
+    var c = {};
+    for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k) && /^[a-z0-9]{8,24}$/.test(k) && v[k] && Date.now() - (+v[k].t || 0) < GUVEN_SURE) c[k] = v[k];
+    return c;
+  }
+  function guvenYaz(v) {
+    try { if (v && Object.keys(v).length) localStorage.setItem(GUVEN_A, JSON.stringify(v)); else localStorage.removeItem(GUVEN_A); } catch (e) { }
+  }
   var IST_BAYAT = 75000;
   function istekSure() { var s = +window.__kidefOnaySure; return s > 0 ? s : 60000; }        /* deneme kancası */
   function istekKur(kok) {
@@ -3187,7 +3205,8 @@
       return;
     }
     if (!IST.bitti) istekKapat(false);                          /* yeni istek eskisinin yerini alır */
-    IST.n = n; IST.k = k; IST.ad = String(v.ad || '').slice(0, 40); IST.bitti = false;
+    IST.n = n; IST.k = k; IST.ad = String(v.ad || '').slice(0, 40); IST.bitti = false; IST.oto = false;
+    if (Object.prototype.hasOwnProperty.call(guvenOku(), k)) { IST.oto = true; istekCevapla('onay'); return; }   /* hatırlanan kumanda: sormadan (13.12.2026) */
     istekGoster();
     ibGoster();                                                 /* sayfa arka plandaysa tarayıcı bildirimi de (07.12.2026) */
     clearTimeout(IST.z);
@@ -3206,6 +3225,7 @@
     p.innerHTML = '<div class="th-onay-kutu"><span class="th-onay-sim">' + SVG.kumanda + '</span>' +
       '<h2 id="thOnayBaslik">' + kac(kd('th.onay_baslik', '{ad} bağlanmak istiyor', { ad: ad })) + '</h2>' +
       '<p id="thOnayYazi">' + kac(kd('th.onay_yazi_ekran', 'Onaylarsan {ad} bu Sınıf Ekranı’nın kumandası olur; açtığı sayfalar burada görünür.', { ad: ad })) + '</p>' +
+      '<label class="th-hatirla"><input type="checkbox" id="thOnayHat" checked> <span>' + kac(kd('th.onay_hatirla', 'Bu cihazı hatırla: sonraki derslerde sormadan bağlansın')) + '</span></label>' +   /* 13.12.2026 */
       '<div class="th-onay-dugmeler">' +
       '<button type="button" class="th-onay-dug hayir" data-onay="red">' + kac(kd('th.onay_btn_red', 'Reddet')) + '</button>' +
       '<button type="button" class="th-onay-dug evet" data-onay="onay">' + kac(kd('th.onay_btn_evet', 'Onayla')) + '</button></div>' +
@@ -3236,9 +3256,17 @@
     var n = IST.n, k = IST.k, u = {};
     IST.bitti = true;
     u['istek/' + KIMLIK] = null;                                /* istek kalkar ve cevap gelir: tek yazış (kumanda ikisini birlikte görür) */
-    if (d !== 'zaman' && k) u['istekCevap/' + k] = { n: n, d: d, t: TS() };
+    /* TAHTAYI HATIRLA (13.12.2026): kutu işaretliyse iki cihaz birbirini hatırlar (cevapta h: 1); işaretsiz onayda unutulur */
+    var hatEl = $('thOnayHat'), hat = d === 'onay' && (IST.oto || !hatEl || hatEl.checked);
+    if (d === 'onay' && k) {
+      var G = guvenOku();
+      if (hat) G[k] = { ad: IST.ad, r: 'yansit', t: Date.now() }; else delete G[k];
+      guvenYaz(G);
+    }
+    if (d !== 'zaman' && k) { u['istekCevap/' + k] = { n: n, d: d, t: TS() }; if (hat) u['istekCevap/' + k].h = 1; }
     try { if (S.kok) S.kok.update(u); else if (IST.ref) IST.ref.remove(); } catch (e) { }
     istekKapat(false);
+    if (d === 'onay' && IST.oto) { bildir(kd('th.b_oto_bagli', '{ad} hatırlanan cihaz — kumanda bağlanıyor…', { ad: IST.ad || kd('th.onay_biri', 'Bir cihaz') }), 3500); return; }
     bildir(d === 'onay' ? kd('th.b_onay_bagli', 'Onaylandı — kumanda bağlanıyor…')
          : d === 'red' ? kd('th.b_onay_reddedildi', 'Bağlantı isteği reddedildi.')
          : kd('th.b_onay_sure', 'Bağlantı isteğinin süresi doldu.'), 3500);
