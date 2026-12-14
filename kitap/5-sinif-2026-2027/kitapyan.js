@@ -1,3 +1,4 @@
+/* TEK MOTOR (14.12.2026): asıl _kaynak/motor-ders/kitapyan.js — MEB kopyalarında index.html'de window.KITAP_MEB=1 site parçalarını kapatır */
 /* ============================================================
    ARAYÜZ ARAKOM (24.10.2026)
    Öğretmen: "sonradan eklediklerimizde arakom yazısı olmayan yazıları
@@ -9,7 +10,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  if (location.protocol === 'file:' || document.getElementById('arakomArayuz')) return;
+  if (location.protocol === 'file:' || window.KITAP_MEB || window.KITAP_INCELEME || document.getElementById('arakomArayuz')) return;   /* MEB KOPYASI (14.12.2026): site arayüzü yok */
   var yol = location.pathname, i = yol.indexOf('/kitap/');
   if (i < 0) return;
   var l = document.createElement('link');
@@ -336,7 +337,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  if (location.protocol === 'file:') return;
+  if (location.protocol === 'file:' || window.KITAP_MEB || window.KITAP_INCELEME) return;   /* MEB KOPYASI: indir kapısı yok */
   var kok = document.documentElement;
   var izin = null;                                    /* null: henüz bilinmiyor */
   /* başta gizli: giriş anlaşılınca açılır */
@@ -469,7 +470,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  if (location.protocol === 'file:') return;
+  if (location.protocol === 'file:' || window.KITAP_MEB || window.KITAP_INCELEME) return;   /* MEB KOPYASI: deneme hakkı yok */
   var yol = location.pathname, i = yol.indexOf('/kitap/');
   if (i < 0) return;
   var kok = yol.slice(0, i + 1);
@@ -766,7 +767,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  if (location.protocol === 'file:' || window.__kitapHataBildir) return;
+  if (location.protocol === 'file:' || window.KITAP_MEB || window.KITAP_INCELEME || window.__kitapHataBildir) return;   /* MEB KOPYASI: hata bildir siteye giriş ister */
   var YOL = location.pathname, KI = YOL.indexOf('/kitap/');
   if (KI < 0) return;
   window.__kitapHataBildir = true;
