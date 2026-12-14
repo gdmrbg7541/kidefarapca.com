@@ -2894,7 +2894,8 @@
         '<span>Parmakla gez<small>Kalem ucu yazar, parmak sayfada gezer</small></span><i class="kk-anahtar" aria-hidden="true"></i></button>' +
         '<button type="button" class="kk-sm kk-tem" data-kk="temizle" title="Açık sayfanın yazılarını sil">' + svg(KK_IK.temizle) + '<span class="kk-ay-ad">Sayfayı temizle</span></button>' +
         '<button type="button" class="kk-sm" data-kk="yer" title="Kaldığım yer: en son yazılan sayfalar">' + svg(KK_IK.yer) + '<span>Kaldığım yer</span></button>' +
-        '<button type="button" class="kk-sm" data-kk="bitti" title="Kalemi kapat (Esc)">' + svg(KK_IK.bitti) + '<span>Kalemi kapat</span></button>';
+        '<button type="button" class="kk-sm" data-kk="bitti" title="Kalemi kapat (Esc)">' + svg(KK_IK.bitti) + '<span>Kalemi kapat</span></button>' +
+        '<div class="kk-dm-yer kk-liste" role="menu"></div>';
     }
     function kkAyarHtml() {
       var h = '<div class="kk-ay-bas"><b>Kalem ayarları</b>' +
@@ -3447,9 +3448,10 @@
         kkTemizOnay(b, false);
         if (!kkYanki(e)) kkTemizle();
       }
-      else if (k === 'yer' && serttte) { kkDahaMenu(false); setTimeout(function () { KK.ayarGor = true; kkPaletGuncelle(); kkListeAc(); }, 40); }   /* KALEM POPUP: kaldığım yer listesi ayarlarda açılır (şerit tıkı ayarı kapatan eski yamadan sonra) */
+      else if (k === 'yer' && serttte) kkDahaListe();             /* SOL MENÜDE AYAR YOK: kaldığım yer ⋯ menüsünün içinde */
+      else if (k === 'dgeri') { KK.dahaMenu.classList.remove('kk-dm-liste'); kkAltYer(KK.dahaMenu, KK.palet.querySelector('[data-kk="daha"]')); }
       else if (k === 'yer') { if (KK.liste.hidden) kkListeAc(); else kkListeKapat(); }
-      else if (k === 'git') { kkListeKapat(); if (!kkYanki(e)) kkYereGit(+b.getAttribute('data-s')); }
+      else if (k === 'git') { kkListeKapat(); if (serttte) kkDahaMenu(false); if (!kkYanki(e)) kkYereGit(+b.getAttribute('data-s')); }
       else if (k === 'bitti') { if (!kkYanki(e)) kkKapat(); }
     }
 
@@ -3499,7 +3501,7 @@
       m.hidden = !ac;
       var b = KK.palet && KK.palet.querySelector('[data-kk="daha"]');
       if (b) { b.setAttribute('aria-expanded', ac ? 'true' : 'false'); b.classList.toggle('secili', ac); }
-      if (!ac) { kkTemizOnay(m.querySelector('[data-kk="temizle"]'), false); return; }
+      if (!ac) { kkTemizOnay(m.querySelector('[data-kk="temizle"]'), false); m.classList.remove('kk-dm-liste'); return; }
       kkDahaGuncelle();
       kkAltYer(m, b);
     }
@@ -3593,6 +3595,22 @@
       for (var i = L.length - 1; i >= 0; i--) if (L[i].a === 'k' || L[i].a === 'K') return KK_RENK[L[i].r] || KK_RENK[1];
       return L.length ? KK_FOS[0] : KK_RENK[1];
     }
+    function kkDahaListe() {                                        /* SOL MENÜDE AYAR YOK (13.12.2026): liste ⋯ menüsünde */
+      var m = KK.dahaMenu, d = m && m.querySelector('.kk-dm-yer');
+      if (!d) return;
+      d.innerHTML = '<button type="button" class="kk-sm kk-dm-geri" data-kk="dgeri">‹ Geri</button>' + kkListeHtml();
+      m.classList.add('kk-dm-liste');
+      kkAltYer(m, KK.palet.querySelector('[data-kk="daha"]'));
+    }
+    function kkListeHtml() {
+      var L = kkYerler(), h = '<h4>Kaldığım yer</h4>';
+      if (!L.length) h += '<p class="kk-bos">Henüz yazı yok. Kalemle sayfaya yazdıkların burada en yenisi üstte sıralanır; dokununca o sayfa açılır.</p>';
+      L.forEach(function (x, i) {
+        h += '<button type="button" class="kk-li' + (i === 0 ? ' kk-ilk' : '') + '" role="menuitem" data-kk="git" data-s="' + x.s + '">' +
+          '<i style="--kk:' + kkSonRenk(x.r) + '"></i><b>' + kkEsc(kkSayfaAdi(x.s)) + '</b><small>' + kkEsc(kkZaman(x.t)) + '</small></button>';
+      });
+      return h;
+    }
     function kkListeAc() {
       var L = kkYerler(), h = '<h4>Kaldığım yer</h4>';
       if (!L.length) h += '<p class="kk-bos">Henüz yazı yok. Kalemle sayfaya yazdıkların burada en yenisi üstte sıralanır; dokununca o sayfa açılır.</p>';
@@ -3676,8 +3694,10 @@
        kutusu kapalıysa onu açar, değilse kalemi kapatır. */
     function kkTusa(e) {
       if (kkYanki(e)) return;                                   /* Sınıf Ekranı: kalem kumandayla birlikte açılır (kkKipEsitle) */
-      if (!KK.acik) { KK.ayarGor = true; kkAc(); return; }
-      if (KK.ayar && !KK.ayarGor) { KK.ayarGor = true; kkPaletGuncelle(); return; }   /* KALEM AYARI ÇARPI: kapalı ayarlar yine açılır */
+      /* SOL MENÜDE AYAR YOK (13.12.2026) — öğretmen: «kaleme basınca menü popup ta açıldığı için artık sol menüde ekstra menü açılmasın»:
+         Kalem düğmesi yalnız kalemi açar / kapatır; ayarlar şeritteki ⋯ menüsünde */
+      if (!KK.acik) { KK.ayarGor = false; kkAc(); return; }
+      if (KK.ayarGor) { kkAyarKapat(); return; }
       kkKapat();
     }
     (function kalemTusu() {
@@ -3768,7 +3788,7 @@
       if (tus && (k === 'p' || k === 'P')) {
         e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
         if (kkYanki(e)) return;
-        if (KK.acik) kkKapat(); else { KK.ayarGor = true; kkAc(); }
+        if (KK.acik) kkKapat(); else { KK.ayarGor = false; kkAc(); }   /* SOL MENÜDE AYAR YOK (13.12.2026) */
         return;
       }
       if (!KK.acik) return;

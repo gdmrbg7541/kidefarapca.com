@@ -2283,3 +2283,8 @@ html.ds-ders .ds-ebd > .ds-yon.zgizli { display: none; }
   .kk-boymenu .kk-ay-d { width: 70px; height: 60px; }
   .kk-silmenu.kk-dahamenu { width: 300px; }
 }
+/* SOL MENÜDE AYAR YOK (13.12.2026): kaldığım yer ⋯ menüsünün içinde */
+.kk-dahamenu .kk-dm-yer { display: none; margin: 0; padding: 0; border: 0; max-height: min(52vh, 380px); }
+.kk-dahamenu.kk-dm-liste > .kk-sm { display: none; }
+.kk-dahamenu.kk-dm-liste .kk-dm-yer { display: block; }
+.kk-dahamenu .kk-dm-yer .kk-sm.kk-dm-geri { display: flex; color: #475569; font-size: 13px; padding: 6px 8px; }
