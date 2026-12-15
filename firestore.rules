@@ -1,41 +1,683 @@
 rules_version = '2';
+
+/* ==========================================================================
+   KIDEF ARAPÇA · FIRESTORE KURALLARI            proje: kidefarapca-98f9c
+   --------------------------------------------------------------------------
+   YAYIN: Firebase Console > Firestore Database > Rules > yapıştır > Publish.
+   SON EK: LİSTELER DARALDI (15.12.2026) — davetler / ogrenciOzet / ogrenciMesaj listesi yalnız kendi
+   öğretmenine (ya da yöneticiye); rooms listelenemez (oda yalnız kimliğiyle açılır).
+   Bu dosyanın aynısı depoda firestore.rules (firebase deploy --only firestore:rules ile yayınlanır).
+   Önceki ek: İLK KAYIT KORUNUR (11.12.2026) — ilkKayit bloğu; öğretmen createdAt'ini değiştiremez.
+   SON EK: ESKİ ORTAK BELGE YALNIZ YÖNETİCİYE (08.12.2026) — match /global/{doc}: okuma ve yazma isAdmin().
+   Önceki ek: 2. DÖNEM KİLİDİ SUNUCUDA (06.12.2026) — donemKilitli(), donemKilit bloğu.
+   (Makinede firebase CLI kurulu değil; firebase.json yine de bu dosyayı
+   gösteriyor, ileride CLI kurulursa "firebase deploy --only firestore:rules"
+   çalışır.)
+
+   ÜÇ TEMEL KAPI
+   ----------------------------------------------------------------------
+   1) MİSAFİR (ANONİM) KİMLİK — yalnız yarışmaya katılım içindir.
+      Karekodu okutan öğrencinin hesabı olmayabilir; ona Firebase'de anonim
+      bir kimlik açılır (oyunlar/bilgiyarismasikacom.js). Bu kimliğin yetkisi
+      TEK BİR YERE sınırlı: bilgiYarismasi/{oda} ve altı.
+      Bunu sağlayan şey, isSignedIn()'in anonimi SAYMAMASI. Böylece
+      kullanicilar, rooms, ogrenciIlerleme, davetler, mesajlar, siparisler…
+      hepsi misafire tek hamlede kapanır. (Özellikle kullanicilar/{uid}
+      create kuralı kritikti: misafir kendine role:'teacher' yazıp
+      isTeacherOrAdmin() olabilirdi.)
+      Misafirin DE girebildiği tek yer için ayrı yardımcı: isKatilimci().
+      NOT: bilgiYarismasi bloğunda isSignedIn() KULLANILMAZ — kullanılırsa
+      karekodla katılım komple kırılır.
+
+   2) ÖĞRETMEN ONAYI — yetkinin kendisine bağlıdır, yalnız kayda değil.
+      Öğretmen kaydı kullanicilar/{uid}.ogretmenOnay = 'bekliyor' ile açılır
+      (hesap/auth.js). sistem/erisim.js perdeyi indirir ama o İSTEMCİ
+      tarafıdır; asıl kilit burada: isTeacherOrAdmin() onaylanmamış hesabı
+      öğretmen SAYMAZ. Aksi hâlde onay bekleyen biri yarışma odası açabilir,
+      davet üretebilir, başka öğretmenlerin öğrenci listelerini okuyabilirdi.
+      Alanı hiç olmayan ESKİ öğretmen hesapları geçmeye devam eder —
+      erisim.js de aynı üç durumu böyle sayıyor:
+          alan yok  -> eski öğretmen, geçer
+          'onayli'  -> geçer
+          'bekliyor' / 'reddedildi' -> geçmez
+      Ayrıca kullanıcı ogretmenOnay alanına DOKUNAMAZ (onay/red yalnız
+      yöneticide) ve rol.js'in "teacherStaticCode / userData varsa
+      öğretmendir" çıkarımı yüzünden bu iki alanı YOKTAN açamaz.
+
+   3) YÖNETİCİ TANIMLAMASI — Yönetici Paneli'ndeki "Öğrenciyi Öğretmene
+      Tanımla" (hesap/teacher-admin.js) ogrenciBaglari/{uid} belgesini
+      yönetici adına açar; o yüzden create'te isAdmin() da var. Yönetici
+      yine yalnız 'bekliyor' açabilir, onayı öğretmen verir.
+
+   AYRI PROJE: sarf/sarf.js ikinci bir projeye (sarf-ddee5) bağlanır;
+   onun kuralları firestore.rules.vezinlerbilgiyarismasi dosyasındadır ve
+   ayrıca yayınlanır. Bu dosya yalnız kidefarapca-98f9c içindir.
+
+   YAYINDAN ÖNCE "Kural oyun alanı"nda dene: öğrenci kaydı · öğretmen kaydı ·
+   öğretmenin sınıf listesi kaydetmesi (kullanicilar/{uid} içine userData) ·
+   misafir kimlikle bilgiYarismasi/{oda}/takimlar yazma.
+   ========================================================================== */
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() { return request.auth != null; }
+    // ÇOKLU ÖĞRETMEN — bağ belgesi bu öğrenciye mi ait?
+    // Yeni kimlik {ogrenciUid}__{ogretmenUid} olduğu için 'uid' alanına
+    // bakılır; kimliği yalnız öğrenci uid'i olan eski belgeler de geçer.
+    function benimBagim(bagId) {
+      return isSignedIn() && (
+        bagId == request.auth.uid ||
+        (resource != null && resource.data.uid == request.auth.uid) ||
+        (request.resource != null && request.resource.data.uid == request.auth.uid)
+      );
+    }
+
+    /* QR giriş oturumları — YALNIZ Cloud Functions (functions/index.js).
+       Admin SDK kuralları atlar; istemciye tamamen kapalı. */
+    match /qrGirisleri/{oturum} {
+      allow read, write: if false;
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* YARDIMCILAR                                                      */
+    /* ---------------------------------------------------------------- */
+
+    // Gerçek hesapla giriş — MİSAFİR (anonim) kimlik SAYILMAZ.
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    // Yarışmaya katılan herkes — misafir (anonim) kimlik DAHİL.
+    function isKatilimci() { return request.auth != null; }
+
     function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
-    function isAdmin() {
+
+    // Kendi kullanicilar belgesi. exists() ve get() aynı yola yapıldığında
+    // Firestore bunları tek okumada önbelleğe alır, tekrar tekrar ücret yok.
+    function kayitVar() {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/kullanicilar/$(request.auth.uid))
-        && get(/databases/$(database)/documents/kullanicilar/$(request.auth.uid)).data.role == 'admin';
+        && exists(/databases/$(database)/documents/kullanicilar/$(request.auth.uid));
+    }
+    function benimKayit() {
+      return get(/databases/$(database)/documents/kullanicilar/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return kayitVar() && benimKayit().role == 'admin';
+    }
+
+    // Öğretmen YETKİSİ onaya bağlıdır (yukarıda 2. kapı).
+    function onayliOgretmen() {
+      return !benimKayit().keys().hasAny(['ogretmenOnay'])
+          || benimKayit().ogretmenOnay == 'onayli';
     }
     function isTeacherOrAdmin() {
-      return isSignedIn()
-        && exists(/databases/$(database)/documents/kullanicilar/$(request.auth.uid))
-        && get(/databases/$(database)/documents/kullanicilar/$(request.auth.uid)).data.role in ['teacher', 'admin'];
+      return kayitVar()
+        && benimKayit().role in ['teacher', 'admin']
+        && (benimKayit().role == 'admin' || (onayliOgretmen() && !donemKilitli()));
     }
+
+    // Bu güncellemede hangi alanlar değişiyor? (yalnız update'te kullanılır;
+    // create'te resource null olduğu için diff() hata verir)
+    function degisen() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ÖĞRENCİ DESTEK KİLİDİ (03.12.2026; gönüllü tutar 04.12.2026): öğrencinin desteği yönetici onayıyla açık mı —
+    // ogrDestek/{uid}.bit (yalnız yönetici yazar) henüz geçmediyse. exists() ve get() aynı yolda: tek okuma.
+    // 2. DÖNEM KİLİDİ SUNUCUDA (06.12.2026): yöneticinin yazdığı donemKilit/{uid} belgesi var ve bit (2. dönemin sonu)
+    // geçmediyse öğretmen kilitli. Belge yoksa ya da bit eksikse kilit YOK (yönetici siteyi açıp sayım yapmadan kimse
+    // kilitlenmez). exists() ve get() aynı yolda: tek okuma. Öğrenci ve yöneticide belge olmaz.
+    function donemKilitli() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/donemKilit/$(request.auth.uid))
+        && get(/databases/$(database)/documents/donemKilit/$(request.auth.uid)).data.get('bit', null) is timestamp
+        && get(/databases/$(database)/documents/donemKilit/$(request.auth.uid)).data.bit > request.time;
+    }
+
+    function ogrDestekli() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/ogrDestek/$(request.auth.uid))
+        && get(/databases/$(database)/documents/ogrDestek/$(request.auth.uid)).data.get('bit', null) is timestamp
+        && get(/databases/$(database)/documents/ogrDestek/$(request.auth.uid)).data.bit > request.time;
+    }
+
+    /* ---------------------------------------------------------------- */
 
     // Kullanıcı hesapları — birleşik tek hesap sistemi
     match /kullanicilar/{uid} {
       allow read:   if isOwner(uid) || isAdmin();
-      // Kayıt: sadece kendi dokümanı, rol yalnız 'student' veya 'teacher' olabilir (admin olamaz)
-      allow create: if isOwner(uid) && request.resource.data.role in ['student', 'teacher'];
-      // Güncelleme: kendi dokümanı ama ROLÜNÜ değiştiremez (yetki yükseltmeyi engeller); admin her şeyi yapabilir
-      allow update: if (isOwner(uid) && request.resource.data.role == resource.data.role) || isAdmin();
+      // Kayıt: sadece kendi dokümanı, rol yalnız 'student' veya 'teacher'
+      // olabilir (admin olamaz). Rol 'teacher' ise ogretmenOnay ZORUNLU
+      // 'bekliyor' — kimse kendini onaylı öğretmen kaydedemez.
+      allow create: if isOwner(uid) && request.resource.data.role in ['student', 'teacher']
+                    && (request.resource.data.role != 'teacher'
+                        || request.resource.data.ogretmenOnay == 'bekliyor');
+      // Güncelleme: kendi dokümanı ama ROLÜNÜ değiştiremez (yetki yükseltme),
+      // ogretmenOnay alanına DOKUNAMAZ, teacherStaticCode / userData
+      // alanlarını da YOKTAN açamaz. Bu izler belgesinde zaten duran eski
+      // öğretmen ile onaylı öğretmen eskisi gibi yazmaya devam eder.
+      // HESAP KORUMA (04.12.2026): engel (yöneticinin mesajlı şartlı engeli) ve inceleme (yöneticinin «öğrenci» kararı)
+      // alanlarını da yalnız yönetici yazar (hesap/koruma.js).
+      // SUNUCU KİLİDİ (06.12.2026): destek (ödeme özeti) ve referans alanlarını da yalnız yönetici yazar — öğretmen
+      // kendine ödeme yazıp kilidi açamaz. 2. dönem kilidindeki öğretmen bulut verisini (userData = sınıflar ve
+      // listeler, sozlukFavori, merakCarki, packages, progress) DEĞİŞTİREMEZ; okuyabilir, hiçbir şey silinmez.
+      allow update: if isAdmin()
+                    || (isOwner(uid)
+                        && request.resource.data.role == resource.data.role
+                        && !degisen().hasAny(['ogretmenOnay', 'engel', 'inceleme', 'destek', 'referans', 'createdAt'])
+                        && (!donemKilitli() || !degisen().hasAny(['userData', 'sozlukFavori', 'merakCarki', 'packages', 'progress']))
+                        && (!degisen().hasAny(['teacherStaticCode', 'userData'])
+                            || resource.data.keys().hasAny(['teacherStaticCode', 'userData'])
+                            || isTeacherOrAdmin()));
       allow delete: if isAdmin();
     }
 
-    // Canlı ders odaları (misafir/anonim dahil, imzalı olsun yeter) — Aşama 3'te daraltılacak
+    // Canlı ders odaları — misafir katılımı sistem/router.js'te kaldırıldı,
+    // bu yüzden burada da gerçek hesap şartı var. (Aşama 3'te daraltılacak.)
     match /rooms/{roomId} {
-      allow read, write: if isSignedIn();
+      // 15.12.2026: odalar taranamaz (list kapalı); site odayı hep kimliğiyle açar (hesap/live-lesson.js).
+      allow get, write: if isSignedIn();
+      allow list:       if false;
       match /{document=**} { allow read, write: if isSignedIn(); }
     }
 
-    // Global uygulama durumu — GEÇİCİ (Aşama 3'te öğretmen/randevu şemasıyla daraltılacak)
+    // Bilgi Yarışması — oda + takımlar + cevaplar (sınıf içi canlı yarışma)
+    match /bilgiYarismasi/{oda} {
+      // Oda bilgisini katılan herkes (misafir dahil) okur; odayı KURMAK ve
+      // soruyu ilerletmek yalnız onaylı öğretmen/yöneticidir.
+      allow read:                   if isKatilimci();
+      allow create, update, delete: if isTeacherOrAdmin();
+      // Takımlar · cevaplar · karakterler — öğrenci (misafir olabilir) kendi
+      // bağlantısını, avatarını ve cevabını buraya yazar.
+      // NOT: sınıf içi güven modeli — aynı odadaki öğrenciler birbirinin
+      // cevabını teknik olarak değiştirebilir. Oda kodu 4 harflidir ve
+      // yalnız ders süresince canlıdır; yarış bitince durum "bitti" olur.
+      match /{alt=**} {
+        allow read, write: if isKatilimci();
+      }
+    }
+
+    // Eski ortak uygulama durumu (global/appState) — YALNIZ YÖNETİCİ (08.12.2026).
+    // İçinde eski öğretmen başvuruları (e-posta, telefon, özgeçmiş), öğretmen notları ve hatırlatıcılar vardı: girişli
+    // herkes (öğrenciler de) okuyabiliyor, onaylı her öğretmen baştan yazabiliyordu. Notlar ve hatırlatıcılar artık
+    // öğretmenin kendi kaydında (kullanicilar/{uid}.ozelDers — sahibi ve yönetici okur); site bu belgeyi yalnız
+    // yönetici hesabında okur ve yalnız teacherApplications alanını yazar (hesap/auth.js).
     match /global/{doc} {
-      // Okuma herkese (giris yapmis); yazma sadece ogretmen/admin - ogrenciler ortak veriyi bozamaz
+      allow read, write: if isAdmin();
+    }
+
+    // Ödeme siparişleri — öğrenci kendi siparişini oluşturur; yönetici okur/onaylar/reddeder
+    match /siparisler/{orderId} {
+      allow read:          if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create:        if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // İletişim mesajları — kullanıcı kendi mesajını yazar; yönetici herkese cevap yazar ve hepsini okur
+    match /mesajlar/{msgId} {
+      allow read:   if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && (
+                       (request.resource.data.from == 'user'  && request.resource.data.uid == request.auth.uid)
+                       || (request.resource.data.from == 'admin' && isAdmin())
+                     );
+      allow update: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    // Müfredat içeriği (kazanım adımları) — giriş yapan okur, yönetici düzenler/yazar
+    match /mufredat/{pkgId} {
+      allow read:  if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Öğretmen müsaitlik takvimleri — giriş yapan okur (öğrenci randevu için görür), öğretmen/yönetici yazar
+    match /takvimler/{teacherId} {
       allow read:  if isSignedIn();
       allow write: if isTeacherOrAdmin();
+    }
+
+    /* =====================================================================
+       ÖĞRENCİ HESAP SİSTEMİ  ("Kod bir kez → sonra e-posta")
+       davetler / ogrenciBaglari / ogrenciOzet / ogrenciMesaj
+       ===================================================================== */
+
+    // Davet kodları — doküman kimliği KODUN KENDİSİ (örn. TCH-4821-X8B2).
+    // Öğrenci ancak kodu BİLİYORSA tek dokümanı okuyabilir (get);
+    // listeleme (list) kapalıdır, yani kod havuzu taranamaz.
+    match /davetler/{kod} {
+      allow get:    if isSignedIn();
+      // 15.12.2026: öğretmen yalnız KENDİ davetlerini listeler (başkasınınkini değil)
+      allow list:   if isAdmin() || (isTeacherOrAdmin() && resource.data.ogretmenUid == request.auth.uid);
+      allow create: if isTeacherOrAdmin() && request.resource.data.ogretmenUid == request.auth.uid;
+      allow update: if isSignedIn() && (
+                       // Öğretmen kendi davetini günceller
+                       ((resource.data.ogretmenUid == request.auth.uid && !donemKilitli()))
+                       // ya da öğrenci kodu kullandığında yalnız "kullanildi/ogrenciUid" damgalanır
+                       || (request.resource.data.ogretmenUid == resource.data.ogretmenUid
+                           && request.resource.data.kod == resource.data.kod
+                           && request.resource.data.ogrenciUid == request.auth.uid)
+                     );
+      allow delete: if isSignedIn() && resource.data.ogretmenUid == request.auth.uid;
+    }
+
+    // Öğrenci ↔ öğretmen bağlantısı. Doküman kimliği ÖĞRENCİNİN uid'idir.
+    // ÇOKLU ÖĞRETMEN: bir öğrenci birden çok öğretmenin öğrencisi olabilir.
+    // Bu yüzden belge kimliği artık {ogrenciUid}__{ogretmenUid} biçimindedir
+    // ve SAHİPLİK kimlikten değil 'uid' ALANINDAN doğrulanır. Kimliği yalnız
+    // öğrenci uid'i olan ESKİ belgeler de geçsin diye iki koşul birden yazılı
+    // (öğretmen girişinde ogrencihesap.js bunları yeni kimliğe taşır).
+    match /ogrenciBaglari/{bagId} {
+      allow get:    if benimBagim(bagId) || (isSignedIn() && (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())) || isAdmin();
+      // Öğretmen KENDİ öğrencilerini listeler; öğrenci de KENDİ bağlarını
+      // ('uid' alanına göre) listeleyebilir — kural her belge için ayrı
+      // işlediğinden başkasının kaydı sorguya karışırsa sorgu komple düşer.
+      allow list:   if isTeacherOrAdmin() || benimBagim(bagId);
+      // Öğrenci isteği: yalnız kendi dokümanı ve yalnız "bekliyor" durumuyla açılır.
+      // YÖNETİCİ de bir öğrenciyi bir öğretmene tanımlayabilir (Yönetici Paneli →
+      // "Öğrenciyi Öğretmene Tanımla"); o da yine yalnız "bekliyor" açar, onayı
+      // öğretmen verir. Böylece yönetici hiçbir zaman doğrudan "onayli" yazamaz.
+      allow create: if ((isSignedIn() && request.resource.data.uid == request.auth.uid) || isAdmin())
+                       && request.resource.data.durum == 'bekliyor';
+      // Onay/red yalnız hedef öğretmende; öğrenci kendi isteğini yenileyebilir ama onaylayamaz
+      allow update: if (isSignedIn() && (resource.data.ogretmenUid == request.auth.uid && !donemKilitli()))
+                       || (benimBagim(bagId) && request.resource.data.durum == 'bekliyor')
+                       || isAdmin();
+      allow delete: if (isSignedIn() && resource.data.ogretmenUid == request.auth.uid) || isAdmin();
+    }
+
+    // Öğretmenin yazdığı, öğrenciye özel AYNA kayıt (yalnız o öğrencinin dilimi).
+    // Kimlik burada da {ogrenciUid}__{ogretmenUid}; öğrenci kendini
+    // 'ogrenciUid' alanından tanır (eski belgelerde kimlik = öğrenci uid'i).
+    match /ogrenciOzet/{ozetId} {
+      allow get:    if (isSignedIn() && (resource.data.ogrenciUid == request.auth.uid || ozetId == request.auth.uid))
+                       || (isSignedIn() && (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())) || isAdmin();
+      allow list:   if isAdmin() || (isTeacherOrAdmin() && resource.data.ogretmenUid == request.auth.uid);  // 15.12.2026: yalnız kendi öğrencileri
+      allow create: if isTeacherOrAdmin() && request.resource.data.ogretmenUid == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.ogretmenUid == request.auth.uid && !donemKilitli());
+      allow delete: if (isSignedIn() && resource.data.ogretmenUid == request.auth.uid) || isAdmin();
+    }
+
+    // Öğrenciden öğretmene giden mesaj kutusu.
+    match /ogrenciMesaj/{msgId} {
+      allow get:    if isSignedIn() && (resource.data.ogrenciUid == request.auth.uid
+                                        || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())) || isAdmin();
+      allow list:   if isAdmin() || (isTeacherOrAdmin() && resource.data.ogretmenUid == request.auth.uid);  // 15.12.2026: yalnız kendi öğrencileri
+      // Öğrenci yalnız kendi adına, işlenmemiş mesaj oluşturur
+      allow create: if isSignedIn()
+                       && request.resource.data.ogrenciUid == request.auth.uid
+                       && request.resource.data.islendi == false;
+      // "islendi" damgasını yalnız hedef öğretmen atar
+      allow update: if isSignedIn() && (resource.data.ogretmenUid == request.auth.uid && !donemKilitli());
+      allow delete: if (isSignedIn() && resource.data.ogretmenUid == request.auth.uid) || isAdmin();
+    }
+
+    /* =====================================================================
+       GÖREV SİSTEMİ  (gorev.js + gorevkopru.js)
+       gorevler / gorevSonuc
+       ===================================================================== */
+
+    // Görev tanımları — öğretmen kendi adına yazar; öğrenci görev kipinde okur.
+    match /gorevler/{gid} {
+      allow get, list: if isSignedIn();
+      allow create:    if isTeacherOrAdmin() && request.resource.data.ogretmenUid == request.auth.uid;
+      allow update:    if isSignedIn() && (resource.data.ogretmenUid == request.auth.uid && !donemKilitli());
+      allow delete:    if (isSignedIn() && resource.data.ogretmenUid == request.auth.uid) || isAdmin();
+    }
+
+    // Öğrenci ilerleme/rekor kayıtları — doküman kimliği "uid_oyun".
+    // gorevkopru.js her oynayışta yazar (görevden bağımsız süreç kaydı).
+    // Öğrenci yalnız kendi kaydını yazar; öğretmen yalnız kendi öğrencilerini okur.
+    match /ogrenciIlerleme/{iid} {
+      // get: kopru yazmadan once okur; ILK oyunda dokuman HENUZ YOK olur
+      // (resource == null). Yok-dokuman okumasi reddedilirse her kayit
+      // "izin hatasi" ile baslamadan biter — o yuzden acikca izinli.
+      allow get:    if isSignedIn() && (resource == null
+                       || resource.data.ogrenciUid == request.auth.uid
+                       || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())) || isAdmin();
+      allow list:   if isSignedIn() && (resource.data.ogrenciUid == request.auth.uid
+                       || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())) || isAdmin();
+      allow create: if isSignedIn() && request.resource.data.ogrenciUid == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.ogrenciUid == request.auth.uid;
+      allow delete: if (isSignedIn() && resource.data.ogretmenUid == request.auth.uid) || isAdmin();
+    }
+
+    // Görev sonuçları — doküman kimliği "gorevId_ogrenciUid".
+    // Öğrenci yalnız KENDİ sonucunu yazar; öğretmen yalnız KENDİ görevlerinin
+    // sonuçlarını okur (sorgu ogretmenUid şartıyla gelir, kural doğrular).
+    match /gorevSonuc/{sid} {
+      // get: kopru en iyi puani korumak icin yazmadan once okur; gorev ILK
+      // bitirildiginde dokuman HENUZ YOK olur (resource == null) — izinli
+      // olmali, yoksa ilk teslim hep "izin hatasi" ile duser.
+      allow get:    if isSignedIn() && (resource == null
+                       || resource.data.ogrenciUid == request.auth.uid
+                       || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())) || isAdmin();
+      allow list:   if isSignedIn() && (resource.data.ogrenciUid == request.auth.uid
+                       || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())) || isAdmin();
+      allow create: if isSignedIn() && request.resource.data.ogrenciUid == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.ogrenciUid == request.auth.uid;
+      allow delete: if (isSignedIn() && resource.data.ogretmenUid == request.auth.uid) || isAdmin();
+    }
+
+    /* SINIF DUYURULARI — hesap/listelerim.js duyuru ve toplu mesajı buraya
+       yazıyor (satır 6002 ve 6686, ikisi de ogretmenUid ile). Koleksiyon
+       kurallarda hiç yoktu; Firestore varsayılanı RET olduğu için o yazmalar
+       sessizce düşüyordu. Kodda okuyan yer yok, o yüzden yalnız "kendi adına
+       oluşturma" açık. */
+    match /sinifMesajlari/{mid} {
+      allow read:   if isAdmin();
+      allow create: if isTeacherOrAdmin() && request.resource.data.ogretmenUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    /* ayarlar — site geneli anahtarlar (ör. site erişim kilidi).
+       Kilit durumunu GİRİŞSİZ ziyaretçi de okuyabilmeli (perde kararı giriş
+       ekranından ÖNCE verilir); yazmak YALNIZ yöneticiye açıktır. */
+    match /ayarlar/{aid} {
+      allow get, list: if true;
+      allow write:     if isAdmin();
+    }
+
+    /* =====================================================================
+       SINAV GÖNDER + SINIF BAŞKANI + MEYDAN OKUMA (14–15.11.2026)
+       sinavAnahtar / sinavNot / sinifOda / meydanListe / meydan
+       (sistem/sinavgonder.js, sistem/sinifbaskan.js, sistem/meydan.js,
+        sistem/sinavcoz.js, sistem/gorevkopru.js)
+       ===================================================================== */
+
+    // Sınavın cevap anahtarı ve öğretmenin verdiği puanlar — YALNIZ sınavı gönderen öğretmen.
+    match /sinavAnahtar/{gid} {
+      allow get:    if isSignedIn() && (resource == null || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli()));
+      allow create: if isTeacherOrAdmin() && request.resource.data.ogretmenUid == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())
+                       && request.resource.data.ogretmenUid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.ogretmenUid == request.auth.uid;
+    }
+
+    // Sınav notu — kimlik "gorevId_ogrenciUid". Öğretmenin tarayıcısı yazar, öğrenci yalnız KENDİ notunu okur.
+    match /sinavNot/{nid} {
+      allow get:    if isSignedIn() && (resource == null
+                       || resource.data.ogrenciUid == request.auth.uid
+                       || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli()));
+      allow list:   if isSignedIn() && (resource.data.ogrenciUid == request.auth.uid
+                       || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli()));
+      allow create: if isTeacherOrAdmin() && request.resource.data.ogretmenUid == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())
+                       && request.resource.data.ogretmenUid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.ogretmenUid == request.auth.uid;
+    }
+
+    // Sınıf odası — kimlik "ogretmenUid__lId__cId". Öğretmen her şeyi yazar; sınıfın üyeleri okur.
+    //  · Üye (öğrenci): yalnız teslim.{kendi uid} satırına "bitirdim" yazar.
+    //  · Başkan / yardımcı: öğretmenin O KİŞİYE verdiği yetkiye göre şu alanları yazar:
+    //      hatirlatmalar (hatirlatma ya da songun) · onaylar (istek) · durtmeler (durtme)
+    //      oturma (oturma) · kagit (kagit) · kura (kura) · skor (yarisma)
+    //  · İSTEK KUTUSU (30.11.2026): öğretmen kodunu yazıp BU sınıfı seçen (ya da bu sınıftaki satırının kişisel
+    //      kodunu yazan) ve isteği hâlâ bekleyen öğrenci — henüz üye değildir — yalnız KENDİ satırını yazar:
+    //          istekler.{ogrenciUid__ogretmenUid} = {ad, t}
+    //      Odada «istek» görevi verilmiş olmalı. Böylece görevli başkan / yardımcı, öğretmen siteyi açmadan da
+    //      isteği görür; onayı işleyip öğrenciyi sınıfa ekleyen yine öğretmenin tarayıcısıdır. Kendi satırını
+    //      silmek serbesttir. (sistem/sinifbaskan.js › SB.istekBildir)
+    match /sinifOda/{odaId} {
+      function odaYetki(d, k) {
+        return (request.auth.uid == d.get('baskanUid', '') && d.get('yetki', {}).get('baskan', {}).get(k, false) == true)
+            || (request.auth.uid == d.get('yardimciUid', '') && d.get('yetki', {}).get('yardimci', {}).get(k, false) == true);
+      }
+      function alanYetkili(d, keys) {
+        return keys.hasOnly(['hatirlatmalar', 'onaylar', 'durtmeler', 'oturma', 'kagit', 'kura', 'skor'])
+          && (!keys.hasAny(['hatirlatmalar']) || odaYetki(d, 'hatirlatma') || odaYetki(d, 'songun'))
+          && (!keys.hasAny(['onaylar']) || odaYetki(d, 'istek'))
+          && (!keys.hasAny(['durtmeler']) || odaYetki(d, 'durtme'))
+          && (!keys.hasAny(['oturma']) || odaYetki(d, 'oturma'))
+          && (!keys.hasAny(['kagit']) || odaYetki(d, 'kagit'))
+          && (!keys.hasAny(['kura']) || odaYetki(d, 'kura'))
+          && (!keys.hasAny(['skor']) || odaYetki(d, 'yarisma'));
+      }
+      // İSTEK KUTUSU (30.11.2026)
+      function istekGoreviVar(d) {
+        return (d.get('baskanUid', '') != '' && d.get('yetki', {}).get('baskan', {}).get('istek', false) == true)
+            || (d.get('yardimciUid', '') != '' && d.get('yetki', {}).get('yardimci', {}).get('istek', false) == true);
+      }
+      function istekBagi(d) {
+        return get(/databases/$(database)/documents/ogrenciBaglari/$(request.auth.uid + '__' + d.ogretmenUid)).data;
+      }
+      function istegimBuSinifa(d) {
+        return istekBagi(d).durum == 'bekliyor' && istekBagi(d).uid == request.auth.uid
+            && ((istekBagi(d).get('onerilenLId', '') == d.lId && istekBagi(d).get('onerilenCId', '') == d.cId)
+                || (istekBagi(d).get('lId', '') == d.lId && istekBagi(d).get('cId', '') == d.cId
+                    && istekBagi(d).get('tur', '') != 'ogretmen'));
+      }
+      function istekSatiri(kutu, d) {
+        return !((request.auth.uid + '__' + d.ogretmenUid) in kutu)
+            || (kutu[request.auth.uid + '__' + d.ogretmenUid] is map
+                && kutu[request.auth.uid + '__' + d.ogretmenUid].keys().hasOnly(['ad', 't'])
+                && kutu[request.auth.uid + '__' + d.ogretmenUid].ad is string
+                && kutu[request.auth.uid + '__' + d.ogretmenUid].ad.size() <= 60
+                && kutu[request.auth.uid + '__' + d.ogretmenUid].t is number
+                && istegimBuSinifa(d));
+      }
+      allow get:    if isSignedIn() && (resource == null
+                       || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli())
+                       || request.auth.uid in resource.data.get('uyeler', []));
+      allow list:   if isSignedIn() && ((resource.data.ogretmenUid == request.auth.uid && !donemKilitli())
+                       || request.auth.uid in resource.data.get('uyeler', []));
+      allow create: if isTeacherOrAdmin() && request.resource.data.ogretmenUid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.ogretmenUid == request.auth.uid;
+      allow update: if isSignedIn() && (
+          ((resource.data.ogretmenUid == request.auth.uid && !donemKilitli()) && request.resource.data.ogretmenUid == request.auth.uid)
+          || (request.auth.uid in resource.data.get('uyeler', [])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teslim'])
+              && request.resource.data.get('teslim', {}).diff(resource.data.get('teslim', {})).affectedKeys().hasOnly([request.auth.uid]))
+          || (request.auth.uid in [resource.data.get('baskanUid', ''), resource.data.get('yardimciUid', '')]
+              && alanYetkili(resource.data, request.resource.data.diff(resource.data).affectedKeys()))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['istekler'])
+              && istekGoreviVar(resource.data)
+              && request.resource.data.get('istekler', {}).diff(resource.data.get('istekler', {})).affectedKeys().hasOnly([request.auth.uid + '__' + resource.data.ogretmenUid])
+              && istekSatiri(request.resource.data.get('istekler', {}), resource.data))
+        );
+    }
+
+    // SINIF DEFTERİ (30.11.2026) — öğretmenin şube defteri (sistem/yazisayfasi.js) buluta gider; o şubenin ONAYLI
+    // öğrencisi salt okunur görür (defter.html?izle=1 · sistem/defterizle.js). Kimlik sınıf odasıyla aynı:
+    // "ogretmenUid__lId__cId".
+    //     sinifDefter/{kimlik}                  = { ogretmenUid, lId, cId, sinifAd, seviyeAd, bas, sayfa, ozet[],
+    //                                               guncelleme, cihaz, acik, surum }                        (dizin)
+    //     sinifDefter/{kimlik}/sayfalar/{sNNN}  = { i, kod, t }                                             (sayfa)
+    //  · Yazan yalnız defterin öğretmeni: kimliğin başı kendi uid'i; dizindeki ogretmenUid / lId / cId kimlikle aynı.
+    //  · Okuyan: öğretmenin kendisi; öğrenci ancak o öğretmenle bağı ONAYLIYSA (ogrenciBaglari/{ogrenci__ogretmen})
+    //    ve bağındaki sınıf (lId, cId) bu defterin sınıfıysa. Dizini üye her zaman okur (defter kapalıysa «kapalı»
+    //    yazısını gösterebilsin); SAYFALARI ancak öğretmen kapatmadıysa (acik != false) okur.
+    //  · Olmayan dizin belgesinin okunması serbest (görünüm «henüz boş» diyebilsin); dizinlerde liste sorgusu yok.
+    //  · ÖĞRENCİ DESTEK KİLİDİ (03.12.2026): öğrenci dizini ve sayfaları ancak desteği onaylıysa okur (ogrDestekli();
+    //    aşağıda ogrDestek). Öğretmenin kendisi her zaman.
+    match /sinifDefter/{defterId} {
+      function defterSahibi() {
+        return isSignedIn() && defterId.split('__')[0] == request.auth.uid;
+      }
+      function defterBagi(ogt) {
+        return get(/databases/$(database)/documents/ogrenciBaglari/$(request.auth.uid + '__' + ogt)).data;
+      }
+      function defterUyesi(d) {
+        return defterBagi(d.ogretmenUid).durum == 'onayli'
+            && defterBagi(d.ogretmenUid).uid == request.auth.uid
+            && defterBagi(d.ogretmenUid).get('lId', '') == d.lId
+            && defterBagi(d.ogretmenUid).get('cId', '') == d.cId;
+      }
+      allow get:    if isSignedIn() && (resource == null || (defterSahibi() && !donemKilitli()) || (defterUyesi(resource.data) && ogrDestekli()));
+      allow list:   if false;
+      allow create, update: if isTeacherOrAdmin() && defterSahibi()
+                       && request.resource.data.ogretmenUid == request.auth.uid
+                       && defterId == request.auth.uid + '__' + request.resource.data.lId + '__' + request.resource.data.cId;
+      allow delete: if defterSahibi();
+
+      match /sayfalar/{sayfaId} {
+        function ust() {
+          return get(/databases/$(database)/documents/sinifDefter/$(defterId)).data;
+        }
+        allow read:   if isSignedIn() && ((defterSahibi() && !donemKilitli()) || (ust().get('acik', true) != false && defterUyesi(ust()) && ogrDestekli()));
+        allow create, update: if isTeacherOrAdmin() && defterSahibi() && request.resource.data.kod is string;
+        allow delete: if defterSahibi();
+      }
+    }
+
+    // KİTAPÇIK (30.11.2026) — öğretmen kitap sayfaları, defter sayfaları, sınav ve kendi dosyasından kitapçık hazırlar
+    // (kitapcik.html · sistem/kitapcik.js); şubesine açar, o şubenin ONAYLI öğrencisi salt okunur görür.
+    //     kitapcik/{ogretmenUid__xxxxxxxx}        = { ogretmenUid, ad, siniflar: ['lId__cId', …], sinifAd, ogeler[], n,
+    //                                                 olusturma, guncelleme, surum }                         (dizin)
+    //     kitapcik/{kimlik}/sayfalar/{sid}        = { t, kod | sinav | veri, … }                             (ağır içerik)
+    //     sinifKitapcik/{ogretmenUid__lId__cId}   = { ogretmenUid, lId, cId, liste: [{id, ad, n, t}], guncelleme }   (şubenin rafı)
+    //  · Yazan yalnız kitapçığın öğretmeni: kimliğin başı kendi uid'i; belgedeki ogretmenUid kendi uid'i.
+    //  · Okuyan: öğretmenin kendisi; öğrenci ancak o öğretmenle bağı ONAYLIYSA (ogrenciBaglari/{ogrenci__ogretmen}) ve
+    //    bağındaki sınıf (lId__cId) kitapçığın açıldığı şubelerden biriyse (siniflar). Şubeye açılmamış kitapçığı yalnız
+    //    öğretmeni görür.
+    //  · Liste: öğretmen yalnız KENDİ kitapçıklarını listeler (where ogretmenUid == uid). Öğrenci listeleyemez; şubesinin
+    //    rafını (tek belge) okur. Olmayan raf belgesinin okunması serbest (kitaplık «yok» diyebilsin).
+    //  · ÖĞRENCİ DESTEK KİLİDİ (03.12.2026): öğrenci kitapçığı ve sayfalarını ancak desteği onaylıysa okur
+    //    (ogrDestekli()). Raf (yalnız adlar) açık kalır: kilitli kartlar kitaplıkta görünsün.
+    match /kitapcik/{kitapcikId} {
+      function kSahip() {
+        return isSignedIn() && kitapcikId.split('__')[0] == request.auth.uid;
+      }
+      function kBag(ogt) {
+        return get(/databases/$(database)/documents/ogrenciBaglari/$(request.auth.uid + '__' + ogt)).data;
+      }
+      function kUye(d) {
+        return kBag(d.ogretmenUid).durum == 'onayli'
+            && kBag(d.ogretmenUid).uid == request.auth.uid
+            && (kBag(d.ogretmenUid).get('lId', '') + '__' + kBag(d.ogretmenUid).get('cId', '')) in d.get('siniflar', []);
+      }
+      allow get:    if isSignedIn() && ((kSahip() && !donemKilitli()) || (kUye(resource.data) && ogrDestekli()));
+      allow list:   if isSignedIn() && (resource.data.ogretmenUid == request.auth.uid && !donemKilitli());
+      allow create, update: if isTeacherOrAdmin() && kSahip()
+                       && request.resource.data.ogretmenUid == request.auth.uid
+                       && request.resource.data.siniflar is list
+                       && request.resource.data.ogeler is list
+                       && request.resource.data.ogeler.size() <= 80;
+      allow delete: if kSahip();
+
+      match /sayfalar/{sayfaId} {
+        function ust() {
+          return get(/databases/$(database)/documents/kitapcik/$(kitapcikId)).data;
+        }
+        allow read:   if isSignedIn() && ((kSahip() && !donemKilitli()) || (kUye(ust()) && ogrDestekli()));
+        allow create, update: if isTeacherOrAdmin() && kSahip();
+        allow delete: if kSahip();
+      }
+    }
+    match /sinifKitapcik/{rafId} {
+      function rSahip() {
+        return isSignedIn() && rafId.split('__')[0] == request.auth.uid;
+      }
+      function rBag() {
+        return get(/databases/$(database)/documents/ogrenciBaglari/$(request.auth.uid + '__' + rafId.split('__')[0])).data;
+      }
+      function rUye() {
+        return rBag().durum == 'onayli'
+            && rBag().uid == request.auth.uid
+            && rBag().get('lId', '') == rafId.split('__')[1]
+            && rBag().get('cId', '') == rafId.split('__')[2];
+      }
+      allow get:    if isSignedIn() && (resource == null || (rSahip() && !donemKilitli()) || rUye());
+      allow list:   if false;
+      allow create, update: if isTeacherOrAdmin() && rSahip()
+                       && request.resource.data.ogretmenUid == request.auth.uid
+                       && rafId == request.auth.uid + '__' + request.resource.data.lId + '__' + request.resource.data.cId
+                       && request.resource.data.liste is list;
+      allow delete: if rSahip();
+    }
+
+    // ÖĞRENCİ DESTEK KİLİDİ (03.12.2026) — yönetici: "öğrencide öğretmenin defterine ulaşmak, öğretmenin oluşturduğu
+    // kitapçığa ulaşmak, defter kullanmak gibi şeylerde kilit olsun, bunları kullanmak isterse destek versin" ·
+    // "kurallara ek ekleyelim" · 04.12.2026: "gönüllü en az 500 tl olsun bi dönemlik sabit şekilde, daha fazla
+    // gönderilirse daha fazla ayrıcalık sahibi olsun" (her 500 TL bir dönem; bir seferde 1000 TL'de Mağaza'da %10,
+    // 1500 TL'de %20). Öğrencinin desteği onaylanınca yönetici paneli (hesap/destek.js) yazar; süresi geçince ya da ödeme
+    // kaydı silinince belge silinir:
+    //     ogrDestek/{ogrenciUid} = { bit: <açık kaldığı son an, zaman damgası>, donem: '2026-27/1', indirim: 0 | 10 | 20,
+    //                                indirimBit: <zaman damgası | null>, guncelleme }
+    //  · Yalnız yönetici yazar: kullanicilar/{uid}.destek öğrencinin kendi yazabildiği alan, ona güvenilmez.
+    //  · Öğrenci kendininkini okur (ekrandaki kilit sunucuyla aynı olsun); yönetici hepsini listeler (eşitleme).
+    //  · Kullanan: sinifDefter ve kitapcik okumasında ogrDestekli(). Öğrencinin kendi defteri (Defterim) kendi
+    //    cihazında saklanır, kuralın konusu değil; onu site kapatır.
+    match /ogrDestek/{uid} {
+      allow get:    if isOwner(uid) || isAdmin();
+      allow list:   if isAdmin();
+      allow create, update: if isAdmin()
+                       && request.resource.data.bit is timestamp
+                       && request.resource.data.donem is string;
+      allow delete: if isAdmin();
+    }
+
+    // HESAP KORUMA (04.12.2026) — yönetici: "bazı öğretmenler ikinci bi hesapla öğrenci hesabı açıyor ve oradan normalde
+    // kilitli olan içerikleri ücretsiz kullanıyorlar" (seçim: öğretmenine bağla). Öğretmenin deneme hakkı durumu; yönetici
+    // paneli sayımda yazar (hesap/destek.js › ogtDurumEsitle):
+    //     ogretmenDurum/{ogretmenUid} = { s: <sınırsız mı>, bit: <sınırsızlığın son anı, ms; 0 süresiz>, g }
+    //  · Öğretmenin kendisi, yönetici ve o öğretmene bağ belgesi olan öğrenci ({öğrenci}__{öğretmen}) okur; yalnız yönetici yazar.
+    //  · Öğrencinin ders araçlarındaki sınırsızlığı buna bağlı (hesap/koruma.js); okunamazsa eskisi gibi sınırsız.
+    match /ogretmenDurum/{ogtUid} {
+      allow get:    if isOwner(ogtUid) || isAdmin()
+                       || (isSignedIn() && exists(/databases/$(database)/documents/ogrenciBaglari/$(request.auth.uid + '__' + ogtUid)));
+      allow list:   if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.s is bool;
+      allow delete: if isAdmin();
+    }
+
+    // İLK KAYIT KORUNUR (11.12.2026) — yönetici: "bi hesabı sildim diyelim sonra tekrar kayıt oldu bi hatadan dolayı,
+    // tekrar bi ay ücretsiz kullanmasın". Öğretmen kaydı silinmeden önce yönetici paneli ilk kayıt tarihini yazar; onayda
+    // (sistem/erisim.js › E.onayla) aynı uid ya da e-posta bulunursa createdAt o tarihe çekilir.
+    //     ilkKayit/{uid} = { t: <ilk kayıt, ms>, e: <e-posta, küçük harf>, g }
+    match /ilkKayit/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    // 2. DÖNEM KİLİDİ SUNUCUDA (06.12.2026) — yönetici: "bu problemi çözelim (Kilit yalnız tarayıcıda çalışıyor …)".
+    //     donemKilit/{ogretmenUid} = { d: '2026-27/1', bas: <2. dönemin başı, ms>, bit: <2. dönemin sonu, zaman damgası>, g }
+    //  · Yalnız yönetici yazar: yönetici panelinin sayımı (hesap/destek.js › donemKilitEsitle) ödemeleri yöneticinin
+    //    defterinden hesaplar; onaylı ödeme gelince belge silinir, kilit kalkar.
+    //  · Öğretmen kendininkini okur (ekrandaki kilit sunucuyla aynı olsun); yönetici hepsini listeler (eşitleme).
+    //  · Kullanan: donemKilitli() — isTeacherOrAdmin(), öğretmen kolundaki okuma/güncellemeler, kullanicilar bulut alanları.
+    match /donemKilit/{uid} {
+      allow get:    if isOwner(uid) || isAdmin();
+      allow list:   if isAdmin();
+      allow create, update: if isAdmin()
+                       && request.resource.data.bit is timestamp
+                       && request.resource.data.d is string;
+      allow delete: if isAdmin();
+    }
+
+    // Meydan okuma listesi — öğretmenin tarayıcısı yazar (kendi öğrencileri); o öğretmenin öğrencileri okur.
+    match /meydanListe/{ogt} {
+      allow get:   if isSignedIn() && (resource == null || (ogt == request.auth.uid && !donemKilitli())
+                      || request.auth.uid in resource.data.get('uyeler', []));
+      allow write: if isTeacherOrAdmin() && ogt == request.auth.uid;
+    }
+
+    // Meydan okuma — iki öğrenci (aynı öğretmenin, öğretmen açık bıraktıysa). Her taraf yalnız KENDİ puanını bir kez yazar.
+    match /meydan/{mid} {
+      function liste(ogt) { return get(/databases/$(database)/documents/meydanListe/$(ogt)).data; }
+      allow get:    if isSignedIn() && (resource == null
+                       || request.auth.uid in [resource.data.kimden, resource.data.kime]
+                       || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli()));
+      allow list:   if isSignedIn() && (request.auth.uid in [resource.data.kimden, resource.data.kime]
+                       || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli()));
+      allow create: if isSignedIn()
+                       && request.resource.data.kimden == request.auth.uid
+                       && request.resource.data.kime != request.auth.uid
+                       && request.resource.data.durum == 'bekliyor'
+                       && request.resource.data.get('puanlar', {}).size() == 0
+                       && liste(request.resource.data.ogretmenUid).get('acik', true) != false
+                       && request.auth.uid in liste(request.resource.data.ogretmenUid).uyeler
+                       && request.resource.data.kime in liste(request.resource.data.ogretmenUid).uyeler;
+      allow update: if isSignedIn()
+                       && request.auth.uid in [resource.data.kimden, resource.data.kime]
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum', 'kabul', 'puanlar'])
+                       && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['durum', 'kabul'])
+                           || (request.auth.uid == resource.data.kime && resource.data.durum == 'bekliyor'
+                               && request.resource.data.durum in ['kabul', 'red']))
+                       && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['puanlar'])
+                           || (resource.data.durum == 'kabul'
+                               && !(request.auth.uid in resource.data.get('puanlar', {}))
+                               && request.resource.data.puanlar.diff(resource.data.get('puanlar', {})).affectedKeys().hasOnly([request.auth.uid])));
+      allow delete: if isSignedIn() && (resource.data.kimden == request.auth.uid || resource.data.ogretmenUid == request.auth.uid);
     }
   }
 }

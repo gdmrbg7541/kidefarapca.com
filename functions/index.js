@@ -105,6 +105,17 @@ function frenGec(ip) {
   return kayit.n <= 12;
 }
 
+/* Gerçek hesap şartı (15.12.2026): misafir (anonim) kimlik bilgi yarışması
+   içindir; sitenin açık anahtarıyla herkes alabilir. Canlı ders (SFU/TURN)
+   ve karekod onayı yalnız gerçek hesaba açık — yoksa yabancılar Cloudflare
+   kotasını bizim hesabımızdan harcayabilirdi. */
+function gercekHesap(istek, mesaj) {
+  const a = istek.auth;
+  if (!a || !a.uid) throw new HttpsError('unauthenticated', mesaj || 'Giriş gerekli.');
+  const saglayici = a.token && a.token.firebase && a.token.firebase.sign_in_provider;
+  if (saglayici === 'anonymous') throw new HttpsError('permission-denied', 'Bu işlem için hesabınla giriş yapmalısın.');
+}
+
 /* ============================================================ 1) BAŞLAT
    Kimlik doğrulaması İSTEMEZ: tahta henüz kimse değil. */
 exports.qrOturumBaslat = onCall(async (istek) => {
@@ -149,7 +160,7 @@ exports.qrOturumBilgi = onCall(async (istek) => {
 
 /* =========================================================== 3) ONAY/RET */
 exports.qrOturumOnayla = onCall(async (istek) => {
-  if (!istek.auth) throw new HttpsError('unauthenticated', 'Önce giriş yapmalısın.');
+  gercekHesap(istek, 'Önce giriş yapmalısın.');
   const id = kimlik(istek.data && istek.data.oturumId);
   const karar = (istek.data && istek.data.karar) === 'ret' ? 'ret' : 'onay';
   const ref = db.collection(KOLEKSIYON).doc(id);
@@ -332,7 +343,7 @@ const CF_TURN_KEY_ID = defineSecret('CF_TURN_KEY_ID');
 const CF_TURN_API_TOKEN = defineSecret('CF_TURN_API_TOKEN');
 
 exports.turnKimlik = onCall({ secrets: [CF_TURN_KEY_ID, CF_TURN_API_TOKEN] }, async (istek) => {
-  if (!istek.auth) throw new HttpsError('unauthenticated', 'Giriş gerekli.');
+  gercekHesap(istek);
   const keyId = (CF_TURN_KEY_ID.value() || '').trim();
   const token = (CF_TURN_API_TOKEN.value() || '').trim();
   if (!keyId || !token) throw new HttpsError('failed-precondition', 'TURN anahtarı tanımlı değil (turn-yukle.command ile CF_TURN_KEY_ID ve CF_TURN_API_TOKEN gizlerini gir).');
@@ -377,7 +388,7 @@ const CF_SFU_APP_ID = defineSecret('CF_SFU_APP_ID');
 const CF_SFU_APP_SECRET = defineSecret('CF_SFU_APP_SECRET');
 
 exports.sfu = onCall({ secrets: [CF_SFU_APP_ID, CF_SFU_APP_SECRET] }, async (istek) => {
-  if (!istek.auth) throw new HttpsError('unauthenticated', 'Giriş gerekli.');
+  gercekHesap(istek);
   const appId = (CF_SFU_APP_ID.value() || '').trim();
   const secret = (CF_SFU_APP_SECRET.value() || '').trim();
   if (!appId || !secret || appId === 'yok' || secret === 'yok') {
