@@ -1,0 +1,1 @@
+window.globalLoadJsAsset('story_content/61X1OVSz48y_captions.js', {"captions":[{"langCode":"en-US","data":"WEBVTT%0D%0A%0D%0ANOTE%0D%0AKind:%20captions%0D%0ASource:%20Articulate%20Closed%20Captions%20Editor%0D%0ASource%20Version:%203.101.34961.0%0D%0A%0D%0A00:00:00.100%20--%3E%2000:00:21.973%0D%0A[clock%20tik%20tak]%0D%0A%0D%0A"}]})

@@ -481,6 +481,7 @@
     '<path class="kd-yildiz" d="M19.2 11.6l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="currentColor" stroke="none"/></svg>';
   function kitapBul(id) { for (var i = 0; i < KITAPLAR.length; i++) if (KITAPLAR[i].id === id) return KITAPLAR[i]; return null; }
   function kidefleTur() {
+    if (window.KITAP_MEB || window.KITAP_INCELEME) return null;   /* Padlet 15.12.2026: MEB/inceleme kopyasında Kidef'le! yok */
     var k = simdiki(); if (!k) return null;
     if (k.id === KIDEFLE_KITAP) return 'ters';
     return KIDEFLE[k.id] ? k.id : null;
@@ -551,6 +552,7 @@
   /* ---------- markayı düğmeye çevir ---------- */
   function kur() {
     stilKur();
+    if (window.KITAP_MEB || window.KITAP_INCELEME) return;   /* Padlet 16.12.2026: MEB/inceleme flipbook'unda siteye dön ve kitap değiştir yok (sitenin ana sayfası yok) */
     kidefleKur();                      /* KİDEF'LE! (14.11.2026) */
     var m = document.querySelector('.ust .marka');
     donusKur(m);                       /* siteye dön: kitap seçmenin üstünde */
