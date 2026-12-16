@@ -4,7 +4,7 @@ window.KITAP_DERS = {
   "surum": 1,
   "kitap": "ders-5-sinif",
   "guncelleme": "2026-12-16",
-  "sayfa": {
+  "sayfa": {"163":[{"t":"eb","ad":"Haydi oynayalım","y":20.8,"x":13.5,"tur":"oyun","zm":0,"yr":[32.0,19.2,86.8,24.8]},{"t":"yakin","y1":15.7,"y2":91.5,"zm":0}],"200":[{"t":"eb","ad":"Haydi oynayalım","y":20.1,"x":13.5,"tur":"oyun","zm":0,"yr":[13.6,18.5,89.6,24.2]},{"t":"yakin","y1":15.0,"y2":89.5,"zm":0}],
     "12": [
       {"t":"eb","ad":"1. Resme bak, arkadaşınla konuş","y":31.6,"x":39.7,"tur":"acik","zm":0},
       {"t":"yakin","y1":27.9,"y2":60.7,"zm":0},
@@ -1091,9 +1091,7 @@ window.KITAP_DERS = {
       {"t":"eb","ad":"3. Arkadaşınla diyalog hazırla, sun","y":14.2,"x":19.2,"tur":"oyun","zm":0},
       {"t":"yakin","y1":10.5,"y2":67.6,"zm":0},
       {"t":"eb","ad":"4. Diyaloğu arkadaşınla canlandır","y":70.4,"x":32.7,"tur":"acik","zm":3},
-      {"t":"yakin","y1":67.2,"y2":75.3,"zm":3},
-      {"t":"eb","ad":"5. Söyle","y":78.2,"x":17.5,"tur":"acik","zm":6},
-      {"t":"yakin","y1":74.9,"y2":94.5,"zm":6}
+      {"t":"yakin","y1":67.2,"y2":94.5,"zm":3}
     ],
     "201": [
       {"t":"eb","ad":"1. Yaz","y":19.9,"x":41.3,"tur":"yaz","zm":0,"yr":[44.5,17.5,89.8,23]},
