@@ -1736,9 +1736,9 @@ window.KITAP_DERS = {
       {"t":"kaynak","k":199,"bas":"ile","zm":0},
       {"t":"cevap","ad":"Cevap anahtarı","res":"cevap/s201_e03.webp","kx1":18.9,"ky1":11.7,"kx2":74.1,"ky2":23.3,"zm":54.24},
       {"t":"eb","ad":"4. Kelimeleri tamamlamak için kareleri uygun yerlerine koy","y":27,"x":4.5,"tur":"bulmaca","zm":56.24,"yr":[28.4,24.9,92.2,30.5]},
-      {"t":"yakin","y1":23.6,"y2":61.3,"zm":56.24},
+      {"t":"yakin","y1":23.6,"y2":95.1,"zm":56.24},
+      {"t":"yakin","y1":23.6,"y2":61.3,"zm":0},
       {"t":"yakin","y1":57.3,"y2":95.1,"zm":0},
-      {"t":"yakin","y1":23.6,"y2":95.1,"zm":0},
       {"t":"cevap","ad":"Blokları yerleştir","res":"cevap/s201_e04_k.webp","sef":1,"ac":"tek","kx1":14,"ky1":25.5,"kx2":88,"ky2":94.5,"zm":58.24}
     ],
     "202": [
