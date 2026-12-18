@@ -7054,7 +7054,9 @@
           return false;
         });
       });
-      if (sec && basitSayfa(sec.s)) return null;                         /* BASİT MOD: ses düğmesi yalnız sesi çalar */
+      /* KAREKOD = YÖNERGE (18.12.2026) — öğretmen: «bi yönergeye tıklayınca zoom falan oluyor ya, ses karekoduna basınca da aynı
+         olmalı»: basit modda da ses düğmesi, bağlı olduğu etkinliğin yönergesine dokunmuşçasına davranır (eskiden yalnız sesi çalardı) */
+      if (sec && basitSayfa(sec.s)) sec.basit = 1;
       return sec;
     }
     /* YALNIZ DÜĞMEYE DOKUNUŞ (26.11.2026) — öğretmen: "sunum moduna girebilmek için sarı vurgulu yönergeye veya ilgili karekoda
@@ -7076,6 +7078,11 @@
         if (!(bas.x >= rr.left - 3 && bas.x <= rr.right + 3 && bas.y >= rr.top - 3 && bas.y <= rr.bottom + 3)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
         if (!dsVeri() || !dsYetki() || dsIzleyen()) return;
         var yz = b.closest('.yuz'), h = dsSesEtkinlik(+b.dataset.k, yz ? +yz.getAttribute('data-sayfa') : 0); if (!h) return;
+        if (h.basit) {                                                   /* KAREKOD = YÖNERGE: basit modda yönerge tercihi ne ise o */
+          var yon = basitTercih().yon;
+          if (yon === 'yok') return;                                     /* «hiçbir şey»: ses her zamanki gibi çalar */
+          if (yon === 'yaklas') { basitYaklas(h.s, h.g); return; }      /* «yalnız yaklaş»: etkinliğe yaklaşır, ses de çalar */
+        }
         e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
         try { dsSorKapat(); } catch (x) { }
         dsEbBasla(h.s, h.g);
