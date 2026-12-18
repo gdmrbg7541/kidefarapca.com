@@ -1,2 +1,0 @@
-/* Etkinlik 52 · kitap s. 126, التمرين 2 — kaynak: ogretmen (_kaynak/eba8/json/52.json) */
-window.ETK_VERI={"no":52,"sayfa":126,"tamrin":2,"tur":"acik","yonerge":"تَحَدَّثْ مَعَ أَصْدِقائِك عَن الرِّياضة مُسْتَخْدِمًا الأَسْئِلَةَ الآتِية.","yonerge_tr":"Arkadaşınla spor hakkında konuş: soruları sor ve kendi cevabını söyle.","baslik_tr":"Spor hakkında konuşalım","kaynak":"ogretmen","gorsel":"r1","maddeler":[{"m":"هَلْ تُحِبُّ الرِّياضة؟"},{"m":"أَيّ رِياضة تُفَضِّلُ؟"},{"m":"هَلْ تُمارِسُ الرِّياضة؟"},{"m":"متى تُمارِسُ الرِّياضة؟"}],"sesler":[]};

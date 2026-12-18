@@ -1,2 +1,0 @@
-/* Etkinlik 15 · kitap s. 42, التمرين 14 — kaynak: ogretmen (_kaynak/eba8/json/15.json) */
-window.ETK_VERI={"no":15,"sayfa":42,"tamrin":14,"tur":"acik","yonerge":"جَهِّزْ عَرْضًا عَن شاعِر أَوْ كاتِب مَشْهور، واعْرِضْهُ في الصَّفّ.","yonerge_tr":"Ünlü bir şair ya da yazar seç; soruları cevaplayarak onu sınıfta tanıt.","baslik_tr":"Ünlü bir şair — sunum","kaynak":"ogretmen","gorsel":"r1","maddeler":[{"m":"مَنْ هو؟"},{"m":"ما أَهَمّ أَعْمالِه؟"},{"m":"لِماذا تَتَّخِذُهُ قُدْوةً لَك؟"}],"sesler":[]};
