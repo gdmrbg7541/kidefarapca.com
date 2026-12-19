@@ -1542,13 +1542,17 @@
     v.addEventListener('ratechange', function () { if (Math.abs(v.playbackRate - (+S.hiz || 1)) > 0.01) { v.playbackRate = +S.hiz || 1; } });
     v.addEventListener('loadedmetadata', function () {
       uygula();
+      /* YALNIZ SESLİ ŞARKI (19.12.2026, Geylani: «5. sınıf ilk ünite şarkısı video mu karanlık bi şey çıkıyor»): görüntüsü olmayan
+         dosyada (mp3) siyah kutu yerine açık zemin, nota ve başlık */
+      var sesli = !v.videoWidth && !v.getAttribute('poster'); P.classList.toggle('kv-sesli', sesli);
+      if (sesli) { var b = document.getElementById('videoBaslik'); A.setAttribute('data-baslik', b ? b.textContent.replace(/\s*·\s*s\.\s*\d+\s*$/, '') : ''); }
       if (S.devam) try { var M = JSON.parse(localStorage.getItem(YER) || '{}'), c = M[v.currentSrc]; if (c > 5 && c < v.duration - 5) v.currentTime = c; } catch (e) { }
       /* KAPALI PENCEREDE BAŞLAMA (16.12.2026, Padlet 6/2 s.175 «şarkı kendiliğinden çaldı»): video yüklenirken pencere kapatıldıysa
          yükleme bitince görünmeden çalmaya başlıyordu */
       if (S.oto && P.classList.contains('acik')) { var p = v.play(); if (p && p.catch) p.catch(function () { }); }
       durum(); goster();
     });
-    v.addEventListener('emptied', function () { ay.hidden = true; durum(); });
+    v.addEventListener('emptied', function () { ay.hidden = true; P.classList.remove('kv-sesli'); durum(); });
     A.addEventListener('pointermove', goster); A.addEventListener('pointerdown', goster);
     document.addEventListener('fullscreenchange', function () { tamb.innerHTML = tamMi() ? I.cik : I.tam; P.classList.toggle('kv-tamda', tamMi()); });
     document.addEventListener('webkitfullscreenchange', function () { tamb.innerHTML = tamMi() ? I.cik : I.tam; });
