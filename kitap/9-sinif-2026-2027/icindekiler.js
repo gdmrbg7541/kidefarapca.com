@@ -298,7 +298,7 @@ window.KITAP_ICINDEKILER = {
       { "b": 32.48, "s": 35.48, "cb": 1 }
     ],
     "https://kidefarapca.com/kidefarapca-materyal-9/9-sinif-2026-2027/ses/IHL9_S145_E11_SES088.mp3": [
-      { "b": 0, "s": 7.56, "ad": "Yönerge", "db": 0, "ds": 7.56, "el": 1, "x1": 29.6, "y1": 65.45, "x2": 92.2, "y2": 71.05, "sayfa": 145 },
+      { "b": 0, "s": 7.56, "ad": "Yönerge", "db": 0, "ds": 7.56, "el": 1, "x1": 29.6, "y1": 65.4, "x2": 92.2, "y2": 69.4, "sayfa": 145 },
       { "b": 7.56, "s": 14.54, "x1": 25.4, "y1": 73.2, "x2": 80.6, "y2": 82, "sayfa": 145 }
     ],
     "https://kidefarapca.com/kidefarapca-materyal-9/9-sinif-2026-2027/ses/IHL9_S146_E3_SES089.mp3": [
