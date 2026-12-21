@@ -6994,6 +6994,11 @@
       acik: function () { return basitAcik(); }
     };
     try { basitTercihUygula(); } catch (e) { }
+    /* SUNUMLA ANLAT (21.12.2026) — öğretmen: «basit modda cevaplar etkinliğin sonunda açılabilmeli ya da sunum moduna geçilmeli» ·
+       «mantıken iki mod arasında fark olmalı, gerekirse basit moddan cevap popup'ını kaldırabiliriz»: basit modda cevaplar hiç açılmaz;
+       çubuktaki düğme artık «Sunum»: o etkinlik baştan sunum adımlarıyla (vurgu, ses bekleme, cevaplar tek tek) oynar, sayfa değişene
+       ya da düğmeye yine basılana kadar bu sayfa sunumda kalır. Basit görünümde etkinliğin son adımına gelince düğme kısa süre parlar.
+       Aşağıdaki «Cevaplara bak» açıklaması eski hâldir. */
     /* CEVAPLARA BAK (16.12.2026) — öğretmen: «cevaplara bakılmak istenirse diye sunum moduna geçilsin ama zoom falan bozulmadan …
        cevaplara bak gibi bi tuşa basıldığında direkt cevaplar sayfa bozulmadan gösterilebilsin». Basit sayfada etkinlik açıkken
        çubukta «Cevaplar»: o sayfa geçici olarak sunum adımlarıyla açılır, etkinliğin bütün cevapları (örtüler, işaretler) birden
@@ -7025,20 +7030,24 @@
         L = dsAdimlar(s); j = L.indexOf(g.a); if (j < 0) j = Math.min(g.i0, L.length - 1);
         dsOrtuleriKur(s, L); DS.taban = g.taban; DS.i = j; DS.m = 0;
         dsKatmanlar(s, L, j); dsBarYaz(); dsGonder(); dsDurumBildir();
-        kkTost('Basit görünüm');
+        kkTost('Basit görünüm (cevaplar kapandı)');
         return;
       }
       var L0 = dsAdimlar(s), a = L0[DS.i]; if (!a) return;
       var G = { s: s, a: a, i0: DS.i, taban: DS.taban };
       L = dsTamAdimlar(s); var i = L.indexOf(a); if (i < 0) return;
       var r = dsEtkSinir(L, i), KO = dsKlOku(); G.yeni = [];
-      for (var q = r.b; q <= r.e; q++) if (L[q].t === 'cevap' && !KO[s + ':' + q]) G.yeni.push(s + ':' + q);   /* önceden yazılı olmayanlar: dönünce silinir */
+      for (var q = 0; q < L.length; q++) if (L[q].t === 'cevap' && !KO[s + ':' + q]) G.yeni.push(s + ':' + q);   /* önceden yazılı olmayanlar: basite dönünce silinir (sayfanın hepsi: sunumda başka etkinliğe de geçilebilir) */
       try { dsEtkKapat(); } catch (e) { }                               /* çalan ses durur */
       dsTemizle(); BASIT_GEC = G;
-      dsOrtuleriKur(s, L); DS.taban = r.b; DS.i = r.e; DS.m = dsIsaretSinir(L[r.e], Infinity);
-      dsKatmanlar(s, L, r.e);                                            /* m yok: son adımın da bütün cevapları açık */
-      dsBarYaz(); dsGonder(); dsDurumBildir();
-      kkTost('Cevaplar açık · yine «Cevaplar»a basınca basit görünüme döner');
+      dsOrtuleriKur(s, L); DS.taban = r.b; DS.i = -1; DS.m = 0;        /* SUNUMLA ANLAT: etkinlik baştan, sunum adımlarıyla */
+      dsAdimaGit(r.b, true);
+      kkTost('Sunum: etkinlik adım adım · yine «Sunum»a basınca basit görünüme döner');
+    }
+    function dsBasitEtkSonu() {                                        /* SUNUMLA ANLAT: basit görünümde etkinliğin son adımında mı (düğme dikkat çeker) */
+      if (!DS.aktif || (BASIT_GEC && BASIT_GEC.s === DS.s) || !basitSayfa(DS.s)) return false;
+      var L0 = dsAdimlar(DS.s); if (!(DS.i >= 0 && DS.i < L0.length)) return false;
+      return dsEtkSinir(L0, DS.i).e === DS.i;
     }
     function dsEbBasla(s, g) {                                       /* ders bu etkinliğin başından */
       var taban = g.ebi >= 0 ? g.ebi : g.bas;                         /* ETKİNLİK DEĞİŞİNCE (04.11.2026): yalnız bu etkinlik açık */
@@ -7308,7 +7317,7 @@
         '<div class="ds-orta"><span class="ds-ust"><span class="ds-sayfa"></span><span class="ds-say"></span></span><span class="ds-ad"></span>' +
         '<div class="ds-not" hidden></div></div>' +
         '<button type="button" class="ds-ileri" data-ds="ileri" title="Sonraki adım (' + (rtl ? '←' : '→') + ')" aria-label="Sonraki adım">' + svg(rtl ? DS_GERI : DS_ILERI) + '</button>' +
-        '<button type="button" class="ds-cv" data-ds="cevaplar" title="Cevaplara bak: yaklaşma bozulmadan cevaplar açılır · yine bas: geri" aria-label="Cevaplara bak" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><path d="M9 12.2l2.1 2.1 4-4.3"/></svg><span>Cevaplar</span></button>' +   /* CEVAPLARA BAK (16.12.2026) */
+        '<button type="button" class="ds-cv" data-ds="cevaplar" title="Sunumla anlat: bu etkinlik baştan, adım adım, vurgu ve cevaplarla · yine bas: basit görünüm" aria-label="Sunumla anlat" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/><path d="M10.2 7.8v4.4l3.8-2.2z"/></svg><span>Sunum</span></button>' +   /* CEVAPLARA BAK (16.12.2026) → SUNUMLA ANLAT (21.12.2026) */
         '<button type="button" class="ds-kv" data-ds="klavye" title="Klavye: sayfaya yaz" aria-label="Klavye" aria-pressed="false">' + svg(CE_IK.cy) + '</button>' +   /* YAN ARAÇLAR (16.12.2026) */
         '<button type="button" class="ds-ar" data-ds="araclar" title="Araçlar: işaretler, işaretçi, silgi" aria-label="Araçlar" aria-pressed="false">' + svg(KK_ARAC_IK, 'ik-arac') + '</button>' +
         '<button type="button" class="ds-kl" data-ds="kalem" title="Kalem (P)" aria-label="Kalem" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.4L16.6 4.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z"/><path d="M14.5 6.3l3.2 3.2"/></svg></button>' +   /* DERSTE KALEM (06.12.2026) */
@@ -7363,7 +7372,7 @@
       dsSimge();                                                  /* YALNIZ İLERİ: sayfadaki düğmeler gizli */
       var cv = b.querySelector('.ds-cv');                             /* CEVAPLARA BAK (16.12.2026) */
       if (cv) { var cg = false; try { cg = dsCevaplarVar(); } catch (x) { } var cb = !!(BASIT_GEC && BASIT_GEC.s === DS.s);
-        cv.hidden = !cg; cv.classList.toggle('acik', cb); cv.setAttribute('aria-pressed', cb ? 'true' : 'false'); }
+        cv.hidden = !cg; cv.classList.toggle('acik', cb); var cs = false; try { cs = cg && !cb && dsBasitEtkSonu(); } catch (x) { } cv.classList.toggle('ds-cv-son', cs); cv.setAttribute('aria-pressed', cb ? 'true' : 'false'); }
     }
     function dsOncekiSayfa() { var P = dsSayfalar(); for (var i = P.length - 1; i >= 0; i--) if (P[i] < DS.s) return P[i]; return 0; }
     function dsSonrakiSayfa() { var P = dsSayfalar(); for (var i = 0; i < P.length; i++) if (P[i] > DS.s) return P[i]; return 0; }

@@ -2313,7 +2313,7 @@
       '<div class="ua-mk-bas">' + (s ? IK_SUNUM : IK_BASIT) + '<span>' + (s ? 'Sunum modu' : 'Basit mod') + '</span>' + (acik ? '<em>' + (ilk ? 'Önerilen' : 'Şu an açık') + '</em>' : '') + '</div>' +
       '<ul>' + (s
         ? '<li>Yönergeye dokun, etkinlik yaklaşır</li><li>Adım adım, sesle vurgu</li><li>Cevaplar tek tek açılır</li>'
-        : '<li>Sade kitap, adım yok</li><li>Sesler çalar</li><li>Vurgu ve cevap açılmaz</li>') + '</ul>' +
+        : '<li>Sade kitap, adım yok</li><li>Sesler çalar</li><li>Cevap için etkinlikte «Sunum»</li>') + '</ul>' +
       '<p>' + (s ? 'Ders anlatırken' : 'Öğrenci kendi çözerken') + '</p>' +
       (s ? '<div class="ua-mk-uyari">' + IK_UYARI + '<span>Yeni hazırlanıyor; hata görürseniz «Hata bildir».</span></div>' : '') +
       (!s && !ilk ? modAyarHtml(acik) : '') +                          /* BASİT MOD AYARLARI KARTIN İÇİNDE */
