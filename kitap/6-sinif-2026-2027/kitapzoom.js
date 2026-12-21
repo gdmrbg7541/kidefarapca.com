@@ -4957,9 +4957,30 @@
        yapılacak … dokunma vurgusu eklemiştik mesela öyle olabilir" + "her cevap aynı zamanda vurgu özelliği taşıyabilir".
        Açık birimler DS_CVA['sayfa:adım'] (açılış sırasıyla). Kip: dok (varsayılan) · tek · oto · '' (hepsi: vurgusuz). */
     var DS_CVA = {};
+    /* MOD AYARLARI (21.12.2026) — öğretmen: «sunum modunda da cevaplar etkinliğe göre adım adım veya gerekli şekilde çıkacak, ayrıca
+       bazı ayarlar olsun bu iki modda, mod seçme ekranında modların altında manuel olarak ayarlansın, mesela basit modda ses kısmı varsa
+       en sonda veya nasıl gerekliyse». Sunum: «Cevaplar» etkinliğe göre (Tezgâh'taki ayar) | hepsi birden | madde madde | dokununca.
+       Bu cihazdaki bütün kitaplarda (localStorage «kitap_sunumAyar»); Kitap modu penceresinde Sunum kartının içinde (kitapyan.js). */
+    var SUNUM_TA = 'kitap_sunumAyar', SUNUM_TV = { cv: 'tur' };
+    function sunumTercih() {
+      var a = {}, k; for (k in SUNUM_TV) a[k] = SUNUM_TV[k];
+      try { var t = JSON.parse(localStorage.getItem(SUNUM_TA) || '{}'); for (k in t) if (k in a) a[k] = t[k]; } catch (e) { }
+      return a;
+    }
+    kok.KitapSunumAyar = {
+      oku: function () { return sunumTercih(); },
+      yaz: function (k, v) {
+        if (k in SUNUM_TV) { var a = sunumTercih(); a[k] = v; try { localStorage.setItem(SUNUM_TA, JSON.stringify(a)); } catch (e) { } }
+        try { if (DS.aktif) { dsTemizle(); var L = dsAdimlar(DS.s); dsOrtuleriKur(DS.s, L); dsAdimaGit(DS.i, true); } } catch (e) { }
+        return sunumTercih();
+      }
+    };
     function dsCvMod(a) {
-      if (!a || a.t !== 'cevap' || a.ac === 'hepsi') return '';
+      if (!a || a.t !== 'cevap') return '';
+      var st = sunumTercih().cv;                                        /* MOD AYARLARI: sunumda cevap açılışı elle */
+      if (st === 'hepsi' || (st === 'tur' && a.ac === 'hepsi')) return '';
       var Q = dsCevapVeri(a); if (!Q || !dsCvBirimler(Q).length) return '';
+      if (st === 'tek' || st === 'dok') return st;
       if (a.ac === 'tek' || a.ac === 'oto') return a.ac;
       if (Q.some(function (q) { return q && q.t === 'pick' && dsKav(q); })) return 'tek';   /* KELİME AVI: sırayla kelime kelime */
       return 'dok';
@@ -6957,7 +6978,7 @@
          gizle — odakta etkinliğin dışı örtülü (varsayılan açık)
          dokun — odakta sayfaya dokununca sonraki adım (varsayılan açık; kapalıyken yalnız oklar / düğmeler)
          elle  — odakta elle yaklaştırma ve kaydırma serbest (varsayılan kapalı)   */
-    var BASIT_TA = 'kitap_basitAyar', BASIT_TV = { yon: 'odak', gizle: 1, dokun: 1, elle: 0 };
+    var BASIT_TA = 'kitap_basitAyar', BASIT_TV = { yon: 'odak', gizle: 1, dokun: 1, elle: 0, cv: 'yok' };   /* cv: MOD AYARLARI (21.12.2026) yok | son */
     function basitTercih() {
       var a = {}, k; for (k in BASIT_TV) a[k] = BASIT_TV[k];
       try { var t = JSON.parse(localStorage.getItem(BASIT_TA) || '{}'); for (k in t) if (k in a) a[k] = t[k]; } catch (e) { }
@@ -7043,6 +7064,28 @@
       dsOrtuleriKur(s, L); DS.taban = r.b; DS.i = -1; DS.m = 0;        /* SUNUMLA ANLAT: etkinlik baştan, sunum adımlarıyla */
       dsAdimaGit(r.b, true);
       kkTost('Sunum: etkinlik adım adım · yine «Sunum»a basınca basit görünüme döner');
+    }
+    /* MOD AYARLARI (21.12.2026): basit modda «Cevaplar: etkinlik sonunda» — etkinliğin son adımında ileri, o etkinliğin bütün
+       cevaplarını birden açar (ses varsa çalmaya devam eder); sonraki ileri basit görünüme döner ve sıradaki etkinliğe geçer. */
+    function dsBasitSonGoster() {
+      var s = DS.s, L0 = dsAdimlar(s), a = L0[DS.i]; if (!a) return false;
+      var L = dsTamAdimlar(s), i = L.indexOf(a); if (i < 0) return false;
+      var r = dsEtkSinir(L, i), KO = dsKlOku(), G = { s: s, a: a, i0: DS.i, taban: DS.taban, son: 1, yeni: [] };
+      for (var q = r.b; q <= r.e; q++) if (L[q].t === 'cevap' && !KO[s + ':' + q]) G.yeni.push(s + ':' + q);
+      dsTemizle(); BASIT_GEC = G;
+      dsOrtuleriKur(s, L); DS.taban = r.b; DS.i = r.e; DS.m = dsIsaretSinir(L[r.e], Infinity);
+      dsKatmanlar(s, L, r.e);
+      dsBarYaz(); dsGonder(); dsDurumBildir();
+      return true;
+    }
+    function dsBasitSonBitir(ileri) {                                  /* cevaplar kapanır; ileri: sıradaki etkinlik */
+      var g = BASIT_GEC, s = DS.s; if (!g || !g.son || g.s !== s) return false;
+      dsTemizle(); BASIT_GEC = null; basitGecBitir(g);
+      var L = dsAdimlar(s), j = L.indexOf(g.a); if (j < 0) j = Math.min(g.i0, L.length - 1);
+      dsOrtuleriKur(s, L); DS.taban = g.taban; DS.i = j; DS.m = 0;
+      if (ileri) { dsAdimaGit(j + 1, true); return true; }
+      dsKatmanlar(s, L, j); dsBarYaz(); dsGonder(); dsDurumBildir();
+      return true;
     }
     function dsBasitEtkSonu() {                                        /* SUNUMLA ANLAT: basit görünümde etkinliğin son adımında mı (düğme dikkat çeker) */
       if (!DS.aktif || (BASIT_GEC && BASIT_GEC.s === DS.s) || !basitSayfa(DS.s)) return false;
@@ -7371,7 +7414,7 @@
       b.querySelector('.ds-ileri').disabled = (DS.i >= L.length || (DS.i === L.length - 1 && !dsBuyuk() && !(DS.m < ni) && !dsCvKalan())) && !G.some(function (x) { return x > DS.s; }) && dsKitapSonu();
       dsSimge();                                                  /* YALNIZ İLERİ: sayfadaki düğmeler gizli */
       var cv = b.querySelector('.ds-cv');                             /* CEVAPLARA BAK (16.12.2026) */
-      if (cv) { var cg = false; try { cg = dsCevaplarVar(); } catch (x) { } var cb = !!(BASIT_GEC && BASIT_GEC.s === DS.s);
+      if (cv) { var cg = false; try { cg = dsCevaplarVar(); } catch (x) { } var cb = !!(BASIT_GEC && BASIT_GEC.s === DS.s && !BASIT_GEC.son);
         cv.hidden = !cg; cv.classList.toggle('acik', cb); var cs = false; try { cs = cg && !cb && dsBasitEtkSonu(); } catch (x) { } cv.classList.toggle('ds-cv-son', cs); cv.setAttribute('aria-pressed', cb ? 'true' : 'false'); }
     }
     function dsOncekiSayfa() { var P = dsSayfalar(); for (var i = P.length - 1; i >= 0; i--) if (P[i] < DS.s) return P[i]; return 0; }
@@ -8049,6 +8092,7 @@
     }
     function dsIleri() {
       if (!DS.aktif) return;
+      try { if (dsBasitSonBitir(true)) return; } catch (x) { }       /* MOD AYARLARI: cevaplar açıktı → sıradaki etkinlik */
       if (dsZsAdim(1)) return;                                    /* YALNIZ İLERİ: dinleme etkinliğinde sıradaki konum */
       if (dsKcIleri()) return;                                    /* KISIM BEKLE: bekleyen kısımdan sonra açılacak cevap yoksa sıradaki kısım */
       if (dsKsIleri(1)) return;                                   /* KISIM İLERİ: tek çalınan kısmın sıradakisi */
@@ -8062,6 +8106,7 @@
           if (calan.length) { calan.forEach(function (q) { try { q.pause(); } catch (x) { } }); return; }
         } catch (x) { }
       }
+      try { if (basitTercih().cv === 'son' && dsCevaplarVar() && dsBasitEtkSonu() && dsBasitSonGoster()) return; } catch (x) { }   /* MOD AYARLARI: basitte cevaplar etkinlik sonunda */
       if (L.length && DS.i < L.length - 1) { dsAdimaGit(DS.i + 1, true); return; }
       if (L.length && DS.i === L.length - 1 && dsBuyuk()) { try { dsEtkKapat(); } catch (x) { } dsAdimaGit(L.length, true); return; }   /* BİTİNCE SES KAPANIR (30.11.2026) */   /* önce küçült, sonra çevir */
       var p = dsGorunenAdimli().filter(function (x) { return x > DS.s; })[0];   /* yayılımda adımı olan öbür sayfa */
@@ -8070,6 +8115,7 @@
     }
     function dsGeri() {
       if (!DS.aktif) return;
+      try { if (dsBasitSonBitir(false)) return; } catch (x) { }      /* MOD AYARLARI: geri = cevaplar kapanır */
       if (dsZsAdim(-1)) return;                                   /* YALNIZ İLERİ: önceki konum */
       if (dsKsIleri(-1)) return;                                  /* KISIM İLERİ: önceki kısım */
       var L = dsAdimlar(DS.s);

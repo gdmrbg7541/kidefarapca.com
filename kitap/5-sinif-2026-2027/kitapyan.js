@@ -2316,7 +2316,8 @@
         : '<li>Sade kitap, adım yok</li><li>Sesler çalar</li><li>Cevap için etkinlikte «Sunum»</li>') + '</ul>' +
       '<p>' + (s ? 'Ders anlatırken' : 'Öğrenci kendi çözerken') + '</p>' +
       (s ? '<div class="ua-mk-uyari">' + IK_UYARI + '<span>Yeni hazırlanıyor; hata görürseniz «Hata bildir».</span></div>' : '') +
-      (!s && !ilk ? modAyarHtml(acik) : '') +                          /* BASİT MOD AYARLARI KARTIN İÇİNDE */
+      (!s && !ilk ? modAyarHtml(acik) : '') +
+      (s && !ilk ? sunumAyarHtml(acik) : '') +                         /* MOD AYARLARI (21.12.2026) */                          /* BASİT MOD AYARLARI KARTIN İÇİNDE */
       (ilk ? '<button type="button" class="ua-mk-dg ua-mk-gec" data-m="' + m + '">' + (s ? 'Sunum moduyla başla' : 'Basit modla başla') + '</button>'
         : acik ? '<button type="button" class="ua-mk-dg" disabled>Açık</button>'
         : '<button type="button" class="ua-mk-dg ua-mk-gec" data-m="' + m + '">Bu moda geç</button>') +
@@ -2344,17 +2345,42 @@
         sw('dokun', 'Dokununca ilerle', 'Kapalıysa yalnız oklarla ilerler') +
         sw('elle', 'Elle yakınlaştır', 'İki parmak ve sürükleme serbest') +
       '</div>' +
+      '<div class="ua-ba-alt">Cevaplar</div>' +                       /* MOD AYARLARI (21.12.2026) */
+      '<div class="ua-ba-secler ua-ba-iki">' +
+        '<button type="button" class="ua-ba-sec" data-bcv="yok" title="Cevap açılmaz; istenirse çubuktaki «Sunum» düğmesi">Açılmaz</button>' +
+        '<button type="button" class="ua-ba-sec" data-bcv="son" title="Etkinliğin son adımında ileri: bütün cevaplar birden (ses sürer); yine ileri: sıradaki etkinlik">Etkinlik sonunda</button>' +
+      '</div>' +
+      '</div>';
+  }
+  /* MOD AYARLARI (21.12.2026): Sunum kartında «Cevaplar» (window.KitapSunumAyar) */
+  function sunumAyarHtml(sunum) {
+    var A = window.KitapSunumAyar; if (!A) return '';
+    function sec(v, ad, ac) { return '<button type="button" class="ua-ba-sec" data-scv="' + v + '" title="' + ac + '">' + ad + '</button>'; }
+    return '<div class="ua-ba ua-sa' + (sunum ? '' : ' ua-ba-pasif') + '">' +
+      '<div class="ua-ba-alt">Cevaplar</div>' +
+      '<div class="ua-ba-secler ua-ba-iki">' +
+        sec('tur', 'Etkinliğe göre', 'Her etkinlikte hazırlanan biçim: adım adım, dokununca ya da birden') +
+        sec('hepsi', 'Hepsi birden', 'Cevap adımında etkinliğin bütün cevapları birden') +
+        sec('tek', 'Madde madde', 'Her ileri basışta sıradaki cevap') +
+        sec('dok', 'Dokununca', 'Cevap, yerine dokununca açılır') +
+      '</div>' +
       '</div>';
   }
   function modAyarGoster(p) {
-    var A = window.KitapBasitAyar, k = p && p.querySelector('.ua-ba'); if (!A || !k) return;
+    var S = window.KitapSunumAyar, ks = p && p.querySelector('.ua-sa');   /* MOD AYARLARI */
+    if (S && ks) { var sa = S.oku(); [].forEach.call(ks.querySelectorAll('[data-scv]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-scv') === sa.cv ? 'true' : 'false'); }); }
+    var A = window.KitapBasitAyar, k = p && p.querySelector('.ua-ba:not(.ua-sa)'); if (!A || !k) return;
     var a = A.oku();
+    [].forEach.call(k.querySelectorAll('[data-bcv]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-bcv') === (a.cv || 'yok') ? 'true' : 'false'); });
     [].forEach.call(k.querySelectorAll('[data-yon]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-yon') === a.yon ? 'true' : 'false'); });
     [].forEach.call(k.querySelectorAll('[data-ba]'), function (b) { b.setAttribute('aria-checked', +a[b.getAttribute('data-ba')] ? 'true' : 'false'); });
     k.classList.toggle('ua-ba-odaksiz', a.yon !== 'odak');
   }
   function modAyarTik(e, p) {
     var A = window.KitapBasitAyar; if (!A || !e.target.closest) return false;
+    var sc = e.target.closest('.ua-ba [data-scv]'), bc = e.target.closest('.ua-ba [data-bcv]');   /* MOD AYARLARI */
+    if (sc && window.KitapSunumAyar) { window.KitapSunumAyar.yaz('cv', sc.getAttribute('data-scv')); modAyarGoster(p); return true; }
+    if (bc) { A.yaz('cv', bc.getAttribute('data-bcv')); modAyarGoster(p); return true; }
     var y = e.target.closest('.ua-ba [data-yon]'), s = e.target.closest('.ua-ba [data-ba]');
     if (y) { A.yaz('yon', y.getAttribute('data-yon')); modAyarGoster(p); return true; }
     if (s) { var k = s.getAttribute('data-ba'); A.yaz(k, +A.oku()[k] ? 0 : 1); modAyarGoster(p); return true; }
@@ -2369,7 +2395,7 @@
       '<button type="button" class="ua-mod-x" aria-label="Kapat" title="Kapat"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>' +
       '<div class="ua-mod-kartlar">' + modKart('sunum', ilk ? false : !basit, ilk) + modKart('basit', ilk ? true : basit, ilk) + '</div>' +
       '<div class="ua-mod-alt">' + (ilk ? 'Seçiminiz bu kitap için hatırlanır (girişliyseniz hesabınızda da); bir daha sorulmaz. Pencereyi kapatırsanız basit modla açılır. Sol menüdeki mod düğmesinden istediğiniz zaman değiştirebilirsiniz.'
-        : 'Mod bu kitapta hatırlanır; basit mod ayarları bu cihazdaki bütün kitaplarda geçerli.') + '</div></div>';
+        : 'Mod bu kitapta hatırlanır; ayarlar bu cihazdaki bütün kitaplarda geçerli.') + '</div></div>';
     function kapat() { if (p.parentNode) p.parentNode.removeChild(p); document.removeEventListener('keydown', esc, true); }
     function esc(e) { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); kapat(); if (ilk) modSec('basit'); } }
     p.addEventListener('click', function (e) {
