@@ -409,6 +409,37 @@ body.ipuclari-kapali .nokta.kz-qr::before, body.ipuclari-kapali .nokta.kz-qr.kz-
 @media (max-width: 640px) { .kv-ses-r, .kv-sure { display: none; } .kv-t { width: 40px; height: 40px; } .kv-bar { padding: 26px 10px 10px; } }
 #pVideo .pbas .km-dug[data-km="yeni"], #pVideo .pbas .km-dug[data-km="tam"] { display: none !important; }   /* yeni sekme yok; tam ekran oynatıcının çubuğunda */
 html:not(.ds-ders) #pVideo .ks-alan { display: none !important; }
+/* MOBİLDE AKORDİYON (21.12.2026): dar / alçak oynatıcı (kv-mini) — çubukta yalnız temel düğmeler, hız ve görüntü ayarlarda akordiyon */
+.kv-ak-bas { -webkit-appearance: none; appearance: none; display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: default; }
+.kv-ak-bas b, .kv-ak-bas i { display: none; }
+#pVideo.kv-mini .kv-ak { padding: 0; gap: 0; }
+#pVideo.kv-mini .kv-ak-bas { cursor: pointer; padding: 10px 6px; border-radius: 10px; }
+#pVideo.kv-mini .kv-ak-bas:hover { background: rgba(255, 255, 255, .07); }
+#pVideo.kv-mini .kv-ak-bas span { flex: 1; }
+#pVideo.kv-mini .kv-ak-bas b { display: inline; font: 700 13px/1 system-ui, sans-serif; color: #1DB99A; }
+#pVideo.kv-mini .kv-ak-bas i { display: block; width: 8px; height: 8px; margin: 0 4px 3px 2px; border-right: 2px solid #9AA5B4; border-bottom: 2px solid #9AA5B4; transform: rotate(45deg); transition: transform .15s; }
+#pVideo.kv-mini .kv-ak.acik .kv-ak-bas i { transform: rotate(-135deg); margin-bottom: -3px; }
+#pVideo.kv-mini .kv-ak:not(.acik) .kv-cipler { display: none; }
+#pVideo.kv-mini .kv-ak.acik .kv-cipler { padding: 2px 4px 10px; }
+#pVideo.kv-mini .kv-cipler button { min-width: 0; height: 32px; padding: 0 6px; font-size: 12.5px; }
+#pVideo.kv-mini .kv-ayar { right: 8px; bottom: 64px; width: 250px; max-width: calc(100% - 16px); max-height: calc(100% - 76px); overflow-y: auto; overscroll-behavior: contain; padding: 6px 8px; border-radius: 14px; font-size: 13.5px; }
+#pVideo.kv-mini .kv-ay-bas { display: none; }
+#pVideo.kv-mini .kv-ay-sw { padding: 8px 6px; }
+#pVideo.kv-mini .kv-ay-sw small { display: none; }
+#pVideo.kv-mini .kv-bar { padding: 22px 10px 8px; }
+#pVideo.kv-mini .kv-ilerle { margin-bottom: 8px; }
+#pVideo.kv-mini .kv-tuslar { gap: 6px; }
+#pVideo.kv-mini .kv-t { width: 38px; height: 38px; border-radius: 11px; }
+#pVideo.kv-mini .kv-t svg { width: 20px; height: 20px; }
+#pVideo.kv-mini .kv-t.kv-ana { width: 46px; height: 46px; border-radius: 50%; }
+#pVideo.kv-mini .kv-t.kv-ana svg { width: 22px; height: 22px; }
+#pVideo.kv-mini .kv-t.kv-hiz, #pVideo.kv-mini .kv-ses-r { display: none !important; }
+#pVideo.kv-mini .kv-sure { display: inline; font-size: 12px; margin-left: 2px; }
+#pVideo.kv-mini .kv-buyuk { width: 70px; height: 70px; margin: -35px 0 0 -35px; }
+#pVideo.kv-mini .kv-buyuk svg { width: 30px; height: 30px; }
+#pVideo.kv-alcak .kv-bar { padding-top: 14px; }
+#pVideo.kv-alcak .kv-ayar { bottom: 58px; max-height: calc(100% - 66px); }
+@media (max-width: 360px) { #pVideo.kv-mini .kv-sure { display: none; } }
 .kv-tuslar .kv-ses-r { flex: none !important; width: 96px !important; height: 5px !important; margin: 0 !important; background: rgba(255, 255, 255, .35) !important; border: 0 !important; }
 .kv-bar .kv-ilerle { flex: none !important; width: 100% !important; height: 6px !important; }
 

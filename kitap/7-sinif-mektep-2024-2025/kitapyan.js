@@ -1464,8 +1464,11 @@
     var H = '<button type="button" class="kv-buyuk" aria-label="Oynat">' + I.oyn + '</button>' +
       '<div class="kv-ayar" role="dialog" aria-label="Video ayarları" hidden>' +
         '<div class="kv-ay-bas"><b>Video ayarları</b></div>' +
-        '<div class="kv-ay-sat"><span>Hız</span><span class="kv-cipler" data-ay="hiz">' + [0.5, 0.75, 1, 1.25, 1.5, 2].map(function (h) { return '<button type="button" data-d="' + h + '">' + String(h).replace('.', ',') + '×</button>'; }).join('') + '</span></div>' +
-        '<div class="kv-ay-sat"><span>Görüntü</span><span class="kv-cipler" data-ay="dol"><button type="button" data-d="0">Sığdır</button><button type="button" data-d="1">Doldur</button></span></div>' +
+        /* MOBİLDE AKORDİYON (21.12.2026, Geylani: «mobilde video arayüzü tam görünmeyebiliyor … hız arttırma azalma gibi; mobil için çok daha
+           kompakt ve akordiyon sisteme benzer»): dar / alçak oynatıcıda (kv-mini) Hız ve Görüntü satırı başlık + seçili değer olarak kapalı durur,
+           dokununca açılır; geniş ekranda her zaman açık. */
+        '<div class="kv-ay-sat kv-ak" data-ak="hiz"><button type="button" class="kv-ak-bas" aria-expanded="false"><span>Hız</span><b class="kv-ak-d"></b><i aria-hidden="true"></i></button><span class="kv-cipler" data-ay="hiz">' + [0.5, 0.75, 1, 1.25, 1.5, 2].map(function (h) { return '<button type="button" data-d="' + h + '">' + String(h).replace('.', ',') + '×</button>'; }).join('') + '</span></div>' +
+        '<div class="kv-ay-sat kv-ak" data-ak="dol"><button type="button" class="kv-ak-bas" aria-expanded="false"><span>Görüntü</span><b class="kv-ak-d"></b><i aria-hidden="true"></i></button><span class="kv-cipler" data-ay="dol"><button type="button" data-d="0">Sığdır</button><button type="button" data-d="1">Doldur</button></span></div>' +
         '<button type="button" class="kv-ay-sw" data-ay="dongu" role="switch"><span>Tekrar oynat<small>Bitince baştan başlar</small></span><i></i></button>' +
         '<button type="button" class="kv-ay-sw" data-ay="oto" role="switch"><span>Otomatik başlat<small>Açılınca kendiliğinden oynar</small></span><i></i></button>' +
         '<button type="button" class="kv-ay-sw" data-ay="devam" role="switch"><span>Kaldığı yerden devam<small>Videoyu yine açınca</small></span><i></i></button>' +
@@ -1492,6 +1495,7 @@
       v.playbackRate = +S.hiz || 1; v.defaultPlaybackRate = +S.hiz || 1; v.loop = !!S.dongu; v.volume = Math.max(0, Math.min(1, +S.ses)); v.muted = !!S.sessiz;
       P.classList.toggle('kv-doldur', !!+S.dol);
       hz.textContent = String(+S.hiz || 1).replace('.', ',') + '×';
+      [].forEach.call(ay.querySelectorAll('.kv-ak'), function (k) { var d = k.querySelector('.kv-ak-d'); d.textContent = k.getAttribute('data-ak') === 'hiz' ? hz.textContent : (+S.dol ? 'Doldur' : 'Sığdır'); });
       [].forEach.call(ay.querySelectorAll('.kv-cipler'), function (c) { var k = c.getAttribute('data-ay'); [].forEach.call(c.children, function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-d') === +S[k] ? 'true' : 'false'); }); });
       [].forEach.call(ay.querySelectorAll('.kv-ay-sw'), function (b) { b.setAttribute('aria-checked', S[b.getAttribute('data-ay')] ? 'true' : 'false'); });
       sr.value = v.muted ? 0 : v.volume; sesb.innerHTML = (v.muted || v.volume === 0) ? I.sessiz : I.ses;
@@ -1505,6 +1509,9 @@
       oyn.innerHTML = dur ? I.oyn : I.dur; oyn.setAttribute('aria-label', dur ? 'Oynat' : 'Duraklat');
       P.classList.toggle('kv-durdu', dur);
     }
+    function akKapa() { [].forEach.call(ay.querySelectorAll('.kv-ak'), function (k) { k.classList.remove('acik'); k.firstChild.setAttribute('aria-expanded', 'false'); }); }
+    function boyut() { var w = A.clientWidth, h = A.clientHeight; if (!w) return; P.classList.toggle('kv-mini', w < 560 || h < 430); P.classList.toggle('kv-alcak', h < 330); }   /* MOBİLDE AKORDİYON */
+    try { new ResizeObserver(boyut).observe(A); } catch (e) { window.addEventListener('resize', boyut); }
     function goster() { P.classList.remove('kv-gizle'); clearTimeout(gz); gz = setTimeout(function () { if (!v.paused && ay.hidden) P.classList.add('kv-gizle'); }, 2600); }
     function oynat() { if (v.paused || v.ended) { var p = v.play(); if (p && p.catch) p.catch(function () { }); } else v.pause(); goster(); }
     function atla(s) { if (v.duration) v.currentTime = Math.max(0, Math.min(v.duration - 0.1, v.currentTime + s)); goster(); }
@@ -1528,9 +1535,10 @@
       if (k === 'oyn') oynat(); else if (k === 'g10') atla(-10); else if (k === 'i10') atla(10);
       else if (k === 'ses') { S.sessiz = v.muted || v.volume === 0 ? 0 : 1; if (!S.sessiz && !(+S.ses)) S.ses = 0.8; ayarYaz(S); uygula(); }
       else if (k === 'hiz') { var L = [0.5, 0.75, 1, 1.25, 1.5, 2], i = L.indexOf(+S.hiz); S.hiz = L[(i + 1) % L.length]; ayarYaz(S); uygula(); }
-      else if (k === 'ayar') { ay.hidden = !ay.hidden; goster(); }
+      else if (k === 'ayar') { ay.hidden = !ay.hidden; akKapa(); goster(); }
+      else if (b.classList.contains('kv-ak-bas')) { var ak = b.parentNode, ac = !ak.classList.contains('acik'); akKapa(); ak.classList.toggle('acik', ac); b.setAttribute('aria-expanded', ac ? 'true' : 'false'); }
       else if (k === 'tam') tamEkran();
-      else if (b.parentNode && b.parentNode.classList.contains('kv-cipler')) { S[b.parentNode.getAttribute('data-ay')] = +b.getAttribute('data-d'); ayarYaz(S); uygula(); }
+      else if (b.parentNode && b.parentNode.classList.contains('kv-cipler')) { S[b.parentNode.getAttribute('data-ay')] = +b.getAttribute('data-d'); ayarYaz(S); uygula(); if (P.classList.contains('kv-mini')) akKapa(); }
       else if (b.classList.contains('kv-ay-sw')) { var a = b.getAttribute('data-ay'); S[a] = S[a] ? 0 : 1; ayarYaz(S); uygula(); if (a === 'devam' && !S.devam) try { localStorage.removeItem(YER); } catch (x) { } }
     });
     ilr.addEventListener('input', function () { surukle = true; if (v.duration) { v.currentTime = ilr.value / 1000 * v.duration; } durum(); goster(); });
