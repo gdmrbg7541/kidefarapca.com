@@ -8533,6 +8533,7 @@
     }
     function dsCpGuncelle() {
       var j = dsCpAdim();
+      try { if (basitAcik()) j = -1; } catch (e) { }                  /* BASİTTE CEVAP PANELİ YOK (21.12.2026) — öğretmen: «basit modda cevap popup'ı olmasın, sağdan çıkan» (basitte «Sunum»a basılınca da) */
       if (j < 0) { dsCpKaldir(); return; }
       var k = DS.s + ':' + dsKsEb() + ':' + j;
       if (!DS_CP.el || k !== DS_CP.k) {                                 /* yeni etkinlik: kenarda kapalı */
