@@ -4740,7 +4740,7 @@
       return k;
     }
     function dsBoslukNokta(ad) {                                         /* CEVAP ADIMI İLK BOŞLUKTAN BAŞLAR (23.12.2026, 7/47): resimle başlayan etkinlikte cevap adımı ilk boşluğun göründüğü parçada açılır */
-      var C = ad.cv || [];
+      var C = ad.cv || dsCevapVeri(ad) || []; if (!Array.isArray(C)) C = [C];
       for (var i = 0; i < C.length; i++) { var X = C[i] && C[i].x; if (!Array.isArray(X)) continue;
         for (var j = 0; j < X.length; j++) { var r = X[j]; if (Array.isArray(r) && r.length >= 4 && typeof r[0] === 'number') return { x: r[0] + r[2] / 2, y: r[1] + r[3] / 2 }; } }
       return null;
@@ -4923,6 +4923,9 @@
       if (!a) return '';
       if (a.ck) return String(a.ck);
       var m = /s(\d+)_e(\d+)/.exec(String(a.res || '')); return m ? (+m[1]) + '.' + (+m[2]) : '';
+    }
+    function dsZeminKat(im) {                                         /* KATMANLI SAYFA (23.12.2026, 9/201, 10/149): sayfa resmi metin (svg) + zemin (webp) iken kopyalanan parça da ikisini alır; yoksa koyu kareler kaybolur */
+      var m = im && /url\(["']?([^"')]+)["']?\)/.exec(im.style.backgroundImage || ''); return m ? ',url(&quot;' + kkEsc(m[1]) + '&quot;)' : '';
     }
     function dsCevapVeri(a) {                                         /* CEVAP DÜZENLE (05.11.2026): tezgâhta düzeltilmiş «cv» önce */
       if (a && Array.isArray(a.cv) && a.cv.length) return a.cv;
@@ -5532,10 +5535,10 @@
              hem de düşünmek için parça parça odaklanmak gerekli». blok:1 olan eşleştirmede çizgi yerine parça (eşin ilk kutusu) sayfadaki resmiyle
              kopyalanıp ikinci kutuya uçarak yerleşir; yerinden kalkan parçanın üstü soluklaşır, kalan parçalar belirgin kalır. Birimler eşleştirmeyle aynı (eş başına bir). */
           var im0 = y && y.querySelector('img'), src0 = im0 && (im0.currentSrc || im0.src) || '';
-          if (!src0 && y) try { var yz0 = kkYuz(+y.getAttribute('data-sayfa')), im1 = yz0 && yz0.querySelector('img'); src0 = im1 && (im1.currentSrc || im1.src) || ''; } catch (e) { }   /* KALEM İZİ: ders dışında sahte kutuda çizilir, resim sayfadan */
+          if (!src0 && y) try { var yz0 = kkYuz(+y.getAttribute('data-sayfa')), im1 = yz0 && yz0.querySelector('img'); im0 = im0 || im1; src0 = im1 && (im1.currentSrc || im1.src) || ''; } catch (e) { }   /* KALEM İZİ: ders dışında sahte kutuda çizilir, resim sayfadan */
           (q.p || []).forEach(function (e, pi) {
             var A = X[e[0]], Bk = X[e[1]]; if (!A || !Bk || !src0) return;
-            var b = rk[qi + ':p' + pi], bg = 'background-image:url(&quot;' + kkEsc(src0) + '&quot;);background-size:' + (10000 / A[2]).toFixed(3) + '% ' + (10000 / A[3]).toFixed(3) + '%;background-position:' + (A[0] / Math.max(0.001, 100 - A[2]) * 100).toFixed(3) + '% ' + (A[1] / Math.max(0.001, 100 - A[3]) * 100).toFixed(3) + '%';
+            var b = rk[qi + ':p' + pi], bg = 'background-image:url(&quot;' + kkEsc(src0) + '&quot;)' + dsZeminKat(im0) + ';background-size:' + (10000 / A[2]).toFixed(3) + '% ' + (10000 / A[3]).toFixed(3) + '%;background-position:' + (A[0] / Math.max(0.001, 100 - A[2]) * 100).toFixed(3) + '% ' + (A[1] / Math.max(0.001, 100 - A[3]) * 100).toFixed(3) + '%';
             var uc = '--dx:' + ((A[0] - Bk[0]) / Bk[2] * 100).toFixed(2) + '%;--dy:' + ((A[1] - Bk[1]) / Bk[3] * 100).toFixed(2) + '%;--kx:' + (A[2] / Bk[2]).toFixed(4) + ';--ky:' + (A[3] / Bk[3]).toFixed(4);
             h += dsCvKutu(A, 'cv-blok-yer', '', b);
             h += dsCvKutu(Bk, 'cv-blok', '<i style="' + bg + '"></i>', b).replace(' style="left:', ' style="' + uc + ';left:');
@@ -7950,20 +7953,22 @@
           [].forEach.call(I, function (e) {
             var k = e._ks;
             if (k == null || e._ksSrc !== src) {
-              k = -1; var b = e.getAttribute('data-b');
+              k = -1; var kl = [], b = e.getAttribute('data-b');
               if (b != null && b !== 'y' && src) { var q0 = dsCvKisim(s, j, +b); if (q0 && ksAnah(q0.src) === ksAnah(src)) k = q0.i; }
               var ksY = b === 'y' && src ? /^(\d+):([\d.]+)$/.exec(e.getAttribute('data-ks') || '') : null, KnY = (kok.KITAP_VERI || {}).kaynak || [];   /* YANLIŞ ŞIK DA KISMINDA (10.12.2026) */
               if (ksY && KnY[+ksY[1]] && ksAnah(KnY[+ksY[1]].yol) === ksAnah(src)) P.forEach(function (q, n) { if (k < 0 && +ksY[2] >= q.b && +ksY[2] < q.s) k = n; });
               if (k < 0) {
                 var cx = parseFloat(e.style.left) + parseFloat(e.style.width) / 2, cy = parseFloat(e.style.top) + parseFloat(e.style.height) / 2;
-                P.forEach(function (q, n) { if (k < 0 && ksVurguVar(q) && +q.sayfa === +s && cx >= q.x1 && cx <= q.x2 && cy >= q.y1 && cy <= q.y2) k = n; });
+                P.forEach(function (q, n) { if (ksVurguVar(q) && +q.sayfa === +s && cx >= q.x1 && cx <= q.x2 && cy >= q.y1 && cy <= q.y2) kl.push(n); });
+                if (kl.length) k = kl[0];
               }
-              e._ks = k; e._ksSrc = src;
+              e._ks = k; e._ksSrc = src; e._ksL = b === 'y' && kl.length > 1 ? kl : null;   /* ŞIKLAR BİRLİKTE (23.12.2026): kutusu birkaç kısmın olan yanlış şık, o kısımların hepsinde doğruyla birlikte yanar */
             }
             if (o._sm == null && src) o._sm = dsCvSecmeli(a) && dsCvYDis(o, P, s);   /* DİNLE SEÇ (30.11.2026): yanlış şıklar kısım kutularının dışında — doğrular ele verilmez */
-            var gizle = k < 0 ? (a.vk ? !hep : false) : o._sm ? false : (kc ? !dsKcVgAcik(P, k, bit, tq) : !hep);   /* VURGU ZAMANI (30.11.2026) */
+            var gizle = k < 0 ? (a.vk ? !hep : false) : o._sm ? false : (kc ? !(e._ksL || [k]).some(function (n) { return dsKcVgAcik(P, n, bit, tq); }) : !hep);   /* VURGU ZAMANI (30.11.2026) */
             if (kc && k >= 0 && !o._sm && vjk >= 0 && P[vjk] && P[k] && !P[k].ca) {   /* DOKUNMA SARIYLA (06.12.2026): sarı vurgu hangi kısımdaysa dokunma vurgusu orada */
               var vsK = +P[k].vs > 0 && tq <= +P[k].s + +P[k].vs + 0.05 && tq >= +P[k].s - 0.15;
+              if (e._ksL && e._ksL.indexOf(vjk) >= 0) k = vjk;
               if (k !== vjk) { if (!vsK) gizle = true; }
               else if (!dsKcTamam(k) && (bit >= k || !P[k].cb)) gizle = false;
             }
