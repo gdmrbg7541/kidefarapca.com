@@ -258,6 +258,23 @@
   document.addEventListener('touchcancel', function () { if (S && S.g) olay('dragend', S.n, S.sx || S.x, S.sy || S.y); bitir(); });
 })();
 </script>
+<style data-sigdir="1">/* EKRANA SIĞDIR (23.12.2026): ölçüler ekranın eni ve boyuna göre küçülür */
+:root{--b:min(1px,calc(100vw/1100),calc(100vh/780))}
+.wrapper{padding:calc(20*var(--b))}
+.title{font-size:calc(36*var(--b));padding:calc(12*var(--b)) 20px;margin-bottom:calc(16*var(--b))}
+.game{gap:calc(20*var(--b));flex-direction:row}
+.word-box{width:28%;padding:calc(16*var(--b)) calc(12*var(--b))}
+.word-box-title{font-size:calc(30*var(--b));margin-bottom:calc(8*var(--b))}
+.word{font-size:calc(31*var(--b));line-height:1.45;padding:calc(6*var(--b)) calc(10*var(--b));margin:calc(7*var(--b)) 0}
+.board{width:72%;min-width:0;padding:calc(18*var(--b))}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(20*var(--b)) calc(16*var(--b))}
+.ball{width:min(90%,calc(150*var(--b)));height:auto;aspect-ratio:1}
+.drop-zone{font-size:calc(31*var(--b));min-height:calc(50*var(--b));margin-top:calc(10*var(--b))}
+.drop-zone .word{width:100%;margin:0;padding:0 4px;box-shadow:none}
+.buttons{margin-top:calc(14*var(--b))}
+button{font-size:calc(29*var(--b));padding:calc(6*var(--b)) calc(30*var(--b))}
+.result{font-size:calc(22*var(--b))}
+</style>
 </head>
 
 <body>

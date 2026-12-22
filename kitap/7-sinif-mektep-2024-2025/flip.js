@@ -170,6 +170,9 @@
     this.kitap.classList.toggle('tekli', this.tekli);
     this._tekliHiza();
     // ekran döndü (tek sayfa <-> çift sayfa): sayaç ve oklar yeni moda göre yazılsın
+    // İSTENEN YÜZ (23.12.2026): adresteki sayfa çift sayfa düzenindeyken açılıp ekran sonradan dik ölçülürse
+    // tek sayfada komşusu değil, istenen sayfa görünür (dik tablette ?s=16 → 17 açılıyordu)
+    if (!oncekiTekli && this.tekli && this._istenen && Math.floor(this._istenen / 2) === this.c) this.aktif = this._istenen;
     if (oncekiTekli !== this.tekli && this._aktif) this._bildir();
   };
 
@@ -288,6 +291,7 @@
   Flip.prototype.git = function (no, sessiz) {
     no = Math.max(1, Math.min(this.toplam, no | 0));
     var hedef = (no === 1) ? 0 : Math.floor(no / 2);
+    this._istenen = no;
     this.aktif = no;                   // tek sayfa modunda açılacak yüz (çift sayfada _bildir düzeltir)
     if (hedef === this.c && !sessiz) { this._bildir(); return; }
     this.c = hedef;

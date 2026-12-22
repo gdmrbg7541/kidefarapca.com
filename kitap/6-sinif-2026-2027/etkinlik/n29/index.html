@@ -240,6 +240,24 @@
   document.addEventListener('touchcancel', function () { if (S && S.g) olay('dragend', S.n, S.sx || S.x, S.sy || S.y); bitir(); });
 })();
 </script>
+<style data-sigdir="1">/* EKRANA SIĞDIR (23.12.2026): ölçüler ekranın eni ve boyuna göre küçülür */
+:root{--b:min(1px,calc(100vw/1000),calc(100vh/1000))}
+body,.page-container,.title{box-sizing:border-box}
+.page-container{padding:calc(14*var(--b));min-height:calc(100vh - 10px)}
+.title{padding:calc(12*var(--b));margin-bottom:calc(14*var(--b))}
+.main-content{gap:calc(16*var(--b))}
+.houses-section{flex:2.4;min-width:0;gap:calc(12*var(--b));grid-template-columns:repeat(2,minmax(0,1fr))}
+.envelopes-section{min-width:0}
+.envelopes-container{padding:0;justify-items:center}
+.house{padding:calc(10*var(--b))}
+.house-shape{height:calc(110*var(--b));transform-origin:50% 100%;margin-bottom:calc(8*var(--b))}
+.house-base{height:calc(78*var(--b));width:calc(54*var(--b))}
+.house-roof{height:calc(28*var(--b));width:calc(54*var(--b))}
+.house-base::before{top:calc(24*var(--b));left:calc(10*var(--b));right:calc(10*var(--b))}
+.sentence{white-space:nowrap}
+.sentence-row{width:100%}
+.drop-zone{box-sizing:border-box;width:auto;flex:0 1 200px;min-width:0}
+</style>
 </head>
 
 <body>

@@ -4677,6 +4677,7 @@
           var x1 = dsYuzde(b.x1, 0), x2 = dsYuzde(b.x2, 100), y1 = dsYuzde(b.y1, 0), y2 = dsYuzde(b.y2, 100);
           if (!U) U = { t: 'yakin', x1: x1, x2: x2, y1: y1, y2: y2 };
           else { U.x1 = Math.min(U.x1, x1); U.x2 = Math.max(U.x2, x2); U.y1 = Math.min(U.y1, y1); U.y2 = Math.max(U.y2, y2); }
+          if (b.pr) { U.pr = b.pr; U.prd = b.prd; }                         /* ELLE PARÇA (23.12.2026) */
           if (b.bol) U.bol = 1;                                         /* BÖL (22.12.2026): 60'tan kısa bant da iki parça (5/1 s.44) */
           if (b.tam) U.tam = 1;                                         /* BÖLÜNMEZ (17.12.2026) */
         };
@@ -4723,21 +4724,77 @@
        derste İLERİ / dokunuş önce sonraki parçaya, GERİ öncekine gider. Cevap adımına gelince ilk parçadan başlar.
        Tezgâhta elle yakınlık (yk) ya da «dev» verilmiş bant bölünmez. Veri değişmez: yalnız motor. */
     var DS_PR = { key: '', s: 0, a: null, b: null, n: 1, k: 0, i: -2, o: 0, el: null };
+    /* ELLE PARÇA (23.12.2026, Padlet 6/1 s.16–52, 8 s.95, 114): «etkinlik bölünerek yaklaştırılmalı». Yalnız verisinde yazan sayfada.
+       yakin.pr = [[x1, y1, x2, y2], …] (sayfa %) parçaların kendisi; yakin.prd = dik tutulan tablet / telefon için ayrı liste.
+       Ses kısmı ve açılan cevap hangi parçadaysa görüntü oraya geçer; yakınlaşma adımında parçaya dokununca da. */
+    function dsPrListe(s, a) {
+      if (!a || !Array.isArray(a.pr)) return null;
+      var g = dsSayfaKutu(s); return g.w < g.h && Array.isArray(a.prd) ? a.prd : a.pr;
+    }
+    function dsPrBul(R, p) {                                          /* noktayı içine alan en küçük parça; yoksa -1 */
+      var k = -1, en = Infinity;
+      (R || []).forEach(function (r, i) {
+        var al = (r[2] - r[0]) * (r[3] - r[1]);
+        if (al < en && p.y >= r[1] && p.y <= r[3] && (p.x == null || (p.x >= r[0] && p.x <= r[2]))) { en = al; k = i; }
+      });
+      return k;
+    }
+    function dsBoslukNokta(ad) {                                         /* CEVAP ADIMI İLK BOŞLUKTAN BAŞLAR (23.12.2026, 7/47): resimle başlayan etkinlikte cevap adımı ilk boşluğun göründüğü parçada açılır */
+      var C = ad.cv || [];
+      for (var i = 0; i < C.length; i++) { var X = C[i] && C[i].x; if (!Array.isArray(X)) continue;
+        for (var j = 0; j < X.length; j++) { var r = X[j]; if (Array.isArray(r) && r.length >= 4 && typeof r[0] === 'number') return { x: r[0] + r[2] / 2, y: r[1] + r[3] / 2 }; } }
+      return null;
+    }
+    function dsIlkBosluk(s) {                                          /* şimdiki adım cevapsa ilk boşluğun yeri */
+      if (!DS.aktif || DS.s !== s) return null;
+      try { var a = dsAdimlar(s)[DS.i]; return a && a.t === 'cevap' ? dsBoslukNokta(a) : null; } catch (e) { return null; }
+    }
+    function dsPrOrta(p) {
+      return { x: +p.x2 > +p.x1 ? (+p.x1 + +p.x2) / 2 : null, y: (dsYuzde(p.y1, 0) + dsYuzde(p.y2, 100)) / 2 };
+    }
+    function dsPrSec(s, bant, p) {                                    /* p'nin parçasını seç; elle parçalı bant değilse null */
+      if (!DS.aktif || !bant || !dsPrListe(s, bant)) return null;
+      var U = dsEtkinlikBandi(s, bant), k = dsPrBul(dsPrListe(s, U), dsPrOrta(p));
+      if (k < 0) return null;
+      dsParcaBant(s, U); DS_PR.k = k; DS_PR.i = DS.i;
+      return U;
+    }
+    function dsPrDokun(x, y) {                                        /* yakınlaşma adımında başka parçaya dokunuş: o parça */
+      var a = dsAdimlar(DS.s)[DS.i];
+      if (!a || a.t !== 'yakin' || !DS_PR.R || DS_PR.s !== DS.s || !(z.o > 1.02)) return false;
+      var p = dsSayfaNokta(DS.s, x, y), k = p ? dsPrBul(DS_PR.R, p) : -1;
+      return k >= 0 && k !== DS_PR.k && dsParcaGit(k - DS_PR.k);
+    }
     function dsParcaBant(s, a) {
+      DS_PR.R = null;
+      var R = dsPrListe(s, a);
+      if (R && R.length && dsBantVar(a)) {
+        var ka = s + ':' + JSON.stringify(R);
+        if (DS_PR.key !== ka || !DS_PR.b) { DS_PR.key = ka; DS_PR.k = 0; DS_PR.i = DS.aktif ? DS.i : -2; var o3 = dsIlkBosluk(s); if (o3) DS_PR.k = Math.max(0, dsPrBul(R, o3)); }
+        else if (DS.aktif && DS.i !== DS_PR.i) { DS_PR.i = DS.i; var o1 = dsIlkBosluk(s); if (o1) DS_PR.k = Math.max(0, dsPrBul(R, o1)); else if ((dsAdimlar(s)[DS.i] || {}).t === 'cevap') DS_PR.k = 0; }
+        DS_PR.s = s; DS_PR.a = a; DS_PR.n = R.length; DS_PR.R = R; DS_PR.k = Math.min(DS_PR.k, R.length - 1);
+        DS_PR.b = R.length > 1 ? { x1: dsYuzde(a.x1, 0), x2: dsYuzde(a.x2, 100), y1: dsYuzde(a.y1, 0), y2: dsYuzde(a.y2, 100) } : null;
+        var q = R[DS_PR.k]; return { t: 'yakin', x1: q[0], y1: q[1], x2: q[2], y2: q[3], ay: 1 };
+      }
       if (!dsBantVar(a) || +a.yk > 0 || a.dev || a.tam) { DS_PR.b = null; return a; }   /* BÖLÜNMEZ (17.12.2026): «tam» — bulmacada liste / ipucu ile ızgara birlikte görünür (9/118 «en yukardaki kelimeler görünmüyor») */
       var x1 = dsYuzde(a.x1, 0), x2 = dsYuzde(a.x2, 100), y1 = dsYuzde(a.y1, 0), y2 = dsYuzde(a.y2, 100), h = y2 - y1;
       if (h < (a.bol ? 40 : 60)) { DS_PR.b = null; return a; }
+      try {                                                             /* DİK EKRANDA BOŞ PARÇA YOK (23.12.2026, Padlet 6/1 s.15 «ikinci kısma inmiyor»): etkinliğin tamamı sayfa eninde zaten sığıyorsa bölünmez */
+        var gd = dsSayfaKutu(s);
+        if (gd.w < gd.h && gd.h * 0.9 / (gd.boy * h / 100) >= gd.w * 0.97 / (gd.en * Math.max(1, x2 - x1) / 100) * 0.85) { DS_PR.b = null; return a; }
+      } catch (e) { }
       var n = h >= 80 ? 3 : 2, key = s + ':' + x1 + ':' + x2 + ':' + y1 + ':' + y2;
-      if (DS_PR.key !== key || !DS_PR.b) { DS_PR.key = key; DS_PR.s = s; DS_PR.a = a; DS_PR.b = { x1: x1, x2: x2, y1: y1, y2: y2 }; DS_PR.n = n; DS_PR.k = 0; DS_PR.i = DS.aktif ? DS.i : -2; }
+      if (DS_PR.key !== key || !DS_PR.b) { DS_PR.key = key; DS_PR.s = s; DS_PR.a = a; DS_PR.b = { x1: x1, x2: x2, y1: y1, y2: y2 }; DS_PR.n = n; DS_PR.k = 0; DS_PR.i = DS.aktif ? DS.i : -2; var o4 = dsIlkBosluk(s); if (o4) DS_PR.k = Math.max(0, Math.min(n - 1, Math.floor((o4.y - y1) / (h / n)))); }
       else if (DS.aktif && DS.i !== DS_PR.i) {                        /* adım değişti: cevap adımı ilk parçadan */
         DS_PR.i = DS.i;
-        try { var L = dsAdimlar(s); if (L[DS.i] && L[DS.i].t === 'cevap') DS_PR.k = 0; } catch (e) { }
+        var o2 = dsIlkBosluk(s); if (o2) DS_PR.k = Math.max(0, Math.min(n - 1, Math.floor((o2.y - y1) / (h / n)))); else if ((dsAdimlar(s)[DS.i] || {}).t === 'cevap') DS_PR.k = 0;
       }
       DS_PR.a = a;
       var p = h / n, k = DS_PR.k;
       return { t: 'yakin', x1: x1, x2: x2, y1: Math.max(y1, y1 + k * p - 3), y2: k >= n - 1 ? Math.min(100, y2 + 5) : Math.min(y2, y1 + (k + 1) * p + 3), ay: 1 };   /* son parça sayfanın en altına kadar: kitabın altı düğmenin üstünde görünür */
     }
     function dsParcaSimdi() {                                         /* ekranın ortası hangi parçada (ders cevabı izleyip kaydırınca da doğru) */
+      if (DS_PR.R) return DS_PR.k;                                     /* ELLE PARÇA */
       try {
         var g = dsSayfaKutu(DS_PR.s), B = DS_PR.b; if (!(g.boy > 0 && z.o > 0)) return DS_PR.k;
         var yy = ((-z.y / z.o) + g.h / 2 - g.y) / g.boy * 100, p = (B.y2 - B.y1) / DS_PR.n;
@@ -4807,6 +4864,7 @@
       }
       var cx = ox - g.w / 2, cy = by + bh / 2 - g.h / 2;               /* dikeyde çizilen yerin ortası */
       if (bh * o > g.h * 0.92) cy = by - g.h * 0.03 / o + g.h / (2 * o) - g.h / 2;   /* YÖNERGE TAM SIĞSIN: bant sığmıyor: üstü ekranın üstüne yaslı */
+      if (DS_PR.R && a.ay === 1) ox = bx + bw / 2;                       /* ELLE PARÇA: yatayda da ortada */
       if (PRA) cy = by + bh / 2 - g.h / 2 + PRA / (2 * o);   /* parça, düğmenin üstündeki alanın ortasında */
       var eo = z.o, ex = z.x, ey = z.y;                               /* ODAK TEK: aynı hedefse oynama */
       z.o = o; z.x = -cx * o; z.y = -cy * o;
@@ -4815,7 +4873,7 @@
         if (cr && cr.height && cr.top - sr.top < g.h * 0.25) {
           var ust = (by - g.h / 2) * o + z.y + g.h / 2, alt = ust + bh * o, ck = cr.bottom - sr.top + 6;   /* bandın ekrandaki üstü / altı */
           var sag = (bx + bw - g.w / 2) * o + z.x + g.w / 2;
-          if (ust < ck && sag > cr.left - sr.left) z.y += Math.max(0, Math.min(ck - ust, PRA ? 70 : g.h - 4 - alt));
+          if (ust < ck && sag > cr.left - sr.left) z.y += Math.max(0, Math.min(ck - ust, PRA && DS_PR.k < 1 ? 70 : g.h - 4 - PRA - alt));
         }
       } catch (h) { }
       sinirla();
@@ -8229,6 +8287,7 @@
       if (cv && cv.tk) return true;                                  /* SUNUM ÇERÇEVESİ: metin takibinde kelime dışı dokunuş adım geçirmez */
       if (basitSayfa(DS.s) && !basitTercih().dokun) return true;     /* BASİT MOD AYARLARI: dokununca ilerleme kapalı (oklar / düğmeler ilerletir) */
       if (dsIlkCevap(e.clientX, e.clientY)) return true;
+      if (dsPrDokun(e.clientX, e.clientY)) return true;              /* ELLE PARÇA */
       dsIleri();
       return true;
     }
@@ -8285,6 +8344,7 @@
       try {
         if (!(z.o > 1.02) || !ksVurguVar(p) || dsIzleyen() || Date.now() - KS_SONEL < 1500) return;
         var s = p.sayfa; if (kkGorunen().indexOf(s) < 0) return;
+        if (DS_PR.R && +DS_PR.s === +s) { var ep = dsPrSec(DS_PR.s, DS_PR.a, p); if (ep) dsYakinlasHemen(DS_PR.s, ep); return; }   /* ELLE PARÇA (23.12.2026): ses kısmının parçası */
         var g = dsSayfaKutu(s); if (!(g.en > 0 && g.boy > 0 && g.w > 0 && g.h > 0)) return;
         var o = z.o, x1 = dsYuzde(p.x1, 0), x2 = dsYuzde(p.x2, 100), y1 = dsYuzde(p.y1, 0), y2 = dsYuzde(p.y2, 100);
         try { var sbA = DS_YQ.son && DS_YQ.son.s === s ? DS_YQ.son.a : null;   /* YAKIN AYRI SABİT (30.11.2026): «yalnız bu bant» içindeki kutu: kayma */
@@ -8315,12 +8375,15 @@
       try {
         if (DS_YQ.z) { DS_YQ.ard.push([s, p, bant]); return; }       /* ODAK TEK: bant birleşince uygulanır */
         if (!p || !(z.o > 1.02)) return;
+        var ep = dsPrSec(s, bant, p); if (ep) { dsYakinlasHemen(s, ep); return; }   /* ELLE PARÇA: hedef hangi parçadaysa */
+        if (DS_PR.R && DS_PR.s === s) return;
         var g = dsSayfaKutu(s); if (!(g.en > 0 && g.boy > 0 && g.w > 0 && g.h > 0)) return;
         var o = z.o, y1 = g.y + g.boy * dsYuzde(p.y1, 0) / 100, y2 = g.y + g.boy * dsYuzde(p.y2, 100) / 100;
         if (bant && dsBantVar(bant)) {                                  /* ODAK ORTALAR (11.11.2026): tezgâhla aynı — uzun bantta hep ortada, bandın içinde */
           var b1 = g.y + g.boy * dsYuzde(bant.y1, 0) / 100, b2 = g.y + g.boy * dsYuzde(bant.y2, 100) / 100, hh = g.h / (2 * o), pay = g.h * 0.03 / o;
           if ((b2 - b1) * o <= g.h * 0.92) return;                      /* bant ekrana sığıyor: görünüm oynamaz */
-          var vc = Math.max(b1 - pay + hh, Math.min(b2 + pay - hh, (y1 + y2) / 2 + g.h * 0.04 / o));
+          var pr = DS_PR.b && DS_PR.s === s ? (z.prAlt || 0) / o : 0;           /* PARÇA DÜĞMESİ (23.12.2026): son satır «▲ 2 / 2 ▼» düğmesinin altında kalmaz */
+          var vc = Math.max(b1 - pay + hh, Math.min(b2 + pay - hh + pr, (y1 + y2) / 2 + g.h * 0.04 / o + pr / 2));
           z.y = -(vc - g.h / 2) * o; sinirla(); zUygula(true); return;
         }
         var e1 = (y1 - g.h / 2) * o + z.y + g.h / 2, e2 = (y2 - g.h / 2) * o + z.y + g.h / 2;   /* ekrandaki üst / alt */
@@ -8351,7 +8414,7 @@
         }
         var L = dsAdimlar(s), bant = null, cy = (y1 + y2) / 2;
         for (var k = Math.min(j, L.length - 1); k >= 0 && !bant; k--) { var x = L[k]; if (!x) continue; if (x.t === 'yakin' && dsBantVar(x) && +x.y1 <= cy && +x.y2 >= cy) bant = x; if (x.t === 'eb') break; }
-        dsOdakKaydir(s, { y1: y1, y2: y2 }, bant);                       /* ODAK ORTALAR */
+        dsOdakKaydir(s, { x1: r[0], x2: r[0] + r[2], y1: y1, y2: y2 }, bant);                       /* ODAK ORTALAR */
       } catch (e) { }
     }
     function dsKisimYere(o) {                                          /* SARI KUTUYA DOKUNUNCA YAKLAŞ (03.11.2026) */
@@ -10896,6 +10959,7 @@
     function dsUzunKisimBandi(s, p, hd) {
       try {
         if (!DS.aktif || !ksVurguVar(p) || !dsBantVar(hd) || hd.ay || +hd.yk > 0) return null;
+        var ep = dsPrSec(s, hd, p); if (ep) return ep;                 /* ELLE PARÇA (23.12.2026) */
         var eb = dsEtkinlikBandi(s, hd), g = dsSayfaKutu(s);
         if (eb && !DS_EBS && g.en > 0 && g.h > 0 && g.boy * (dsYuzde(eb.y2, 100) - dsYuzde(eb.y1, 0)) / 100 * (g.w / g.en * 0.985) > g.h * 0.9)
           return { t: 'yakin', ay: 1, x1: 0, x2: 100, y1: Math.max(0, +p.y1 - 3), y2: Math.min(100, +p.y2 + 3) };
