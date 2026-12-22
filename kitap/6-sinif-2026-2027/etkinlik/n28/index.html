@@ -232,6 +232,50 @@
       font-weight: bold;
     }
   </style>
+<script data-dokun="1">
+/* DOKUNMAYLA SÜRÜKLE BIRAK (22.12.2026) */
+(function () {
+  var S = null;
+  function olay(ad, hedef, x, y) {
+    var o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, view: window }, e;
+    try { o.dataTransfer = S.dt; e = new DragEvent(ad, o); } catch (h) { e = new MouseEvent(ad, o); }
+    if (!e.dataTransfer) try { Object.defineProperty(e, 'dataTransfer', { value: S.dt }); } catch (h) {}
+    return !hedef.dispatchEvent(e);
+  }
+  function altta(x, y) { return document.elementFromPoint(x, y); }
+  function bitir() { if (S && S.g) S.g.remove(); S = null; }
+  document.addEventListener('dragstart', function (e) { if (e.isTrusted) bitir(); }, true);
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { bitir(); return; }
+    var n = e.target.closest && e.target.closest('[draggable="true"]'); if (!n) return;
+    var t = e.touches[0]; S = { n: n, x: t.clientX, y: t.clientY, g: null, z: null, ok: false };
+    try { S.dt = new DataTransfer(); } catch (h) { var d = {}; S.dt = { setData: function (k, v) { d[k] = String(v); }, getData: function (k) { return d[k] || ''; }, setDragImage: function () {}, types: [], files: [], effectAllowed: 'all', dropEffect: 'move' }; }
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!S) return; var t = e.touches[0], x = t.clientX, y = t.clientY;
+    if (e.cancelable) e.preventDefault();
+    if (!S.g) {
+      if (Math.abs(x - S.x) + Math.abs(y - S.y) < 6) return;
+      var k = S.n.getBoundingClientRect(), g = S.n.cloneNode(true);
+      g.removeAttribute('id'); g.style.cssText += ';position:fixed;margin:0;left:' + k.left + 'px;top:' + k.top + 'px;width:' + k.width + 'px;height:' + k.height + 'px;box-sizing:border-box;pointer-events:none;z-index:2147483647;opacity:.85;transition:none;animation:none';
+      if (olay('dragstart', S.n, S.x, S.y)) { S = null; return; }
+      S.g = g; S.kx = S.x - k.left; S.ky = S.y - k.top; document.body.appendChild(g);
+      var b = g.getBoundingClientRect(); S.dx = k.left - b.left; S.dy = k.top - b.top;
+    }
+    S.g.style.left = (x - S.kx + S.dx) + 'px'; S.g.style.top = (y - S.ky + S.dy) + 'px';
+    var z = altta(x, y);
+    if (z !== S.z) { var es = S.z; S.z = z; if (z) olay('dragenter', z, x, y); if (es) olay('dragleave', es, x, y); }
+    S.ok = !!z && olay('dragover', z, x, y); S.sx = x; S.sy = y;
+  }, { passive: false });
+  document.addEventListener('touchend', function (e) {
+    if (!S) return; if (!S.g) { S = null; return; }
+    if (e.cancelable) e.preventDefault();
+    var n = S.n; S.g.remove(); if (S.z) olay(S.ok ? 'drop' : 'dragleave', S.z, S.sx, S.sy);
+    if (S) olay('dragend', n, S.sx, S.sy); S = null;
+  }, { passive: false });
+  document.addEventListener('touchcancel', function () { if (S && S.g) olay('dragend', S.n, S.sx || S.x, S.sy || S.y); bitir(); });
+})();
+</script>
 </head>
 <body>
 
