@@ -7960,6 +7960,16 @@
               if (k < 0) {
                 var cx = parseFloat(e.style.left) + parseFloat(e.style.width) / 2, cy = parseFloat(e.style.top) + parseFloat(e.style.height) / 2;
                 P.forEach(function (q, n) { if (ksVurguVar(q) && +q.sayfa === +s && cx >= q.x1 && cx <= q.x2 && cy >= q.y1 && cy <= q.y2) kl.push(n); });
+                if (kl.length && b === 'y') {                        /* eşi (aynı satırda en yakın doğru) başka kısma bağlıysa o kısımda da yanar */
+                  var esB = null, esU = 25;
+                  [].forEach.call(I, function (d) {
+                    var db = d.getAttribute('data-b'), u = Math.abs(parseFloat(d.style.left) - parseFloat(e.style.left));
+                    if (db == null || db === 'y' || Math.abs(parseFloat(d.style.top) - parseFloat(e.style.top)) > 1.5 || u >= esU) return;
+                    esU = u; esB = db;
+                  });
+                  var esK = esB != null ? dsCvKisim(s, j, +esB) : null;
+                  if (esK && ksAnah(esK.src) === ksAnah(src) && kl.indexOf(esK.i) < 0) kl.push(esK.i);
+                }
                 if (kl.length) k = kl[0];
               }
               e._ks = k; e._ksSrc = src; e._ksL = b === 'y' && kl.length > 1 ? kl : null;   /* ŞIKLAR BİRLİKTE (23.12.2026): kutusu birkaç kısmın olan yanlış şık, o kısımların hepsinde doğruyla birlikte yanar */
@@ -7974,6 +7984,11 @@
             }
             e.classList.toggle('dv-sakli', gizle);
           });
+          if (o._sm === false && !o._smB && src) {                   /* kısmında yanlış şıkkı olmayan doğru tek başına yanmasın: şıkların hepsi birlikte */
+            o._smB = 1; var kD = [], kY = [];
+            [].forEach.call(I, function (e) { if (e._ks >= 0) { if (e.getAttribute('data-b') === 'y') kY = kY.concat(e._ksL || [e._ks]); else kD.push(e._ks); } });
+            if (dsCvSecmeli(a) && kD.some(function (n) { return kY.indexOf(n) < 0; })) { o._sm = true; dsKcVurguGoster(); }
+          }
         });
       } catch (x) { }
     }
