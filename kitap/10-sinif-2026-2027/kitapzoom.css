@@ -15,7 +15,8 @@
 .kaydir.yumusak { transition: transform .5s cubic-bezier(.25, .8, .35, 1); }
 
 /* Büyükken imleç: sürüklenebilir olduğu belli olsun. */
-.sahne.yakin { cursor: grab; }
+/* KOYU İMLEÇ (22.12.2026, Padlet): yakınlaşınca beyaz el beyaz sayfada görünmüyordu */
+.sahne.yakin { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='34'%3E%3Cpath d='M4 3v23l6-5 4 9 5-2-4-9h8z' fill='%231F2430' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, grab; }
 .sahne.yakin:active { cursor: grabbing; }
 
 /* Alttaki küçük bilgi şeridi — yalnız büyükken görünür. */
@@ -759,7 +760,7 @@ html.ds-acik .zoom-bilgi { display: none !important; } /* «%336 — sürükleye
 #tDers.ds-belir { animation: dsBelir 1.2s ease 1; }      /* adımlı sayfaya gelince düğme bir kez belirir */
 @keyframes dsBelir { 0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } 35% { box-shadow: 0 0 0 6px rgba(37, 99, 235, .35); } }
 .sahne.ds-acik .kitap { cursor: pointer; }
-.sahne.ds-acik.yakin .kitap { cursor: grab; }
+.sahne.ds-acik.yakin .kitap { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='34'%3E%3Cpath d='M4 3v23l6-5 4 9 5-2-4-9h8z' fill='%231F2430' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, grab; }
 /* örtü: adıma gelene dek kâğıt renginde kapak, ortasında soru işareti */
 .yuz > .ds-ortu {
   position: absolute; z-index: 11; pointer-events: none; box-sizing: border-box;
@@ -1361,6 +1362,9 @@ html.ds-ders .ds-ebd > .ds-yon.aktif { background: rgba(250, 204, 21, .14); box-
 /* CEVAP VURGU (05.11.2026): her cevap dokunma vurgusu; açılan cevap yazılır / çizilir */
 .yuz > .ds-cvd > i.dv-isaretli { background: transparent !important; }
 .ds-cvd.dv-dalga > i:not(.dv-isaretli) { border-radius: 8px; }
+/* CEVAPLAR BİTİNCE ŞIKLAR SÖNER (22.12.2026) */
+.yuz > .ds-cvd.dv-bitti > i[data-b="y"] { animation: none !important; background: transparent !important; box-shadow: none !important; outline: none !important; border-color: transparent !important; }
+.yuz > .ds-cvd.dv-bitti > i[data-b="y"]:not(.dv-isaretli)::after { display: none; }
 .ds-vek .ds-ciz.cv-yaz b { animation: dsCvYaz .75s cubic-bezier(.4, 0, .3, 1) both; }
 /* SEÇİNCE YAZ (12.11.2026): basılı kelimeye bitişen yazı — ince, zemini tam beyaz */
 .ds-vek .cv-yaz.cv-bit { background: #fff; border-radius: 0; }

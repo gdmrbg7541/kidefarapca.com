@@ -3265,9 +3265,11 @@
       if (!KK.acik) return;
       setTimeout(function () { kkPaletGuncelle(); kkSeritYerlestir(true); }, 150);
     });
+    /* YAZI İMLECİ GÖRÜNÜR (22.12.2026, Padlet): ince «I» yerine beyaz kenarlı turuncu imleç */
+    var KK_YAZIM = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="36"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4c4 0 7 1 7 4 0-3 3-4 7-4M16 8v20M9 32c4 0 7-1 7-4 0 3 3 4 7 4" stroke="#fff" stroke-width="7"/><path d="M9 4c4 0 7 1 7 4 0-3 3-4 7-4M16 8v20M9 32c4 0 7-1 7-4 0 3 3 4 7 4" stroke="#E8590C" stroke-width="3.5"/></g></svg>') + '") 16 18, text';
     function kkImlec() {
       if (!KK.acik || KK.arac === 's' || KK.arac === 'g') { sahne.style.removeProperty('--kk-imlec'); return; }
-      if (ceAracMi(KK.arac) && KK.arac !== 'co') { sahne.style.setProperty('--kk-imlec', KK.arac === 'cy' ? 'text' : 'crosshair'); return; }
+      if (ceAracMi(KK.arac) && KK.arac !== 'co') { sahne.style.setProperty('--kk-imlec', KK.arac === 'cy' ? KK_YAZIM : 'crosshair'); return; }
       var fos = KK.arac === 'f', renk = fos ? (KK_FOS[KK.renk] || KK_FOS[0]) : KK_RENK[KK.renk];
       var r = fos ? 6 : ({ i: 2.2, o: 3, k: 4.4 })[KK.kal];
       var s = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="' + (r + 1.8) +
@@ -4807,6 +4809,14 @@
       if (PRA) cy = by + bh / 2 - g.h / 2 + PRA / (2 * o);   /* parça, düğmenin üstündeki alanın ortasında */
       var eo = z.o, ex = z.x, ey = z.y;                               /* ODAK TEK: aynı hedefse oynama */
       z.o = o; z.x = -cx * o; z.y = -cy * o;
+      try {                                                             /* YÖNERGE ÇUBUĞUN ALTINDA KALMAZ (22.12.2026, Padlet 6/1 s.13–23): sağ üstteki ders çubuğu bandın üstüne biniyorsa bant aşağı iner */
+        var cb = DS.aktif && !a.dev && document.querySelector('.ds-bar:not([hidden])'), cr = cb && cb.getBoundingClientRect(), sr = cr && sahne.getBoundingClientRect();
+        if (cr && cr.height && cr.top - sr.top < g.h * 0.25) {
+          var ust = (by - g.h / 2) * o + z.y + g.h / 2, alt = ust + bh * o, ck = cr.bottom - sr.top + 6;   /* bandın ekrandaki üstü / altı */
+          var sag = (bx + bw - g.w / 2) * o + z.x + g.w / 2;
+          if (ust < ck && sag > cr.left - sr.left) z.y += Math.max(0, Math.min(ck - ust, PRA ? 70 : g.h - 4 - alt));
+        }
+      } catch (h) { }
       sinirla();
       DS_PR.o = z.o;                                                   /* PARÇALI YAKINLAŞMA */
       if (DS.aktif) DS_YQ.son = { s: s, a: a0 };
@@ -4997,6 +5007,7 @@
         if (gor === kap) { e.classList.toggle('ds-kapali', !gor); if (gor) { dsCvCizdir(e); if (e.classList.contains('cv-yerine') && DS.aktif) dsCvTik();   /* YERİNE YAZILAN CÜMLE (06.12.2026) */ if (e.classList.contains('cv-svg')) try { var sv = e.querySelector('svg'); if (sv && sv.setCurrentTime) sv.setCurrentTime(0); } catch (x) { } } }   /* SVG: animasyon baştan */
       });
       if (o) [].forEach.call(o.querySelectorAll('i[data-b]'), function (e) { var b = e.getAttribute('data-b'); if (b !== 'y') e.classList.toggle('dv-isaretli', L.indexOf(+b) >= 0 || !!e.querySelector('.dvm')); });
+      if (o && o._a) o.classList.toggle('dv-bitti', dsCvN(o._a) > 0 && L.length >= dsCvN(o._a));   /* CEVAPLAR BİTİNCE ŞIKLAR SÖNER (22.12.2026, Padlet 5/1 s.19, 20, 33, 49, 62): yanlış şıklar mavi yanıp sönmeyi bırakır */
     }
     function dsEsBitti(s, j) {                                       /* EŞLEŞTİRME BİTİNCE (01.12.2026): son eş açıldı → «birlikte» adım kendiliğinden */
       if (!DS.aktif || DS.s !== s || DS.i !== j) return;
@@ -6963,8 +6974,8 @@
         var acik = basitAcik();
         b.setAttribute('aria-pressed', acik ? 'true' : 'false');
         b.classList.toggle('aktif', acik);
-        b.title = acik ? 'Basit mod açık — kapatınca sunum modu her sayfada' : 'Basit mod: ders modu yalnız yakınlaştırmayla; vurgu ve cevap yalnız hazır sayfalarda';
-        b.setAttribute('aria-label', 'Basit mod');
+        b.title = acik ? 'Basit mod açık — sunum moduna geçmek ya da farkı görmek için dokun' : 'Sunum modu açık — basit moda geçmek ya da farkı görmek için dokun';   /* AÇIK MOD YAZAR (22.12.2026, Padlet): kitapyan.js ile aynı */
+        b.setAttribute('aria-label', acik ? 'Basit mod (mod seç)' : 'Sunum modu (mod seç)');
         document.documentElement.classList.toggle('kz-by-yok', acik && basitTercih().yon === 'yok');   /* BASİT MOD AYARLARI (veri geç gelir) */
       } catch (e) { }
     }
@@ -7161,6 +7172,7 @@
        tıkladığımda mevcut etkinlik otomotik kapansın, diğerinde ses varsa o başlasın". */
     function dsEtkKapat() {
       clearTimeout(DS_ZT); clearTimeout(DS_SES); DS_DVBEK = null; dsSorKapat();
+      if (DS_KC) { clearTimeout(DS_KC.t); DS_KC = null; }                /* BEKLEYEN KISIM DA DÜŞER (22.12.2026): kapatılan ses birkaç saniye sonra kendiliğinden çalmasın */
       try { var a = mdKitapSes(), kb = document.getElementById('calarKapat'); if (a && a.getAttribute('src') && kb) kb.click(); else if (a && !a.paused) a.pause(); } catch (e) { }
       try { if (MD.calar && !MD.calar.hidden) { var x = MD.calar.querySelector('.kapat'); if (x) x.click(); } } catch (e) { }
       try { if (ZS.el && !ZS.el.paused) ZS.el.pause(); } catch (e) { }
@@ -7493,6 +7505,16 @@
     /* KISIM BİTİNCE UZAKLAŞMAZ (06.12.2026) — öğretmen: «102 de bi kısım ses bitince uzaklaştı neden»: kısım bitince cevap adımına
        geçiş (cevaplar dokunulur olsun) büyütmeyi değiştirmez; görünüm o kısmın kutusunda kalır. İleri ile gelince eskisi gibi. */
     function dsKcCevapAdimi() { DS.kcz = 1; try { dsAdimaGit(DS_KC.j, true); } finally { DS.kcz = 0; } }
+    /* SONRAKİ ETKİNLİKTE ÖNCEKİNİN SESİ SÜRMEZ (22.12.2026, Padlet 5/1 s.15, 29, 44, 67): öğretmen aynı sayfada başka etkinliğe
+       geçince çalan ses ve çubuğu kapanır; ses iki etkinliğe ortaksa ya da geçişi sesin kendisi yaptıysa (dsSesle) sürer. */
+    function dsEtkGecisSus(s, once, i) {
+      if (DS.sesle || once < 0 || i < 0 || i === once) return;
+      var L = dsAdimlar(s), G = dsEtkinlikler(s), bul = function (k) { return G.filter(function (g) { return k >= g.bas && k <= g.son; })[0]; };
+      if (i >= L.length || once >= L.length) return;
+      var g0 = bul(once), g1 = bul(i); if (!g0 || !g1 || g0 === g1) return;
+      var a0 = dsEtkSesleri(s, g0), a1 = dsEtkSesleri(s, g1);
+      if (a0.some(function (x) { return a1.indexOf(x) < 0; })) dsEtkKapat();
+    }
     function dsAdimaGit(i, yolla, m) {
       dsKisimSayfaDon();                                                /* KISIM ÖBÜR SAYFADA: görünüm etkinliğin sayfasına döner */
       var L = dsAdimlar(DS.s); if (!L.length) { dsBarYaz(); return; }
@@ -7503,6 +7525,7 @@
         while (i >= 0 && i < L.length && L[i].t === 'eb') i += yonE;
         i = Math.max(-1, Math.min(L.length, i));
       }
+      if (!dsIzleyen()) dsEtkGecisSus(DS.s, onceI, i);
       DS.i = i;
       if (DS.taban > -1 && i >= 0 && i < DS.taban) DS.taban = -1;     /* ETKİNLİK DEĞİŞİNCE: önceki etkinliğe dönüldü: her şey eskisi gibi */
       DS.m = (i >= 0 && i < L.length) ? dsIsaretSinir(L[i], m) : 0;   /* İŞARETLER TEK TEK: açık işaret (m yoksa adımın ilk hâli) */
@@ -8335,7 +8358,9 @@
           var Ly = dsAdimlar(o.s);
           for (var ky = Math.min(DS.i, Ly.length - 1); ky >= 0 && DS.s === o.s; ky--) {
             var ay = Ly[ky]; if (!ay) continue;
-            if (ay.t === 'yakin' && dsBantVar(ay) && +ay.y1 <= p.y1 + 0.5 && +ay.y2 >= p.y2 - 0.5) { dsYakinlas(o.s, ay); dsOdakKaydir(o.s, p, ay); return; }   /* ODAK KAYAR · ODAK ORTALAR */
+            if (ay.t === 'yakin' && dsBantVar(ay) && +ay.y1 <= p.y1 + 0.5 && +ay.y2 >= p.y2 - 0.5) {
+              var ub = dsUzunKisimBandi(o.s, p, ay); if (ub) { dsYakinlas(o.s, ub); return; }   /* CEVAPTA UZAKLAŞIP YAKLAŞMAZ (22.12.2026, Padlet 5/1 s.47, 17, 31, 60, 72): ses takibiyle aynı bant */
+              dsYakinlas(o.s, ay); dsOdakKaydir(o.s, p, ay); return; }   /* ODAK KAYAR · ODAK ORTALAR */
             if (ay.t === 'eb') break;
           }
           return;                                                      /* DERSTE DOKUNMA: kısma dokununca kutusuna yakınlaşma yok, bant kalır */
@@ -10418,7 +10443,7 @@
       DS_SESON = imza;
       if (j === DS.i && m === DS.m) return;
       if (!geri && (j < DS.i || (j === DS.i && m < DS.m))) return;   /* öğretmen önde: zamanı gelince sürer, geri çekmez */
-      if (j !== DS.i) dsAdimaGit(j, true, m); else dsIsaretAdim(m, true);
+      if (j !== DS.i) { DS.sesle = 1; try { dsAdimaGit(j, true, m); } finally { DS.sesle = 0; } } else dsIsaretAdim(m, true);
     }
     function ksDikkatJ(P, t, vj) {                                    /* DİKKAT VURGUSU SÜRÜKLE (02.12.2026): db/ds'li kısmın sarı kutusu kendi aralığında */
       var c = -1, i, p, a, e;
@@ -10862,6 +10887,16 @@
       return hd;
     }
     var KS_TKZ = null;
+    /* UZUN ETKİNLİKTE KISIM BANDI (06.12.2026): etkinlik ekrana sığmıyorsa yalnız kısmın bandı; sığıyorsa null */
+    function dsUzunKisimBandi(s, p, hd) {
+      try {
+        if (!DS.aktif || !ksVurguVar(p) || !dsBantVar(hd) || hd.ay || +hd.yk > 0) return null;
+        var eb = dsEtkinlikBandi(s, hd), g = dsSayfaKutu(s);
+        if (eb && !DS_EBS && g.en > 0 && g.h > 0 && g.boy * (dsYuzde(eb.y2, 100) - dsYuzde(eb.y1, 0)) / 100 * (g.w / g.en * 0.985) > g.h * 0.9)
+          return { t: 'yakin', ay: 1, x1: 0, x2: 100, y1: Math.max(0, +p.y1 - 3), y2: Math.min(100, +p.y2 + 3) };
+      } catch (e) { }
+      return null;
+    }
     function ksTakip(K, i, zorla) {
       if (zorla === undefined) zorla = true;
       if (!zorla && KS_TKZ && KS_TKZ.i === i && Date.now() - KS_TKZ.t < 400) zorla = true;   /* KISMA DOKUNUŞ EZİLMEZ (06.12.2026) */
@@ -10873,13 +10908,7 @@
           if (!DS.aktif && !kzDokunBuyut()) return;
           if (!zorla && (!ksVurguVar(p) || dsYerGorunur(p.sayfa, p))) return;   /* çalarken: vurgu ekrandaysa dokunma */
           var hd = ksTakipBant(K, p, zorla); if (!hd) return;
-          try {                                                        /* UZUN ETKİNLİKTE KISIM BANDI (06.12.2026): etkinlik ekrana sığmıyorsa yalnız kısmın bandı */
-            if (DS.aktif && ksVurguVar(p) && !hd.ay && !(+hd.yk > 0)) {
-              var eb2 = dsEtkinlikBandi(p.sayfa, hd), g2 = dsSayfaKutu(p.sayfa);
-              if (eb2 && !DS_EBS && g2.en > 0 && g2.h > 0 && g2.boy * (dsYuzde(eb2.y2, 100) - dsYuzde(eb2.y1, 0)) / 100 * (g2.w / g2.en * 0.985) > g2.h * 0.9)
-                hd = { t: 'yakin', ay: 1, x1: 0, x2: 100, y1: Math.max(0, +p.y1 - 3), y2: Math.min(100, +p.y2 + 3) };
-            }
-          } catch (e) { }
+          hd = dsUzunKisimBandi(p.sayfa, p, hd) || hd;
           DS_KY = p.sayfa + ':' + [hd.x1, hd.y1, hd.x2, hd.y2].join(',');
           dsYakinlas(p.sayfa, hd);
         } catch (e) { }

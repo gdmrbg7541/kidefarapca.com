@@ -1513,7 +1513,8 @@
     function boyut() { var w = A.clientWidth, h = A.clientHeight; if (!w) return; P.classList.toggle('kv-mini', w < 560 || h < 430); P.classList.toggle('kv-alcak', h < 330); }   /* MOBİLDE AKORDİYON */
     try { new ResizeObserver(boyut).observe(A); } catch (e) { window.addEventListener('resize', boyut); }
     function goster() { P.classList.remove('kv-gizle'); clearTimeout(gz); gz = setTimeout(function () { if (!v.paused && ay.hidden) P.classList.add('kv-gizle'); }, 2600); }
-    function oynat() { if (v.paused || v.ended) { var p = v.play(); if (p && p.catch) p.catch(function () { }); } else v.pause(); goster(); }
+    function oynat() { if (!P.classList.contains('acik') && !tamMi()) return;   /* KAPALI PENCERE ÇALMAZ (22.12.2026) */
+      if (v.paused || v.ended) { var p = v.play(); if (p && p.catch) p.catch(function () { }); } else v.pause(); goster(); }
     function atla(s) { if (v.duration) v.currentTime = Math.max(0, Math.min(v.duration - 0.1, v.currentTime + s)); goster(); }
     function tamMi() { return (document.fullscreenElement || document.webkitFullscreenElement) === A; }
     function tamEkran() {
