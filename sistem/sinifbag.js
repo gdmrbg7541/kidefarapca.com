@@ -265,11 +265,14 @@
         var s = document.createElement('style');
         s.id = 'sbOkulStil';
         s.textContent = [
-            /* pencerenin arka perdesi mat olsun: arkada site görünmesin */
+            /* TAM BOY (23.12.2026) — öğretmen: "sınıflarım kısmında kısmi görünmesin okul svg si, normalde okul
+               svg sinde okul ve sınıf tasarımı ... aynı olmalı". Bu sekmede bina pencere içinde değil: anasayfadaki
+               Sınıflarım gibi sayfanın tamamını kaplar (ölçüler sistem/siniflarim.js › .sn-okul-ici). */
             'html.' + YALNIZ_OKUL + ' #llOkulPopup{',
-            '  background:#EEF1F5 !important; backdrop-filter:none !important; }',
-            /* pencere bu sekmede tek başına: biraz daha geniş dursun */
-            'html.' + YALNIZ_OKUL + ' #llOkulPopup .okul-panel{ max-height:94vh; }'
+            '  background:#FFF8F2 !important; backdrop-filter:none !important; padding:0; align-items:stretch; }',
+            'html.' + YALNIZ_OKUL + ' #llOkulPopup .okul-panel{ max-width:none; max-height:none; border-radius:0; box-shadow:none; }',
+            'html.' + YALNIZ_OKUL + ' #llOkulPopup .okul-baslik{ display:none; }',
+            'html.' + YALNIZ_OKUL + ' #llOkulPopup .okul-icerik{ padding:22px 18px 24px; }'
         ].join('\n');
         (document.head || document.documentElement).appendChild(s);
         document.documentElement.classList.add(YALNIZ_OKUL);

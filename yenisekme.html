@@ -6,14 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <title>Yeni sekme</title>
-<!-- YENİ SEKME + SINIFLARIM (23.12.2026) — öğretmen: "yukarda + sekme olsun basılınca anasayfa, oyunlar kategorisi gibi bir çok
-     seçenek olsun ve çok güzel görünsün bu akordiyon sistemler" · "öğretmen siteye giriş yaptığında otomatik olarak bir sekmede
-     sınıflar hazır olsun, o sekmeye girince sınıflar ve varsa kurumlar akordiyon şekilde açılsın".
-       yenisekme.html              «+» düğmesi: site bölümleri + (öğretmende) Sınıflarım. Seçilen sayfa BU sekmede açılır.
-       yenisekme.html?g=siniflar   ilk günkü «Sınıflarım»; artık okul binasına (index.html?okul=1) gider. Sınıflar hep ayrı sekmede açılır.
-       yenisekme.html?g=oyunlar    tek bölüm (sabit sekmeler için): oyunlar, kitaplar, temel-beceriler, sinifici-materyaller…
-     Bölümler ana sayfadan (index.html) okunur: oraya eklenen kart burada da çıkar. Kodu: sistem/yenisekme.js -->
-<link rel="stylesheet" href="sistem/yenisekme.css?v=fed69e15">
+<!-- YENİ SEKME (23.12.2026): «+» düğmesinin ızgarası ve kategori listeleri (?g=oyunlar, kitaplar, temel-beceriler, sinifici-materyaller…).
+     Ana sayfada bu sayfa yüklenmez, gömülü çizilir (sistem/sekme.js › gomuAc); dosya kumanda ve doğrudan açılış içindir.
+     Kartlar ana sayfadan (index.html) okunur: oraya eklenen kart burada da çıkar. ?g=siniflar → okul binası. Kodu: sistem/yenisekme.js -->
+<link rel="stylesheet" href="sistem/yenisekme.css?v=3a3ae9b6">
 <link rel="stylesheet" href="arakom.css?v=896e5892">
 </head>
 <body data-kd-dil="yok">
@@ -21,10 +17,8 @@
   <h1 id="ytBaslik">Yeni sekme</h1>
   <div id="ytListe" aria-busy="true"></div>
 </main>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 <script src="sistem/dil.js?v=52ce9e11"></script>
-<script src="sistem/yenisekme.js?v=2e88c7a5"></script>
+<script src="sistem/sekme.js?v=10d7c1a4"></script>
+<script src="sistem/yenisekme.js?v=ccd77110"></script>
 </body>
 </html>
