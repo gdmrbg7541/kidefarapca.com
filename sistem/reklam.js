@@ -30,7 +30,7 @@
   'use strict';
   if (window.KidefReklam) return;
 
-  var YAYINCI = '';
+  var YAYINCI = 'ca-pub-2902324820253079';
   var YERLER = [
     { sayfa: 'index.html', sonra: '#oyunlar', birim: '' },
     { sayfa: 'index.html', once: '#home-hub-section .site-footer', birim: '' },
