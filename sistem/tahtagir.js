@@ -139,6 +139,13 @@
        - Pencerenin ana görünümünde, hatırlanan cihaz şu an açıksa tek dokunuşluk «<ad> ile bağlan» düğmesi; altında
          «Hatırlanan cihazlar: … · Unut» (Unut yalnız bu cihazın listesini siler). 180 gün kullanılmayan kayıt düşer.
        - Kural değişikliği yok (tahtaCevap.<kimlik>.h ve istekCevap/<kimlik>/h yeni alan; sahibinin belgesi / kendi dalı).
+   · YALNIZ ADI OLAN VE GİRİŞLİ CİHAZLAR (23.12.2026) — öğretmen: "yansıtılacak cihazlar hafızada tutulmasın ... sadece o cihaz
+     isimlendirilmişse ve aynı hesapla giriş yapılmışsa görünsün".
+       - Listeler, «Cihaz bulundu» ve durum satırı yalnız AD VERİLMİŞ ve şu an bu hesapla girişli cihazları gösterir (gorunurMu).
+         Adsız cihaz («Telefon 7QX» biçimi: ad kimliğin son 3 harfiyle biter) hiç görünmez; ad verilince hemen listeye gelir.
+       - Çıkış yapmış cihaz (cihazlar.<kimlik>.kapali, cevabından sonra) hemen düşer.
+       - «Hatırlanan cihazlar» satırı da yalnız şu an açık olanları yazar; adsız cihaz hatırlanmaz (guvenOku / guvenEkle;
+         sistem/tahta.js'te aynısı), eskiden hatırlanmış adsız kayıtlar düşer.
    Motor ve veritabanı kuralı: sistem/tahta.js.
    ===================================================================== */
 (function () {
@@ -521,7 +528,9 @@
     durumDinle = null; yayin = null; izle = null; yayinOkundu = false; izleOkundu = false; ekran = null; ekranOkundu = false; hazir = null;
   }
   function yayinVar() { return !!(yayin && yayin.cevrimici); }
+  /* yansıtma sürerken bağlı bütün ekranlar; yokken yalnız listede görünebilenler (adlı ve girişli — 23.12.2026) */
   function tahtaSayisi() {
+    if (!yayinVar()) return tahtalar().length;
     var n = 0;
     if (izle) for (var k in izle) if (Object.prototype.hasOwnProperty.call(izle, k) && izle[k] && izle[k].cevrimici && izle[k].cihaz !== 'bilgisayar') n++;
     return n;
@@ -702,7 +711,7 @@
       return;
     }
     var alt = b.adli ? (b.kayitli ? kd('th.p_ad_kayitli', 'Bu cihaz · kayıtlı cihazlarında') : kd('th.p_ad_bu', 'Bu cihaz'))
-                     : kd('th.p_ad_ipucu', 'Ad verirsen kayıtlı cihazlarına eklenir; öbür cihazlarda bu adla görünür.');
+                     : kd('th.p_ad_ipucu', 'Ad vermezsen öbür cihazların listesinde görünmez.');
     y.innerHTML = '<div class="thg-ad' + (b.adli ? '' : ' adsiz') + '" id="thgAd"><span class="thg-adsim">' + sim + '</span>' +
       '<span class="thg-adyazi"><b>' + (b.adli ? kac(b.ad) : kac(kd('th.p_ad_adsiz', 'Adsız cihaz')) + ' <i>· ' + kac(b.varsayilan) + '</i>') + '</b>' +
       '<small>' + kac(alt) + '</small></span>' +
@@ -818,7 +827,7 @@
     if (izle) for (var k in izle) {
       if (!Object.prototype.hasOwnProperty.call(izle, k)) continue;
       var t = izle[k];
-      if (t && t.cevrimici && t.cihaz === 'tahta') l.push({ kimlik: t.kimlik || k, ad: t.ad || '', sinif: t.sinif || '', sinifAcik: !!t.sinifAcik });
+      if (t && t.cevrimici && t.cihaz === 'tahta' && (t.kimlik === kimlik() || gorunurMu(t.kimlik || k, t.ad))) l.push({ kimlik: t.kimlik || k, ad: t.ad || '', sinif: t.sinif || '', sinifAcik: !!t.sinifAcik });
     }
     l.sort(function (a, b) { return (a.ad || a.kimlik) < (b.ad || b.kimlik) ? -1 : 1; });
     return l;
@@ -852,7 +861,7 @@
       var kim = String(h.kimlik || k);
       if (kim === ben || gor[kim]) continue;
       if (!Yn[kim]) continue;                         /* YALNIZ AÇIK CİHAZLAR (07.12.2026): sitesi şu an ekranda değil — yoklamaya cevap vermedi */
-      if (kapatilanMi(kim)) continue;                 /* kaldırıldı / çıkış yaptırıldı (09.12.2026) */
+      if (!gorunurMu(kim, Yn[kim].ad, Yn[kim].t)) continue;      /* adsız, çıkış yapmış ya da kaldırılmış (23.12.2026) */
       gor[kim] = 1;
       l.push({ kimlik: kim, ad: String(h.ad || '') || tahtaAdi({ kimlik: kim }), acik: true, sinif: '', sinifAcik: false, ben: false, izle: false });
     }
@@ -968,8 +977,8 @@
       ? '<div class="thg-ara"><svg class="thg-tik" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span>' +
         kac(kd('th.p_ara_durdu', 'Arama durdu — ekrana dokununca yeniden aranır')) + '</span></div>'
       : '<div class="thg-ara"><span class="thg-radar" aria-hidden="true"></span><span>' + kac(kd('th.p_araniyor', 'Cihaz aranıyor…')) + '</span></div>';
-    var ipucu = g === 'kumanda' ? kd('th.p_ara_ipucu3', 'Tahtada siteyi bu hesapla aç: burada görünür; dokununca tahtada onay istenir.')
-                                : kd('th.p_ara_ipucu_k', 'Telefonda ya da bilgisayarda siteyi bu hesapla aç: burada görünür; dokununca orada onay istenir.');
+    var ipucu = g === 'kumanda' ? kd('th.p_ara_ipucu3', 'Tahtada siteyi bu hesapla aç ve tahtaya ad ver: burada görünür; dokununca tahtada onay istenir.')
+                                : kd('th.p_ara_ipucu_k', 'Telefonda ya da bilgisayarda siteyi bu hesapla aç ve cihaza ad ver: burada görünür; dokununca orada onay istenir.');
     el.innerHTML = ust + '<div class="thg-ipucu">' + kac(ipucu) + ' ' +
       kac(kd('th.p_ara_ipucu_arka', 'Site orada arka plandaysa o cihazda «Akıllı tahta» penceresinden bildirimlere izin ver.')) + '</div>';
   }
@@ -1239,12 +1248,23 @@
     var c = FB.v && FB.v.cihazlar && typeof FB.v.cihazlar === 'object' ? FB.v.cihazlar[k] : null;
     return !!(c && typeof c === 'object' && (c.kaldir || c.cik));
   }
+  /* AD VERİLMEMİŞ mi (23.12.2026): boş ya da «Tür + kimliğin son 3 harfi» (hesap/cihazlar.js adliMi ile aynı ölçü) */
+  function adsizMi(ad, k) {
+    ad = String(ad || '').trim().toUpperCase();
+    return !ad || new RegExp('(^|\\s)' + String(k || '').slice(-3).toUpperCase() + '$').test(ad);
+  }
+  /* listede görünebilir mi: adı var, kaldırılmamış, çıkış yapmamış. t: cihazın son cevabı (kapali ile aynı cihazın saati) */
+  function gorunurMu(k, ad, t) {
+    if (adsizMi(ad, k) || kapatilanMi(k)) return false;
+    var c = FB.v && FB.v.cihazlar && typeof FB.v.cihazlar === 'object' ? FB.v.cihazlar[k] : null;
+    return !(t && c && +c.kapali >= +t);
+  }
   function acikCihazlar() {
     var l = [], gor = {}, Yn = yanitlayanlar();
     for (var k in Yn) {
       if (!sahip(Yn, k)) continue;
-      if (kapatilanMi(k)) continue;
       var r = Yn[k];
+      if (!gorunurMu(k, r.ad, r.t)) continue;
       gor[k] = 1;
       l.push({ kimlik: k, ad: String(r.ad || '').slice(0, 40) || tahtaAdi({ kimlik: k }), tur: SIM_TUR[r.tur] ? String(r.tur) : 'bilgisayar', izle: false, ab: !!r.ab });
     }
@@ -1304,7 +1324,7 @@
     try { v = JSON.parse(localStorage.getItem(GUVEN_A) || '{}') || {}; } catch (e) { v = {}; }
     if (typeof v !== 'object') return {};
     var c = {};
-    for (var k in v) if (sahip(v, k) && KIMLIK_RE.test(k) && v[k] && Date.now() - (+v[k].t || 0) < GUVEN_SURE) c[k] = v[k];
+    for (var k in v) if (sahip(v, k) && KIMLIK_RE.test(k) && v[k] && !adsizMi(v[k].ad, k) && Date.now() - (+v[k].t || 0) < GUVEN_SURE) c[k] = v[k];
     return c;
   }
   function guvenYaz(v) {
@@ -1312,7 +1332,7 @@
   }
   function guvenli(k) { return !!(k && sahip(guvenOku(), k)); }
   function guvenEkle(k, ad, r) {
-    if (!k || !KIMLIK_RE.test(k) || k === kimlik()) return;
+    if (!k || !KIMLIK_RE.test(k) || k === kimlik() || adsizMi(ad, k)) return;      /* adsız cihaz hatırlanmaz (23.12.2026) */
     var G = guvenOku();
     G[k] = { ad: String(ad || '').slice(0, 40), r: r === 'yansit' ? 'yansit' : 'izle', t: Date.now() };
     guvenYaz(G);
@@ -1322,9 +1342,9 @@
     var el = $('thgHatir');
     if (!el) return;
     var G = guvenOku(), adlar = [];
-    for (var k in G) if (sahip(G, k)) adlar.push(G[k].ad || tahtaAdi({ kimlik: k }));
-    if (!adlar.length) { el.hidden = true; el.innerHTML = ''; return; }
     l = l || acikCihazlar();
+    l.forEach(function (x) { if (sahip(G, x.kimlik)) adlar.push(x.ad || G[x.kimlik].ad); });      /* yalnız şu an açık olanlar (23.12.2026) */
+    if (!adlar.length) { el.hidden = true; el.innerHTML = ''; return; }
     var d = [];
     l.forEach(function (x) {
       var g = G[x.kimlik];

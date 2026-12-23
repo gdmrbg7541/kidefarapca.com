@@ -3161,12 +3161,17 @@
   /* TAHTAYI HATIRLA (13.12.2026) — sistem/tahtagir.js ile aynı kayıt (kidef_tahta_guven = { <kimlik>: { ad, r, t } };
      r: öbür cihazın olduğu şey). Hatırlanan kumandanın isteği kart sormadan onaylanır; kartta «Bu cihazı hatırla» kutusu. */
   var GUVEN_A = 'kidef_tahta_guven', GUVEN_SURE = 180 * 864e5;
+  /* ad verilmemiş cihaz hatırlanmaz (23.12.2026; sistem/tahtagir.js adsizMi ile aynı): boş ya da «Tür + kimliğin son 3 harfi» */
+  function guvenAdsiz(ad, k) {
+    ad = String(ad || '').trim().toUpperCase();
+    return !ad || new RegExp('(^|\\s)' + String(k || '').slice(-3).toUpperCase() + '$').test(ad);
+  }
   function guvenOku() {
     var v = {};
     try { v = JSON.parse(localStorage.getItem(GUVEN_A) || '{}') || {}; } catch (e) { v = {}; }
     if (typeof v !== 'object') return {};
     var c = {};
-    for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k) && /^[a-z0-9]{8,24}$/.test(k) && v[k] && Date.now() - (+v[k].t || 0) < GUVEN_SURE) c[k] = v[k];
+    for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k) && /^[a-z0-9]{8,24}$/.test(k) && v[k] && !guvenAdsiz(v[k].ad, k) && Date.now() - (+v[k].t || 0) < GUVEN_SURE) c[k] = v[k];
     return c;
   }
   function guvenYaz(v) {
@@ -3257,7 +3262,7 @@
     IST.bitti = true;
     u['istek/' + KIMLIK] = null;                                /* istek kalkar ve cevap gelir: tek yazış (kumanda ikisini birlikte görür) */
     /* TAHTAYI HATIRLA (13.12.2026): kutu işaretliyse iki cihaz birbirini hatırlar (cevapta h: 1); işaretsiz onayda unutulur */
-    var hatEl = $('thOnayHat'), hat = d === 'onay' && (IST.oto || !hatEl || hatEl.checked);
+    var hatEl = $('thOnayHat'), hat = d === 'onay' && !guvenAdsiz(IST.ad, k) && (IST.oto || !hatEl || hatEl.checked);
     if (d === 'onay' && k) {
       var G = guvenOku();
       if (hat) G[k] = { ad: IST.ad, r: 'yansit', t: Date.now() }; else delete G[k];
