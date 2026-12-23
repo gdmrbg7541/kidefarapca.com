@@ -228,6 +228,8 @@
     '@media (max-width:640px){.ks-dug span{display:none}.ks-sekme{min-width:84px;max-width:150px}}',
     '@media (max-width:1000px){.ks-dug.cik span{display:none}}',
     '.ks-cerceve{position:fixed;left:0;top:var(--ks-y,42px);width:100%;height:calc(100% - var(--ks-y,42px));border:0;background:#fff;z-index:2400;display:block}',
+    /* sayfa gelene kadar boş beyaz değil, dönen halka: basışın işlediği hemen belli olsun */
+    '.ks-cerceve.yukleniyor{background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Ccircle cx=%2724%27 cy=%2724%27 r=%2719%27 fill=%27none%27 stroke=%27%23dbe7e4%27 stroke-width=%275%27/%3E%3Cpath d=%27M24 5a19 19 0 0 1 19 19%27 fill=%27none%27 stroke=%27%2316A085%27 stroke-width=%275%27 stroke-linecap=%27round%27%3E%3CanimateTransform attributeName=%27transform%27 type=%27rotate%27 from=%270 24 24%27 to=%27360 24 24%27 dur=%27.9s%27 repeatCount=%27indefinite%27/%3E%3C/path%3E%3C/svg%3E") center/52px no-repeat}',
     '.ks-cerceve.gizli{visibility:hidden;z-index:-1;pointer-events:none}',
     /* ana sayfaya gömülü sekme: site pencerelerinin (z 1000+) altında, başlığın üstünde */
     '.ks-gom{z-index:990;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#eef4f3}',
@@ -750,11 +752,11 @@
   function cerceveAc(t) { var g = gomuTur(t.u); if (g) gomuAc(t, g); else cerceve(t); }
   function cerceve(t) {
     var f = document.createElement('iframe');
-    f.className = 'ks-cerceve gizli';
+    f.className = 'ks-cerceve gizli yukleniyor';
     f.title = t.ad || 'Sekme';
     f.setAttribute('allow', 'fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; screen-wake-lock');
     f.setAttribute('allowfullscreen', '');
-    f.addEventListener('load', function () { if (t.f !== f) return; try { baglan(f.contentWindow); } catch (e) { } });
+    f.addEventListener('load', function () { f.classList.remove('yukleniyor'); if (t.f !== f) return; try { baglan(f.contentWindow); } catch (e) { } });
     f.src = t.u;
     t.f = f;
     document.body.appendChild(f);
@@ -954,7 +956,8 @@
         d.exitFullscreen = function () { return asilOge.get.call(d) ? asilCik.call(d) : TAM.kapat(); };
       }
     } catch (e) { }
-    if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { adAl(t, w); }); else adAl(t, w);
+    var geldi = function () { if (t.f) t.f.classList.remove('yukleniyor'); adAl(t, w); };
+    if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', geldi); else geldi();
     w.addEventListener('load', function () {
       adAl(t, w);
       try { new w.MutationObserver(function () { adAl(t, w); }).observe(d.head, { childList: true, subtree: true, characterData: true }); } catch (e) { }       /* başlık sonradan değişirse */

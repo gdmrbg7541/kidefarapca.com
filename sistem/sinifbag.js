@@ -51,9 +51,10 @@
     var PERDE_ID = 'sbPerde';
     var YALNIZ = 'sb-yalniz-sinif';   /* <html> işareti: bu sekme sınıf sekmesi */
     var YALNIZ_OKUL = 'sb-yalniz-okul'; /* <html> işareti: bu sekme okul sekmesi */
-    var KORUMA_SURE = 20000;     /* görünümü koruma süresi (ms) — bulut
+    var KORUMA_SURE = 60000;     /* görünümü koruma süresi (ms) — bulut
                                     verisi geç gelebiliyor, panel ancak o
                                     zaman gerçekten açılıyor */
+    var DOKUNUS_PAYI = 1200;     /* ekran bir dokunuştan bu kadar sonra değiştiyse öğretmen değiştirmiştir (ms) */
     var KARARLI = 2;             /* kaç yoklama yerinde kalırsa perde kalkar */
     var YOKLAMA = 150;           /* koruma yoklama aralığı (ms) — perde liste
                                     hazır olduktan sonra boşuna beklemesin */
@@ -207,7 +208,8 @@
             (bilgi.kurum ? '<div class="sb-kurum">' + kac(bilgi.kurum) + '</div>' : '') +
             '<div class="sb-cubuk"><i></i></div>' +
             '<div class="sb-alt">liste açılıyor…</div>';
-        p.addEventListener('click', function () { dur(); perdeKapa(); });
+        var acilis = Date.now();
+        p.addEventListener('click', function () { if (Date.now() - acilis > 15000) { dur(); perdeKapa(); } });      /* sabırsız dokunuş açılışı bozmasın; takıldıysa perde kalkar */
         (document.body || document.documentElement).appendChild(p);
 
         /* body henüz yoksa (betik <head> içinde) hazır olunca taşı. */
@@ -483,30 +485,41 @@
     }
 
     /* ----------------------------------------------------- KORUMA --- */
-    var korumaZaman = null, elDegdi = false, basarili = false;
-    function elDegdiYaz() { elDegdi = true; }
+    /* İLK BASIŞTA AÇILMIYORDU (23.12.2026) — öğretmen: "bi sınıfa basınca açılmıyor ikinci üçüncü seferde açılıyor".
+       İki sebep vardı, ikisi de oturum ve bulut verisi geç gelince (yavaş bilgisayar) ortaya çıkıyordu:
+         · Sınıf yerel kopyadan açılınca koruma hemen bitiyordu; ardından oturum gelince initApp anasayfaya
+           geçiyor, bulut verisi gelince de panel boşalıyordu. Sekmede sınıf yerine anasayfa kalıyordu.
+         · Beklerken ekrana dokunmak korumayı durduruyordu: sınıf hiç açılmıyordu.
+       Artık koruma KORUMA_SURE boyunca sürer. Ekran kendiliğinden değiştiyse sınıf geri açılır; öğretmenin
+       dokunuşundan hemen sonra değiştiyse (başka sınıf, başka bölüm) onun seçimi kalır ve koruma biter. */
+    var korumaZaman = null, basarili = false, sonDokunus = 0;
+    function dokunusYaz() { sonDokunus = Date.now(); }
     function dur() {
-        if (korumaZaman) { clearInterval(korumaZaman); korumaZaman = null; }
-        document.removeEventListener('pointerdown', elDegdiYaz, true);
-        document.removeEventListener('keydown', elDegdiYaz, true);
+        if (korumaZaman) { clearTimeout(korumaZaman); korumaZaman = null; }
+        document.removeEventListener('pointerdown', dokunusYaz, true);
+        document.removeEventListener('keydown', dokunusYaz, true);
     }
 
     function koru(h) {
+        dur();
         var bitis = Date.now() + KORUMA_SURE, kararli = 0;
-        document.addEventListener('pointerdown', elDegdiYaz, true);
-        document.addEventListener('keydown', elDegdiYaz, true);
-        korumaZaman = setInterval(function () {
-            /* Öğretmen ekrana dokunduysa karışma: onun tıklaması kazanır. */
-            if (elDegdi || Date.now() > bitis) {
-                dur(); perdeKapa();
-                if (!basarili) basligiGeriVer();   /* açılamadı: başlık geri */
-                return;
-            }
-            if (!yerindeMi(h)) { kararli = 0; uygula(h); return; }
-            basarili = true;
-            kararli++;
-            if (kararli >= KARARLI) { dur(); perdeKapa(); }
-        }, YOKLAMA);
+        document.addEventListener('pointerdown', dokunusYaz, true);
+        document.addEventListener('keydown', dokunusYaz, true);
+        (function bak() {
+            korumaZaman = setTimeout(function () {
+                if (Date.now() > bitis) {
+                    dur(); perdeKapa();
+                    if (!basarili) basligiGeriVer();   /* açılamadı: başlık geri */
+                    return;
+                }
+                if (yerindeMi(h)) {
+                    basarili = true;
+                    if (++kararli === KARARLI) perdeKapa();
+                } else if (basarili && Date.now() - sonDokunus < DOKUNUS_PAYI) { dur(); return; }
+                else { kararli = 0; if (hazirMi(h)) uygula(h); }
+                bak();
+            }, kararli >= KARARLI ? YOKLAMA * 2 : YOKLAMA);
+        })();
     }
 
     function ac(h) {
@@ -566,13 +579,15 @@
         var zaman = setInterval(function () {
             tur++;
             if (hazirMi(hedef)) { clearInterval(zaman); ac(hedef); adresIzle(); return; }
-            if (tur > 125) {                      /* ~15 sn: açılamadı */
+            if (tur > 250) {                      /* ~30 sn: açılamadı */
                 clearInterval(zaman); perdeKapa(); basligiGeriVer(); sekmeAdi('');
             }
         }, 120);
     }
 
     window.KidefSinifBag = {
+        /* bu sekme bir sınıfın sekmesi mi: oturum gelince anasayfaya geçilmez (sistem/router.js › initApp) */
+        sinifSekmesi: function () { return !!parametre() && document.documentElement.classList.contains(YALNIZ); },
         adres: adres, parametre: parametre, sekmeAdi: sekmeAdi,
         ac: ac, perdeKapa: perdeKapa,
         basligiGeriVer: basligiGeriVer,
