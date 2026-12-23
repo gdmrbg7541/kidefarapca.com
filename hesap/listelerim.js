@@ -5640,6 +5640,18 @@ function llOkulSinifSec(lId, cId) {
             return;
         }
     } catch (e) { }
+    /* SİTE İÇİ SEKME (23.12.2026) — öğretmen: "sınıflarım sekmesi okul svg si olarak görünsün, her sınıf ayrı bi
+       sekme olarak açılsın". Bina sitenin kendi sekmesindeyse (sistem/sekme.js) ya da kumandadaysa (sistem/tahta.js)
+       sınıf yeni sekmede açılır, bina açık kalır. Tarayıcı sekmesinde 06.10.2026'daki davranış sürer. */
+    try {
+        var _siteSekmesi = !!window.__kidefSekme;
+        try { _siteSekmesi = _siteSekmesi || (window.parent !== window && !!window.parent.KidefTahta && window.parent.KidefTahta.sekmeVar()); } catch (e2) { }
+        if (_siteSekmesi && window.KidefSinifBag && window.KidefSinifBag.yalnizOkul && /[?&]okul=1(?:&|$)/.test(location.search || '')) {
+            window.open(window.KidefSinifBag.adres(lId, cId), '_blank');
+            window.KidefSinifBag.kapiSifirla();
+            return;
+        }
+    } catch (e) { }
     try {
         if (window.KidefSinifBag && window.KidefSinifBag.yalnizOkul &&
             typeof window.KidefSinifBag.sinifaGec === 'function') {

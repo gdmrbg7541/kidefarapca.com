@@ -1,5 +1,5 @@
 /* =====================================================================
-   KİDEF · YENİ SEKME ve SINIFLARIM sayfası          (sistem/yenisekme.js)
+   KİDEF · YENİ SEKME sayfası                        (sistem/yenisekme.js)
    ---------------------------------------------------------------------
                                                             23.12.2026
    Bkz. yenisekme.html. Bölümler ana sayfadaki kartlardan, sınıflar
@@ -15,9 +15,9 @@
     apiKey: 'AIzaSyBGIQPJ_Bjm5I3-QmrrGpLR5MqmG3S5F8w', authDomain: 'kidefarapca-98f9c.firebaseapp.com', projectId: 'kidefarapca-98f9c',
     storageBucket: 'kidefarapca-98f9c.firebasestorage.app', messagingSenderId: '503317118211', appId: '1:503317118211:web:a9c8cf15b854597e0b3d36'
   };
-  var SINIF_SEKMESI = /[?&]g=siniflar(&|$)/.test(location.search);
+  if (/[?&]g=siniflar(&|$)/.test(location.search)) { location.replace('index.html?okul=1'); return; }      /* ilk günkü Sınıflarım adresi: artık okul binası */
   var TEK = (/[?&]g=([a-z-]+)/.exec(location.search) || [])[1] || '';                 /* yalnız bir bölüm: ?g=oyunlar */
-  var LISTE = document.getElementById('ytListe'), DURUM = document.getElementById('ytDurum');
+  var LISTE = document.getElementById('ytListe');
 
   function kd(k, tr) { try { var m = window.KidefDil && window.KidefDil.metin ? window.KidefDil.metin(k, tr) : tr; return m == null ? tr : m; } catch (e) { return tr; } }
   function kac(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -76,7 +76,7 @@
   });
 
   /* ------------------------------------------------------- sınıflar */
-  var OKUL = null, OKUL_BEKLE = true, KIM = null;               /* KIM: {uid} · false = oturum yok · null = henüz belli değil */
+  var OKUL = null, KIM = null;               /* KIM: {uid} · false = oturum yok · null = henüz belli değil */
   function ogrenciMi() {
     var d = yerelAl('kidefDestekDurum');
     return !!(d && (d.rol === 'student' || d.rol === 'parent') && (!KIM || KIM.uid === d.uid));
@@ -110,7 +110,7 @@
   }
   function sinifKart(s, i) {
     return '<a class="yt-s" style="--r:' + SINIF_RENK[i % SINIF_RENK.length] + '" href="index.html?sinif=' + encodeURIComponent(s.l) + '&amp;sube=' + encodeURIComponent(s.c) + '"' +
-      (SINIF_SEKMESI ? ' target="_blank" rel="opener"' : '') + '><b dir="auto">' + kac(s.ad) + '</b>' +
+      ' target="_blank" rel="opener"><b dir="auto">' + kac(s.ad) + '</b>' +
       (s.n ? '<small>' + kac(s.n + ' ' + kd('yt.ogrenci', 'öğrenci')) + '</small>' : '') + '</a>';
   }
   function izgara(S, i) { return '<div class="yt-izgara sinif">' + S.map(function (s) { return sinifKart(s, i); }).join('') + '</div>'; }
@@ -123,20 +123,11 @@
     var D = OKUL ? okulDuzen(OKUL) : [];
     if (!D.length) return '';
     var kurumlu = D.some(function (k) { return k.id; });
-    if (!SINIF_SEKMESI) {
-      return bolum('siniflarim', 'sinif', '#0E7C66', kd('nav.siniflarim', 'Sınıflarım'), say(D.reduce(function (t, k) { return t + toplam(k.sev); }, 0)),
-        D.map(function (k) {
-          return (kurumlu ? '<h2 class="yt-sev" dir="auto" style="color:#0f2a43;font-size:17px">' + kac(k.ad || kd('yt.diger', 'Diğer sınıflar')) + '</h2>' : '') + sevIc(k.sev, 0);
-        }).join(''), true);
-    }
-    if (kurumlu) {
-      return D.map(function (k, i) {
-        return bolum('k:' + k.id, 'okul', SINIF_RENK[i % SINIF_RENK.length], k.ad || kd('yt.diger', 'Diğer sınıflar'), say(toplam(k.sev)), sevIc(k.sev, i), D.length < 4 || !i);
-      }).join('');
-    }
-    return D[0].sev.map(function (l, i, T) {
-      return bolum('l:' + l.id, 'sinif', SINIF_RENK[i % SINIF_RENK.length], l.ad || kd('nav.siniflarim', 'Sınıflarım'), say(l.s.length), izgara(l.s, i), T.length < 5 || !i);
-    }).join('');
+    return bolum('siniflarim', 'okul', '#0E7C66', kd('nav.siniflarim', 'Sınıflarım'), say(D.reduce(function (t, k) { return t + toplam(k.sev); }, 0)),
+      '<div class="yt-izgara"><a class="yt-k" href="index.html?okul=1"><span class="yt-res cizgi dolu" style="--r:#0E7C66">' + SIM.okul + '</span><span>' + kac(kd('yt.okul', 'Okul binası')) + '</span></a></div>' +
+      D.map(function (k) {
+        return (kurumlu ? '<h2 class="yt-sev" dir="auto" style="color:#0f2a43;font-size:17px">' + kac(k.ad || kd('yt.diger', 'Diğer sınıflar')) + '</h2>' : '') + sevIc(k.sev, 0);
+      }).join(''), true);
   }
 
   /* ------------------------------------------------- site bölümleri */
@@ -196,31 +187,26 @@
   /* -------------------------------------------------------------- çiz */
   var imza = '';
   function ciz() {
-    var h = SINIF_SEKMESI ? siniflarHtml() : siteHtml(), ad = SINIF_SEKMESI ? kd('nav.siniflarim', 'Sınıflarım') : kd('yt.yeni', 'Yeni sekme');
+    var h = siteHtml(), ad = kd('yt.yeni', 'Yeni sekme');
     if (TEK === 'kitaplar') ad = kd('yt.kitaplar', 'Ders Kitapları');
     else if (TEK) { BOLUM.forEach(function (b) { if (b[0] === TEK) ad = b[3]; }); (SITE || []).forEach(function (b) { if (b.id === TEK) ad = b.ad; }); }
     document.getElementById('ytBaslik').textContent = ad;
     document.title = ad;
     if (h !== imza) { imza = h; LISTE.innerHTML = h; }
-    LISTE.setAttribute('aria-busy', String(SINIF_SEKMESI ? OKUL_BEKLE && !OKUL : !SITE));
-    DURUM.innerHTML = !SINIF_SEKMESI || h ? '' : OKUL_BEKLE ? kac(kd('yt.yukleniyor', 'Sınıfların yükleniyor…')) :
-      KIM === false ? kac(kd('yt.giris', 'Sınıflarını görmek için giriş yap.')) + ' <a href="index.html?giris=1">' + kac(kd('hesap.giris', 'Giriş yap')) + '</a>' :
-      ogrenciMi() ? '' : kac(kd('yt.bos', 'Henüz sınıf eklemedin. Ana sayfadaki Sınıflarım bölümünden ekleyebilirsin.')) + ' <a href="index.html">' + kac(kd('nav.anasayfa', 'Ana sayfa')) + '</a>';
+    LISTE.setAttribute('aria-busy', String(!SITE));
   }
-  function okulTazele() { var v = okulYerel(); if (v) { OKUL = v; OKUL_BEKLE = false; } ciz(); }
+  function okulTazele() { var v = okulYerel(); if (v) OKUL = v; ciz(); }
 
   okulTazele();
-  if (!SINIF_SEKMESI) {
-    fetch('index.html').then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
-      var d = new DOMParser().parseFromString(t, 'text/html');
-      function topla() { SITE = kartTopla(d); ciz(); }
-      topla();
-      document.addEventListener('kidef:dil', topla);
-    }).catch(function () {                                        /* bağlantı yok: bölümler ana sayfadaki yerlerine gider */
-      SITE = BOLUM.map(function (b) { return { id: b[0], ad: b[3], simge: b[1], renk: b[2], kart: [{ u: 'index.html#' + b[0], ad: b[3], ic: '', renk: '' }] }; });
-      ciz();
-    });
-  } else document.addEventListener('kidef:dil', ciz);
+  fetch('index.html').then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
+    var d = new DOMParser().parseFromString(t, 'text/html');
+    function topla() { SITE = kartTopla(d); ciz(); }
+    topla();
+    document.addEventListener('kidef:dil', topla);
+  }).catch(function () {                                        /* bağlantı yok: bölümler ana sayfadaki yerlerine gider */
+    SITE = BOLUM.map(function (b) { return { id: b[0], ad: b[3], simge: b[1], renk: b[2], kart: [{ u: 'index.html#' + b[0], ad: b[3], ic: '', renk: '' }] }; });
+    ciz();
+  });
   window.addEventListener('storage', function (e) { if (e.key === 'schoolData' || e.key === 'kidefSiniflarimSahip') okulTazele(); });
 
   try {
@@ -228,13 +214,13 @@
     firebase.auth().onAuthStateChanged(function (u) {
       KIM = u && !u.isAnonymous ? { uid: u.uid } : false;
       OKUL = okulYerel();
-      if (OKUL || !KIM || ogrenciMi()) { OKUL_BEKLE = false; ciz(); return; }
+      if (OKUL || !KIM || ogrenciMi()) { ciz(); return; }
       ciz();
       firebase.firestore().collection('kullanicilar').doc(KIM.uid).get().then(function (s) {
         var d = (s && s.exists && s.data()) || {};
         if (d.rol === 'student' || d.role === 'student') return;
         try { OKUL = gecerli(d.userData ? JSON.parse(d.userData) : null); } catch (e) { }
-      }).catch(function () { }).then(function () { OKUL_BEKLE = false; ciz(); });
+      }).catch(function () { }).then(ciz);
     });
-  } catch (e) { OKUL_BEKLE = false; ciz(); }
+  } catch (e) { ciz(); }
 })();

@@ -670,8 +670,14 @@
     '.th-dug svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}',
     '@media (max-width:820px){.th-dug span{display:none}.th-cip{max-width:42vw}}',
     'body.th-yansit .th-cerceve{top:36px;height:calc(100% - 36px)}',
+    /* SEKMELER (23.12.2026): çubuk sayfanın üstünde yer kaplar; arkadaki sekmeler görünmez, durur */
+    'body.th-sekmeli .th-cerceve{top:var(--ks-y,42px);height:calc(100% - var(--ks-y,42px))}',
+    'body.th-yansit.th-sekmeli:not(.th-mobil) .th-cerceve{top:calc(36px + var(--ks-y,42px));height:calc(100% - 36px - var(--ks-y,42px))}',
+    '.ks-cubuk{z-index:23}',
+    'body.th-yansit:not(.th-mobil) .ks-cubuk{top:36px}',
+    '.th-cerceve.th-gizli{visibility:hidden;z-index:-1;pointer-events:none}',
     /* TELEFONDA KUMANDA TUŞU (21.10.2026): çubuk yok, çerçeve tam boy, yüzen tuş + panel */
-    'body.th-yansit.th-mobil .th-cerceve{top:0;height:100%}',
+    'body.th-yansit.th-mobil:not(.th-sekmeli) .th-cerceve{top:0;height:100%}',
     'body.th-mobil .th-cubuk{display:none}',
     '.th-ktus{position:fixed;z-index:46;width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.75);padding:0;',
     ' background:#0f2a43;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;',
@@ -1375,7 +1381,7 @@
      Bu cihaz kullanılıyorken çalışır: hareketleri veritabanına yazar. */
   var Y = {
     n: 0, d: Math.floor(SIMDI() / 1000) * 100,      /* sayfa sayacı: her oturumda öncekilerden büyük başlar */
-    s0: 0, belge: null, win: null, durak: false, durakD: -1, durakG: 0, durakYeni: [],
+    s0: 0, sy: 0, sayi: 0, belge: null, win: null, durak: false, durakD: -1, durakG: 0, durakYeni: [],
     gunluk: [], gSay: 0, aktif: null, alanSon: {}, alanIz: [], kayBek: {}, kayZ: null, kaySon: 0,
     sonTik: null, kgPerde: false, gecisZ: 0,
     vekil: null,     /* tahta, uyuyan kumandanın yerine dersi tutuyor: { id: kumanda, z: koptuğu an } */
@@ -1384,7 +1390,7 @@
   function yayinda() { return !!(S.kok && S.lider && !Y.durak); }
   function olayGonder(o) {
     if (!Y.belge) return;
-    o.d = Y.d; o.g = ++Y.gSay;
+    o.d = Y.d; o.g = ++Y.gSay; Y.sayi++;
     Y.gunluk.push(o);
     if (Y.gunluk.length > GUNLUK_EN) Y.gunluk.shift();
     if (!yayinda()) return;               /* duraklatılmışken günlükte bekler, sürdürünce gider */
@@ -1410,6 +1416,7 @@
     var b = sayfaBilgisi(), g = {};
     var y = { id: BEN, cihaz: CIHAZ, kimlik: KIMLIK, cihazAd: cihazAdi(), cevrimici: true, d: Y.d, u: b.u, dil: b.dil, s0: Y.s0, durak: false, ts: TS(),
               bas: S.bas || (S.yayin && S.yayin.bas) || null };          /* oturum kimliği korunur (lider değişse de) */
+    if (skVar()) { y.sk = SK.a; y.sl = SK.son = skJson(); y.sy = Y.sy; y.sc = Y.sayi; }      /* sekmeler */
     if (Y.vekil) y.vekil = Y.vekil.id;                                     /* tahta, uyuyan kumanda adına tutuyor */
     /* hedef tahta: bilgisayar seçimini yazar; tahta liderse (dokunuş, vekil) yayındaki hedef korunur */
     if (CIHAZ === 'bilgisayar') { y.hedef = S.hedefTahta || null; y.hedefAd = S.hedefTahta ? (S.hedefTahtaAd || null) : null; }
@@ -1449,6 +1456,7 @@
   /* çerçevede yeni sayfa açıldı (lider) */
   function yYeniBelge(w, d) {
     Y.win = w; Y.belge = d; Y.d += 1; Y.s0 = yeniTohum(); S.s0 = Y.s0;
+    Y.sy = Y.d; Y.sayi = 0;
     Y.gunluk = []; Y.alanSon = {}; Y.alanIz = []; Y.kayBek = {}; Y.bek = {};
     Y.vekil = null;            /* vekil tahtada sayfa değişti: dönen kumanda tahtadaki hâli alır */
     rastgeleKur(w, Y.s0);
@@ -1776,15 +1784,15 @@
     if (hedef) {
       if (Y.durak) { Y.durakYeni.push([hedef, jeton]); return; }
       yayinYaz(false);
-      olayYazHam({ t: 'es', ist: jeton || '' }, hedef);
+      olayYazHam({ t: 'es', ist: jeton || '', b: Y.sayi - Y.gunluk.length }, hedef);
       Y.gunluk.forEach(function (o) { olayYazHam(o, hedef); });
       setTimeout(function () { Y.alanSon = {}; alanKontrol(); kayHepsi(); }, 60);
       return;
     }
     Y.durak = false; Y.durakYeni = [];
-    Y.d += 1;
+    Y.d += 1; Y.sy = Y.d;
     yayinYaz(true);
-    olayYazHam({ t: 'es' });
+    olayYazHam({ t: 'es', b: Y.sayi - Y.gunluk.length });
     Y.gunluk.forEach(function (o) { olayYazHam(o); });
     Y.alanSon = {};
     setTimeout(function () { alanKontrol(); kayHepsi(); }, 60);
@@ -1809,8 +1817,9 @@
       setTimeout(function () { alanKontrol(); kayHepsi(); kanalAnlikYolla(); }, 30);
     } else {
       /* başka sayfaya geçilmiş: tahta o sayfayı açar, sayfada yapılanları uygular */
+      Y.sy = Y.d;                                            /* sayfa tahtada baştan açılır, yapılanlar üstüne uygulanır */
       yayinYaz(true);
-      olayYazHam({ t: 'es' });
+      olayYazHam({ t: 'es', b: Y.sayi - Y.gunluk.length });
       Y.gunluk.forEach(function (o) { olayYazHam(o); });
       Y.alanSon = {};
       setTimeout(function () { alanKontrol(); kayHepsi(); }, 60);
@@ -1827,7 +1836,7 @@
 
   /* ================================================ İZLEYEN (öbür cihaz) */
   var Z = {
-    win: null, belge: null, d: -1, hazir: false, yayin: null, yayinId: null,
+    win: null, belge: null, d: -1, sy: null, sayi: 0, hazir: false, yayin: null, yayinId: null,
     bek: {}, sonN: null, enN: 0, kay: {}, alan: {}, cevap: [], gecikmeler: [], kendiGezdi: 0, gezilen: null,
     gezSay: { d: null, n: 0, z: 0 }, gunluk: [], esit: null, esitJeton: null, esitJetonlar: [], esitIstZ: 0, esitAkis: false, bosluk: null,
     katilma: Infinity, boslukZ: null, adresZ: null, ayrildiZ: null, sonBildirilen: null, ofsetGeldi: false,
@@ -1875,12 +1884,12 @@
     } catch (e) { return false; }
   }
   function zYeniBelge(w, d) {
-    Z.win = w; Z.belge = d; Z.hazir = false; Z.gunluk = [];
+    Z.win = w; Z.belge = d; Z.hazir = false; Z.gunluk = []; Z.sy = null; Z.sayi = 0;
     var u = adresAl(w), y = Z.yayin, s;
     if (Z.gezilen) {                                   /* bizim açtığımız sayfa */
-      s = Z.gezilen.s0; Z.d = Z.gezilen.d; Z.gezilen = null;
+      s = Z.gezilen.s0; Z.d = Z.gezilen.d; Z.sy = Z.gezilen.sy; Z.gezilen = null;
     } else if (y && y.cevrimici && y.u === u && SIMDI() - Z.kendiGezdi < 4000) {
-      s = y.s0; Z.d = y.d;                             /* tıklamayla kendisi aynı sayfaya geçti */
+      s = y.s0; Z.d = y.d; Z.sy = y.sy;                             /* tıklamayla kendisi aynı sayfaya geçti */
     } else {
       s = yeniTohum(); Z.d = -1;                       /* beklenen sayfa değil: yayın gelince düzelir */
     }
@@ -1914,7 +1923,7 @@
     /* sayfa kendini başka yere yönlendiriyorsa döngüye girilmez */
     if (Z.gezSay.d === y.d && SIMDI() - Z.gezSay.z < 15000) { if (++Z.gezSay.n > 3) return; }
     else Z.gezSay = { d: y.d, n: 1, z: SIMDI() };
-    Z.gezilen = { d: y.d, u: y.u, s0: y.s0 };
+    Z.gezilen = { d: y.d, u: y.u, s0: y.s0, sy: y.sy };
     Z.hazir = false;
     try { if (y.dil && localStorage.getItem('kidef_dil') !== y.dil) localStorage.setItem('kidef_dil', y.dil); } catch (e) { }
     try {
@@ -1928,10 +1937,27 @@
     /* dil */
     try { if (y.dil && localStorage.getItem('kidef_dil') !== y.dil) localStorage.setItem('kidef_dil', y.dil); } catch (e) { }
     if (!y.cevrimici) return;
+    if (skVar() && y.sk) {                                                  /* SEKMELER: liderin listesi ve öndeki sekmesi */
+      var bekliyordu = !!Z.esit;
+      skListe(y.sl, y.sk);
+      if (y.sk !== SK.a) {
+        zSekme(y.sk);
+        if (bekliyordu) { esitIste(); return; }
+      }
+      skTemizle(); skCiz();
+    }
     if (y.d !== Z.d) {
       if (Z.gezilen && Z.gezilen.d === y.d) return;                          /* yolda */
       var simdi = adresAl(Z.win || CERCEVE.contentWindow);
-      if (Z.belge && Z.d === -1 && simdi === y.u && SIMDI() - Z.kendiGezdi < 4000) { Z.d = y.d; zIsle(); return; }
+      if (Z.belge && Z.d === -1 && simdi === y.u && SIMDI() - Z.kendiGezdi < 4000) { Z.d = y.d; Z.sy = y.sy; zIsle(); return; }
+      if (y.sy && y.sy !== y.d) {
+        /* daha önce açılmış bir sekmeye dönüldü: buradaki hâli liderinkiyle aynıysa sayfa YENİLENMEZ; değilse geçmişi istenir */
+        if (Z.belge && Z.hazir && !Z.esit && Z.sy === y.sy && Z.sayi === y.sc) {
+          Z.d = y.d; zIsle(); zKayUygula(); zAlanUygula();
+          if (kanalGecerli()) kanalIsteZamanla();
+        } else esitIste();
+        return;
+      }
       zGezin(y);
       return;
     }
@@ -1968,10 +1994,10 @@
   }
   function esitSil() { Z.esit = null; Z.esitJeton = null; Z.esitJetonlar = []; }
   function isaretIsle(o) {                     /* eşitleme işareti (t:'es') */
-    if (!o.hd) { esitSil(); Z.esitAkis = false; return; }   /* "Eşitle": herkes baştan */
+    if (!o.hd) { esitSil(); Z.esitAkis = false; Z.sayi = o.b || 0; return; }   /* "Eşitle": herkes baştan */
     if (o.hd !== BEN) return;
     if (o.ist && Z.esitJetonlar.indexOf(o.ist) >= 0) {
-      esitSil(); Z.esitAkis = true;
+      esitSil(); Z.esitAkis = true; Z.sayi = o.b || 0;
       S.esitBekle = false;                     /* geçmiş geliyor (sırayla, bu işaretin ardından) */
       if (S.devam) devamZamanla();
     }
@@ -2000,6 +2026,7 @@
       if (o.t === 'es') { isaretIsle(o); continue; }
       if (o.hd === BEN) { if (!Z.esitAkis) continue; }              /* eski bir eşitlemenin parçası */
       else if (Z.esit) continue;                                    /* bana gelecek eşitlemenin içinde */
+      Z.sayi++;
       try { zUygula(o); } catch (e) { }
       if (o.hd === BEN && S.devam) devamZamanla();                  /* kumanda: geçmiş bitince perde kalkar */
       Z.gunluk.push(o);
@@ -2260,16 +2287,22 @@
   function kanalKur(ad, isl) {
     if (!ad || !isl || typeof isl.gelen !== 'function') return null;
     var h = { ad: String(ad), isl: isl, belge: isl.belge || null };
+    var skt = skBelgeninki(h.belge);                                  /* sekmenin kendi kanalı: öne gelince bağlanır */
+    if (skt) skt.kn = h;
+    if (skt && skt !== SK.et) return kanalTutamac(h);
     KN.h = h;
     KN.son = null; KN.i = null; KN.bek = {}; KN.isteSay = 0;
     clearTimeout(KN.boslukZ); KN.boslukZ = null;
     if (S.kok && !S.lider && oturumVar()) kanalIsteZamanla();      /* izleyen: liderdeki hâli iste */
     else if (S.lider) kanalIstekBak();                               /* lider: bekleyen istek varsa */
+    return kanalTutamac(h);
+  }
+  function kanalTutamac(h) {
     return {
       gonder: function (m) { return KN.h === h ? kanalGonder(h.ad, m) : false; },
       durum: kanalDurum,
       iste: function () { if (KN.h === h && !S.lider) { KN.son = null; kanalIsteZamanla(); } },
-      birak: function () { if (KN.h === h) { KN.h = null; KN.bek = {}; KN.son = null; } }
+      birak: function () { SK.l.forEach(function (t) { if (t.kn === h) t.kn = null; }); if (KN.h === h) { KN.h = null; KN.bek = {}; KN.son = null; } }
     };
   }
   function kanalGecerli() { return !!(KN.h && KN.h.belge && KN.h.belge === cerceveBelge()); }
@@ -2457,12 +2490,12 @@
     if (ayni) {
       Y.d = Z.d;
       Y.s0 = (yy.s0 != null) ? yy.s0 : S.s0;
-      Y.gunluk = Z.gunluk.slice();
+      Y.gunluk = Z.gunluk.slice(); Y.sy = Z.sy || Y.d; Y.sayi = Z.sayi;
     } else {
       /* sayfa belli değil: yeni sayfa sayılır, öbür cihaz bu sayfayı açar */
       Y.d = Math.max(Y.d, Z.d, (y && y.d) || 0) + 1;
       Y.s0 = S.s0;
-      Y.gunluk = [];
+      Y.gunluk = []; Y.sy = Y.d; Y.sayi = 0;
     }
     esitSil(); Z.esitAkis = false; Z.bek = {}; Z.bosluk = null;
     clearTimeout(Z.boslukZ); Z.boslukZ = null;
@@ -2490,7 +2523,7 @@
     Y.aktif = null; clearTimeout(Y.kayZ); Y.kayZ = null; Y.kayBek = {}; Y.durak = false; Y.durakYeni = []; Y.vekil = null;
     Z.win = Y.win; Z.belge = Y.belge; Z.d = Y.d;
     Z.hazir = !!(Y.belge && Y.belge === S.belge);
-    Z.gunluk = Y.gunluk.slice();
+    Z.gunluk = Y.gunluk.slice(); Z.sy = Y.sy; Z.sayi = Y.sayi;
     Z.yayinId = (y && y.cevrimici) ? y.id : null; Z.sonN = null; Z.bek = {}; Z.gezilen = null;
     esitSil(); Z.esitAkis = false; Z.bosluk = null;
     Z.gecikmeler = []; Z.katilma = sunucuZaman();
@@ -2546,7 +2579,7 @@
     Y.alanSon = {};
     for (var k in Z.alan) if (has(Z.alan, k) && Z.alan[k] && Z.alan[k].d === Z.d) Y.alanSon[k] = Z.alan[k].v;
     Y.n = Math.max(Y.n, Z.enN);
-    Y.d = Z.d; Y.s0 = (c.s0 != null) ? c.s0 : S.s0; Y.gunluk = Z.gunluk.slice();
+    Y.d = Z.d; Y.s0 = (c.s0 != null) ? c.s0 : S.s0; Y.gunluk = Z.gunluk.slice(); Y.sy = Z.sy || Y.d; Y.sayi = Z.sayi;
     Y.vekil = { id: c.id, z: (Z.uzak && Z.uzak.z) || SIMDI() };
     esitSil(); Z.esitAkis = false; Z.bek = {}; Z.bosluk = null;
     clearTimeout(Z.boslukZ); Z.boslukZ = null; clearTimeout(Z.vekilZ); Z.vekilZ = null;
@@ -2619,6 +2652,235 @@
     }
   }
 
+  /* ============================================== SEKMELER (23.12.2026)
+     Öğretmen: "bi cihazı kumanda olarak kullandığımızda normalde ayrı sekme olarak açılan html dosyalar ayrı olarak
+     açılmıyor mu ... sekme özelliğini tarayıcı sekmesi dışında kendimiz ayarlayamaz mıyız". Yeni sekmede açılacak sayfalar
+     kumandada da (ve tahtadan kullanılırken tahtada) kabuğun kendi sekmesinde açılır; Sınıf Ekranı aynı sekmeyi gösterir.
+       · Her sekme ayrı bir çerçevedir; CERCEVE hep öndekidir, öbürleri gizli durur (sistem/sekme.js: çubuk, menü, sabitler).
+       · yayin: sk = öndeki sekme, sl = liste (JSON [id, adres, ad, sabit adres, açık mı]), sy = sayfanın doğduğu sayaç,
+         sc = o sayfada gönderilmiş olay sayısı. Sekmeye dönünce d artar, sy aynı kalır: tahtadaki çerçeve aynı sy ve sc'deyse
+         sayfa yenilenmeden öne gelir; değilse eşitleme istenir (esitIste).
+       · Bellekte en çok CEK.CANLI_EN sayfa; fazlası uyur, dokununca yeniden açılır.
+       · Canlı derste (CANLI) sekme yok: eski davranış. */
+  var CEK = window.KidefSekmeCekirdek || null;
+  var SK = { l: [{ id: '0', u: '/index.html', ad: '', p: '', acik: 1, f: CERCEVE, r: null, kn: null, sonZ: 0, isim: '' }], a: '0', et: null, son: '', cb: null, G: CEK ? CEK.gecmis() : null };
+  SK.et = SK.l[0];
+  function skVar() { return !!CEK && !CANLI; }
+  function skBul(id) { for (var i = 0; i < SK.l.length; i++) if (SK.l[i].id === id) return SK.l[i]; return null; }
+  function skJson() { return JSON.stringify(SK.l.map(function (t) { return [t.id, t.u, t.ad || '', t.p || '', t.acik ? 1 : 0]; })); }
+  function skBelgeninki(d) {
+    if (!d || !skVar()) return null;
+    for (var i = 0; i < SK.l.length; i++) { try { if (SK.l[i].f && SK.l[i].f.contentDocument === d) return SK.l[i]; } catch (e) { } }
+    return null;
+  }
+  function skYeni(id, u, ad, p, acik) { return { id: id, u: u, ad: ad || '', p: p || '', acik: acik ? 1 : 0, f: null, r: null, kn: null, sonZ: 0, isim: '' }; }
+  function skYayinla() {                               /* liste değişti (sekme sayısı, ad, sabitler) */
+    skCiz();
+    if (!yayinda() || !gercekSayfa(Y.win)) return;
+    var j = skJson();
+    if (j === SK.son) return;
+    SK.son = j;
+    S.kok.child('yayin').update({ sl: j, ts: TS() });
+  }
+  function skAdTazele() {
+    if (!skVar() || !Y.belge || Y.belge !== S.belge) return;
+    var t = SK.et, ad = '', u = CEK.siteAdresi(adresAl(Y.win));
+    try { ad = CEK.adKisalt(Y.belge.title); } catch (e) { }
+    if ((!ad || ad === t.ad) && (!u || u === t.u)) return;
+    if (ad) t.ad = ad;
+    if (u) t.u = u;
+    SK.G.bak(t.id, Y.win);
+    skYayinla();
+  }
+  function skSil(t) {
+    if (t.f && t.f !== CERCEVE && t.f.parentNode) t.f.parentNode.removeChild(t.f);
+    if (t.f !== CERCEVE) t.f = null;
+    t.r = null; t.kn = null; SK.G.sil(t.id);
+  }
+  function skSustur(w, kat) {
+    try {
+      [].forEach.call(w.document.querySelectorAll('video,audio'), function (m) { try { m.pause(); } catch (e) { } });
+      if (kat < 3) for (var i = 0; i < w.frames.length; i++) skSustur(w.frames[i], kat + 1);
+    } catch (e) { }
+  }
+  /* çerçeveyi değiştir. Dönen: sekmenin bu cihazdaki hazır hâli ya da null (sayfa yeniden açılacak) */
+  function skGec(id) {
+    var t = skBul(id), o = SK.et, bos = false;
+    if (!t || t === o) return null;
+    if (CIHAZ === 'tahta') isaretSifirla(); else if (IA.arac) aracSec(null);
+    if (gercekSayfa(CERCEVE.contentWindow) && S.belge) {
+      o.f = CERCEVE;
+      o.r = S.lider ? { belge: Y.belge, win: Y.win, sy: Y.sy, sayi: Y.sayi, s0: Y.s0, gunluk: Y.gunluk, iyi: !!Y.belge && Y.belge === S.belge }
+                    : { belge: Z.belge, win: Z.win, sy: Z.sy, sayi: Z.sayi, s0: S.s0, gunluk: Z.gunluk, iyi: Z.hazir && !Z.esit && !Z.gezilen && !!Z.sy };
+      o.r.adim = GECMIS.adim; o.sonZ = SIMDI();
+    } else { bos = true; o.f = null; o.r = null; }          /* boş ya da henüz açılmamış çerçeve yeni sekmeye verilir */
+    var f = t.f, r = t.r, d = null;
+    try { d = f && f.contentDocument; } catch (e) { d = null; }
+    if (f && (!r || !r.iyi || !d || d !== r.belge)) { skSil(t); f = null; }
+    SK.a = id; SK.et = t; t.acik = 1; t.sonZ = SIMDI(); t.r = null;
+    var eski = CERCEVE;
+    if (!f) {
+      r = null;
+      if (bos) f = CERCEVE;
+      else { f = eski.cloneNode(false); f.removeAttribute('id'); f.removeAttribute('src'); eski.parentNode.insertBefore(f, eski.nextSibling); }
+    }
+    if (f !== eski) {
+      f.style.cssText = eski.style.cssText; f.style.transform = f.style.transition = f.style.transformOrigin = '';
+      f.classList.remove('th-gizli', 'th-buyuk', 'th-alanda'); eski.classList.add('th-gizli');
+      CERCEVE = f;
+      skSustur(eski.contentWindow, 0);
+    }
+    t.f = f;
+    KN.h = r ? t.kn : null; KN.son = null; KN.i = null; KN.bek = {}; KN.isteSay = 0;
+    clearTimeout(KN.boslukZ); KN.boslukZ = null; clearTimeout(KN.yineZ);
+    clearTimeout(Z.adresZ);
+    S.belge = r ? r.belge : null;
+    if (r) S.s0 = r.s0;
+    GECMIS.adim = r ? r.adim : -1; GECMIS.yerine = false;
+    var c = SK.l.filter(function (x) { return x.f && x !== t; }).sort(function (a, b) { return a.sonZ - b.sonZ; });
+    while (c.length >= CEK.CANLI_EN) skSil(c.shift());
+    if (r) setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { } }, 0);
+    return r;
+  }
+  /* --- lider */
+  function skLiderGec(id) {
+    if (!S.lider || !skBul(id) || id === SK.a) return;
+    var r = skGec(id), t = SK.et;
+    clearTimeout(Y.kayZ); Y.kayZ = null;
+    Y.aktif = null; Y.sonTik = null; Y.alanSon = {}; Y.alanIz = []; Y.kayBek = {}; Y.bek = {}; Y.vekil = null;
+    Y.d = Math.max(Y.d, Z.d);
+    if (r) {
+      Y.belge = r.belge; Y.win = r.win; Y.sy = r.sy; Y.sayi = r.sayi; Y.s0 = r.s0; Y.gunluk = r.gunluk;
+      Y.d += 1; sonAdres = adresAl(Y.win);
+      yayinYaz(true); baslikYaz(Y.belge);
+      setTimeout(function () { if (S.lider && SK.et === t) { alanTara(); kayHepsi(); kanalAnlikYolla(); } }, 60);
+    } else {
+      Y.belge = null; Y.win = CERCEVE.contentWindow; Y.gunluk = [];
+      CERCEVE.src = t.u;                               /* açılınca belgeDenetle → yYeniBelge yayınlar */
+    }
+    skCiz();
+  }
+  function skKontrol() { dokunuldu(); return S.lider; }      /* çubuğa dokunan cihaz kontrolü alır */
+  function skSec(id) {
+    if (!skKontrol()) return;
+    if (id !== SK.a) { skLiderGec(id); return; }
+    if (id === '0' && !CEK.anasayfaMi(adresAl(CERCEVE.contentWindow))) { try { CERCEVE.contentWindow.location.assign('index.html'); } catch (e) { } }
+  }
+  function skAc(u, ad, arkada) {
+    var a = CEK.siteAdresi(u), isim = ad && !/^_/.test(ad) ? String(ad) : '';
+    if (!a || !S.lider) return null;
+    if (CEK.anasayfaMi(a)) { if (!arkada) skSec('0'); return null; }
+    var t = SK.l.filter(function (x) { return x.id !== '0' && (x.u === a || x.p === a || (isim && x.isim === isim)); })[0];
+    if (t) {
+      if (t.u !== a && t.p !== a) {                    /* adlı sekme başka sayfaya gidiyor */
+        t.u = a;
+        if (t.id === SK.a) { try { CERCEVE.contentWindow.location.assign(a); } catch (e) { } return t; }
+        skSil(t);
+      } else if (t.p === a && !t.acik) t.u = a;
+    } else {
+      if (SK.l.filter(function (x) { return !x.p || x.acik; }).length >= CEK.EN_COK) {
+        var e = SK.l.filter(function (x) { return x.id !== '0' && x.id !== SK.a && !x.p; }).sort(function (x, y) { return x.sonZ - y.sonZ; })[0];
+        if (e) { skSil(e); SK.l.splice(SK.l.indexOf(e), 1); }
+      }
+      t = skYeni(CEK.yeniId(), a, CEK.sabitAd({ u: a }), '', 1);
+      t.acan = SK.a; SK.l.push(t);
+    }
+    if (isim) t.isim = isim;
+    if (arkada) t.acik = 1; else skLiderGec(t.id);
+    return t;
+  }
+  function skKapat(id) {
+    var t = skBul(id);
+    if (!t || id === '0' || !skKontrol()) return;
+    if (id === SK.a) {
+      var d = skBul(t.acan);
+      if (!d || d === t || !d.acik) d = SK.l.slice(0, SK.l.indexOf(t)).filter(function (x) { return x.acik; }).pop() || SK.l[0];
+      skLiderGec(d.id);
+    }
+    skSil(t);
+    if (t.p) { t.acik = 0; t.u = t.p; t.isim = ''; t.ad = CEK.sabitAd({ u: t.p, ad: t.pad }); } else SK.l.splice(SK.l.indexOf(t), 1);
+    skYayinla();
+  }
+  /* sabit sekmeler: öğretmenin hesabındaki seçim (yalnız kumanda ekler; tahta listeyi yayından alır) */
+  function skSabit() {
+    if (!skVar() || CIHAZ !== 'bilgisayar' || CEK.ogretmenMi() === false) return;
+    var l = CEK.gruplar.sabitler();
+    SK.l.slice(1).forEach(function (t) {
+      if (!t.p || l.some(function (x) { return x.u === t.p; })) return;
+      if (t.acik) t.p = ''; else SK.l.splice(SK.l.indexOf(t), 1);
+    });
+    var ilk = l.map(function (x) {
+      var t = SK.l.filter(function (y) { return y.p === x.u; })[0] || SK.l.filter(function (y) { return y.id !== '0' && !y.p && y.u === x.u; })[0] || skYeni(CEK.yeniId(), x.u, '', '', 0);
+      t.p = x.u; t.pad = x.ad;
+      if (!t.acik) t.ad = CEK.sabitAd(x);
+      return t;
+    });
+    SK.l = [SK.l[0]].concat(ilk, SK.l.slice(1).filter(function (t) { return !t.p; }));
+    if (S.lider) skYayinla(); else skCiz();
+  }
+  /* --- izleyen */
+  function skListe(j, onde) {
+    var g = null;
+    try { g = JSON.parse(j || 'null'); } catch (e) { }
+    if (!Array.isArray(g) || !g.length) return;
+    var y = g.slice(0, 30).map(function (x) {
+      var t = skBul(String(x[0])), u = CEK.siteAdresi(x[1]) || '/index.html';
+      if (!t) t = skYeni(String(x[0]), u, '', '', 0);
+      t.u = u; t.ad = String(x[2] || '').slice(0, 60); t.p = CEK.siteAdresi(x[3] || '') && x[3] ? CEK.siteAdresi(x[3]) : ''; t.acik = x[4] ? 1 : 0;
+      return t;
+    });
+    if (!y.some(function (t) { return t.id === onde; })) return;
+    SK.eski = SK.l.filter(function (t) { return y.indexOf(t) < 0; }).concat(SK.eski || []);
+    SK.l = y;
+  }
+  function skTemizle() {                               /* kapanan sekmelerin çerçeveleri */
+    (SK.eski || []).forEach(function (t) { if (t !== SK.et) skSil(t); });
+    SK.eski = null;
+    SK.l.forEach(function (t) { if (t !== SK.et && !t.acik && t.f) skSil(t); });
+  }
+  function zSekme(id) {
+    var r = skGec(id);
+    esitSil(); Z.esitAkis = false; Z.gezilen = null; Z.bosluk = null; clearTimeout(Z.boslukZ); Z.boslukZ = null;
+    Z.d = -1;
+    if (r) { Z.win = r.win; Z.belge = r.belge; Z.hazir = true; Z.sy = r.sy; Z.sayi = r.sayi; Z.gunluk = r.gunluk; baslikYaz(r.belge); }
+    else { Z.win = null; Z.belge = null; Z.hazir = false; Z.sy = null; Z.sayi = 0; Z.gunluk = []; }
+  }
+  /* süren ders bu cihazda yeniden açılıyor: liste ve öndeki sekme yayından */
+  function skUstlen(y) {
+    if (!skVar() || !y || !y.sl || !y.sk) return;
+    skListe(y.sl, y.sk);
+    var t = skBul(y.sk);
+    if (!t) return;
+    SK.l.forEach(function (x) { if (x.f === CERCEVE) x.f = null; });
+    SK.a = t.id; SK.et = t; t.f = CERCEVE; t.acik = 1; SK.eski = null;
+  }
+  /* --- çubuk */
+  function skCiz() { if (SK.cb) SK.cb.ciz(); }
+  function skArayuz() {
+    if (!skVar() || SK.cb) return;
+    SK.cb = CEK.cubuk({
+      liste: function () { return SK.l.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== SK.et && !t.f, sabit: !!t.p, acik: !!t.acik }; }); },
+      etkin: function () { return SK.a; }, sec: skSec, kapat: skKapat,
+      yeni: function () { if (skKontrol()) skAc(CEK.YENI); },
+      grupAc: function (l) {
+        if (!skKontrol()) return;
+        var ilk = null;
+        l.forEach(function (x) { var t = skAc(x.u, '', true); if (t) { if (x.ad && !t.p) t.ad = x.ad; if (!ilk) ilk = t; } });
+        if (ilk) skLiderGec(ilk.id);
+        skYayinla();
+      },
+      /* tahtada çubuk yalnız ders sürerken ve birden çok sekme açıkken */
+      gor: function (l) { return CIHAZ === 'tahta' ? (S.lider || oturumVar()) && l.filter(function (t) { return !t.sabit || t.acik; }).length > 1 : !!S.kok; },
+      serit: function (acik) { document.body.classList.toggle('th-sekmeli', acik); }
+    });
+    if (CIHAZ === 'bilgisayar') {
+      CEK.gruplar.haber.push(skSabit);
+      skSabit();
+      CEK.gruplar.al().catch(function () { });
+    }
+    skCiz();
+  }
+
   /* ================================================= ÇERÇEVE KÖPRÜSÜ
      Her yeni sayfada, iki rolde de: kontrolü alma, tam ekran, yeni
      pencereler, uyarı ve onaylar, adres değişimi, gönderilecek olaylar,
@@ -2657,6 +2919,10 @@
     try {
       w.open = function (url, ad, ozellik) {
         var a = ayniSite(url || '', w.location.href);
+        if (a && skVar()) {                                          /* yeni SEKME: tıklama öbür cihaza gittikten sonra */
+          if (!takipte()) { Y.gecisZ = SIMDI(); setTimeout(function () { skAc(a.href, ad); }, 0); }
+          return w;
+        }
         if (takipte()) { if (a) { Z.kendiGezdi = SIMDI(); gez(a.href); } return w; }
         if (a) { Y.gecisZ = SIMDI(); gez(a.href); return w; }
         return window.open(url, ad || '_blank', ozellik);
@@ -2674,7 +2940,13 @@
       if (!hedef || hedef === '_self') return;
       var u = ayniSite(a.getAttribute('href'), w.location.href);
       if (!u) return;
+      if (skVar() && e.defaultPrevented) return;
       e.preventDefault();
+      if (skVar()) {
+        var ilkS = SIMDI();
+        setTimeout(function () { if (!(Y.gecisZ && Y.gecisZ >= ilkS) && S.belge === ust) skAc(u.href, hedef); }, 0);
+        return;
+      }
       if (Y.aktif) Y.aktif.gecis = true;
       var ilk = SIMDI();
       setTimeout(function () { if (!(Y.gecisZ && Y.gecisZ >= ilk) && S.belge === ust) gez(u.href); }, 0);
@@ -2695,6 +2967,11 @@
         return c;
       };
     } catch (e) { }
+    if (!ic && skVar() && SK.a !== '0') {                            /* sekmedeki sayfa: kapatınca sekme kapanır */
+      var bu = SK.a;
+      try { w.opener = window; } catch (e) { }
+      try { w.close = function () { if (!takipte()) setTimeout(function () { skKapat(bu); }, 0); }; } catch (e) { }
+    }
     gecmisKoru(w, ic);
   }
   /* 4) olaylar — pencereye, yakalama evresinde: sayfanın kendi dinleyicilerinden önce */
@@ -2782,6 +3059,11 @@
     var asilGo = h.go, asilBack = h.back, asilFwd = h.forward;
     function git(n, asil) {
       if (takipte()) return;                                    /* izleyen: lider sürüyor */
+      if (n === -1 && !ic && skVar()) {                         /* geçmiş bütün sekmelerle ortak: adım bu sekmenin mi (sistem/sekme.js) */
+        var rs = SK.G.geri(SK.a, w, asil);
+        if (rs === 'tamam') return;
+        if (SK.a !== '0' && (rs === 'yok' || !icindeMi(w, n, ic))) { var sid = SK.a; setTimeout(function () { skKapat(sid); }, 0); return; }
+      }
       if (icindeMi(w, n, ic)) { asil(); return; }
       if (n > 0 || ic) return;
       var hedef = 'index.html';                                 /* çerçevenin ilk sayfasından geri */
@@ -2866,6 +3148,15 @@
     if (!d || d === S.belge) return;
     try { if (!w.location || w.location.href === 'about:blank') return; } catch (e) { return; }
     S.belge = d;
+    if (skVar()) {
+      if (S.lider && SK.a !== '0' && CEK.anasayfaMi(w.location.href)) {      /* sekmede «Ana sayfa»: sekme kapanır, ana sekmeye dönülür */
+        var evId = SK.a;
+        setTimeout(function () { if (SK.a === evId && S.lider) { skLiderGec('0'); skKapat(evId); } }, 0);
+        return;
+      }
+      SK.et.f = CERCEVE; SK.et.u = CEK.siteAdresi(adresAl(w)) || SK.et.u;
+      SK.G.bak(SK.a, w);
+    }
     if (CIHAZ === 'tahta') { isaretSifirla(); setTimeout(function () { isaretDegerlendir(); gorusYaz(true); }, 350); }   /* lazer · mercek: yeni sayfada baştan; bu sayfanın işareti geldiyse görünür */
     else if (IA.arac) {                                        /* kumanda başka sayfaya geçti */
       IA.sonBilgi = null; kCapa(false); halkaYerlestir(0, 0, false);
@@ -2880,7 +3171,7 @@
     belgeIzle.kuruldu = true;
     belgeDenetle();
     setInterval(belgeDenetle, 20);
-    setInterval(function () { icTara(); if (S.lider) { alanKontrol(); adresKontrol(); } kgKontrol(); }, 250);
+    setInterval(function () { icTara(); if (S.lider) { alanKontrol(); adresKontrol(); skAdTazele(); } kgKontrol(); }, 250);
     setInterval(nobet, 1000);
     window.addEventListener('storage', function (e) {      /* başka sekmede dil değişirse */
       if (e && e.key === 'kidef_dil' && yayinda()) S.kok.child('yayin').update({ dil: e.newValue || 'tr' });
@@ -3054,6 +3345,7 @@
       if (benim) { S.bas = y.bas; if (y.durak && !y.cevrimici) S.durakDevam = y; }
       S.devam = false;
       S.lider = true;
+      if (benim) skUstlen(y);
       CERCEVE.src = benim ? y.u : (S.hedef || 'index.html');
       devamTamam();
       yansitBasla(kok);
@@ -3942,6 +4234,7 @@
     }
   }
   function arayuzTazele() {
+    skCiz();
     if (CIHAZ === 'bilgisayar') { durumYaz(); cubukTazele(); uyanikDenetle(); }
     else zArayuz();
   }
@@ -5708,9 +6001,10 @@
     IZ.zoom = null;
     CERCEVE.style.transition = 'transform .25s ease';
     CERCEVE.style.transform = '';
+    var bc = CERCEVE;
     setTimeout(function () {
-      if (IZ.zoom) return;
-      CERCEVE.style.transition = ''; CERCEVE.style.transformOrigin = ''; CERCEVE.classList.remove('th-buyuk');
+      if (IZ.zoom && bc === CERCEVE) return;
+      bc.style.transition = ''; bc.style.transformOrigin = ''; bc.classList.remove('th-buyuk');
     }, 320);
   }
 
@@ -6014,7 +6308,7 @@
       kok.update({ 'yayin/id': BEN, 'yayin/cihaz': CIHAZ, 'yayin/kimlik': KIMLIK, 'yayin/cihazAd': cihazAdi(), 'yayin/hedef': null, 'yayin/hedefAd': null, 'yayin/cevrimici': false, 'yayin/durak': false, 'yayin/ts': TS(),
                    'yayin/bas': S.bas, 'yayin/vekil': null, 'yayin/bitir': null, 'ayar': { kip: kip, perde: false, kg: false }, 'isaret': null, 'cikis': null });
     }
-    cubukKur();
+    cubukKur(); skArayuz();
     kopmaKur();
     belgeIzle();
     if (Y.belge && !Y.durak) {                     /* sayfa giriş beklenirken açıldı: şimdi yayınla */
@@ -6046,7 +6340,7 @@
     S.ayar = { kip: kip, perde: false, kg: false };          /* gerçeği dinleyiciden gelir */
     S.yayin = y; Z.yayin = y;
     if (y.cevrimici) Z.sonCanli = y;
-    cubukKur();
+    cubukKur(); skArayuz();
     belgeIzle();
     kok.child('olay').once('value', function (s) {
       if (S.kok !== kok) return;
@@ -6062,8 +6356,9 @@
       Z.yayinId = y.cevrimici ? y.id : null;
       Z.katilma = sunucuZaman() + 300;
       Z.esit = { z: SIMDI(), tekrar: 0 };
-      Z.gezilen = { d: y.d, u: y.u, s0: y.s0 }; Z.hazir = false;
+      Z.gezilen = { d: y.d, u: y.u, s0: y.s0, sy: y.sy }; Z.hazir = false;
       try { if (y.dil && localStorage.getItem('kidef_dil') !== y.dil) localStorage.setItem('kidef_dil', y.dil); } catch (e) { }
+      skUstlen(y);
       CERCEVE.src = canliYer(y);
       ortakDinle(kok);
       baglantiDinle();
@@ -6106,7 +6401,7 @@
     stilKur();
     document.body.classList.add('th-izle');
     $('thPerde').innerHTML = '<b>Kidef Arapça</b><span>' + kac(kd('th.perde_metin', 'Ekran kısa bir süre kapalı')) + '</span>';
-    zDurumKur();
+    zDurumKur(); skArayuz();
     bekleGoster('izle');
     zArayuz();
     belgeIzle();
@@ -6240,6 +6535,9 @@
     arac: function (a) { aracSec(a); return IA.arac; }, IA: IA, IZ: IZ, ALAN: ALAN, noktaBilgisi: noktaBilgisi, isaretNokta: isaretNokta,
     isaretBelgede: isaretBelgede,
     canliYerel: function () { if (Z.yayin && !S.lider) { Z.gezSay = { d: null, n: 0, z: 0 }; zGezin(Z.yayin); } },   /* ayna gelmedi: sayfayı kendisi açsın */
+    /* çerçevedeki sayfa yeni sekme açtırır (ör. Defter düğmesi). true: sekme açıldı / izleyende lider açacak */
+    sekmeAc: function (u, ad) { if (!skVar()) return false; if (!takipte()) setTimeout(function () { skAc(u, ad); }, 0); return true; },
+    SK: SK, sekmeVar: skVar,
     kanal: { kur: kanalKur, durum: kanalDurum }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();

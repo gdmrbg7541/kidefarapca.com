@@ -1851,6 +1851,7 @@
                 { sinif: 'genel', sube: '', seviyeAd: 'Genel defter' };      /* sınıf açık değil: genel defter */
         if (D && D.kirli && !bosMu(D.sayfalar)) gecmiseKaydet();     /* yeni sekme kaldığı yerden sürsün */
         var url = defterAdresi(b);
+        try { if (kabuktaMi() && window.parent.KidefTahta.sekmeAc && window.parent.KidefTahta.sekmeAc(url, 'kidefDefter')) return; } catch (e) { }      /* 23.12.2026: kumandada ayrı sekme */
         if (kabuktaMi()) { location.href = url; return; }
         var w = null;
         try { w = window.open(url, 'kidefDefter'); } catch (e) { w = null; }

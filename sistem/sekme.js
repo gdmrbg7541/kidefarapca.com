@@ -70,6 +70,7 @@
       var a = new URL(u, location.href);
       if (a.origin !== location.origin || !/^https?:$/.test(a.protocol)) return '';
       if (/(^|\/)tahta\.html$/i.test(a.pathname)) return '';
+      if (/(^|\/)yenisekme\.html$/.test(a.pathname) && /[?&]g=siniflar(&|$)/.test(a.search)) return a.pathname.replace(/yenisekme\.html$/, 'index.html?okul=1');      /* Sınıflarım'ın ilk adresi: hesaplarda kayıtlı kalmış olabilir */
       return a.pathname + a.search + a.hash;
     } catch (e) { return ''; }
   }
@@ -102,7 +103,7 @@
 
   /* SABİTLENEBİLEN YERLER: [adres, ad, dil anahtarı, simge, ızgaradaki rengi]. Açık bir sayfa da sabitlenebilir; simgesi adresinden bulunur. */
   var YER = [
-    ['yenisekme.html?g=siniflar', 'Sınıflarım', 'nav.siniflarim', '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.4-3.6 2.8-5.4 6-5.4s5.6 1.8 6 5.4"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14c2.1.7 3.3 2.4 3.5 5"/>', '#0E7C66'],
+    ['index.html?okul=1', 'Sınıflarım', 'nav.siniflarim', '<path stroke="#7A3B12" d="M12 5.5V1.8"/><path fill="#E53935" stroke="none" d="M12 1.2h5v3h-5z"/><path fill="#fff6e3" stroke="#7A3B12" stroke-width="1.2" d="M4 11h16v10.4H4z"/><path fill="#C8372B" stroke="#8E2219" stroke-width="1" d="M12 5 1.6 11.4h20.8z"/><path fill="#4A90C8" stroke="none" d="M6 13.6h3v3H6zM15 13.6h3v3h-3z"/><path fill="#7A4A2B" stroke="none" d="M10 21.4v-4.6a2 2 0 0 1 4 0v4.6z"/>', '#FDE9C4'],            /* okul binası: kurumlar, sınıf kapıları (sistem/sinifbag.js) */
     ['defter.html?sinif=genel&seviye=Genel%20defter', 'Defter', 'ks.y_defter', '<path d="M7 3h11a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 18 21H7ZM7 3v18M4 7h3M4 12h3M4 17h3M11 8h5M11 12h5"/>', '#D9480F'],
     ['sozluk.html', 'Sözlük', 'ks.y_sozluk', '<path d="M5 4.5A2 2 0 0 1 7 3h12v15H7a2 2 0 0 0-2 2ZM5 20a1.5 1.5 0 0 0 1.5 1.5H19V18"/><circle cx="11.5" cy="9.5" r="2.7"/><path d="m13.5 11.5 2 2"/>', '#2E86DE'],
     ['yenisekme.html?g=oyunlar', 'Oyunlar', 'ks.y_oyunlar', '<path d="M7.5 7h9a5 5 0 0 1 5 5.3c-.2 3-1.2 5.2-3 5.2-1.7 0-2-2-3.5-2H9c-1.5 0-1.8 2-3.5 2-1.8 0-2.8-2.2-3-5.2A5 5 0 0 1 7.5 7Z"/><path d="M8 10v3.5M6.2 11.7h3.6M15.5 11h.01M17.5 13h.01"/>', '#5A50E0'],
@@ -116,6 +117,7 @@
     ['pano.html', 'Pano', 'ks.y_pano', '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 8h4v4H7ZM14 8h3M14 11h3M8 21l2-3M16 21l-2-3"/>', '#B0235A']
   ];
   var SABIT_ILK = 3;                                  /* hiç seçim yapmamış öğretmende: Sınıflarım, Defter, Sözlük */
+  var SIM_SINIF = '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.4-3.6 2.8-5.4 6-5.4s5.6 1.8 6 5.4"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14c2.1.7 3.3 2.4 3.5 5"/>';      /* tek bir sınıfın sekmesi */
   var SIM_SAYFA = '<path d="M6 3h8l5 5v13H6ZM14 3v5h5"/>';
   function yerBul(u) {
     var a = siteAdresi(u), d = null;
@@ -129,7 +131,7 @@
     var p = String(u || '').split(/[?#]/)[0], b = null;
     if (/\/kitap\/|flipbook/.test(p)) return svg(YER[4][3]);
     if (/sunum/.test(p)) return svg(YER[5][3]);
-    if (/[?&]sinif=[^&]*&sube=/.test(u)) return svg(YER[0][3]);
+    if (/[?&]sinif=[^&]*&sube=/.test(u)) return svg(SIM_SINIF);
     YER.forEach(function (y2) { if (!b && y2[0].indexOf('yenisekme') && siteAdresi(kok(y2[0])).split('?')[0] === p) b = y2; });
     return b ? svg(b[3]) : /yenisekme/.test(p) ? SIM.arti : svg(SIM_SAYFA);
   }
@@ -138,22 +140,22 @@
 
   var STIL = [
     '.ks-cubuk{position:fixed;left:0;right:0;top:0;height:var(--ks-y,42px);z-index:2410;display:flex;align-items:stretch;gap:4px;box-sizing:border-box;',
-    ' padding:4px 6px 0;padding-left:calc(6px + env(safe-area-inset-left,0px));padding-right:calc(6px + env(safe-area-inset-right,0px));background:#0f2a43;color:#fff;',
+    ' padding:4px 6px 0;padding-left:calc(6px + env(safe-area-inset-left,0px));padding-right:calc(6px + env(safe-area-inset-right,0px));background:linear-gradient(90deg,#FFC107 0%,#F39C12 50%,#EF5350 100%);color:#0f2a43;',
     ' font:600 14px/1.2 Arakom,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none}',
     '.ks-cubuk[hidden]{display:none}',
     '.ks-cubuk svg,.ks-menu svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
     '.ks-liste{display:flex;gap:4px;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}',
     '.ks-liste::-webkit-scrollbar{display:none}',
-    '.ks-sekme{display:flex;align-items:center;flex:none;min-width:92px;max-width:200px;border-radius:10px 10px 0 0;background:rgba(255,255,255,.1);color:#dbe7f2}',
+    '.ks-sekme{display:flex;align-items:center;flex:none;min-width:92px;max-width:200px;border-radius:10px 10px 0 0;background:rgba(255,255,255,.42);color:#0f2a43}',
     '.ks-sekme.ana{flex:none;min-width:0}',
     '.ks-sekme.etkin{background:#fff;color:#0f2a43}',
     /* ana sayfa hep en solda: sekmeler yana kayarken yerinde durur */
-    '.ks-sekme.ana{position:sticky;inset-inline-start:0;z-index:1;background:#2a4258}',
+    '.ks-sekme.ana{position:sticky;inset-inline-start:0;z-index:1;background:#ffe08a}',
     '.ks-sekme.ana.etkin{background:#fff}',
-    '.ks-sekme.uyku .ks-ad{opacity:.6}',
+    '.ks-sekme.uyku .ks-ad{opacity:.8}',
     /* sabit sekme: kapalıyken yalnız simge; açılınca yana büyür, yazısı ve kapatma düğmesi çıkar */
     '.ks-sekme.sabit{flex:none;min-width:0;max-width:none}',
-    '.ks-sekme .ks-sec svg{opacity:.85}',
+    '.ks-sekme .ks-sec svg{opacity:.9;width:21px;height:21px}',
     '.ks-sekme.etkin .ks-sec svg{color:#16A085;opacity:1}',
     '.ks-sekme.ana.etkin .ks-sec svg{color:#0f2a43}',
     '.ks-sekme.sabit .ks-ad{max-width:150px;padding-inline-start:7px;transition:max-width .26s ease,padding .26s ease,opacity .2s ease}',
@@ -186,12 +188,13 @@
     '.ks-kapat:hover{opacity:1}',
     '.ks-arti{flex:none;width:38px;margin:0 auto 4px 0!important;padding:0!important;display:flex;align-items:center;justify-content:center;border-radius:10px}',
     '[dir=rtl] .ks-arti{margin:0 0 4px auto!important}',
-    '.ks-arti:hover{background:rgba(255,255,255,.18)!important}',
+    '.ks-arti:hover{background:rgba(255,255,255,.35)!important}',
     '.ks-arti[hidden]{visibility:hidden;display:block;width:0}',
-    '.ks-dug{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;padding:0 10px!important;margin-bottom:4px!important;border-radius:9px;background:rgba(255,255,255,.12)!important;white-space:nowrap}',
-    '.ks-dug:hover{background:rgba(255,255,255,.24)!important}',
-    '.ks-dug.cik{background:#E53935!important}',
-    '.ks-cubuk button:focus-visible,.ks-menu button:focus-visible,.ks-menu input:focus-visible{outline:3px solid #FFC107;outline-offset:-3px}',
+    '.ks-dug{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;padding:0 10px!important;margin-bottom:4px!important;border-radius:9px;background:rgba(255,255,255,.42)!important;white-space:nowrap}',
+    '.ks-dug:hover{background:rgba(255,255,255,.65)!important}',
+    '.ks-dug.cik{background:#C62828!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}',
+    '.ks-cubuk button:focus-visible{outline:3px solid #0f2a43;outline-offset:-3px}',
+    '.ks-menu button:focus-visible,.ks-menu input:focus-visible{outline:3px solid #FFC107;outline-offset:-3px}',
     '@media (max-width:640px){.ks-dug span{display:none}.ks-sekme{min-width:84px;max-width:150px}}',
     '@media (max-width:1000px){.ks-dug.cik span{display:none}}',
     '.ks-cerceve{position:fixed;left:0;top:var(--ks-y,42px);width:100%;height:calc(100% - var(--ks-y,42px));border:0;background:#fff;z-index:2400;display:block}',
@@ -232,6 +235,7 @@
     '.ks-karo{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:4px 2px!important;background:none!important;text-align:center}',
     '.ks-karo i{position:relative;display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:19px;background:var(--r);color:#fff;transition:transform .16s ease}',
     '.ks-karo i svg{width:34px;height:34px}',
+    '.ks-karo[data-iz*="okul=1"] i svg{width:50px;height:50px;stroke-width:1.2}',
     '.ks-karo:hover i{transform:translateY(-3px)}',
     '.ks-karo:active i{transform:scale(.93)}',
     '.ks-karo.acik i::after{content:"";position:absolute;left:50%;bottom:-8px;width:20px;height:4px;margin-left:-10px;border-radius:2px;background:var(--r)}',
@@ -396,18 +400,18 @@
   };
 
   /* ------------------------------------------------------------- çubuk
-     B (bağlantı): { liste() → [{id, ad, u, uyku}], etkin() → id, sec(id), kapat(id), yeni() «+», grupAc(sayfalar), ayarlar() → html | '', ayar(ad, deger), serit(açık) } — ilk sekme ana sekmedir, kapanmaz. */
+     B (bağlantı): { liste() → [{id, ad, u, uyku}], etkin() → id, sec(id), kapat(id), yeni() «+», grupAc(sayfalar), gor(liste) → çubuk görünsün mü, ayarlar() → html | '', ayar(ad, deger), serit(açık) } — ilk sekme ana sekmedir, kapanmaz. */
   function cubukKur(B) {
     stilKur();
     var el = document.createElement('div'), imza = '', menu = null, perde = null;
     el.className = 'ks-cubuk'; el.hidden = true;
-    el.innerHTML = '<button type="button" class="ks-dug cik" data-ks="tam"></button><div class="ks-liste" role="tablist"></div><button type="button" class="ks-arti" data-ks="yeni">' + SIM.arti + '</button>' +
-      '<button type="button" class="ks-dug" data-ks="menu"></button><button type="button" class="ks-dug" data-ks="tam"></button>';
+    el.innerHTML = '<div class="ks-liste" role="tablist"></div><button type="button" class="ks-arti" data-ks="yeni">' + SIM.arti + '</button>' +
+      '<button type="button" class="ks-dug" data-ks="menu"></button><button type="button" class="ks-dug" data-ks="tam"></button><button type="button" class="ks-dug cik" data-ks="tam"></button>';      /* çıkış hep en sağda (Geylani, 23.12.2026) */
     document.body.appendChild(el);
-    var dCik = el.firstChild, L = el.children[1], dArti = el.children[2], dMenu = el.children[3], dTam = el.children[4];
+    var L = el.firstChild, dArti = el.children[1], dMenu = el.children[2], dTam = el.children[3], dCik = el.children[4];
     function ciz() {
       var l = B.liste(), e = B.etkin(), tam = TAM.acik();
-      var ac = l.length > 1 || tam;
+      var ac = B.gor ? B.gor(l) : l.length > 1 || tam;
       var s = JSON.stringify([l.map(function (t) { return [t.id, t.ad, t.u, !!t.uyku, !!t.sabit, !!t.acik]; }), e, tam, ac, ogrenciMi()]);
       if (s === imza) return;
       imza = s;
