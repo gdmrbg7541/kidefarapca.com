@@ -291,7 +291,7 @@
         yalnizOkul = true;
         basligiGizle();
         okulStil();
-        sekmeAdi('Okulum');
+        sekmeAdi('Sınıflarım');
         perdeAc({ ad: 'Okulum', kurum: 'sınıflarım açılıyor' });
 
         var tur = 0, acildi = false;
@@ -371,7 +371,9 @@
        Sayfa yeniden yüklenmiyor: pencere kapanıyor, okul sekmesi işareti
        kalkıyor, Listelerim'e geçilip sınıf seçiliyor, adres ve sekme adı
        o sınıfı gösteriyor. Yani sekme sayısı artmıyor; öğretmen okulu açtı,
-       bir sınıfa girdi, aynı yerde kaldı. */
+       bir sınıfa girdi, aynı yerde kaldı.
+       SİTE İÇİ SEKMEDE (23.12.2026) bu yol kullanılmaz: «her sınıf ayrı bi sekme olarak açılsın» —
+       hesap/listelerim.js › llOkulSinifSec sınıfı kendi sekmesinde açar, bina yerinde kalır. */
     function sinifaGec(lId, cId) {
         if (okulZaman) { clearInterval(okulZaman); okulZaman = null; }  /* "pencere kapandı → sekmeyi kapat" izlemesi dursun */
         yalnizOkul = false;
