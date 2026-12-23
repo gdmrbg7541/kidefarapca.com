@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<script src="../../../sistem/kapi.js?v=7ef06e7f"></script>
+<script src="../../../sistem/kapi.js?v=b9daa3d9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sözlük — Kidef Arapça</title>
 <!--
@@ -22,7 +22,7 @@
 <script>
 /* Çerçeve içinde mi? EN BAŞTA bilinsin ki pencerenin kendi başlığı
    varken buradaki yeşil şerit bir an görünüp kaybolmasın. */
-try { if (window.parent !== window) document.documentElement.className += ' szk-cerceve'; } catch (e) {}
+try { if (window.parent !== window && !window.__kidefSekme) document.documentElement.className += ' szk-cerceve'; } catch (e) {}
 /* Geri tuşu YALNIZ tam sayfada gerekli; açılır pencerenin kendi ✕'i var.
    Çerçevedeyken sitenin geri yardımcısı hiç yüklenmesin. */
 (function () {

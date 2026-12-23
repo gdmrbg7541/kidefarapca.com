@@ -52,9 +52,10 @@
   /* ETKİNLİKTE GERİ = KİTABA DÖN (06.12.2026) — etkinlik kitabın içindeki pencerede (iframe) açıksa sekme kapatılamaz; eskiden çerçeve «geldiği sayfaya»,
      yani kitabın kendisine gidiyor, pencerenin içinde ikinci bir kitap açılıyordu. Çerçevede: paketin giriş sayfasının kök ekranında
      geri → kitaba «etkinliği kapat» iletisi. */
-  var CERCEVE = (function () { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
+  var CERCEVE = (function () { try { return window.parent && window.parent !== window && !window.__kidefSekme; } catch (e) { return true; } })();
   function girisSayfasi() { return /(^|\/)(index\.html?)?$/i.test(location.pathname || ''); }
-  function kapatilir() { return CERCEVE ? (girisSayfasi() && kokEkran()) : (tazeSekme() && kokEkran()); }
+  /* site içi sekmede (sistem/sekme.js) tarayıcı geçmişi bütün sekmelerle ortaktır: ölçü sayfanın giriş sayfası olması; window.close() sekmeyi kapatır */
+  function kapatilir() { return CERCEVE || window.__kidefSekme ? (girisSayfasi() && kokEkran()) : (tazeSekme() && kokEkran()); }
 
   function kapat() {
     if (CERCEVE) { try { window.parent.postMessage({ kidef: 'etkinlik-kapat' }, '*'); } catch (e) { } return; }   /* çerçeve hiçbir yere gitmez */

@@ -6169,6 +6169,8 @@
     /* kabuk başka bir çerçevenin içinde açıldıysa (kabuk içinde kabuk) çalışma */
     var icte = false;
     try { icte = window.top !== window.self; } catch (e) { icte = true; }
+    /* site içi sekmede başlatıldı (sistem/sekme.js): kabuk bütün pencereyi alır */
+    try { if (icte && window.parent.KidefSekme && window.parent.KidefSekme.sekmeMi(window)) { window.top.location.replace(location.href); return; } } catch (e) { }
     if (icte) { try { location.replace('index.html'); } catch (e) { } return; }
     stilKur();
     gorunurlukKur();

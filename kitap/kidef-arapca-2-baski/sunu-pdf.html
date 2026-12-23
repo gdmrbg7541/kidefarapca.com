@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<script src="../../sistem/kapi.js?v=7ef06e7f"></script>
+<script src="../../sistem/kapi.js?v=b9daa3d9"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sunu — Kidef Arapça</title>
 <!--
@@ -389,7 +389,7 @@
   $('#tTam').onclick = tam;
   $('#tSakin').onclick = function () { document.body.classList.toggle('sakin'); };
   var cerceve = false;
-  try { cerceve = window.self !== window.top; } catch (e) { cerceve = true; }
+  try { cerceve = window.self !== window.top && !window.__kidefSekme; } catch (e) { cerceve = true; }
   if (cerceve) $('#tKapat').hidden = true;          /* kitabın penceresinde: pencerenin kendi kapatma düğmesi var */
   $('#tKapat').onclick = function () { window.close(); setTimeout(function () { history.back(); }, 150); };
 

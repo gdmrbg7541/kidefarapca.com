@@ -52,7 +52,7 @@
     try { var d = JSON.parse(al('kidefDestekDurum') || 'null'); return !!(d && d.rol === 'student'); } catch (e) { return false; }
   }
   function yasak() {
-    try { if (window.top !== window.self) return true; } catch (e) { return true; }
+    try { if (window.top !== window.self && !window.__kidefSekme) return true; } catch (e) { return true; }
     return /[?&](sinif|sube|okul|oda|canli)=/.test(location.search) || !!document.fullscreenElement || ogrenci();
   }
   function sayfaAdi() {
@@ -202,7 +202,7 @@
 
   function basla() {
     if (!yayinci && !sponsor.gorsel) return;
-    try { if (window.top !== window.self) return; } catch (e) { return; }
+    try { if (window.top !== window.self && !window.__kidefSekme) return; } catch (e) { return; }
     if (!buSayfa().length) return;
     stil();
     tazele();

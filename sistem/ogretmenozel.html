@@ -55,7 +55,7 @@
   </a>
 </div>
 <script>
-  try { if (window.top !== window.self) document.documentElement.classList.add('cerceve'); }
+  try { if (window.top !== window.self && !window.__kidefSekme) document.documentElement.classList.add('cerceve'); }
   catch (e) { document.documentElement.classList.add('cerceve'); }
   /* hareket azaltılmışsa SVG'nin kendi (SMIL) hareketi durur */
   try {
