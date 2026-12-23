@@ -80,10 +80,17 @@
        Kodun rakamları yazılmaz (07-08.10.2026): yalnız «TCH-....», gönderen elle doldurur. */
     return selam + '\n\n' +
       'kidefarapca.com\'da öğretmen hesabınız açıldı. Kısaca neler yapabilirsiniz:\n\n' +
-      '• Sınıfınızı kurup öğrencilerinizi ekleyebilirsiniz.\n' +
-      '• Görev gönderirsiniz; sonuçlar önünüze gelir, süre dolunca ' +
+      /* 23.12.2026 — yönetici: "daha çok detay olsun, sınıf belgeleri" */
+      '• Sınıf ve öğrenciler: Sınıfınızı kurup öğrencilerinizi eklersiniz; ' +
+      'sınıf listesi, oturma planı, not ve davranış takibi tek yerde durur.\n' +
+      '• Sınıf belgeleri: Yıllık ve günlük planlar, yazılılar, çalışma kâğıtları, ' +
+      'performans ve proje görevleri, zümre tutanakları, BEP ve sınıf dosyası formları ' +
+      'indirmeye hazır; çoğunu Word\'de düzenleyebilirsiniz.\n' +
+      '• Ders: Etkileşimli ders kitapları, etkinlikler ve sınıf defteri ' +
+      'akıllı tahtada açılır.\n' +
+      '• Takip: Görev gönderirsiniz; sonuçlar tek tabloda görünür, süre dolunca ' +
       'notlara kendiliğinden işlenir. Çok sayıda öğrenciyi daha az yorularak takip edersiniz.\n' +
-      '• Sınıf bilgileriniz bulutta saklanır; okulda, evde, telefonda ' +
+      '• Bulut: Sınıf bilgileriniz bulutta saklanır; okulda, evde, telefonda ' +
       'kaldığınız yerden devam edersiniz.\n\n' +
       'Öğrencileriniz kayıt olurken bu kodu girerse size bağlanma ' +
       'isteği gönderir: TCH-....\n\n' +
