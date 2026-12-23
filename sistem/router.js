@@ -157,10 +157,12 @@ function initApp() {
         return; // Sitenin kalanını render etme
     }
 
+    /* sınıf sekmesinde (index.html?sinif=…) ekranda sınıf kalır; oturum geç gelince anasayfa öne geçiyordu (23.12.2026) */
+    const sinifSekmesi = !!(window.KidefSinifBag && KidefSinifBag.sinifSekmesi && KidefSinifBag.sinifSekmesi());
     if (appState.userRole === 'admin') {
         // Yonetici: sitede gez + kalici yan panel (dock)
         const hasHubA = !!document.getElementById('home-hub-section');
-        changeView(hasHubA ? 'home-hub-section' : 'dashboard-section');
+        if (!sinifSekmesi) changeView(hasHubA ? 'home-hub-section' : 'dashboard-section');
         if (typeof renderPackages === 'function') renderPackages();
         if (typeof renderOnlinePackages === 'function') renderOnlinePackages();
         if (typeof refreshTeacherSelect === 'function') refreshTeacherSelect();
@@ -168,7 +170,7 @@ function initApp() {
     } else if (appState.userRole === 'teacher') {
         // Giris sonrasi Panelim yerine anasayfada (home-hub) kal
         const hasHubT = !!document.getElementById('home-hub-section');
-        changeView(hasHubT ? 'home-hub-section' : 'teacher-section');
+        if (!sinifSekmesi) changeView(hasHubT ? 'home-hub-section' : 'teacher-section');
         renderTeacherPanel();
     } else {
         // Misafir veya Öğrenci ise Dashboard göster (Ödemesi yapılanları görmek için)
