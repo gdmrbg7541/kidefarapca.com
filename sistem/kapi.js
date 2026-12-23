@@ -125,7 +125,7 @@
                 var _ge = document.createElement('script');
                 _ge.id = 'kidefGuvenlikJs';
                 _ge.setAttribute('data-kg-hafif', '1');
-                _ge.src = _gs.replace(/sistem\/kapi\.js[\s\S]*$/, 'hesap/oturumguvenlik.js?v=86fd9644');
+                _ge.src = _gs.replace(/sistem\/kapi\.js[\s\S]*$/, 'hesap/oturumguvenlik.js?v=e6947ab3');
                 (document.head || document.documentElement).appendChild(_ge);
             };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _gYukle); else _gYukle();
@@ -143,12 +143,12 @@
     try { SEKMEDE = window.parent !== window && !!(window.parent.KidefSekme && window.parent.KidefSekme.baglan(window)); } catch (e) { SEKMEDE = false; }
     try {
         var _ks = document.currentScript && document.currentScript.src;
-        if (_ks && /sistem\/kapi\.js/.test(_ks) && window.top === window.self &&
+        if (_ks && /sistem\/kapi\.js/.test(_ks) && (window.top === window.self || window.__kidefUst) &&
             !window.KidefKullanim && !document.getElementById('kidefKullanimJs')) {
             var _ke = document.createElement('script');
             _ke.id = 'kidefKullanimJs';
             _ke.async = true;
-            _ke.src = _ks.replace(/sistem\/kapi\.js[\s\S]*$/, 'sistem/kullanimsure.js?v=572f55cc');
+            _ke.src = _ks.replace(/sistem\/kapi\.js[\s\S]*$/, 'sistem/kullanimsure.js?v=71c1c510');
             (document.head || document.documentElement).appendChild(_ke);
         }
     } catch (e) { }

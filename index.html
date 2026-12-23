@@ -6,6 +6,13 @@
     <meta name="google-adsense-account" content="ca-pub-2902324820253079">
     <title>Ana sayfa · kidefarapca.com</title>
     <script>
+    /* TAM EKRANDA YENİLEME (23.12.2026, sistem/sekme.js › yenile): sayfa kabuk olunca eski dinleyiciler susar.
+       Her şeyden önce durmalı: dinleyiciler ekleniş sırasıyla çalışır. */
+    ['storage','message','focus','blur','online','offline','pageshow','pagehide','popstate','hashchange','resize','keydown','beforeunload','visibilitychange'].forEach(function (t) {
+      window.addEventListener(t, function (e) { if (window.__kidefKabuk) e.stopImmediatePropagation(); }, true);
+    });
+    </script>
+    <script>
     /* Vitrin kapısı: siteye yeni girişte önce indeks.html (vitrin) açılır — ama bir
        tarayıcıda EN ÇOK 3 KEZ. Vitrin her yeni oturumda açılış sayacını bir artırır
        (indeks.html başı, localStorage 'kidefVitrinSayac'); sayaç 3 olunca index artık
@@ -311,8 +318,8 @@
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2320C997' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/><path d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/></svg>">
     <!-- Tekil CSS Dosyası -->
-    <link rel="stylesheet" href="hesap/kurslar.css?v=bb03b3cb">
-    <link href="https://fonts.googleapis.com/css2?family=Harmattan:wght@400;700&family=Marhey:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="hesap/kurslar.css?v=76234436">
+    <link href="https://fonts.googleapis.com/css2?family=Harmattan:wght@400;700&family=Marhey:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="index.css?v=f8539aad">
     <link rel="stylesheet" href="hesap/qrgiris.css?v=a1e015f2">
     <style>
@@ -444,37 +451,7 @@
       header h1 #brand-name{ display:inline-block; border-bottom:3px solid transparent; padding-bottom:1px; line-height:1.08; transition:border-color 0.2s ease; }
       header h1.home-active #brand-name{ border-bottom-color:#fff; }
     </style>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <!-- SİTE İÇİ SEKMELER (23.12.2026): sayfalar tarayıcı sekmesi yerine ana sayfanın üstünde açılır; tam ekran, hazır sekme
-         grupları, «+» ve öğretmenin hazır «Sınıflarım» sekmesi. Öbür betiklerden önce yüklenir. -->
-    <script src="sistem/sekme.js?v=95dd18b2"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-    <!-- Karekodla giriş: callable Cloud Functions için functions bileşeni + karekod çizici -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
-    <!-- MİSAFİR KALKANI (23.11.2026): «Sınıf materyalleri herkese açık» anahtarı açıkken giriş yapmamış ziyaretçinin buluta
-         yazması (Firestore, gerçek zamanlı veri, depolama, misafir kimlik) çağrı anında kapatılır; giriş yapmış hesapta ve
-         anahtar kapalıyken hiçbir şeye dokunmaz. Kitaplık az önce yüklendi: yamalar hemen takılır. sistem/misafirkalkan.js -->
-    <script src="sistem/misafirkalkan.js?v=99b43ac1"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <!-- KAREKOD YEDEĞİ (05.10.2026) — okul ağı cdnjs'i engellerse
-         yukarıdaki kütüphane gelmiyor ve HİÇBİR karekod çizilmiyordu.
-         Depodaki üretici + API köprüsü: CDN gelirse bunlar devreye
-         girmiyor, gelmezse karekodlar yine çiziliyor. -->
-    <script src="pano/qrcode.min.js?v=fbb6b69b"></script>
-    <script src="sistem/karekodyedek.js?v=20a3ba23"></script>
-    <script src="sistem/kilit.js?v=ef22336a"></script>
-    <!-- Erişim katmanı: kilitli sitede öğrenci kategori kısıtı + öğretmen onay kapısı -->
-    <script src="sistem/erisim.js?v=c53bd8e6"></script>
-    <!-- ONAYDAN SONRA PAYLAŞILACAK MESAJ (07.10.2026) — öğretmen:
-         "bi öğretmeni onayladıktan sonra onun ismiyle bi hoşgeldin
-         mesajı ve tavsiyelerini isteyen, eleştirilerini bekleyen bi
-         mesaj olsun, hızlıca kopyalayabileyim; WhatsApp'tan
-         paylaşacağım." Site içi hoş geldin mesajı erisim.js'te
-         duruyor; bu dosya ayrıca ELDE paylaşılacak kısa metni
-         veriyor. Yönetici panelinden çağrılıyor. -->
-    <script src="sistem/hosgeldinmesaj.js?v=7138be4a"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* ==== ERİŞİM KATMANI (sistem/erisim.js) ================================
    1) ÖĞRENCİ KATEGORİ KISITI — site "Sadece Girişliler" kademesindeyken
@@ -986,9 +963,56 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          kartların adresini üretiyor; siniflarim.js'ten önce yüklü. -->
     <!-- KURUM SİMGESİNDEN AYRI SEKME (02.12.2026): kurum (okul) simgesinden seçilen sınıf ayrı sekmede açılır;
          anasayfadaki bina Esc ile kaybolmaz. Deneme: _kaynak/yedekler/betikler/kurum-ayri-sekme/dene_sekme.py -->
-    <script src="sistem/sinifbag.js?v=d966c88c"></script>
 </head>
 <body>
+    <!-- AÇILIŞ EKRANI (23.12.2026): betikler <head> içindeyken biri geciktiğinde (yayından hemen sonra, yavaş ağda) ekran bembeyaz
+         kalıyordu. Betikler artık gövdenin başında iner; 0,5 sn'yi geçerse bu ekran, 12 sn'yi geçerse «Yeniden dene» görünür.
+         Yazı tipi ve simge dosyaları da (media="print" → all) ilk görüntüyü bekletmez. -->
+    <div id="acilis" role="status">
+      <style>
+        #acilis{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+          background:#FFFDF8;color:#C0392B;font:700 1.25rem system-ui,sans-serif;opacity:0;animation:acilisGor .25s .5s forwards}
+        #acilis i{width:44px;height:44px;border-radius:50%;border:5px solid #FAD7A0;border-top-color:#E67E22;animation:acilisDon .9s linear infinite}
+        #acilis p{margin:0;font-weight:600;font-size:1rem;color:#5D4E37;text-align:center;opacity:0;visibility:hidden;animation:acilisGor .25s 12s forwards}
+        #acilis button{font:inherit;margin-top:10px;padding:10px 20px;border:0;border-radius:12px;background:#E67E22;color:#fff;cursor:pointer}
+        @keyframes acilisGor{to{opacity:1;visibility:visible}}
+        @keyframes acilisDon{to{transform:rotate(1turn)}}
+      </style>
+      <i></i><span>kidefarapca.com açılıyor</span>
+      <p>Bağlantı yavaş görünüyor.<br><button type="button" onclick="location.reload()">Yeniden dene</button></p>
+    </div>
+    <!-- SİTE İÇİ SEKMELER (23.12.2026): sayfalar tarayıcı sekmesi yerine ana sayfanın üstünde açılır; tam ekran, hazır sekme
+         grupları, «+» ve öğretmenin hazır «Sınıflarım» sekmesi. Öbür betiklerden önce yüklenir. -->
+    <script src="sistem/sekme.js?v=10109699"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <!-- Karekodla giriş: callable Cloud Functions için functions bileşeni + karekod çizici -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
+    <!-- MİSAFİR KALKANI (23.11.2026): «Sınıf materyalleri herkese açık» anahtarı açıkken giriş yapmamış ziyaretçinin buluta
+         yazması (Firestore, gerçek zamanlı veri, depolama, misafir kimlik) çağrı anında kapatılır; giriş yapmış hesapta ve
+         anahtar kapalıyken hiçbir şeye dokunmaz. Kitaplık az önce yüklendi: yamalar hemen takılır. sistem/misafirkalkan.js -->
+    <script src="sistem/misafirkalkan.js?v=99b43ac1"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- KAREKOD YEDEĞİ (05.10.2026) — okul ağı cdnjs'i engellerse
+         yukarıdaki kütüphane gelmiyor ve HİÇBİR karekod çizilmiyordu.
+         Depodaki üretici + API köprüsü: CDN gelirse bunlar devreye
+         girmiyor, gelmezse karekodlar yine çiziliyor. -->
+    <script src="pano/qrcode.min.js?v=fbb6b69b"></script>
+    <script src="sistem/karekodyedek.js?v=20a3ba23"></script>
+    <script src="sistem/kilit.js?v=ef22336a"></script>
+    <!-- Erişim katmanı: kilitli sitede öğrenci kategori kısıtı + öğretmen onay kapısı -->
+    <script src="sistem/erisim.js?v=c53bd8e6"></script>
+    <!-- ONAYDAN SONRA PAYLAŞILACAK MESAJ (07.10.2026) — öğretmen:
+         "bi öğretmeni onayladıktan sonra onun ismiyle bi hoşgeldin
+         mesajı ve tavsiyelerini isteyen, eleştirilerini bekleyen bi
+         mesaj olsun, hızlıca kopyalayabileyim; WhatsApp'tan
+         paylaşacağım." Site içi hoş geldin mesajı erisim.js'te
+         duruyor; bu dosya ayrıca ELDE paylaşılacak kısa metni
+         veriyor. Yönetici panelinden çağrılıyor. -->
+    <script src="sistem/hosgeldinmesaj.js?v=7138be4a"></script>
+    <script src="sistem/sinifbag.js?v=d966c88c"></script>
+    <script>(function (a) { if (a) a.remove(); })(document.getElementById('acilis'));</script>
 
 
     <!-- HEADER: Sadece Logo, Kullanıcı Bilgisi ve Login/Logout Butonları -->
@@ -8499,7 +8523,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script src="hesap/kayittamamla.js?v=dd44af51"></script>
     <script src="hesap/auth.js?v=d9c952ac"></script>
     <!-- Sitede gecirilen sure: yalniz etkin sure sayilir, kullanicilar/{uid}.kullanim -->
-    <script src="sistem/kullanimsure.js?v=572f55cc"></script>
+    <script src="sistem/kullanimsure.js?v=71c1c510"></script>
     <!-- Materyal kullanım raporu: Materyaller sekmesinde açılan dosyaları ve
          sekmenin açık kaldığı süreyi ölçer; sınıf listesindeki oktan açılır. -->
     <script src="sistem/materyalrapor.js?v=d1d861f9"></script>
@@ -8605,7 +8629,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          yanıp sönebilir, cuma ile ilgili ayet verilebilir". Cuma günü (Türkiye saatiyle) sol altta yanıp sönen
          «Hayırlı Cumalar» düğmesi; basınca Cuma Suresi âyeti. Başka günlerde sayfaya hiçbir şey eklenmez.
          Deneme: adrese ?cuma=1 (her gün görünür) · ?cuma=0 (hiç) — sistem/cuma.js. -->
-    <script src="sistem/cuma.js?v=52cd6032"></script>
+    <script src="sistem/cuma.js?v=9b352c1f"></script>
     <!-- Güncellemeler ve Galeri bölümü: liste galeriYenile.py'den,
          duyurular yukarıdaki yenilikler.js'ten gelir. -->
     <script src="sistem/siniftayeni.js?v=24fe414c"></script>
@@ -8631,14 +8655,14 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script src="sistem/oturumkapi.js?v=b6afc73e"></script>
     <!-- CİHAZLARIM (18.10.2026): hesabın açık olduğu cihazlar, uzaktan çıkış;
          çıkış tuşu bu pencereyi açar (hesap/cihazlar.js). -->
-    <script src="hesap/cihazlar.js?v=21f1c41f"></script>
+    <script src="hesap/cihazlar.js?v=32e15158"></script>
     <!-- TAHTAYA YANSIT (17.10.2026): başlıktaki Tahta düğmesi, paneli ve tahta
          cihazının kendiliğinden geçişi. Motor: sistem/tahta.js (tahta.html). -->
     <script defer src="sistem/tahtagir.js?v=7faf46e1"></script>
     <!-- Oturum güvenliği: 40 dk boşta kalınca çıkış (telefon ve tablette 40 dk yok,
          elle çıkılmadıysa gece 00:00'da çıkış) + duyarlı işlemde PIN.
          listelerim.js'ten SONRA yüklenmeli: switchTab/behKaydet'i sarıyor. -->
-    <script src="hesap/oturumguvenlik.js?v=86fd9644"></script>
+    <script src="hesap/oturumguvenlik.js?v=e6947ab3"></script>
     <!-- Sınıf Defteri: şubenin 36 haftalık ders defteri.
          listelerim.js ve oturumguvenlik.js'ten SONRA: switchTab'ı sarıyor. -->
     <script src="hesap/sinifdefteri.js?v=ce80dc4d"></script>

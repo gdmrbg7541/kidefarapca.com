@@ -35,7 +35,7 @@
     'use strict';
     if (window.KidefCuma) return;
     /* Gömülü sayfada (iframe) çizilmez: üstteki sayfa kendi kararını verir. */
-    try { if (window.self !== window.top) return; } catch (e) { return; }
+    try { if (window.self !== window.top && !window.__kidefUst) return; } catch (e) { return; }
 
     var SURUM = 1;
     var GORULDU = 'kidef_cuma_goruldu';   /* kartı açtığı son Cuma (YYYY-AA-GG, Türkiye günü) */

@@ -40,6 +40,12 @@
    TAM EKRAN — öğretmen: "index içinde sekme yapıldığında site tam ekrana
    geçsin, en sol yukarda tam ekrandan çıkma kırmızı dolgulu hazır kalsın".
 
+   YENİLE — öğretmen: "tam ekran svg sinin yanında siteyi yenileme tuşu olsun, hem ben yayınladıkça tam ekrandan
+   çıkmadan yenilemek istiyorum". Tarayıcı, en üstteki belge yenilenince tam ekrandan çıkar. Bu yüzden tam ekranda
+   belge yerinde kalır, yalnız KABUK olur: eski sayfa durdurulup boşaltılır, sitenin yeni hali üstüne tam boy bir
+   çerçevede açılır (KidefSekme.yenile). O sayfa kendini kabuğa tanıtır, window.__kidefUst = true ile en üstteki sayfa
+   gibi çalışır. Tam ekran değilken düğme olağan yenilemedir.
+
    SABİT SEKMELER — öğretmen: "giriş yapan öğretmen için sekmelerde sabit
    svg'ler olsun, basınca sekme yatay olarak büyüsün yazısı da çıksın,
    kapatılınca yazısı kaybolsun ama svg kaybolmasın; hangi sekme sabit
@@ -95,6 +101,7 @@
     tam: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
     cik: svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
     sil: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+    ayar: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
     yenile: svg('<path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/>'),
     disli: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
     asagi: svg('<path d="m6 9 6 6 6-6"/>'),
@@ -222,6 +229,8 @@
     '.ks-arti[hidden]{visibility:hidden;display:block;width:0}',
     '.ks-dug{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;padding:0 10px!important;margin-bottom:4px!important;border-radius:9px;background:rgba(255,255,255,.42)!important;white-space:nowrap}',
     '.ks-dug:hover{background:rgba(255,255,255,.65)!important}',
+    '.ks-dug.yen:disabled svg{animation:ksDon .8s linear infinite}@keyframes ksDon{to{transform:rotate(-360deg)}}',
+    '.ks-dug.yen.olmadi{background:#FFE3E0!important;color:#C62828!important}',
     '.ks-dug.cik{background:#C62828!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}',
     '.ks-cubuk button:focus-visible{outline:3px solid #0f2a43;outline-offset:-3px}',
     '.ks-menu button:focus-visible,.ks-menu input:focus-visible{outline:3px solid #FFC107;outline-offset:-3px}',
@@ -425,9 +434,9 @@
     var el = document.createElement('div'), imza = '', menu = null, perde = null;
     el.className = 'ks-cubuk'; el.hidden = true;
     el.innerHTML = '<div class="ks-liste" role="tablist"></div><button type="button" class="ks-arti" data-ks="yeni">' + SIM.arti + '</button>' +
-      '<button type="button" class="ks-dug" data-ks="menu"></button><button type="button" class="ks-dug" data-ks="tam"></button><button type="button" class="ks-dug cik" data-ks="tam"></button>';      /* çıkış hep en sağda (Geylani, 23.12.2026) */
+      '<button type="button" class="ks-dug" data-ks="menu"></button><button type="button" class="ks-dug yen" data-ks="yenile">' + SIM.yenile + '</button><button type="button" class="ks-dug" data-ks="tam"></button><button type="button" class="ks-dug cik" data-ks="tam"></button>';      /* çıkış hep en sağda (Geylani, 23.12.2026) */
     document.body.appendChild(el);
-    var L = el.firstChild, dArti = el.children[1], dMenu = el.children[2], dTam = el.children[3], dCik = el.children[4];
+    var L = el.firstChild, dArti = el.children[1], dMenu = el.children[2], dYen = el.children[3], dTam = el.children[4], dCik = el.children[5];
     function ciz() {
       var l = B.liste(), e = B.etkin(), tam = TAM.acik();
       var ac = B.gor ? B.gor(l) : l.length > 1 || tam;
@@ -459,8 +468,9 @@
       });
       Object.keys(eski).forEach(function (k) { eski[k].remove(); });
       var ya = kd('ks.yeni', 'Yeni sekme'); dArti.title = ya; dArti.setAttribute('aria-label', ya); dArti.hidden = !B.yeni || ogrenciMi();
-      var ym = kd('ks.tarayici', 'Kidef tarayıcı'), yt = kd('th.tam_ekran', 'Tam ekran'), yc = kd('th.tam_cik', 'Tam ekrandan çık');
-      dMenu.innerHTML = SIM.grup + '<span>' + kac(ym) + '</span>'; dMenu.title = ym; dMenu.setAttribute('aria-label', ym);
+      var ym = kd('ks.ayarlar', 'Ayarlar'), yt = kd('th.tam_ekran', 'Tam ekran'), yc = kd('th.tam_cik', 'Tam ekrandan çık');
+      dMenu.innerHTML = SIM.ayar + '<span>' + kac(ym) + '</span>'; dMenu.title = ym; dMenu.setAttribute('aria-label', ym);
+      var yy = kd('ks.yenile', 'Siteyi yenile'); dYen.title = yy; dYen.setAttribute('aria-label', yy); dYen.style.display = B.yenile ? '' : 'none';
       dTam.innerHTML = SIM.tam + '<span>' + kac(yt) + '</span>'; dTam.title = yt; dTam.setAttribute('aria-label', yt);
       dCik.innerHTML = SIM.cik + '<span>' + kac(yc) + '</span>'; dCik.title = yc; dCik.setAttribute('aria-label', yc);
       dCik.style.display = tam ? '' : 'none'; dTam.style.display = tam || !TAM.olur() ? 'none' : '';
@@ -479,6 +489,7 @@
       else if (is === 'kapat') B.kapat(id);
       else if (is === 'yeni') B.yeni();
       else if (is === 'tam') TAM.degistir();
+      else if (is === 'yenile') { if (!dYen.disabled) { dYen.disabled = true; B.yenile().catch(function () { dYen.disabled = false; dYen.classList.add('olmadi'); setTimeout(function () { dYen.classList.remove('olmadi'); }, 3000); }); } }
       else if (is === 'menu') { if (menu) menuKapat(); else menuAc(); }
     });
     /* çok sekmede çubuk yana kayar: parmakla, dokunmatik yüzeyle, fare tekerleğiyle */
@@ -507,7 +518,7 @@
       var ogr = ogrenciMi(), liste = GRUP.yerel().g, ogt = !ogr && ogretmenMi();
       document.documentElement.style.setProperty('--ks-m', (el.hidden ? 0 : YUK) + 'px');
       perde = document.createElement('div'); perde.className = 'ks-perde'; perde.addEventListener('click', menuKapat);
-      menu = document.createElement('div'); menu.className = 'ks-menu'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', kd('ks.tarayici', 'Kidef tarayıcı'));
+      menu = document.createElement('div'); menu.className = 'ks-menu'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', kd('ks.ayarlar', 'Ayarlar'));
       var acik = acikSayfalar();
       menu.innerHTML = (ogr ? '' : '<h3>' + kac(kd('ks.baslik', 'Hazır sekme grupları')) + '</h3><div data-kb="liste">' + grupHtml(liste) + '</div>' +
         '<p class="ks-hata" role="alert"></p>' +
@@ -637,9 +648,12 @@
      2) ANA SAYFADA SEKMELER
      ================================================================= */
   if (!/(^|\/)(index\.html)?$/i.test(location.pathname)) return;             /* tahta.html kabuğu yalnız çekirdeği kullanır */
+  var KABUKTA = null, KABUK = null;
   /* ana sayfanın kendisi bir sekmede (sınıf sekmesi: index.html?sinif=…): üstteki yönetir */
   try {
-    if (window.parent !== window) {
+    if (window.parent !== window && window.parent.KidefSekme && window.parent.KidefSekme.kabuk && window.parent.KidefSekme.kabuk() === window) {
+      KABUKTA = window.parent; KABUKTA.KidefSekme.baglan(window);                /* tam ekranda yenilendi: en üstteki sayfa gibi çalışır */
+    } else if (window.parent !== window) {
       if (window.parent.KidefSekme && window.parent.KidefSekme.sekmeMi(window)) {
         window.parent.KidefSekme.baglan(window);
         window.KidefSekmeMenu = function () { window.parent.KidefSekme.menu(); };
@@ -914,7 +928,71 @@
     })();
   }
   /* sekmedeki sayfa açıldı: <head>'de sistem/kapi.js çağırır; kapısız sayfada çerçevenin load olayı */
+  /* sayfanın kendi «tam ekran» düğmesi: bütün site tam ekran olur, çubuk (ve çıkış) görünür kalır */
+  function tamBagla(w, d) {
+    try {
+      var E = w.Element.prototype, istek = E.requestFullscreen;
+      if (!istek) return;
+      E.requestFullscreen = function () { return this === d.documentElement || this === d.body ? TAM.ac() : istek.apply(this, arguments); };
+      var asilOge = Object.getOwnPropertyDescriptor(w.Document.prototype, 'fullscreenElement'), asilCik = d.exitFullscreen;
+      Object.defineProperty(d, 'fullscreenElement', { configurable: true, get: function () { return asilOge.get.call(d) || (TAM.acik() && !cerceveTam() ? d.documentElement : null); } });
+      d.exitFullscreen = function () { return asilOge.get.call(d) ? asilCik.call(d) : TAM.kapat(); };
+    } catch (e) { }
+  }
+  function kabukPencere() { try { return KABUK && KABUK.contentWindow; } catch (e) { return null; } }
+  /* Yarım kalan iş var mı? Sayfaların «kaydedilmedi» uyarısı (beforeunload) sorulur; varsa tarayıcının kendi yenilemesi sorsun. */
+  function kaydedilmemis(w) {
+    try {
+      var e = new w.Event('beforeunload', { cancelable: true });
+      w.dispatchEvent(e);
+      if (e.defaultPrevented) return true;
+      for (var i = 0; i < w.frames.length; i++) if (kaydedilmemis(w.frames[i])) return true;
+    } catch (x) { }
+    return false;
+  }
+  function yenile() {
+    if (KABUKTA) { kaydet(); return KABUKTA.KidefSekme.yenile(); }                /* kabuk bir tane olur: çerçevesini değiştirir */
+    if (!TAM.acik()) { location.reload(); return Promise.resolve(); }
+    var hedef = location.pathname + '?yenile=' + Date.now().toString(36);
+    return fetch(hedef, { cache: 'reload' }).then(function (r) {                    /* site ulaşılmıyorsa eldeki sayfa bozulmasın */
+      if (!r.ok) throw new Error('http ' + r.status);
+      if (!TAM.acik() || kaydedilmemis(KABUK ? KABUK.contentWindow : window)) { location.reload(); return; }
+      try { sessionStorage.setItem('kidefYenile', '1'); } catch (e) { }
+      if (!KABUK) kabukOl(); else KABUK.remove();
+      KABUK = document.createElement('iframe');
+      KABUK.title = 'kidefarapca.com';
+      KABUK.setAttribute('allow', 'fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; screen-wake-lock');
+      KABUK.setAttribute('allowfullscreen', '');
+      KABUK.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;background:#fff;z-index:2147483000';
+      KABUK.src = hedef;
+      document.body.appendChild(KABUK);
+      KABUK.focus();
+    });
+  }
+  /* Eski sayfa durur: kayıtlarını yazar (pagehide), canlı bağlantıları kapanır, zamanlayıcıları ve içeriği kalkar. */
+  function kabukOl() {
+    kaydet();
+    try { window.dispatchEvent(new Event('pagehide')); } catch (e) { }
+    window.__kidefKabuk = true;                                                    /* index.html başındaki süzgeç: eski dinleyiciler artık çalışmaz */
+    try { firebase.database().goOffline(); } catch (e) { }
+    try { firebase.firestore().terminate().catch(function () { }); } catch (e) { }
+    var i, n = setTimeout(function () { }, 0), k = requestAnimationFrame(function () { });
+    for (i = 1; i <= n; i++) clearTimeout(i);
+    for (i = 1; i <= k; i++) cancelAnimationFrame(i);
+    SK = [ANA]; ETKIN = 'ana'; CB = null;
+    document.documentElement.className = '';
+    document.documentElement.style.cssText = 'overflow:hidden!important';
+    document.body.style.cssText = 'margin:0!important;padding:0!important';
+    document.body.innerHTML = '';
+  }
   function baglan(w) {
+    if (KABUK && w === kabukPencere()) {
+      try {
+        if (w.location.href === 'about:blank') return false;
+        if (!w.document.__kidefSekme) { w.document.__kidefSekme = 1; w.__kidefSekme = w.__kidefUst = true; tamBagla(w, w.document); }
+        return true;
+      } catch (e) { return false; }
+    }
     var t = pencereninSekmesi(w), d;
     if (!t) return false;
     try { d = w.document; if (w.location.href === 'about:blank') return false; } catch (e) { return false; }   /* site dışına çıktı */
@@ -946,16 +1024,7 @@
     } catch (e) { }
     w.addEventListener('click', function (e) { bagTik(e, w, t); });
     w.addEventListener('hashchange', function () { t.u = w.location.pathname + w.location.search + w.location.hash; G.bak(t.id, w); kaydet(); });
-    /* sayfanın kendi «tam ekran» düğmesi: bütün site tam ekran olur, çubuk (ve çıkış) görünür kalır */
-    try {
-      var E = w.Element.prototype, istek = E.requestFullscreen;
-      if (istek) {
-        E.requestFullscreen = function () { return this === d.documentElement || this === d.body ? TAM.ac() : istek.apply(this, arguments); };
-        var asilOge = Object.getOwnPropertyDescriptor(w.Document.prototype, 'fullscreenElement'), asilCik = d.exitFullscreen;
-        Object.defineProperty(d, 'fullscreenElement', { configurable: true, get: function () { return asilOge.get.call(d) || (TAM.acik() && !cerceveTam() ? d.documentElement : null); } });
-        d.exitFullscreen = function () { return asilOge.get.call(d) ? asilCik.call(d) : TAM.kapat(); };
-      }
-    } catch (e) { }
+    tamBagla(w, d);
     var geldi = function () { if (t.f) t.f.classList.remove('yukleniyor'); adAl(t, w); };
     if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', geldi); else geldi();
     w.addEventListener('load', function () {
@@ -984,7 +1053,7 @@
   }
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (tur) {
     document.addEventListener(tur, function () {
-      SK.forEach(function (t) { try { if (t.f && !cerceveTam()) t.f.contentDocument.dispatchEvent(new t.f.contentWindow.Event('fullscreenchange', { bubbles: true })); } catch (e) { } });
+      SK.concat(KABUK ? [{ f: KABUK }] : []).forEach(function (t) { try { if (t.f && !cerceveTam()) t.f.contentDocument.dispatchEvent(new t.f.contentWindow.Event('fullscreenchange', { bubbles: true })); } catch (e) { } });
     });
   });
   /* yeni sekme açan bağlantı (sayfanın kendi dinleyicilerinden SONRA: kartların iki aşamalı dokunuşu, kilitler bozulmaz) */
@@ -1049,6 +1118,7 @@
   }
 
   window.KidefSekme = {
+    kabuk: kabukPencere, yenile: yenile,
     sekmeMi: function (w) { return !!pencereninSekmesi(w); },
     baglan: baglan, ac: function (u) { var a = siteAdresi(u); return a ? ac(a) : null; }, sec: sec, kapat: kapat,
     menu: function () { if (CB) CB.menu(); },
@@ -1060,7 +1130,7 @@
 
   function kur() {
     CB = cubukKur({
-      liste: window.KidefSekme.liste, etkin: window.KidefSekme.etkin, sec: sec, kapat: kapat, grupAc: grupAc, duzen: duzenListe,
+      liste: window.KidefSekme.liste, etkin: window.KidefSekme.etkin, sec: sec, kapat: kapat, grupAc: grupAc, duzen: duzenListe, yenile: yenile,
       yeni: function () { ac(siteAdresi(window.KidefSekmeCekirdek.YENI), { ad: kd('ks.yeni', 'Yeni sekme') }); },
       serit: function (acik) { document.documentElement.classList.toggle('ks-serit', acik); },
       ayarlar: function () {
@@ -1080,6 +1150,9 @@
     /* sayfa yenilendi: sekmeler yerinde (yalnız öndeki hemen yüklenir) */
     try {
       var nt = (performance.getEntriesByType('navigation')[0] || {}).type, k = JSON.parse(sessionStorage.getItem('kidefSekmeler') || 'null');
+      if (KABUKTA && sessionStorage.getItem('kidefYenile')) nt = 'reload';
+      sessionStorage.removeItem('kidefYenile');
+      if (KABUKTA) history.replaceState(history.state, '', location.pathname + location.hash);
       if ((nt === 'reload' || nt === 'back_forward') && k && k.l && k.l.length && !AY.kapali) {
         ITILDI = !!(history.state && history.state.kidefSekme);
         k.l.slice(0, EN_COK - 1).forEach(function (x) { var u = siteAdresi(x.u); if (u) SK.push({ id: String(x.id), u: u, ad: String(x.ad || ''), isim: x.isim || '', p: siteAdresi(x.p || '') || '', acik: x.acik, snf: x.snf, acan: x.snf ? '' : 'ana', f: null, son: 0 }); });

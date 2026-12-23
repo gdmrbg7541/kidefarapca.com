@@ -219,7 +219,7 @@
     if (!g || !('karar' in g)) return true;
     if (g.karar === 'gecerli') return true;
     if (g.karar === 'cerceve') {
-      try { var t = window.top.KidefGuvenlik; return !t || !('karar' in t) || t.karar === 'gecerli'; } catch (e) { return true; }
+      try { var u = window.top; u = (u.KidefSekme && u.KidefSekme.kabuk && u.KidefSekme.kabuk()) || u; var t = u.KidefGuvenlik; return !t || !('karar' in t) || t.karar === 'gecerli'; } catch (e) { return true; }
     }
     return false;
   }
