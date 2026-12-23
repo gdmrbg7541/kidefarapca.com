@@ -147,7 +147,10 @@
     }
     /* sayfanın türü: yöneticinin «nerede» dökümü için */
     function alanBul() {
-        var p = String(location.pathname || '').toLowerCase();
+        var p = String(location.pathname || '');
+        /* site içi sekme öndeyse (sistem/sekme.js) süre o sayfanındır */
+        try { var _sk = window.KidefSekme && window.KidefSekme.etkinAdres(); if (_sk) p = _sk.replace(/[?#].*$/, ''); } catch (e) { }
+        p = p.toLowerCase();
         try { p = decodeURIComponent(p); } catch (e) { }
         if (/\/kitap\//.test(p) || /flipbook|ikikidijital/.test(p)) return 'kitap';
         if (/\/defter\.html$/.test(p)) return 'defter';

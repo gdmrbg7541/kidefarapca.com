@@ -137,6 +137,10 @@
        sarf'ta sayılıyordu; kitaplar, defter, tahta, alfabe, etkinlikler sayılmıyordu. Bu kapı her
        sayfanın başında çalıştığı için sayaç buradan yüklenir (çerçevede değil: orada süreyi
        üstteki sayfa sayar). Damgayı surumle.py tazeler. */
+    /* SİTE İÇİ SEKME (23.12.2026, sistem/sekme.js): sayfa ana sayfanın üstündeki bir sekmedeyse kendini ona tanıtır.
+       Sekme «çerçeve» sayılmaz: aşağıdaki kapılar (site kilidi, dönem kilidi, öğrenci kilidi) tarayıcı sekmesindeki gibi çalışır. */
+    var SEKMEDE = false;
+    try { SEKMEDE = window.parent !== window && !!(window.parent.KidefSekme && window.parent.KidefSekme.baglan(window)); } catch (e) { SEKMEDE = false; }
     try {
         var _ks = document.currentScript && document.currentScript.src;
         if (_ks && /sistem\/kapi\.js/.test(_ks) && window.top === window.self &&
@@ -144,7 +148,7 @@
             var _ke = document.createElement('script');
             _ke.id = 'kidefKullanimJs';
             _ke.async = true;
-            _ke.src = _ks.replace(/sistem\/kapi\.js[\s\S]*$/, 'sistem/kullanimsure.js?v=8daf0b00');
+            _ke.src = _ks.replace(/sistem\/kapi\.js[\s\S]*$/, 'sistem/kullanimsure.js?v=572f55cc');
             (document.head || document.documentElement).appendChild(_ke);
         }
     } catch (e) { }
@@ -421,8 +425,8 @@
         if (window.top !== window.self) {
             var ayni = false;
             try { ayni = !!window.top.location.href; } catch (e) { ayni = false; }
-            if (ayni) return;                                       /* kararı üstteki sayfa verir */
-            yabanciCerceve = true;
+            if (ayni && !SEKMEDE) return;                                       /* kararı üstteki sayfa verir */
+            yabanciCerceve = !ayni;
         }
     } catch (e) { }
 

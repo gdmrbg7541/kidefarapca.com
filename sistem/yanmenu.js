@@ -41,6 +41,7 @@
     'bas.panelim': 'Panelim',
     'bas.istekler': 'Bekleyen öğrenci istekleri',
     'th.dugme': 'Tahtaya yansıt',
+    'ks.dugme': 'Sekmeler ve tam ekran',
     'bas.yonetici': 'Yönetici Paneli'
   };
 

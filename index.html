@@ -445,6 +445,9 @@
       header h1.home-active #brand-name{ border-bottom-color:#fff; }
     </style>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- SİTE İÇİ SEKMELER (23.12.2026): sayfalar tarayıcı sekmesi yerine ana sayfanın üstünde açılır; tam ekran, hazır sekme
+         grupları, «+» ve öğretmenin hazır «Sınıflarım» sekmesi. Öbür betiklerden önce yüklenir. -->
+    <script src="sistem/sekme.js?v=9ed8d30d"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
@@ -1021,6 +1024,8 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
                      ekleyelim". Yalnız giriş yapmış öğretmen/yönetici görür;
                      paneli sistem/tahtagir.js açar. -->
                 <a href="#" id="tab-tahta" onclick="if(window.KidefTahtaGir) KidefTahtaGir.ac(); event.preventDefault();" data-i18n-title="th.dugme" title="Tahtaya yansıt" data-i18n-aria="th.dugme" aria-label="Tahtaya yansıt" style="display:none; position:relative; color: rgba(255,255,255,0.8); text-decoration: none; align-items:center; justify-content:center; padding: 5px 9px; transition: all 0.2s; border-bottom: 3px solid transparent;" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;" data-sim="kumanda"><rect x="7" y="9" width="10" height="13.5" rx="2.6"/><path d="M12 12.6v.01M10 17.6h4"/><path d="M9.9 6.4a3 3 0 0 1 4.2 0"/><path d="M7.6 4.1a6.2 6.2 0 0 1 8.8 0"/></svg><span id="tab-tahta-nokta" style="display:none; position:absolute; top:3px; right:4px; width:9px; height:9px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 2px rgba(0,0,0,.18);"></span></a>
+                <!-- HAZIR SEKMELER + TAM EKRAN (23.12.2026): sistem/sekme.js menüsü -->
+                <a href="#" id="tab-sekmeler" onclick="if(window.KidefSekmeMenu) KidefSekmeMenu(); event.preventDefault();" data-i18n-title="ks.dugme" title="Sekmeler ve tam ekran" data-i18n-aria="ks.dugme" aria-label="Sekmeler ve tam ekran" style="color: rgba(255,255,255,0.8); text-decoration: none; display:inline-flex; align-items:center; justify-content:center; padding: 5px 9px; transition: all 0.2s; border-bottom: 3px solid transparent;" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M7 8V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3"/></svg></a>
                 <a href="#" id="tab-admin-panel" onclick="changeView('admin-section'); renderAdminPanel(); event.preventDefault();" data-i18n-title="bas.yonetici" title="Yönetici Paneli" aria-label="Yönetici Paneli" style="display:none; color: rgba(255,255,255,0.8); text-decoration: none; align-items:center; justify-content:center; padding: 5px 9px; transition: all 0.2s; border-bottom: 3px solid transparent;" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
             </nav>
         </div>
@@ -1034,7 +1039,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          hariç headerdeki tüm elementler sidebar olarak soldan açılsın".
          Başlığın hemen altında çağrılır ki telefonda başlık ilk boyanmadan
          yeni düzene geçsin. Açıklama: sistem/yanmenu.js -->
-    <script src="sistem/yanmenu.js?v=d13f0d3f"></script>
+    <script src="sistem/yanmenu.js?v=b9007580"></script>
 
     <!-- GENEL GİRİŞ MODALI (Header üzerinden tıklanırsa açılır) -->
     <!-- GİRİŞ PENCERESİ ARTIK BURADA DEĞİL (04.10.2026).
@@ -1163,6 +1168,9 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
 
         <!-- ANA MENÜ (index kart menüsü) -->
         <section id="home-hub-section" class="app-section" style="display:block;">
+        <!-- SİMGE IZGARASI (23.12.2026) — öğretmen: "bu svg'ler indexe girince, giriş yapınca bi ızgarada öğretmeni karşılayabilir;
+             basınca o svg küçülür ve başlığıyla beraber yukarda sekme halini alır". sistem/sekme.js doldurur; yalnız öğretmende. -->
+        <div id="ksIzgara" hidden></div>
         <!-- AYLIK YARIŞMA (24.10.2026): aylık yarışmanın geri sayım kartı (sistem/aylikkart.js doldurur; görev yoksa gizli) -->
         <div id="aylikYarisma" hidden></div>
 
@@ -8494,7 +8502,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script src="hesap/kayittamamla.js?v=dd44af51"></script>
     <script src="hesap/auth.js?v=d9c952ac"></script>
     <!-- Sitede gecirilen sure: yalniz etkin sure sayilir, kullanicilar/{uid}.kullanim -->
-    <script src="sistem/kullanimsure.js?v=8daf0b00"></script>
+    <script src="sistem/kullanimsure.js?v=572f55cc"></script>
     <!-- Materyal kullanım raporu: Materyaller sekmesinde açılan dosyaları ve
          sekmenin açık kaldığı süreyi ölçer; sınıf listesindeki oktan açılır. -->
     <script src="sistem/materyalrapor.js?v=d1d861f9"></script>
@@ -8800,7 +8808,7 @@ function kdDil() {
     </script>
     <script src="index.js?v=d19c1ef4"></script>
     <!-- REKLAM ALANLARI (23.12.2026): kimlik/sponsor girilene kadar hiçbir şey göstermez -->
-    <script src="sistem/reklam.js?v=1a85ca91"></script>
+    <script src="sistem/reklam.js?v=4fe14862"></script>
     <script src="sistem/geri.js?v=f87d1337"></script>
     <script>
     /* Baska sayfalardan "Girise git" ile gelindiginde giris-kayit penceresini ac.

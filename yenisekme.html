@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<script src="sistem/kapi.js?v=b9daa3d9"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Yeni sekme</title>
+<!-- YENİ SEKME + SINIFLARIM (23.12.2026) — öğretmen: "yukarda + sekme olsun basılınca anasayfa, oyunlar kategorisi gibi bir çok
+     seçenek olsun ve çok güzel görünsün bu akordiyon sistemler" · "öğretmen siteye giriş yaptığında otomatik olarak bir sekmede
+     sınıflar hazır olsun, o sekmeye girince sınıflar ve varsa kurumlar akordiyon şekilde açılsın".
+       yenisekme.html              «+» düğmesi: site bölümleri + (öğretmende) Sınıflarım. Seçilen sayfa BU sekmede açılır.
+       yenisekme.html?g=siniflar   öğretmenin hazır «Sınıflarım» sekmesi. Sınıf ayrı sekmede açılır, bu liste yerinde kalır.
+       yenisekme.html?g=oyunlar    tek bölüm (sabit sekmeler için): oyunlar, kitaplar, temel-beceriler, sinifici-materyaller…
+     Bölümler ana sayfadan (index.html) okunur: oraya eklenen kart burada da çıkar. Kodu: sistem/yenisekme.js -->
+<link rel="stylesheet" href="sistem/yenisekme.css?v=90c1a85f">
+<link rel="stylesheet" href="arakom.css?v=896e5892">
+</head>
+<body data-kd-dil="yok">
+<main class="yt">
+  <h1 id="ytBaslik">Yeni sekme</h1>
+  <div id="ytListe" aria-busy="true"></div>
+  <p id="ytDurum" role="status"></p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="sistem/dil.js?v=52ce9e11"></script>
+<script src="sistem/yenisekme.js?v=0aed7253"></script>
+</body>
+</html>
