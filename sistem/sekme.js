@@ -44,7 +44,9 @@
    svg'ler olsun, basınca sekme yatay olarak büyüsün yazısı da çıksın,
    kapatılınca yazısı kaybolsun ama svg kaybolmasın; hangi sekme sabit
    olsun isteniyorsa kidef tarayıcı ayarlarından yapılabilsin". Kapalı
-   sabit sekme yalnız simgedir ve bellekte yer tutmaz.
+   sabit sekme yalnız simgedir ve bellekte yer tutmaz. Ana sayfanın başındaki
+   simge ızgarası kalktı (23.12.2026: "header'ın altına gerek yok"); simgeler
+   yalnız çubukta ve sabit sekme ayarında.
    ===================================================================== */
 (function () {
   'use strict';
@@ -264,29 +266,6 @@
     '.ks-bolum{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e8f0}',
     '.ks-satir{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0;background:none;color:#0f2a43;text-align:start}',
     '.ks-satir input{width:20px;height:20px;margin:0;accent-color:#16A085;flex:none}',
-    /* ana sayfadaki simge ızgarası */
-    '#ksIzgara{box-sizing:border-box;margin:0 0 18px;padding:18px 34px 16px;border-radius:20px;background:#fff;box-shadow:0 1px 2px rgba(15,42,67,.08),0 6px 20px rgba(15,42,67,.08);font:600 15px/1.25 Arakom,system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f2a43}',
-    '#ksIzgara[hidden]{display:none}',
-    '#ksIzgara button{font:inherit;color:inherit;margin:0;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
-    '#ksIzgara svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}',
-    '.ks-karo-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:14px 4px}',
-    '.ks-karo{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:4px 2px!important;background:none!important;text-align:center}',
-    '.ks-karo i{position:relative;display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:19px;background:var(--r);color:#fff;transition:transform .16s ease}',
-    '.ks-karo i svg{width:34px;height:34px}',
-    '.ks-karo[data-iz*="okul=1"] i svg{width:50px;height:50px;stroke-width:1.2}',
-    '.ks-karo:hover i{transform:translateY(-3px)}',
-    '.ks-karo:active i{transform:scale(.93)}',
-    '.ks-karo.acik i::after{content:"";position:absolute;left:50%;bottom:-8px;width:20px;height:4px;margin-left:-10px;border-radius:2px;background:var(--r)}',
-    '.ks-karo.duz i{background:#e8eef2;color:#475569}',
-    '#ksIzgara button:focus-visible{outline:3px solid #FFC107;outline-offset:2px;border-radius:14px}',
-    '.ks-hazir{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}',
-    '.ks-hazir button{display:flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:6px 16px 6px 12px;border-radius:12px;background:#E8F6F2;color:#0E6B58}',
-    '.ks-hazir button:hover{background:#d5efe8}',
-    '.ks-hazir svg{width:19px;height:19px;flex:none}',
-    '.ks-hazir span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.ks-ucan{position:fixed;z-index:2430;pointer-events:none;display:flex;align-items:center;justify-content:center;background:var(--r);color:#fff;border-radius:19px}',
-    '.ks-ucan svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}',
-    '@media (max-width:640px){#ksIzgara{padding:14px 8px 12px;border-radius:16px;font-size:13.5px}.ks-karo-l{grid-template-columns:repeat(4,1fr);gap:12px 2px}.ks-karo i{width:56px;height:56px;border-radius:17px}.ks-karo i svg{width:30px;height:30px}}',
     '.ks-hata{color:#b42318!important}',
     '.ks-hata:empty{display:none}'
   ].join('\n');
@@ -691,7 +670,7 @@
       sessionStorage.setItem('kidefSekmeler', JSON.stringify({ a: ETKIN, l: SK.slice(1).map(function (t) { return { id: t.id, u: t.u, ad: t.ad, isim: t.isim || '', p: t.p || '', acik: t.acik ? 1 : 0, snf: t.snf ? 1 : 0 }; }) }));
     } catch (e) { }
   }
-  function ciz() { SK = aileDiz(SK); if (CB) CB.ciz(); izgara(); kaydet(); }
+  function ciz() { SK = aileDiz(SK); if (CB) CB.ciz(); kaydet(); }
   function sustur(w, kat) {                           /* arkaya geçen sekmede ses ve video durur */
     try {
       [].forEach.call(w.document.querySelectorAll('video,audio'), function (m) { try { m.pause(); } catch (e) { } });
@@ -819,7 +798,6 @@
   function sabitDiz() {
     var o = ogretmenMi(), l = o && !AY.kapali ? GRUP.sabitler() : [];
     if (o === null) return;
-    setTimeout(izgara, 0);
     SK.slice(1).forEach(function (t) {
       if (!t.p || l.some(function (x) { return x.u === t.p; })) return;
       if (o && t.acik) { t.p = ''; return; }                                    /* sabitliği kalktı, sayfa açık: olağan sekme olur */
@@ -840,47 +818,6 @@
   }
   GRUP.haber.push(sabitDiz);
   GRUP.haber.push(duzenUygula);
-  document.addEventListener('click', izgaraTik);
-  document.addEventListener('kidef:dil', function () { IZ = ''; izgara(); });
-  /* SİMGE IZGARASI: girişten sonra ana sayfanın başında öğretmeni karşılar. Basılan simge yukarı uçup sekmesine oturur. */
-  var IZ = '';
-  function izgara() {
-    var k = $('ksIzgara');
-    if (!k) return;
-    if (!ogretmenMi()) { if (!k.hidden) { k.hidden = true; k.innerHTML = IZ = ''; } return; }
-    var S = GRUP.sabitler(), gr = GRUP.yerel().g;
-    var l = S.concat(YER.map(function (y) { return { u: siteAdresi(kok(y[0])) }; }).filter(function (x) { return !S.some(function (y) { return y.u === x.u; }); }));
-    var h = '<div class="ks-karo-l">' + l.map(function (x) {
-      var y = yerBul(x.u), ac = SK.some(function (t) { return t !== ANA && (t.p || t.u) === x.u && (t.acik || !t.p); });
-      return '<button type="button" class="ks-karo' + (ac ? ' acik' : '') + '" data-iz="ac" data-u="' + kac(x.u) + '" style="--r:' + (y ? y[4] : '#334155') + '"><i>' + yerSim(x.u) + '</i><span dir="auto">' + kac(sabitAd(x)) + '</span></button>';
-    }).join('') + '<button type="button" class="ks-karo duz" data-iz="menu"><i>' + SIM.disli + '</i><span>' + kac(kd('ks.duzenle', 'Düzenle')) + '</span></button></div>' +
-      (gr.length ? '<div class="ks-hazir">' + gr.map(function (g) { return '<button type="button" data-iz="grup" data-g="' + kac(g.id) + '">' + SIM.grup + '<span dir="auto">' + kac(g.ad) + '</span></button>'; }).join('') + '</div>' : '');
-    if (h === IZ && !k.hidden) return;
-    IZ = h; k.innerHTML = h; k.hidden = false;
-  }
-  function izgaraTik(e) {
-    var b = e.target.closest ? e.target.closest('#ksIzgara [data-iz]') : null;
-    if (!b) return;
-    var is = b.getAttribute('data-iz'), u = b.getAttribute('data-u');
-    if (is === 'menu') { CB.menu(); return; }
-    if (is === 'grup') { var g = GRUP.yerel().g.filter(function (x) { return x.id === b.getAttribute('data-g'); })[0]; if (g) grupAc(g.s); return; }
-    if (AY.kapali) { asilAc.call(window, u, '_blank'); return; }
-    var i = b.querySelector('i'), a = i.getBoundingClientRect(), renk = b.style.getPropertyValue('--r'), sim = i.innerHTML;
-    var t = ac(u);
-    var az = document.documentElement.classList.contains('dusuk-guc') || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
-    var hedef = CB.el.querySelector('.ks-sekme[data-id="' + t.id + '"] svg'), c = hedef && hedef.getBoundingClientRect();
-    if (az || !c || !document.body.animate) return;
-    var d = document.createElement('div');
-    d.className = 'ks-ucan'; d.style.setProperty('--r', renk); d.innerHTML = sim;
-    d.style.cssText += ';left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px';
-    document.body.appendChild(d);
-    var o = c.width * 1.5 / a.width;
-    d.animate([{ transform: 'none', opacity: 1 },
-      { transform: 'translate(' + (c.left + c.width / 2 - a.left - a.width / 2) + 'px,' + (c.top + c.height / 2 - a.top - a.height / 2) + 'px) scale(' + o + ')', opacity: 1, offset: .88 },
-      { transform: 'translate(' + (c.left + c.width / 2 - a.left - a.width / 2) + 'px,' + (c.top + c.height / 2 - a.top - a.height / 2) + 'px) scale(' + o + ')', opacity: 0 }],
-      { duration: 480, easing: 'cubic-bezier(.3,.7,.25,1)' }).onfinish = function () { d.remove(); };
-    setTimeout(function () { d.remove(); }, 900);
-  }
   /* ANA SAYFA DÜZENİ: bölümler hesaptaki sıraya dizilir. Yan yana duran iki bölüm tek parçadır. */
   var BOLUM_AD = {
     'guncellemeler': 'Duyurular ve Galeri', 'siniflarim': 'Sınıflarım', 'imam-hatip': 'İmam Hatip', 'premium-kurslar': 'Premium Eğitim Paketleri', 'temel-beceriler': 'Alan Becerileri & Dilbilgisi',
