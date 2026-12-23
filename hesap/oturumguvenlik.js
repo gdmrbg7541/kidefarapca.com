@@ -130,8 +130,11 @@
        yüklü) kararları o verir. */
     function ustKoruma() {
         try {
-            if (window.top === window.self) return null;
-            var g = window.top.KidefGuvenlik;
+            var u = window.top;
+            /* tam ekranda yenilenmiş site (sistem/sekme.js › yenile): en üstteki belge boş kabuktur, kararı içindeki ana sayfa verir */
+            try { u = (u.KidefSekme && u.KidefSekme.kabuk && u.KidefSekme.kabuk()) || u; } catch (e) { }
+            if (u === window.self) return null;
+            var g = u.KidefGuvenlik;
             return (g && g.etkin) ? g : null;
         } catch (e) { return null; }
     }

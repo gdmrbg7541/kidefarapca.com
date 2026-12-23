@@ -72,7 +72,7 @@
     'use strict';
     if (window.KidefKullanim) return;
     /* çerçevede çalışmaz: süreyi üstteki sayfa sayar */
-    try { if (window.top !== window.self) return; } catch (e) { return; }
+    try { if (window.top !== window.self && !window.__kidefUst) return; } catch (e) { return; }
 
     var BOSTA_SN = 300;            /* 5 dk hareketsizlik -> duraklat */
     var BOSTA_SUNUM_SN = 900;      /* tam ekranda (sunum) 15 dk */
