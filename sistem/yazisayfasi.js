@@ -218,6 +218,15 @@
      bütün noktalardan geçen yumuşak kenarlar, yazarken anında çizim, Chrome'da bir adım
      önden. Kayıtta çizginin ardından 'wa' kalınlık parçası; eski sürüm atlar. Ayrıntı
      aşağıda (DOĞAL KALEM).
+   DEFTER v27 (23.12.2026, öğretmen: "bi sayfanın en aşağısına gidince sayfa numarasında
+   sayfa ekleme için + ve sayfa svg si olsun, ayrıca iki parmakla sayfada az da olsa
+   yakınlaşma olsun ve iki parmakla aşağı yukarı gidilebilsin"):
+   · Bir sayfanın sonuna gelince alttaki sayfa numarası yeşil «+ sayfa» düğmesine döner
+     (sayfaSonunda); basınca o sayfadan hemen sonra yeni sayfa eklenir. Kaydırmak artık
+     sayfa eklemez, kâğıdın sonunda durur (▼ eskisi gibi ekler).
+   · İki parmakla açınca %250'ye kadar yakınlaşır (UI.yak, yakinlas); iki parmakla aşağı
+     yukarı, yakınken sağa sola gezilir. Dokunmatik yüzeyde ve Ctrl + tekerlekle de.
+     Yakınlaşma kaydedilmez, tahtaya yansımaz.
    ÖĞRENCİ DEFTERİ (30.11.2026) — yönetici: "bi öğrenci giriş yapınca, bi arapça defteri olsun".
    defter.html?ogrenci=1 (ana sayfada öğrencinin Sınıfım bölümündeki «Defterim» kitabı açar): giriş yapmış
    ÖĞRENCİNİN kendi defteri — tekBasina({ …, ogrenci: true }). Araçlar öğretmen defterindekilerle aynı (kalemler,
@@ -268,6 +277,7 @@
        sayısı BLOK (bir ekran boyu, 625) başına sayılır, aynı aralıkla sayfanın
        sonuna kadar sürer. */
     var A4_BOY = 1414, BLOK = 625;
+    var YAK_EN_COK = 2.5;                      /* v27: iki parmakla en çok yakınlaşma */
     var SAYFA_ARA = 12;                        /* yatay kipte yan yana sayfaların arasındaki gri boşluk (birim) */
     function sayfaYuk() { return (D && D.ph) || H; }
     /* KALEM RENKLERİ (23.10.2026, öğretmen: "defterde kalem renkleri şunlar
@@ -1495,6 +1505,8 @@
         onceki: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
         sonraki: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
         eksi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg>',
+        arti: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+        bosSayfa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
         yeniSayfa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>',
         sayfaSil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14h6"/></svg>',
         yildiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></svg>',
@@ -1639,7 +1651,7 @@
             ort: ort, kutu: ort.querySelector('#ysKutu'), sahne: ort.querySelector('#ysSahne'), kagit: kagit,
             alt: kagit.querySelector('.ys-alt'), ust: kagit.querySelector('.ys-ust'),
             iz: kagit.querySelector('.ys-silgi-iz'),
-            sayfa: ort.querySelector('#ysSayfa'), panel: ort.querySelector('#ysPanel'), panelIc: ort.querySelector('#ysPanelIc'),
+            sayfa: ort.querySelector('#ysSayfa'), sayfaNo: ort.querySelector('#ysSayfa .ys-sno'), yak: 1, cx: null, panel: ort.querySelector('#ysPanel'), panelIc: ort.querySelector('#ysPanelIc'),
             sek: 'gecmis', olcek: 1, dpr: 1, kucuk: !!kucuk,
             ray: ort.querySelector('#ysRay'), tutamak: ort.querySelector('#ysTutamak'),
             raySayfa: ort.querySelector('#ysRay .ys-ray-sayfalar'),
@@ -1681,6 +1693,8 @@
         ort.addEventListener('contextmenu', function (e) { if (hizliHedef(e.target) || (UI && e.target === UI.ust)) e.preventDefault(); });
         UI.sahne.addEventListener('wheel', tekerlek, { passive: false });
         ort.querySelector('#ysKaydirma').addEventListener('wheel', tekerlek, { passive: false });
+        UI.sahne.addEventListener('gesturestart', gestBas, { passive: false });
+        UI.sahne.addEventListener('gesturechange', gestOynat, { passive: false });
         [UI.ray, UI.rayD].forEach(function (r) {
             r.addEventListener('pointerdown', rayBas);
             r.addEventListener('pointermove', rayOynat);
@@ -1861,11 +1875,32 @@
         if (UI.silik && !UI.silik.hidden && UI.silik.contains(e.target)) return;      /* pencerenin listesi kendi kayar */
         if (HY && HY.kap.contains(e.target)) return;                                    /* harfin yazılışı kartı */
         var dx = e.deltaX || 0, dy = e.deltaY || 0, dik = dikeyMi();
+        /* v27: dokunmatik yüzeyde iki parmakla açma (tarayıcı Ctrl + tekerlek gönderir) */
+        if (e.ctrlKey && dik) {
+            e.preventDefault();
+            var kat = UI.yak * Math.exp(-Math.max(-12, Math.min(12, e.deltaMode ? dy * 12 : dy)) * 0.011);
+            yakinlas(kat < 1.02 ? 1 : kat, e.clientX, e.clientY);
+            return;
+        }
         var d = dik ? -(Math.abs(dy) >= Math.abs(dx) ? dy : dx) : (Math.abs(dx) > Math.abs(dy) ? dx : -dy);
         if (!d) return;
         e.preventDefault();
         var k = e.deltaMode === 1 ? 18 : (e.deltaMode === 2 ? (dik ? UI.sahne.clientHeight : UI.sahne.clientWidth) : 1);
+        if (dik && UI.yak > 1) {                              /* v27: yakınken iki yöne de */
+            kaydirX(-dx * k / UI.cssOlcek);
+            if (dy) kaydirBy(-dy * k / UI.cssOlcek); else kaydirUygula();
+            return;
+        }
         kaydirBy(d * k / UI.cssOlcek);
+    }
+    /* v27: Safari'de (Mac) dokunmatik yüzeyle açma gesture olaylarıyla gelir; ekrana
+       dokunurken (iPad) parmakları kalemOynat izler, burada yalnız sayfanın kendi büyümesi önlenir */
+    var _gest = 1;
+    function gestBas(e) { if (UI && !UI.kucuk) { e.preventDefault(); _gest = UI.yak; } }
+    function gestOynat(e) {
+        if (!UI || UI.kucuk) return;
+        e.preventDefault();
+        if (!UI.genel && !dokunSay()) yakinlas(_gest * (e.scale || 1), e.clientX, e.clientY);
     }
 
     function kapat(sessiz) {
@@ -1974,6 +2009,7 @@
         var sw = UI.sahne.clientWidth, sh = UI.sahne.clientHeight;
         if (!sw || !sh) return;                                          /* küçükken (gizli) */
         var dik = dikeyMi();
+        if (dik && UI.cy == null) { UI.yak = 1; UI.cx = null; }      /* v27: yeni açılan defter bütün eniyle */
         /* dikeyde soldaki kaydırma çubuğunun yeri ayrılır, kâğıt sağa yaslanır */
         var serit = dik && UI.rayD ? UI.rayD.offsetLeft + UI.rayD.offsetWidth + 6 : 0;
         serit = silikSerit(serit, sw);                         /* «Silik yazı» penceresi açıkken */
@@ -1987,22 +2023,20 @@
         });
         UI.dpr = dpr;
         if (dik) {
-            UI.Lw = D.pw;                           /* sayfanın bütün eni */
-            UI.cssOlcek = gw / UI.Lw;
-            UI.Lh = gh / UI.cssOlcek;
             var sc = UI.ort.querySelector('.ys-sayfalar');
-            UI.ustPay = sc ? Math.min(UI.Lh * 0.4, Math.max(0, (sc.offsetTop + sc.offsetHeight + 8) / UI.cssOlcek)) : 0;
+            UI.ustPx = sc ? Math.max(0, sc.offsetTop + sc.offsetHeight + 8) : 0;
             /* ▲ sayfa ▼ kâğıdın altında (v21): örttüğü şerit kaydırmada hesaba katılır */
             var an = UI.kagit.querySelector('.ys-altnav');
-            UI.altPay = an && an.offsetHeight ? Math.min(UI.Lh * 0.3, Math.max(0, (gh - an.offsetTop + 6) / UI.cssOlcek)) : 0;
+            UI.altPx = an && an.offsetHeight ? Math.max(0, gh - an.offsetTop + 6) : 0;
+            UI.gw = gw; UI.gh = gh;
+            olcuDikey();
         } else {
             UI.Lw = sayfaYuk() * gw / gh;
             UI.cssOlcek = gw / UI.Lw;
             UI.Lh = sayfaYuk();
             UI.ustPay = 0; UI.altPay = 0;
+            olcekKoy();
         }
-        UI.olcek = UI.cssOlcek * dpr;
-        UI.iz.style.width = UI.iz.style.height = (SILGI_W * UI.cssOlcek) + 'px';
         if (dik) {
             if (UI.cy == null) {
                 /* v26: kaldığı yerden açılan defter son yazının altını gösterir (sonYerY) */
@@ -2020,10 +2054,43 @@
         if (UI.dlAcik) dlBoyutla();                                     /* v26 */
         if (HY) hyBoyutla();
     }
+    function olcekKoy() {
+        UI.olcek = UI.cssOlcek * UI.dpr;
+        UI.iz.style.width = UI.iz.style.height = (SILGI_W * UI.cssOlcek) + 'px';
+    }
+    /* YAKINLAŞMA (v27): UI.yak kat (1 = sayfanın bütün eni … YAK_EN_COK). Pencerenin
+       solu UI.cx (birim). Tuvalin boyu değişmez, yalnız ölçek değişir: yazı her
+       yakınlıkta keskin çizilir. Yalnız dikey kipte. */
+    function olcuDikey() {
+        UI.Lw = D.pw / UI.yak;                      /* yakınlaşma yokken sayfanın bütün eni */
+        UI.cssOlcek = UI.gw / UI.Lw;
+        UI.Lh = UI.gh / UI.cssOlcek;
+        UI.ustPay = Math.min(UI.Lh * 0.4, UI.ustPx / UI.cssOlcek);
+        UI.altPay = Math.min(UI.Lh * 0.3, UI.altPx / UI.cssOlcek);
+        olcekKoy();
+    }
+    function sinirliX(x) { return x == null ? SOLX() : Math.max(SOLX(), Math.min(SAG() - UI.Lw, x)); }
+    /* ekranın (ex, ey) noktasındaki yer parmağın / imlecin altında kalarak yakınlaş, uzaklaş */
+    function yakinlas(kat, ex, ey) {
+        if (!UI || !D || !dikeyMi() || UI.vx0 == null || !UI.gw) return;
+        kat = Math.max(1, Math.min(YAK_EN_COK, kat));
+        if (kat === UI.yak) return;
+        if (UI.anim) { cancelAnimationFrame(UI.anim); UI.anim = 0; }
+        var r = UI.kagit.getBoundingClientRect(), px = ex - r.left, py = ey - r.top;
+        var bx = UI.vx0 + px / UI.cssOlcek, by = UI.vy0 + py / UI.cssOlcek;
+        UI.yak = kat;
+        olcuDikey();
+        UI.cx = sinirliX(bx - px / UI.cssOlcek);
+        UI.cy = sinirliY(by - py / UI.cssOlcek);
+        kaydirUygula();
+    }
+    /* yakınken sağa sola (d > 0 kâğıt sağa kayar); çağıran ardından çizdirir */
+    function kaydirX(d) { if (dikeyMi() && UI.yak > 1 && d) UI.cx = sinirliX(UI.vx0 - d); }
     function kaydirUygula() {
         var n = D.sayfalar.length;
         if (dikeyMi()) {
-            UI.vx0 = SOLX(); UI.vx1 = SOLX() + D.pw;
+            UI.cx = sinirliX(UI.cx);
+            UI.vx0 = UI.cx; UI.vx1 = UI.cx + UI.Lw;
             UI.vy0 = UI.cy; UI.vy1 = UI.cy + UI.Lh;
             var up = UI.ustPay || 0;
             var phk = sayfaYuk();
@@ -2037,16 +2104,15 @@
         yGorusZamanla();
     }
     /* sürükleme / tekerlek: d > 0 1. sayfaya doğru (yatayda sağa, dikeyde
-       yukarı), d < 0 ileri. Kâğıdın sonundan öteye geçilirse son sayfada
-       yazı varsa kâğıt bir sayfa uzar. */
+       yukarı), d < 0 ileri. v27: dikeyde kâğıdın sonunda durur — yeni sayfa
+       alttaki «+ sayfa» düğmesiyle ya da ▼ ile eklenir. Yatayda kâğıdın sonundan
+       öteye geçilirse son sayfada yazı varsa kâğıt bir sayfa uzar. */
     function kaydirBy(d) {
         if (!UI || !D || !d) return;
         if (UI.anim) { cancelAnimationFrame(UI.anim); UI.anim = 0; }
         var n = D.sayfalar.length, sonDolu = D.sayfalar[n - 1].cizimler.length || (D.sayfalar[n - 1].silik || []).length;
         if (dikeyMi()) {
-            var y = UI.cy - d;
-            if (d < 0 && y > enCokY() + 1 && sonDolu) { D.sayfalar.push(yeniSayfa('c')); D.kirli = true; }
-            UI.cy = sinirliY(y);
+            UI.cy = sinirliY(UI.cy - d);
         } else {
             var c = UI.c + d;
             if (d < 0 && c < enAzC() - 1 && sonDolu) { D.sayfalar.push(yeniSayfa('c')); D.kirli = true; }
@@ -2194,6 +2260,7 @@
        aralarda kesik sınır ve sayfa numarası; kırmızı kenar sağda boydan boya */
     function seritCizDikey(ctx, o) {
         var x0 = UI.vx0, x1 = UI.vx1, y0 = UI.vy0, y1 = UI.vy1, n = D.sayfalar.length, R = cizgiDuzeni(), H = sayfaYuk(), son = n * H;
+        var ks = SOLX(), kd = SAG();                          /* kâğıdın iki kenarı (yakınken pencereden geniş) */
         ctx.save();
         ctx.setTransform(o, 0, 0, o, -x0 * o, -y0 * o);
         var b0 = Math.max(y0, 0), b1 = Math.min(y1, son);
@@ -2206,7 +2273,7 @@
         for (var j = jmin; j <= jmax; j++) {
             ctx.save();
             ctx.translate(0, j * H);
-            cizgiDesen(ctx, x0, x1 - 18, R);
+            cizgiDesen(ctx, ks, kd - 18, R);
             silikYaz(ctx, D.sayfalar[j]);                 /* silik yazı: çizgilerle birlikte alt tuvalde (silgi silmez) */
             ctx.restore();
             if (j > 0) {
@@ -2216,14 +2283,14 @@
                 ctx.setLineDash([]);
                 ctx.fillStyle = '#9AA6B4'; ctx.font = '700 15px Arakom, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';   /* Arakom: 24.10.2026 */
                 ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-                ctx.fillText(String(j + 1), x0 + 12, j * H + 7);
+                ctx.fillText(String(j + 1), ks + 12, j * H + 7);
                 ctx.restore();
             }
         }
         ctx.setLineDash([]);
         ctx.beginPath();
         ctx.strokeStyle = 'rgba(232,124,124,.55)'; ctx.lineWidth = Math.max(1.4, 1 / o);
-        ctx.moveTo(x1 - 44, Math.max(y0, 10)); ctx.lineTo(x1 - 44, Math.min(y1, son - 10)); ctx.stroke();
+        ctx.moveTo(kd - 44, Math.max(y0, 10)); ctx.lineTo(kd - 44, Math.min(y1, son - 10)); ctx.stroke();
         ctx.restore();
     }
     function sayfaCiz() {
@@ -2267,6 +2334,16 @@
         for (var k in _dok) { tx += _dok[k][0]; ty += _dok[k][1]; n++; }
         return n ? [tx / n, ty / n] : [0, 0];
     }
+    /* v27: parmakların ortalarına uzaklığının ortalaması (iki parmakta aralarının yarısı) */
+    function dokunAra(o) {
+        var t = 0, n = 0;
+        for (var k in _dok) { t += Math.sqrt(Math.pow(_dok[k][0] - o[0], 2) + Math.pow(_dok[k][1] - o[1], 2)); n++; }
+        return n > 1 ? t / n : 0;
+    }
+    /* parmak eklenince / kalkınca sürükleme ve yakınlaşma buradan yeniden başlar */
+    function kayTaban(o) { _kay.x = o[0]; _kay.y = o[1]; _kay.ara = dokunAra(o); _kay.yak0 = UI ? UI.yak : 1; _kay.yakin = false; }
+    /* parmaklar kalkınca neredeyse bütün sayfaysa tam oturur */
+    function yakOtur(ex, ey) { if (UI && UI.yak > 1 && UI.yak < 1.06) yakinlas(1, ex, ey); }
     /* ekran noktası → kâğıt (şerit) koordinatı */
     function nokta(e) {
         var r = UI.ust.getBoundingClientRect();
@@ -2297,12 +2374,18 @@
         var kaydir = T.arac === 'el' || (e.pointerType === 'mouse' && e.button === 1) ||
                      (e.pointerType === 'touch' && (_kalemVar || dokunSay() >= 2));
         if (kaydir) {
-            if (_cz) { _cz = null; sayfaCiz(); }                 /* ikinci parmak: yarım çizgi bırakılır */
+            if (_cz) {                                           /* ikinci parmak: yarım çizgi bırakılır */
+                var ek = _cz.ek || 0;
+                _cz = null;
+                while (ek-- > 0 && D.sayfalar.length > 1 && bosMu(D.sayfalar.slice(-1))) D.sayfalar.pop();   /* v27: ilk parmağın açtığı boş sayfa da */
+                sayfaCiz();
+            }
             if (_rb) { clearTimeout(_rb.z); _rb = null; }        /* v24: bekleyen rehber dokunuşu da */
             var o0 = e.pointerType === 'touch' ? dokunOrt() : [e.clientX, e.clientY];
             /* v24: kalem kullanılırken parmakla rehber harfe TEK dokunuş da yazılışı açar */
             var tekP = (e.pointerType === 'touch' && dokunSay() === 1) || (T.arac === 'el' && e.pointerType !== 'touch' && e.button === 0);
-            _kay = { x: o0[0], y: o0[1], d: tekP ? { x: e.clientX, y: e.clientY, t: Date.now() } : null };
+            _kay = { d: tekP ? { x: e.clientX, y: e.clientY, t: Date.now() } : null };
+            kayTaban(o0);
             UI.kagit.classList.add('suruk');
             return;
         }
@@ -2311,8 +2394,8 @@
         var p = nokta(e);
         if (dikeyMi() && p[1] < 0) return;                  /* 1. sayfanın üstündeki gri pay */
         /* hangi sayfa? kâğıdın ötesine yazılırsa (yatayda solda, dikeyde altta) kâğıt o kadar uzar */
-        var j = sayfaNo(p);
-        if (j >= D.sayfalar.length) {
+        var j = sayfaNo(p), eklenen = Math.max(0, j + 1 - D.sayfalar.length);
+        if (eklenen) {
             while (j >= D.sayfalar.length) D.sayfalar.push(yeniSayfa('c'));
             D.kirli = true;
         }
@@ -2322,6 +2405,7 @@
            yazılışı yerinde oynar, sürüklenir ya da basılı kalırsa yazı olur */
         if (!silgiMi && rehberBekle(e, j, p)) return;
         kalemBaslat(e.pointerId, j, p, silgiMi, e);
+        _cz.ek = eklenen;
         if (T.arac === 'silgi') { izKonum(e); UI.iz.classList.add('gor'); }
     }
     function kalemBaslat(id, j, p, silgiMi, ev) {
@@ -2347,8 +2431,18 @@
             if (_kay.d && Math.abs(e.clientX - _kay.d.x) + Math.abs(e.clientY - _kay.d.y) > 10) _kay.d = null;     /* v24: dokunuş değil, kaydırma */
             var dx = q[0] - _kay.x, dy = q[1] - _kay.y;
             _kay.x = q[0]; _kay.y = q[1];
-            /* kâğıt parmağı izler */
-            if (dikeyMi()) { if (dy) kaydirBy(dy / UI.cssOlcek); }
+            /* v27 İKİ PARMAK: aralık belirgin değişince yakınlaşma başlar (yalnız kaydırırken
+               sayfa titremesin); parmakların ortasındaki yer parmakların ortasında kalır */
+            if (_kay.ara > 0 && dikeyMi()) {
+                var ara = dokunAra(q);
+                if (!_kay.yakin && Math.abs(ara - _kay.ara) > Math.max(8, _kay.ara * 0.08)) { _kay.yakin = true; _kay.ara = ara; }
+                if (_kay.yakin) yakinlas(_kay.yak0 * ara / _kay.ara, q[0] - dx, q[1] - dy);
+            }
+            /* kâğıt parmağı izler (yakınken sağa sola da) */
+            if (dikeyMi()) {
+                kaydirX(dx / UI.cssOlcek);
+                if (dy) kaydirBy(dy / UI.cssOlcek); else if (dx && UI.yak > 1) kaydirUygula();
+            }
             else if (dx) kaydirBy(-dx / UI.cssOlcek);
             return;
         }
@@ -2430,9 +2524,10 @@
     function kalemBirak(e) {
         if (e && e.pointerType === 'touch') delete _dok[e.pointerId];
         if (_kay) {
-            if (e && e.pointerType === 'touch' && dokunSay() > 0) { var q = dokunOrt(); _kay.x = q[0]; _kay.y = q[1]; _kay.d = null; return; }
-            var kd = _kay.d;
+            if (e && e.pointerType === 'touch' && dokunSay() > 0) { kayTaban(dokunOrt()); _kay.d = null; return; }
+            var kd = _kay.d, kx = _kay.x, ky = _kay.y;
             _kay = null;
+            yakOtur(kx, ky);
             if (UI) UI.kagit.classList.remove('suruk');
             /* v24: kaydırmayan tek dokunuş rehber harfe düştüyse yazılışı */
             if (kd && e && e.type !== 'pointercancel' && Date.now() - kd.t < 450 &&
@@ -2543,6 +2638,12 @@
             if (UI.cy > ust + 8) { kaydirHedef(Math.max(UI.cy - ekranAdimi(), ust)); return; }
         }
         kaydirGit(Math.max(0, D.aktif - 1));
+    }
+    /* v27: açık sayfanın sonu alttaki okların üstünde görünüyor mu? (sayfa numarası «+ sayfa» olur) */
+    function sayfaSonunda() {
+        if (!UI || !D || UI.vx0 == null) return false;
+        if (dikeyMi()) return UI.cy + UI.Lh >= (D.aktif + 1) * sayfaYuk() + (UI.altPay || 0) - 12;
+        return D.aktif === D.sayfalar.length - 1;                /* yatayda sayfanın boyu hep ekranda: son sayfada */
     }
     /* + : yeni sayfa açık sayfadan hemen SONRA — yatayda soluna ("artıya basınca
        yeni sayfa sola eklensin"), dikeyde altına */
@@ -2713,7 +2814,11 @@
         dz('geri', !D.geri.length); dz('ileri', !D.ileri.length); dz('temizle', !s.cizimler.length);
         dz('sola', false);                                      /* ileri hep açık */
         dz('saga', dik ? UI.cy <= enAzY() + 0.5 : UI.c >= enCokC() - 1); dz('sayfaSil', n < 2);
-        UI.sayfa.textContent = (D.aktif + 1) + ' / ' + D.sayfalar.length;
+        var sno = (D.aktif + 1) + ' / ' + D.sayfalar.length, son = sayfaSonunda();
+        UI.sayfaNo.textContent = sno;
+        UI.sayfa.classList.toggle('son', son); UI.sayfa.disabled = !son;
+        UI.sayfa.title = son ? 'Yeni sayfa ekle' : '';
+        UI.sayfa.setAttribute('aria-label', 'Sayfa ' + sno + (son ? ' — yeni sayfa ekle' : ''));
         var guzel = D.cizgi === 'g';
         [].forEach.call(UI.ort.querySelectorAll('[data-cizgi]'), function (b) {
             var v = b.getAttribute('data-cizgi');
@@ -3031,6 +3136,7 @@
         else if (is === 'el') { T.arac = 'el'; aracGuncelle(); }
         else if (is === 'hat') hatSec(T.uc !== 'h');
         else if (is === 'yeniSayfa') yeniSayfaEkle();
+        else if (is === 'sayfaEkle') { if (!UI.anim && sayfaSonunda()) yeniSayfaEkle(); }      /* v27: çift dokunuş iki sayfa eklemesin */
         else if (is === 'notKaydet') notKaydetSor();
         else if (is === 'panel') panelAcKapa();
         else if (is === 'panelKapat') UI.panel.classList.remove('acik');
@@ -3510,7 +3616,8 @@
     function yAnlik() {
         if (!D || !UI) return null;
         if (YK) { YK.kodlar = tumKodlar(); YK.imza = yImza(); YK.ayar = yAyar(); YK.vSon = null; }
-        return { t: 'h', id: D.id, kod: defterKodla(D.sayfalar, D.pw, cizgiDuzeni()), cy: Math.round((UI.cy || 0) * 2) / 2, lh: Math.round(UI.Lh || 0),
+        var go = yGorusOlc();
+        return { t: 'h', id: D.id, kod: defterKodla(D.sayfalar, D.pw, cizgiDuzeni()), cy: go.cy, lh: go.lh,
                  s: String(D.sinif || ''), sb: String(D.sube || ''), sa: String((TEK && TEK.seviyeAd) || (BAGLI && BAGLI.seviyeAd) || '') };   /* v26: defterin kimliği */
     }
     /* lider: gönderilen işlemden sonra taban */
@@ -3555,12 +3662,17 @@
         }
     }
     /* lider: baktığı yer */
+    /* v27: liderin yakınlaşması öbür ekrana geçmez: aynı yerin üstü, bütün sayfa eninin ölçüsüyle gider */
+    function yGorusOlc() {
+        var k = UI.yak || 1, up = UI.ustPay || 0;
+        return { cy: Math.round(((UI.cy || 0) + up - up * k) * 2) / 2, lh: Math.round((UI.Lh || 0) * k) };
+    }
     function yGorusZamanla() { if (YK && !YK.vZ && yLider()) YK.vZ = setTimeout(yGorusGonder, 70); }
     function yGorusGonder() {
         if (!YK) return;
         YK.vZ = null;
         if (!UI || !D || UI.cy == null || !yLider()) return;
-        var cy = Math.round(UI.cy * 2) / 2, lh = Math.round(UI.Lh), s = YK.vSon;
+        var go = yGorusOlc(), cy = go.cy, lh = go.lh, s = YK.vSon;
         if (s && Math.abs(s.cy - cy) < 0.5 && s.lh === lh) return;
         if (yGonder({ t: 'v', cy: cy, lh: lh })) YK.vSon = { cy: cy, lh: lh };
     }
@@ -4641,7 +4753,9 @@
         return '<div class="ys-altnav" role="group" aria-label="Sayfalar">' +
             '<button type="button" class="ys-t ys-ok" data-is="saga" title="Geri — önceki sayfa" aria-label="Geri — önceki sayfa">' +
               '<span class="ik-y">' + IK.sonraki + '</span><span class="ik-d">' + IK.yukari + '</span></button>' +
-            '<span class="ys-sayfa" id="ysSayfa">1 / 1</span>' +
+            /* v27: sayfanın sonuna gelince sayfa numarası «+ sayfa» düğmesine döner (sayfaSonunda) */
+            '<button type="button" class="ys-sayfa" id="ysSayfa" data-is="sayfaEkle" disabled>' +
+              '<span class="ys-sekle" aria-hidden="true">' + IK.arti + IK.bosSayfa + '</span><b class="ys-sno">1 / 1</b></button>' +
             '<button type="button" class="ys-t ys-ok" data-is="sola" title="İleri — sonraki sayfa; son sayfadaysa yeni sayfa" aria-label="İleri — sonraki sayfa">' +
               '<span class="ik-y">' + IK.onceki + '</span><span class="ik-d">' + IK.asagi + '</span></button>' +
             '</div>';
@@ -4768,6 +4882,13 @@
             '.ys-altnav .ys-t.ys-ok svg{width:36px; height:36px;}',
             '.ys-altnav .ys-t.ys-ok:hover{background:#D6F0E9;}',
             '.ys-altnav .ys-sayfa{font-size:1.2rem; min-width:76px;}',
+            /* v27: sayfa numarası = sayfanın sonunda «+ sayfa» düğmesi. Eni ve boyu değişmez: ▼ parmağın altından kaymaz */
+            '.ys-altnav button.ys-sayfa{height:52px; padding:0 6px; border:0; background:transparent; font-family:inherit; border-radius:16px;',
+            '  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; line-height:1; transition:background .15s, color .15s;}',
+            '.ys-altnav .ys-sno{font-weight:900;} .ys-altnav .ys-sekle{display:none; align-items:center; gap:2px;}',
+            '.ys-altnav .ys-sekle svg{width:28px; height:28px; display:block;} .ys-altnav .ys-sekle svg:first-child{width:17px; height:17px;}',
+            '.ys-altnav button.ys-sayfa.son{background:#16A085; color:#fff; cursor:pointer;} .ys-altnav button.ys-sayfa.son:hover{background:#12876F;}',
+            '.ys-altnav button.ys-sayfa.son .ys-sekle{display:flex;} .ys-altnav button.ys-sayfa.son .ys-sno{font-size:.82rem;}',
             '.ys-altnav button{touch-action:manipulation;}',
             /* «son defter» önerisi ve bildirimler okların üstünde */
             '#ysKutu .ys-son{bottom:90px;} #ysKutu .ys-bildiri{bottom:146px;}',
@@ -4787,6 +4908,8 @@
             '  .ys-yan .ys-t.ys-kyer{width:30px; height:30px; min-width:30px;} .ys-yan .ys-t.ys-kyer svg{width:16px; height:16px;}',
             '  .ys-altnav{bottom:10px; gap:4px; padding:4px 5px;} .ys-altnav .ys-t.ys-ok{width:52px; min-width:52px; height:44px;}',
             '  .ys-altnav .ys-t.ys-ok svg{width:30px; height:30px;} .ys-altnav .ys-sayfa{font-size:1rem; min-width:56px;}',
+            '  .ys-altnav button.ys-sayfa{height:44px;} .ys-altnav .ys-sekle svg{width:23px; height:23px;} .ys-altnav .ys-sekle svg:first-child{width:14px; height:14px;}',
+            '  .ys-altnav button.ys-sayfa.son .ys-sno{font-size:.74rem;}',
             '  #ysKutu .ys-son{bottom:70px;} #ysKutu .ys-bildiri{bottom:122px;}}',
             '@media (max-width:360px){.ys-ust3 .ys-dgrup .ys-t{width:34px; min-width:34px;}}',
             /* PERDE: ☰'nin altından, solda, yukarıdan aşağı iner; boyu pencerenin altına kadar */
@@ -5412,7 +5535,7 @@
         }, function () { if (bizden) bildir('Harfin yazılış animasyonu yüklenemedi', true); });
     }
     function raKonumla() {
-        if (_raSol && UI && UI.vy0 !== _raSol.vy0) raSolKaldir();         /* solarken kâğıt kaydı */
+        if (_raSol && UI && (UI.vy0 !== _raSol.vy0 || UI.vx0 !== _raSol.vx0 || UI.yak !== _raSol.yak)) raSolKaldir();         /* solarken kâğıt kaydı */
         if (!RA || !UI || !D || UI.vx0 == null) return;
         var sy = D.sayfalar[RA.j];
         if (!dikeyMi() || !sy || (sy.silik || []).indexOf(RA.s) < 0) { raDurdur(true, true); return; }   /* harf kalktı / taşındı */
@@ -5434,7 +5557,7 @@
         clearTimeout(r.z); hyDurdur(r.a);
         raSolKaldir();
         sayfaCiz();
-        _raSol = { kap: r.kap, vy0: UI ? UI.vy0 : 0 };
+        _raSol = { kap: r.kap, vy0: UI ? UI.vy0 : 0, vx0: UI ? UI.vx0 : 0, yak: UI ? UI.yak : 1 };
         r.kap.classList.add('sol');
         setTimeout(function () { if (_raSol && _raSol.kap === r.kap) raSolKaldir(); }, 380);
     }
@@ -6290,7 +6413,7 @@
         },
         _dk: { kodla: genislikKodla, coz: genislikCoz, nicem: dkNicem, sadelestir: dkSadelestir, suzgec: dkSuzgec, hiz: function () { return dkHizlar(); }, p2d: DK_P2D },
         gorunum: function () { return UI ? { x0: UI.vx0, x1: UI.vx1, c: UI.c, cy: UI.cy, y0: UI.vy0, y1: UI.vy1, Lh: UI.Lh,
-                                             pw: D.pw, aktif: D.aktif, n: D.sayfalar.length, dikey: !!UI.dikey, anim: !!UI.anim, pay: UI.ustPay || 0 } : null; },
+                                             pw: D.pw, aktif: D.aktif, n: D.sayfalar.length, dikey: !!UI.dikey, anim: !!UI.anim, pay: UI.ustPay || 0, yak: UI.yak, son: sayfaSonunda() } : null; },
         yon: function (y) { if (y) yonSec(y); return UI ? (UI.dikey ? 'd' : 'y') : null; },
         arac: function () { return T ? { renk: T.renk, kal: T.kal, uc: T.uc, yon: T.yon, cizgi: T.cizgi, arac: T.arac } : null; },
         durum: function () { return D ? { n: D.sayfalar.length, aktif: D.aktif, cizgi: D.sayfalar.map(function (x) { return x.cizimler.length; }), geri: D.geri.length } : null; },
