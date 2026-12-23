@@ -148,8 +148,11 @@
          sistem/tahta.js'te aynısı), eskiden hatırlanmış adsız kayıtlar düşer.
    · GİRİŞİ SÜREN CİHAZLAR DA (23.12.2026) — öğretmen: "önceden giriş yaptığımız bir cihaz eğer şu an hala giriş yapılmışsa
      görünmeli". Adlı cihazın sitesi o an önde değilse (kilitli telefon, arka sekme, kapalı sayfa) yoklamaya cevap gelmez; oturumu
-     sürüyorsa (hesap/cihazlar.js liste(): durum 'acik') yine listede: «girişli · orada siteyi aç» (uzak). İstek 2 dakika bekler;
-     cihazda site bu sürede açılırsa duran istek kartla sorulur (belgeGeldi, TAZE_ISTEK).
+     sürüyorsa (hesap/cihazlar.js liste(): durum 'acik') yine listede: «girişli · orada siteyi aç» (uzak). Cihazda site o sırada
+     açılırsa duran istek kartla sorulur (belgeGeldi, TAZE_ISTEK).
+   · BOŞUNA BEKLEME YOK (23.12.2026) — öğretmen: "eskiden kalan bir cihaz ... ona tıkladım yanlışlıkla ... giriş yapmamışsa
+     beklemede kalmamalı, iptal olmalı". Seçilen cihaz isteği SESSIZ_SURE içinde görmezse (goruldu gelmez: site kapalı, giriş yok)
+     ya da beklerken çıkış yaparsa istek iptal olur (istekBit 'yok'). İsteği gören cihaza cevap için 60 sn tanınır.
    Motor ve veritabanı kuralı: sistem/tahta.js.
    ===================================================================== */
 (function () {
@@ -994,7 +997,8 @@
   var FB = { uid: null, dinle: null, v: null, taban: false, yanitlanan: '', temiz: '', yoklaJ: '', yoklaZ: 0, yanitlar: [], geriJ: '', kapaniyor: false, abSon: 0 };
   /* yoklama: jeton, önceki jeton, zamanı · cz: «cevap vermeyen düşsün» zamanlayıcısı · etkin: pencereye son dokunuş · durdu: arama durdu */
   var YK = { j: '', once: '', z: 0, zaman: null, cz: null, etkin: 0, durdu: false };
-  var TAZE_ISTEK = 120000;          /* sitesi açık olmayan girişli cihaza giden istek bu kadar bekler (23.12.2026) */
+  var TAZE_ISTEK = 60000;           /* sayfa açılırken duran istek bundan yeniyse sorulur (23.12.2026) */
+  var SESSIZ_SURE = 20000;          /* istek bu sürede karşı cihazda görünmezse iptal (23.12.2026) */
   var YK_ARALIK = 12000;            /* yoklama aralığı */
   var YK_ESNEK = 6000;              /* yeni yoklamaya cevabın gelmesi beklenen süre: o sürede önceki yoklamaya cevap verenler de sayılır */
   var YK_BOS = 300000;              /* pencereye bu kadar dokunulmazsa yoklama durur (bayat liste gösterilmez) */
@@ -1421,7 +1425,14 @@
     if (!k || (rol !== 'izle' && rol !== 'yansit') || gidiyor || ISTEK) return;
     var x = null;
     acikCihazlar().forEach(function (c) { if (c.kimlik === k) x = c; });
-    if (!x || (rol === 'yansit' && x.izle)) return;
+    if (!x) {                                                 /* liste çizildikten sonra oturumu bitmiş: beklenmez, satır düşer (23.12.2026) */
+      ISTEK_SON = { durum: 'yok', ad: (guvenOku()[k] || {}).ad || kd('th.p_istek_o_cihaz', 'O cihaz'), rol: rol };
+      clearTimeout(ISTEK_SON_Z);
+      ISTEK_SON_Z = setTimeout(function () { ISTEK_SON = null; istekCiz(); }, 9000);
+      cihazImza = ''; panelTazele(); istekCiz();
+      return;
+    }
+    if (rol === 'yansit' && x.izle) return;
     if (rol === 'izle' || !KARTSIZ_GECIS) { istekBaslat(x, rol); return; }       /* o cihaz «Onayla» deyince bağlanılır */
     gidiyor = true;
     [].forEach.call(document.querySelectorAll('#thgPerde .thg-cip'), function (b) {
@@ -1450,6 +1461,11 @@
 
   /* İSTEK YAPAN: listeden seçilen cihaza bağlantı isteği gönder, cevabı bekle. rol: seçilen cihazın olacağı şey —
      'izle' (o Sınıf Ekranı, bu cihaz kumanda) | 'yansit' (o kumanda, bu cihaz Sınıf Ekranı — 06.12.2026) */
+  /* cihazın kaydındaki çıkış zamanı; kaldırıldı ya da çıkış yaptırıldıysa 1 */
+  function cikisZamani(k) {
+    var c = FB.v && FB.v.cihazlar && typeof FB.v.cihazlar === 'object' ? FB.v.cihazlar[k] : null;
+    return kapatilanMi(k) ? 1 : (+(c && c.kapali) || 0);
+  }
   function istekBaslat(x, rol) {
     var u = kullanici(), ben = kimlik();
     if (ISTEK || gidiyor || !u || !ben || !x) return;
@@ -1459,12 +1475,13 @@
     /* İKİ YOL (07.12.2026): istek her zaman hesabın belgesine (o cihazın ana sayfası); Sınıf Ekranı sayfası da açıksa ayrıca canlı
        veritabanına — o cihazda hangi sayfa öndeyse kart orada çıkar (eskiden yalnız canlı veritabanı: ana sayfası öndeyse çıkmıyordu) */
     var vtK = rol === 'izle' && !!x.izle;
-    var I = ISTEK = { k: x.kimlik, ad: x.ad || tahtaAdi({ kimlik: x.kimlik }), n: n, rol: rol, kanal: vtK ? 'ikisi' : 'fs', fsK: true, vtK: vtK, ab: !!x.ab && !x.izle, uzak: !!x.uzak,
+    var I = ISTEK = { k: x.kimlik, ad: x.ad || tahtaAdi({ kimlik: x.kimlik }), n: n, rol: rol, kanal: vtK ? 'ikisi' : 'fs', fsK: true, vtK: vtK, ab: !!x.ab && !x.izle, uzak: !!x.uzak, kapali0: cikisZamani(x.kimlik),
                       durum: 'gonder', belgede: false, bitti: false, goruldu: false, basVar: yayinOkundu, bas0: (yayin && yayin.bas) || null,
                       z: null, gz: null, kok: null, cvRef: null, cvIs: null };
     istekCiz(); chipKilit();
     try { var kutu = $('thgIstek'); if (kutu && !kutu.hidden) kutu.scrollIntoView({ block: 'nearest' }); } catch (e) { }
-    I.z = setTimeout(function () { istekBit('zaman'); }, I.uzak ? Math.max(istekSure(), TAZE_ISTEK) : istekSure());
+    I.z = setTimeout(function () { istekBit('zaman'); }, istekSure());
+    I.sz = setTimeout(function () { if (ISTEK === I && !I.goruldu) istekBit('yok'); }, SESSIZ_SURE);      /* karşı cihazdan ses yok */
     I.gz = setTimeout(function () { if (ISTEK === I && !I.bitti && I.durum === 'gonder') istekBit('hata'); }, 10000);
     if (I.fsK) {                                              /* hedefin ana sayfası: kapı zili belgesi */
       var o = {}; o['tahtaCagri.' + I.k] = { n: n, rol: rol, onay: 1, k: ben, ad: hazirAd(), t: Date.now() };
@@ -1504,6 +1521,8 @@
   function cevapBak(cv, cagri) {
     var I = ISTEK, ben = kimlik();
     if (!I || !I.fsK || I.bitti || !ben) return;
+    var cz = cikisZamani(I.k);
+    if (cz && cz !== I.kapali0) { istekBit('yok'); return; }      /* beklerken çıkış yaptı (23.12.2026) */
     if (cv && typeof cv === 'object' && cv[ben]) istekCevapGeldi(I, cv[ben]);
     if (ISTEK !== I || I.bitti) return;
     var s = (cagri && typeof cagri === 'object') ? cagri[I.k] : null;
@@ -1515,11 +1534,11 @@
     var I = ISTEK;
     if (!I || I.bitti) return;
     I.bitti = true;
-    clearTimeout(I.z); clearTimeout(I.gz);
+    clearTimeout(I.z); clearTimeout(I.gz); clearTimeout(I.sz);
     var ben = kimlik();
     if (I.cvRef) { try { I.cvRef.off('value', I.cvIs); } catch (e) { } }
     /* istek: onayda ve ret'te hedef zaten sildi; iptal / zaman aşımı / hatada geri alınır (hedefteki pencere kapanır) */
-    var geriAl = durum === 'iptal' || durum === 'zaman' || durum === 'hata';
+    var geriAl = durum === 'iptal' || durum === 'zaman' || durum === 'hata' || durum === 'yok';
     /* iki yolda cevap birinden gelir: öbür yoldaki istek de geri alınır (o sayfadaki kart kapanır) — 07.12.2026 */
     if (I.fsK) {
       var o = {}, F = (FB.v && FB.v.tahtaCagri && FB.v.tahtaCagri[I.k]) || null;
@@ -1585,7 +1604,7 @@
       ust = '<span class="thg-radar" aria-hidden="true"></span><span>' + kac(kd('th.p_istek_bekle', '{ad} cihazında onay bekleniyor…', { ad: ad })) + '</span>' +
             '<button type="button" class="thg-iptal" data-thg="istek-iptal">' + kac(kd('th.p_istek_iptal', 'İptal')) + '</button>';
       alt = d === 'gonder' ? kd('th.p_istek_gonder', 'İstek gönderiliyor…')
-          : d === 'bekle' && I.uzak ? kd('th.p_istek_alt_uzak', 'O cihazda siteyi aç ya da öne getir; çıkan pencerede «Onayla»ya bas. İstek iki dakika bekler.')
+          : d === 'bekle' && I.uzak ? kd('th.p_istek_alt_uzak', 'O cihazda siteyi aç ya da öne getir; çıkan pencerede «Onayla»ya bas. Cihaz görünmezse istek 20 saniyede iptal olur.')
           : (I.ab && !I.uzak ? kd('th.p_istek_alt_ab', 'Site o cihazda arka planda: istek bildirimle gitti. Orada «Onayla»ya basılınca bağlanılır.')      /* 07.12.2026 */
           : d === 'goruldu' ? kd('th.p_istek_goruldu', 'İstek o cihazda göründü. Orada «Onayla»ya basılınca bağlanılır.')
           : kd('th.p_istek_alt', 'O cihazda çıkan pencerede «Onayla»ya basılmalı. Cevap gelmezse istek bir dakika sonra kapanır.'));
@@ -1599,6 +1618,9 @@
       sinif = ' red'; ust = tik(CARPI) + '<span>' + kac(kd('th.p_istek_zaman', '{ad} cevap vermedi; istek kapandı.', { ad: ad })) + '</span>';
       alt = rol === 'yansit' ? kd('th.p_istek_zaman_alt_k', 'O cihazda siteyi açık tut, sonra yeniden seç.')
                              : kd('th.p_istek_zaman_alt', 'O cihazda siteyi açık tut, sonra yeniden seç. Tahtadaki sayfa eski sürümdeyse bir kez yenile.');
+    } else if (d === 'yok') {
+      sinif = ' red'; ust = tik(CARPI) + '<span>' + kac(kd('th.p_istek_yok', '{ad}: cihaza ulaşılamadı, istek iptal edildi.', { ad: ad })) + '</span>';
+      alt = kd('th.p_istek_yok_alt', 'O cihazda site kapalı ya da giriş yapılmamış. Siteyi açıp giriş yap, sonra yeniden seç.');
     } else if (d === 'hata') {
       sinif = ' red'; ust = tik(CARPI) + '<span>' + kac(kd('th.p_istek_hata', 'İstek gönderilemedi.')) + '</span>';
       alt = kd('th.p_istek_hata_alt', 'İnternet bağlantını kontrol edip yeniden dene.');
