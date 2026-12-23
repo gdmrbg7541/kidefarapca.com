@@ -658,6 +658,7 @@ body{
    ========================================================================== */
 .floating-tool-button.kaliplar-tablosu-btn {
   bottom: 25px;
+  border: 0; font-family: inherit; cursor: pointer;   /* bağlantı değil <button> (23.12.2026) */
   background: linear-gradient(135deg, #F5A623 0%, #F39C12 55%, #E98B0B 100%);
   /* GUNCELLENDI: masaustunde belirgin sekilde buyutuldu */
   font-size: 1.9em;

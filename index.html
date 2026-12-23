@@ -313,7 +313,7 @@
     <!-- Tekil CSS Dosyası -->
     <link rel="stylesheet" href="hesap/kurslar.css?v=bb03b3cb">
     <link href="https://fonts.googleapis.com/css2?family=Harmattan:wght@400;700&family=Marhey:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="index.css?v=48dac683">
+    <link rel="stylesheet" href="index.css?v=f8539aad">
     <link rel="stylesheet" href="hesap/qrgiris.css?v=a1e015f2">
     <style>
     /* Kayıt/Giriş penceresi: arka fon site turuncusu (site görünmez, tam kapatır).
@@ -9042,8 +9042,12 @@ function kdDil() {
 
 <!-- SARF MOTORU BUTONU: ilk açılışta YALNIZ "Sarf Motoru" yazısı + dönen dişli.
      Öğütücü animasyonu artık burada DEĞİL; tıklayınca açılan üç kapılı seçim
-     penceresinin Kelime Fabrikası kapısında yaşıyor. href yalnız JS kapalıysa yedektir. -->
-<a href="kaliplartablosu.html" target="_blank" class="floating-tool-button kaliplar-tablosu-btn" onclick="return sarfMotorAc(event)"><span class="kb-motor-yazi" data-i18n="kart.sarf_motoru">Sarf Motoru</span><svg class="kb-motor-cark" viewBox="0 0 64 64"><g><circle cx="32" cy="32" r="12" fill="#fff"/><rect x="28.6" y="12" width="6.8" height="9" rx="3" fill="#fff"/><rect x="28.6" y="43" width="6.8" height="9" rx="3" fill="#fff"/><rect x="12" y="28.6" width="9" height="6.8" rx="3" fill="#fff"/><rect x="43" y="28.6" width="9" height="6.8" rx="3" fill="#fff"/><rect x="28.6" y="12" width="6.8" height="9" rx="3" fill="#fff" transform="rotate(45 32 32)"/><rect x="28.6" y="43" width="6.8" height="9" rx="3" fill="#fff" transform="rotate(45 32 32)"/><rect x="12" y="28.6" width="9" height="6.8" rx="3" fill="#fff" transform="rotate(45 32 32)"/><rect x="43" y="28.6" width="9" height="6.8" rx="3" fill="#fff" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="6" fill="#0E9E86"/></g></svg></a>
+     penceresinin Kelime Fabrikası kapısında yaşıyor.
+     BAĞLANTI DEĞİL DÜĞME (23.12.2026) — Geylani: "sarf motoruna basınca direkt kaliplartablosu.html
+     açılıyor ama orada 3 farklı html olması lazım". href'i kaliplartablosu.html iken sistem/hak.js
+     (deneme hakkı) ve sistem/tahta.js (Sınıf Ekranı/kumanda) dokunuşu sıradan bağlantı sayıp seçim
+     penceresini atlıyor, doğrudan tabloyu açıyordu; sayfa yüklenirken basılınca da öyle oluyordu. -->
+<button type="button" aria-haspopup="dialog" class="floating-tool-button kaliplar-tablosu-btn" onclick="return sarfMotorAc(event)"><span class="kb-motor-yazi" data-i18n="kart.sarf_motoru">Sarf Motoru</span><svg class="kb-motor-cark" viewBox="0 0 64 64"><g><circle cx="32" cy="32" r="12" fill="#fff"/><rect x="28.6" y="12" width="6.8" height="9" rx="3" fill="#fff"/><rect x="28.6" y="43" width="6.8" height="9" rx="3" fill="#fff"/><rect x="12" y="28.6" width="9" height="6.8" rx="3" fill="#fff"/><rect x="43" y="28.6" width="9" height="6.8" rx="3" fill="#fff"/><rect x="28.6" y="12" width="6.8" height="9" rx="3" fill="#fff" transform="rotate(45 32 32)"/><rect x="28.6" y="43" width="6.8" height="9" rx="3" fill="#fff" transform="rotate(45 32 32)"/><rect x="12" y="28.6" width="9" height="6.8" rx="3" fill="#fff" transform="rotate(45 32 32)"/><rect x="43" y="28.6" width="9" height="6.8" rx="3" fill="#fff" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="6" fill="#0E9E86"/></g></svg></button>
 <!-- KAMUS (sözlük): yüzen düğme yığınında Sarf Motoru ile İletişim
      arasında. Konumu positionFeedbackFab() hesaplıyor; biçimi
      sarf/sozlukpop.js içindeki stilde. -->
@@ -9122,6 +9126,41 @@ function kdDil() {
     </div>
   </div>
 </div>
+
+<script>
+  /* Pencerenin hemen ardında: sayfanın geri kalanı yüklenirken basılınca da pencere açılsın (23.12.2026) */
+  /* SARF MOTORU SEÇİM PENCERESİ: yüzen buton üç kapılı pencereyi açar.
+     Çark/Fabrika kapıları oyun kartları gibi serbesttir; Vezinler
+     Tablosu kapısı eski buton gibi giriş iznine tabidir. */
+  function sarfMotorAc(e){
+    if(e && e.preventDefault) e.preventDefault();
+    /* Kilitli sitede ÖĞRENCİ kısıtı açıksa Sarf Motoru hiç açılmaz:
+       düğme CSS ile gizli ama klavye/başka bir yol tetiklerse burada da
+       durur (bkz. sistem/erisim.js). */
+    try { if(document.body.classList.contains('erisim-ogrenci-kisit')) return false; } catch(_){}
+    var p=document.getElementById('sarfMotorPencere');
+    if(!p) return false;
+    p.hidden=false;
+    /* Açılış animasyonu boyunca (340 ms) kapı sahnelerinin animasyonları
+       duraklar: tarayıcı tek işe odaklanır, pencere pürüzsüz açılır. */
+    p.classList.add('smp-acilis');
+    if(p._smpZ) clearTimeout(p._smpZ);
+    p._smpZ=setTimeout(function(){ p.classList.remove('smp-acilis'); }, 380);
+    return false;
+  }
+  function sarfMotorKapat(){
+    var p=document.getElementById('sarfMotorPencere');
+    if(p) p.hidden=true;
+  }
+  function sarfMotorTablo(e){
+    var a=document.getElementById('smpTablo');
+    var izin=handleAnyLoginClick(e, a ? a.getAttribute('href') : 'kaliplartablosu.html');
+    if(izin) sarfMotorKapat();
+    return izin;
+  }
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') sarfMotorKapat(); });
+  window.sarfMotorAc=sarfMotorAc; window.sarfMotorKapat=sarfMotorKapat; window.sarfMotorTablo=sarfMotorTablo;
+</script>
 
 <!-- Öneri / İletişim butonu (Sarf Motoru'nun üstünde) -->
 <button id="feedbackFab" onclick="openMyMessages()" title="Mesajlar & İletişim" aria-label="Mesajlar ve iletişim" class="feedback-fab">
@@ -9794,41 +9833,9 @@ html.dusuk-guc #kamusFab.kb-gir .kb-arayan{ display:none !important }
   function handleTeacherClick(e, url){ return handleAnyLoginClick(e, url); }
   window.handleAnyLoginClick=handleAnyLoginClick; window.handleTeacherClick=handleTeacherClick;
 
-  /* SARF MOTORU SEÇİM PENCERESİ: yüzen buton üç kapılı pencereyi açar.
-     Çark/Fabrika kapıları oyun kartları gibi serbesttir; Vezinler
-     Tablosu kapısı eski buton gibi giriş iznine tabidir. */
-  function sarfMotorAc(e){
-    if(e && e.preventDefault) e.preventDefault();
-    /* Kilitli sitede ÖĞRENCİ kısıtı açıksa Sarf Motoru hiç açılmaz:
-       düğme CSS ile gizli ama klavye/başka bir yol tetiklerse burada da
-       durur (bkz. sistem/erisim.js). */
-    try { if(document.body.classList.contains('erisim-ogrenci-kisit')) return false; } catch(_){}
-    var p=document.getElementById('sarfMotorPencere');
-    if(!p) return true;                 /* pencere yoksa yedek: normal bağlantı */
-    p.hidden=false;
-    /* Açılış animasyonu boyunca (340 ms) kapı sahnelerinin animasyonları
-       duraklar: tarayıcı tek işe odaklanır, pencere pürüzsüz açılır. */
-    p.classList.add('smp-acilis');
-    if(p._smpZ) clearTimeout(p._smpZ);
-    p._smpZ=setTimeout(function(){ p.classList.remove('smp-acilis'); }, 380);
-    return false;
-  }
-  function sarfMotorKapat(){
-    var p=document.getElementById('sarfMotorPencere');
-    if(p) p.hidden=true;
-  }
-  function sarfMotorTablo(e){
-    var a=document.getElementById('smpTablo');
-    var izin=handleAnyLoginClick(e, a ? a.getAttribute('href') : 'kaliplartablosu.html');
-    if(izin) sarfMotorKapat();
-    return izin;
-  }
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape') sarfMotorKapat(); });
-  window.sarfMotorAc=sarfMotorAc; window.sarfMotorKapat=sarfMotorKapat; window.sarfMotorTablo=sarfMotorTablo;
-
   // Vezinler Tablosu: masaüstü sürümü (kaliplartablosu.html) mobil-dikeyde sadece "telefonu çevir"
   // uyarısı gösterip içeriği gizliyor. Bu yüzden MOBİLDE mobil sürümü (kaliplartablosumobil.html) aç:
-  // Sarf Motoru penceresindeki kapı + Dilbilgisi'ndeki kart + butonun yedek bağlantısı.
+  // Sarf Motoru penceresindeki kapı + Dilbilgisi'ndeki kart.
   (function(){
     function _fixSarfMobil(){
       var isMobile = window.innerWidth<=768 || /Mobi|Android/i.test(navigator.userAgent);
@@ -9839,8 +9846,6 @@ html.dusuk-guc #kamusFab.kb-gir .kb-arayan{ display:none !important }
         var a=document.getElementById(idler[i]);
         if(a) a.setAttribute('href','kaliplartablosumobil.html');
       }
-      var sarf=document.querySelector('.floating-tool-button.kaliplar-tablosu-btn');
-      if(sarf) sarf.setAttribute('href','kaliplartablosumobil.html');
     }
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', _fixSarfMobil);
     else _fixSarfMobil();
