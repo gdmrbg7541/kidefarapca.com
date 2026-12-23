@@ -75,26 +75,26 @@
   function metin(ad, kod) {
     var a = adDuzelt(ad);
     var selam = a ? ('Merhaba ' + a + ' hocam,') : 'Merhaba hocam,';
+    /* 23.12.2026 — yönetici: onay mesajında bulut kaydı, öğretmenin daha az yorularak çok
+       öğrenciyi kontrol edebilmesi, sınıf kurma ve öğrenci ekleme özce anlatılsın.
+       Kodun rakamları yazılmaz (07-08.10.2026): yalnız «TCH-....», gönderen elle doldurur. */
     return selam + '\n\n' +
-      'kidefarapca.com\'da öğretmen hesabınız açıldı. Sınıf listeleri, ' +
-      'sınıf defteri, planlar, belgeler ve etkinlikler artık size açık.\n\n' +
-      /* KOD AÇIK YAZILMIYOR (07.10.2026) — öğretmen: "kod açık olmasın,
-         .... olsun." Mesaj hazır bir metin; yanlış kişiye yapıştırılma
-         ihtimali olan bir kodu içinde taşımıyor. Yerinde noktalar
-         duruyor, öğretmen göndermeden önce elle yazıyor. Satır her
-         durumda çıkıyor, çünkü boşluk doldurulacak yer orası. */
-      /* 08.10.2026 — öğretmen: "... olmuş, sadece TCH..... gibi olsun."
-         Kodun kendisi hâlâ yazılmıyor; yalnız biçimi tanınsın diye ön eki
-         duruyor, rakamların yeri noktalı. */
-      'Öğrencileriniz kayıt olurken bu kodu girerse sınıfınıza bağlanma ' +
+      'kidefarapca.com\'da öğretmen hesabınız açıldı. Kısaca neler yapabilirsiniz:\n\n' +
+      /* 23.12.2026 — yönetici: "daha çok detay olsun, sınıf belgeleri" */
+      '• Sınıf ve öğrenciler: Sınıfınızı kurup öğrencilerinizi eklersiniz; ' +
+      'sınıf listesi, oturma planı, not ve davranış takibi tek yerde durur.\n' +
+      '• Sınıf belgeleri: Yıllık ve günlük planlar, yazılılar, çalışma kâğıtları, ' +
+      'performans ve proje görevleri, zümre tutanakları, BEP ve sınıf dosyası formları ' +
+      'indirmeye hazır; çoğunu Word\'de düzenleyebilirsiniz.\n' +
+      '• Ders: Etkileşimli ders kitapları, etkinlikler ve sınıf defteri ' +
+      'akıllı tahtada açılır.\n' +
+      '• Takip: Görev gönderirsiniz; sonuçlar tek tabloda görünür, süre dolunca ' +
+      'notlara kendiliğinden işlenir. Çok sayıda öğrenciyi daha az yorularak takip edersiniz.\n' +
+      '• Bulut: Sınıf bilgileriniz bulutta saklanır; okulda, evde, telefonda ' +
+      'kaldığınız yerden devam edersiniz.\n\n' +
+      'Öğrencileriniz kayıt olurken bu kodu girerse size bağlanma ' +
       'isteği gönderir: TCH-....\n\n' +
-      /* 07.10.2026 — öğretmen: "'en çok işe yarayan şeyler meslektaşlarımın
-         uyarısıyla eklendi' burda böyle bi şey yok, sadece eleştiri ve
-         tavsiyeler yeterli." Doğru olmayan cümle çıkarıldı; metin yalnız
-         istediğini istiyor. */
-      'Site hâlâ geliştiriliyor. Eksik gördüğünüz, "şu da olsa" dediğiniz ' +
-      'ya da ters giden ne varsa çekinmeden yazın; tavsiyenizi de ' +
-      'eleştirinizi de bekliyorum.\n\n' +
+      'Tavsiye ve eleştirilerinizi bekliyorum.\n\n' +
       'Kolaylıklar dilerim.\n' + IMZA;
   }
 
@@ -110,28 +110,14 @@
   function ispatMetni(ad) {
     var a = adDuzelt(ad);
     var selam = a ? ('Merhaba ' + a + ' hocam,') : 'Merhaba hocam,';
+    /* 23.12.2026 — yönetici: "daha kısa ve öz yapalım". Kalanlar: neden, kabul edilen belgeler
+       (13.10.2026: foto/ekran görüntüsü yeter, diploma ve MEBBİS de olur), karalama, silinme. */
     return selam + '\n\n' +
-      'kidefarapca.com\'a öğretmen başvurunuz ulaştı. Hesabı açmadan önce ' +
-      'öğretmen olduğunuzu doğrulamam gerekiyor; sitede sınıf listeleri, ' +
-      'sınav ve belge arşivi gibi yalnız öğretmene açık bölümler var.\n\n' +
-      /* 13.10.2026 — yönetici: "üniversite diploması tarzında bi şey de
-         olabilir", "mebbis ten ekran görüntüsü de olabilir", "pdf yerine
-         foto veya ekran görüntüsü gibi ifadeler olsun, resmi bi istek değil
-         sonuçta". Henüz atanmamış ya da kuruma bağlı olmayan meslektaşlara
-         da yol açılsın; istek resmî evrak isteği gibi durmasın. */
-      'Şunlardan birinin fotoğrafı ya da ekran görüntüsü yeterli:\n' +
-      '• Kurum kimlik kartınız\n' +
-      '• MEBBİS ekranınız\n' +
-      '• e-Devlet\'ten aldığınız çalışma/görev belgeniz\n' +
-      '• Üniversite diplomanız ya da e-Devlet\'ten aldığınız mezuniyet belgeniz\n\n' +
-      'Resmî bir evrak göndermenize gerek yok; telefonla çekeceğiniz bir ' +
-      'fotoğraf ya da ekrandan alacağınız bir görüntü de olur. ' +
-      'T.C. kimlik numarası, doğum tarihi, diploma numarası gibi bilgileri ' +
-      'karalayabilirsiniz; bana yalnız ad soyad ile kurum/bölüm bilgisi ' +
-      'lazım. ' +
-      'Gönderdiğiniz görsel sadece doğrulama için kullanılır, doğrulama biter ' +
-      'bitmez silinir.\n\n' +
-      'Görseli aldığım gibi hesabınızı açıp size haber vereceğim.\n\n' +
+      'kidefarapca.com\'a öğretmen başvurunuz ulaştı. Hesabınızı açabilmem için ' +
+      'öğretmen olduğunuzu gösteren bir belgenin fotoğrafı ya da ekran görüntüsü yeterli: ' +
+      'kurum kimliği, MEBBİS ekranı, e-Devlet görev belgesi ya da diploma.\n\n' +
+      'Ad soyad ve kurum/bölüm görünsün; T.C. kimlik no gibi diğer bilgileri ' +
+      'karalayabilirsiniz. Görsel, doğrulamadan sonra silinir.\n\n' +
       'Kolaylıklar dilerim.\n' + IMZA;
   }
 
