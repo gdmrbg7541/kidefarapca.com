@@ -146,6 +146,10 @@
        - Çıkış yapmış cihaz (cihazlar.<kimlik>.kapali, cevabından sonra) hemen düşer.
        - «Hatırlanan cihazlar» satırı da yalnız şu an açık olanları yazar; adsız cihaz hatırlanmaz (guvenOku / guvenEkle;
          sistem/tahta.js'te aynısı), eskiden hatırlanmış adsız kayıtlar düşer.
+   · GİRİŞİ SÜREN CİHAZLAR DA (23.12.2026) — öğretmen: "önceden giriş yaptığımız bir cihaz eğer şu an hala giriş yapılmışsa
+     görünmeli". Adlı cihazın sitesi o an önde değilse (kilitli telefon, arka sekme, kapalı sayfa) yoklamaya cevap gelmez; oturumu
+     sürüyorsa (hesap/cihazlar.js liste(): durum 'acik') yine listede: «girişli · orada siteyi aç» (uzak). İstek 2 dakika bekler;
+     cihazda site bu sürede açılırsa duran istek kartla sorulur (belgeGeldi, TAZE_ISTEK).
    Motor ve veritabanı kuralı: sistem/tahta.js.
    ===================================================================== */
 (function () {
@@ -881,7 +885,7 @@
     if (dur === 'ara') a.innerHTML = '<span class="thg-radar" aria-hidden="true"></span><span>' + kac(kd('th.p_araniyor', 'Cihaz aranıyor…')) + '</span>';
     else if (dur === 'bulundu') a.innerHTML = '<svg class="thg-tik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>' +
       kac(kd('th.p_bulundu3', 'Cihaz bulundu: {ad} — seçmek için dokun', { ad: bul ? bul.ad : '' })) + '</span>';
-    else if (dur === 'sec') a.innerHTML = SIM.ileri + '<span>' + kac(kd('th.p_ara_sec2', 'Açık cihazın var — seçmek için dokun')) + '</span>';
+    else if (dur === 'sec') a.innerHTML = SIM.ileri + '<span>' + kac(kd('th.p_ara_sec2', 'Girişli cihazın var — seçmek için dokun')) + '</span>';
     else if (dur === 'durdu') a.innerHTML = '<svg class="thg-tik" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span>' +
       kac(kd('th.p_ara_durdu', 'Arama durdu — ekrana dokununca yeniden aranır')) + '</span>';
     else a.innerHTML = '';
@@ -891,7 +895,7 @@
     var a = $('thgAraE');
     if (!a) return;
     var ad = e.slice(0, 2).map(function (x) { return x.ad; }).join(', ') + (e.length > 2 ? ' +' + (e.length - 2) : '');
-    var h = e.length ? SIM.ileri + '<span>' + kac(kd('th.p_ara_acik', 'Açık: {adlar} — seçmek için dokun', { adlar: ad })) + '</span>' : '';
+    var h = e.length ? SIM.ileri + '<span>' + kac(kd('th.p_ara_acik', 'Girişli: {adlar} — seçmek için dokun', { adlar: ad })) + '</span>' : '';
     if (a.__im === h) return;
     a.__im = h; a.innerHTML = h;
   }
@@ -990,6 +994,7 @@
   var FB = { uid: null, dinle: null, v: null, taban: false, yanitlanan: '', temiz: '', yoklaJ: '', yoklaZ: 0, yanitlar: [], geriJ: '', kapaniyor: false, abSon: 0 };
   /* yoklama: jeton, önceki jeton, zamanı · cz: «cevap vermeyen düşsün» zamanlayıcısı · etkin: pencereye son dokunuş · durdu: arama durdu */
   var YK = { j: '', once: '', z: 0, zaman: null, cz: null, etkin: 0, durdu: false };
+  var TAZE_ISTEK = 120000;          /* sitesi açık olmayan girişli cihaza giden istek bu kadar bekler (23.12.2026) */
   var YK_ARALIK = 12000;            /* yoklama aralığı */
   var YK_ESNEK = 6000;              /* yeni yoklamaya cevabın gelmesi beklenen süre: o sürede önceki yoklamaya cevap verenler de sayılır */
   var YK_BOS = 300000;              /* pencereye bu kadar dokunulmazsa yoklama durur (bayat liste gösterilmez) */
@@ -1046,7 +1051,10 @@
       FB.taban = true;
       FB.yanitlanan = (v.tahtaYokla && v.tahtaYokla.y) ? String(v.tahtaYokla.y) : '';
       FB.yoklaJ = FB.yanitlanan; FB.yoklaZ = 0;            /* açılışta duran yoklama eski sayılır */
-      cagriSil(v.tahtaCagri);
+      /* az önce gönderilmiş onaylı istek (cihaz bu istek için açılmış olabilir) sorulur; ötekiler silinir (23.12.2026) */
+      var bk = v.tahtaCagri && v.tahtaCagri[kimlik()];
+      if (bk && bk.onay && Math.abs(Date.now() - (+bk.t || 0)) < TAZE_ISTEK) cagriBak(v.tahtaCagri);
+      else cagriSil(v.tahtaCagri);
     } else {
       yoklaGor(v.tahtaYokla);
       yoklaCevapla(v.tahtaYokla);
@@ -1273,6 +1281,14 @@
       gor[t.kimlik] = 1;
       l.push({ kimlik: t.kimlik, ad: t.ad, tur: 'tahta', izle: !!t.izle });
     });
+    /* cevap vermeyen ama bu hesapta oturumu süren adlı cihazlar (23.12.2026) */
+    try {
+      window.KidefCihazlar.liste().forEach(function (c) {
+        if (c.durum !== 'acik' || gor[c.id] || !gorunurMu(c.id, c.ad)) return;
+        gor[c.id] = 1;
+        l.push({ kimlik: c.id, ad: String(c.ad).slice(0, 40), tur: SIM_TUR[c.tur] ? c.tur : 'bilgisayar', izle: false, ab: true, uzak: true });
+      });
+    } catch (e) { }
     var ek = (ekran && ekran.kimlik) || '';
     l = gizliSuz(l);
     l.sort(function (a, b) { return ((b.kimlik === ek) - (a.kimlik === ek)) || (a.ad < b.ad ? -1 : (a.ad > b.ad ? 1 : 0)); });
@@ -1374,7 +1390,7 @@
   }
   function cipHtml(x, rol) {
     var arka = !x.izle && !!x.ab;                     /* arka planda: istek bildirimle sorulur (07.12.2026) */
-    var alt = x.izle ? kd('th.p_cip_ekran_acik', 'Sınıf Ekranı açık') : (arka ? kd('th.p_cip_arkada', 'arka planda · bildirimle sorulur') : kd('th.p_cip_acik', 'şimdi açık'));
+    var alt = x.izle ? kd('th.p_cip_ekran_acik', 'Sınıf Ekranı açık') : (x.uzak ? kd('th.p_cip_uzak', 'girişli · orada siteyi aç') : arka ? kd('th.p_cip_arkada', 'arka planda · bildirimle sorulur') : kd('th.p_cip_acik', 'şimdi açık'));
     var et = rol === 'izle' ? kd('th.p_cip_ekran_et', '{ad} Sınıf Ekranı olsun, bu cihaz kumanda', { ad: x.ad })
                             : kd('th.p_cip_kumanda_et', '{ad} kumanda olsun, bu cihaz Sınıf Ekranı', { ad: x.ad });
     var cik = kd('th.p_cip_cikar', '{ad} listeden çıksın', { ad: x.ad });
@@ -1393,9 +1409,9 @@
     if (im === cihazImza) return;
     cihazImza = im;
     kc.hidden = !l.length; ec.hidden = !e.length;
-    kc.innerHTML = l.length ? '<div class="thg-bas">' + kac(kd('th.p_acik_cihazlar', 'Açık cihazlar')) + '</div><div class="thg-cipler">' +
+    kc.innerHTML = l.length ? '<div class="thg-bas">' + kac(kd('th.p_acik_cihazlar', 'Girişli cihazlar')) + '</div><div class="thg-cipler">' +
       l.map(function (x) { return cipHtml(x, 'izle'); }).join('') + '</div>' : '';
-    ec.innerHTML = e.length ? '<div class="thg-bas">' + kac(kd('th.p_acik_cihazlar', 'Açık cihazlar')) + '</div><div class="thg-cipler">' +
+    ec.innerHTML = e.length ? '<div class="thg-bas">' + kac(kd('th.p_acik_cihazlar', 'Girişli cihazlar')) + '</div><div class="thg-cipler">' +
       e.map(function (x) { return cipHtml(x, 'yansit'); }).join('') + '</div>' : '';
     chipKilit();                                      /* bekleyen istek varken düğmeler kilitli (10.11.2026) */
   }
@@ -1443,12 +1459,12 @@
     /* İKİ YOL (07.12.2026): istek her zaman hesabın belgesine (o cihazın ana sayfası); Sınıf Ekranı sayfası da açıksa ayrıca canlı
        veritabanına — o cihazda hangi sayfa öndeyse kart orada çıkar (eskiden yalnız canlı veritabanı: ana sayfası öndeyse çıkmıyordu) */
     var vtK = rol === 'izle' && !!x.izle;
-    var I = ISTEK = { k: x.kimlik, ad: x.ad || tahtaAdi({ kimlik: x.kimlik }), n: n, rol: rol, kanal: vtK ? 'ikisi' : 'fs', fsK: true, vtK: vtK, ab: !!x.ab && !x.izle,
+    var I = ISTEK = { k: x.kimlik, ad: x.ad || tahtaAdi({ kimlik: x.kimlik }), n: n, rol: rol, kanal: vtK ? 'ikisi' : 'fs', fsK: true, vtK: vtK, ab: !!x.ab && !x.izle, uzak: !!x.uzak,
                       durum: 'gonder', belgede: false, bitti: false, goruldu: false, basVar: yayinOkundu, bas0: (yayin && yayin.bas) || null,
                       z: null, gz: null, kok: null, cvRef: null, cvIs: null };
     istekCiz(); chipKilit();
     try { var kutu = $('thgIstek'); if (kutu && !kutu.hidden) kutu.scrollIntoView({ block: 'nearest' }); } catch (e) { }
-    I.z = setTimeout(function () { istekBit('zaman'); }, istekSure());
+    I.z = setTimeout(function () { istekBit('zaman'); }, I.uzak ? Math.max(istekSure(), TAZE_ISTEK) : istekSure());
     I.gz = setTimeout(function () { if (ISTEK === I && !I.bitti && I.durum === 'gonder') istekBit('hata'); }, 10000);
     if (I.fsK) {                                              /* hedefin ana sayfası: kapı zili belgesi */
       var o = {}; o['tahtaCagri.' + I.k] = { n: n, rol: rol, onay: 1, k: ben, ad: hazirAd(), t: Date.now() };
@@ -1569,7 +1585,8 @@
       ust = '<span class="thg-radar" aria-hidden="true"></span><span>' + kac(kd('th.p_istek_bekle', '{ad} cihazında onay bekleniyor…', { ad: ad })) + '</span>' +
             '<button type="button" class="thg-iptal" data-thg="istek-iptal">' + kac(kd('th.p_istek_iptal', 'İptal')) + '</button>';
       alt = d === 'gonder' ? kd('th.p_istek_gonder', 'İstek gönderiliyor…')
-          : (I.ab ? kd('th.p_istek_alt_ab', 'Site o cihazda arka planda: istek bildirimle gitti. Orada «Onayla»ya basılınca bağlanılır.')      /* 07.12.2026 */
+          : d === 'bekle' && I.uzak ? kd('th.p_istek_alt_uzak', 'O cihazda siteyi aç ya da öne getir; çıkan pencerede «Onayla»ya bas. İstek iki dakika bekler.')
+          : (I.ab && !I.uzak ? kd('th.p_istek_alt_ab', 'Site o cihazda arka planda: istek bildirimle gitti. Orada «Onayla»ya basılınca bağlanılır.')      /* 07.12.2026 */
           : d === 'goruldu' ? kd('th.p_istek_goruldu', 'İstek o cihazda göründü. Orada «Onayla»ya basılınca bağlanılır.')
           : kd('th.p_istek_alt', 'O cihazda çıkan pencerede «Onayla»ya basılmalı. Cevap gelmezse istek bir dakika sonra kapanır.'));
     } else if (d === 'onay') {
