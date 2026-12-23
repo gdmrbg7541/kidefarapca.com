@@ -8401,8 +8401,13 @@
         var o = z.o, y1 = g.y + g.boy * dsYuzde(p.y1, 0) / 100, y2 = g.y + g.boy * dsYuzde(p.y2, 100) / 100;
         if (bant && dsBantVar(bant)) {                                  /* ODAK ORTALAR (11.11.2026): tezgâhla aynı — uzun bantta hep ortada, bandın içinde */
           var b1 = g.y + g.boy * dsYuzde(bant.y1, 0) / 100, b2 = g.y + g.boy * dsYuzde(bant.y2, 100) / 100, hh = g.h / (2 * o), pay = g.h * 0.03 / o;
-          if ((b2 - b1) * o <= g.h * 0.92) return;                      /* bant ekrana sığıyor: görünüm oynamaz */
           var pr = DS_PR.b && DS_PR.s === s ? (z.prAlt || 0) / o : 0;           /* PARÇA DÜĞMESİ (23.12.2026): son satır «▲ 2 / 2 ▼» düğmesinin altında kalmaz */
+          if ((b2 - b1) * o <= g.h * 0.92) {                            /* bant ekrana sığıyor: görünüm oynamaz */
+            var t1 = (y1 - g.h / 2) * o + z.y + g.h / 2, t2 = (y2 - g.h / 2) * o + z.y + g.h / 2;
+            if (t1 >= 0 && t2 <= g.h - pr * o) return;
+            /* İKİ BANTLI ETKİNLİK (23.12.2026, 9/109, 115, 131, 151): ekranda etkinliğin öbür bandı var, açılan cevap dışarıda kalıyordu → görünüm cevabın bandına geçer */
+            z.y = -(Math.max((b1 + b2) / 2 + pr / 2, y2 - hh + pr + pay) - g.h / 2) * o; sinirla(); zUygula(true); return;
+          }
           var vc = Math.max(b1 - pay + hh, Math.min(b2 + pay - hh + pr, (y1 + y2) / 2 + g.h * 0.04 / o + pr / 2));
           z.y = -(vc - g.h / 2) * o; sinirla(); zUygula(true); return;
         }
