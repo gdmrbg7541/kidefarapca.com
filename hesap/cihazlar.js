@@ -452,8 +452,13 @@
     l.sort(function (a, b) { return (sira[a.durum] - sira[b.durum]) || (b.son - a.son); });
     return l;
   }
+  /* ŞU AN AÇIK (23.12.2026) — öğretmen: "siteye girdiğimde 3 cihaz çevrim içi görünüyor". Rozet, o gün giriş yapılmış ama sitesi
+     kapatılmış cihazları da sayıyordu (telefonda gece yarısına dek). Açık sayfa en geç 11 dk'da bir «son» yazar: daha
+     eskiyse oturum sürse de cihaz şu an açık değildir. Çıkış yaptırılabilsin diye listede durur. */
+  var SIMDI_ACIK = NABIZ + 2 * 60000;
+  function simdiAcik(c) { return c.durum === 'acik' && Date.now() - c.son < SIMDI_ACIK; }
   function digerSayisi() {
-    return siraliListe().filter(function (c) { return c.durum === 'acik'; }).length;
+    return siraliListe().filter(simdiAcik).length;
   }
   function onceMetni(z) {
     if (!z) return '';
@@ -647,7 +652,7 @@
         ust = '<span class="cih-nokta istendi"></span>' + kac((istek && Date.now() - istek < 15000) || (c.cik && Date.now() - c.cik < 15000)
           ? kd('cih.kapaniyor', 'Kapatılıyor…') : kd('cih.istendi', 'Çıkış istendi · cihaz açılınca kapanır'));
       } else if (c.durum === 'acik') {
-        ust = '<span class="cih-nokta acik"></span>' + kac(kd('cih.acik', 'Açık')) + ' · ' + kac(kd('cih.son_gorulme', 'son görülme: {z}', { z: onceMetni(c.son) }));
+        ust = '<span class="cih-nokta' + (simdiAcik(c) ? ' acik' : '') + '"></span>' + kac(simdiAcik(c) ? kd('cih.acik', 'Açık') : kd('cih.oturum_acik', 'Oturumu açık')) + ' · ' + kac(kd('cih.son_gorulme', 'son görülme: {z}', { z: onceMetni(c.son) }));
         tus = '<button type="button" class="cih-kucuk" data-is="kapat" data-id="' + kac(c.id) + '">' + kac(kd('cih.kapat', 'Çıkış yaptır')) + '</button>';
       } else {
         ust = '<span class="cih-nokta"></span>' + kac(kd('cih.kapali', 'Kapalı')) + ' · ' + kac(kd('cih.son_kullanim', 'son kullanım: {z}', { z: onceMetni(c.son) })) +
