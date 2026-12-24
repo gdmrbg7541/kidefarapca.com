@@ -7194,7 +7194,7 @@
           if (!gor) return;
           b = document.createElement('button');
           b.type = 'button'; b.className = 'tus etiketli kz-basit-tus'; b.id = 'tBasit';
-          b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/></svg><span>Basit mod</span>';
+          b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9.2 11.5h6.4M9.2 14.6h6.4M9.2 17.7h4"/></svg><span>Basit mod</span>';
           b.addEventListener('click', function (e) {
             if (kkYanki(e)) return;
             var ac = !basitAcik();

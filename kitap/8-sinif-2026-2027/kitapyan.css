@@ -616,14 +616,8 @@ html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok { display:
 html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok svg { width: 22px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; animation: uaKkOk 1.6s ease-in-out infinite; }
 @keyframes uaKkOk { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
-/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. ANAHTAR (13.12.2026) — öğretmen: «basit mod açıkken switch kapalı gibi görünüyor»: 24.12.2026: anahtar = sunum modu; açık (sağda, yeşil) sunumda, kapalı (kırmızı) basit modda */
+/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. 24.12.2026: anahtar kalktı, düğmede yalnız seçili mod (dosyanın sonunda) */
 #tBasit { position: relative; }
-#tBasit .ua-mod-anah { display: inline-block; flex: none; width: 30px; height: 17px; margin-left: auto; border-radius: 9px; background: #C9D3D1; position: relative; transition: background .2s; }
-#tBasit .ua-mod-anah b { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s; }
-#tBasit[data-ua-mod="basit"] .ua-mod-anah { background: #D93025; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah { background: #13897C; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah b { left: 15px; }
-html.dar #tBasit .ua-mod-anah { display: none; }
 .ua-mod-pen { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 28, 34, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arakom, serif; animation: uaModGir .18s ease-out; }
 @keyframes uaModGir { from { opacity: 0; } to { opacity: 1; } }
 .ua-mod-kutu { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: min(780px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 14px; color: #1F2430; }
@@ -674,14 +668,8 @@ html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok { display:
 html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok svg { width: 22px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; animation: uaKkOk 1.6s ease-in-out infinite; }
 @keyframes uaKkOk { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
-/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. ANAHTAR (13.12.2026) — öğretmen: «basit mod açıkken switch kapalı gibi görünüyor»: 24.12.2026: anahtar = sunum modu; açık (sağda, yeşil) sunumda, kapalı (kırmızı) basit modda */
+/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. 24.12.2026: anahtar kalktı, düğmede yalnız seçili mod (dosyanın sonunda) */
 #tBasit { position: relative; }
-#tBasit .ua-mod-anah { display: inline-block; flex: none; width: 30px; height: 17px; margin-left: auto; border-radius: 9px; background: #C9D3D1; position: relative; transition: background .2s; }
-#tBasit .ua-mod-anah b { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s; }
-#tBasit[data-ua-mod="basit"] .ua-mod-anah { background: #D93025; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah { background: #13897C; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah b { left: 15px; }
-html.dar #tBasit .ua-mod-anah { display: none; }
 .ua-mod-pen { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 28, 34, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arakom, serif; animation: uaModGir .18s ease-out; }
 @keyframes uaModGir { from { opacity: 0; } to { opacity: 1; } }
 .ua-mod-kutu { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: min(780px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 14px; color: #1F2430; }
@@ -747,14 +735,8 @@ html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok { display:
 html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok svg { width: 22px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; animation: uaKkOk 1.6s ease-in-out infinite; }
 @keyframes uaKkOk { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
-/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. ANAHTAR (13.12.2026) — öğretmen: «basit mod açıkken switch kapalı gibi görünüyor»: 24.12.2026: anahtar = sunum modu; açık (sağda, yeşil) sunumda, kapalı (kırmızı) basit modda */
+/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. 24.12.2026: anahtar kalktı, düğmede yalnız seçili mod (dosyanın sonunda) */
 #tBasit { position: relative; }
-#tBasit .ua-mod-anah { display: inline-block; flex: none; width: 30px; height: 17px; margin-left: auto; border-radius: 9px; background: #C9D3D1; position: relative; transition: background .2s; }
-#tBasit .ua-mod-anah b { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s; }
-#tBasit[data-ua-mod="basit"] .ua-mod-anah { background: #D93025; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah { background: #13897C; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah b { left: 15px; }
-html.dar #tBasit .ua-mod-anah { display: none; }
 .ua-mod-pen { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 28, 34, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arakom, serif; animation: uaModGir .18s ease-out; }
 @keyframes uaModGir { from { opacity: 0; } to { opacity: 1; } }
 .ua-mod-kutu { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: min(780px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 14px; color: #1F2430; }
@@ -822,14 +804,8 @@ html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok { display:
 html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok svg { width: 22px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; animation: uaKkOk 1.6s ease-in-out infinite; }
 @keyframes uaKkOk { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
-/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. ANAHTAR (13.12.2026) — öğretmen: «basit mod açıkken switch kapalı gibi görünüyor»: 24.12.2026: anahtar = sunum modu; açık (sağda, yeşil) sunumda, kapalı (kırmızı) basit modda */
+/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. 24.12.2026: anahtar kalktı, düğmede yalnız seçili mod (dosyanın sonunda) */
 #tBasit { position: relative; }
-#tBasit .ua-mod-anah { display: inline-block; flex: none; width: 30px; height: 17px; margin-left: auto; border-radius: 9px; background: #C9D3D1; position: relative; transition: background .2s; }
-#tBasit .ua-mod-anah b { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s; }
-#tBasit[data-ua-mod="basit"] .ua-mod-anah { background: #D93025; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah { background: #13897C; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah b { left: 15px; }
-html.dar #tBasit .ua-mod-anah { display: none; }
 .ua-mod-pen { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 28, 34, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arakom, serif; animation: uaModGir .18s ease-out; }
 @keyframes uaModGir { from { opacity: 0; } to { opacity: 1; } }
 .ua-mod-kutu { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: min(780px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 14px; color: #1F2430; }
@@ -909,14 +885,8 @@ html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok { display:
 html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok svg { width: 22px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; animation: uaKkOk 1.6s ease-in-out infinite; }
 @keyframes uaKkOk { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
-/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. ANAHTAR (13.12.2026) — öğretmen: «basit mod açıkken switch kapalı gibi görünüyor»: 24.12.2026: anahtar = sunum modu; açık (sağda, yeşil) sunumda, kapalı (kırmızı) basit modda */
+/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. 24.12.2026: anahtar kalktı, düğmede yalnız seçili mod (dosyanın sonunda) */
 #tBasit { position: relative; }
-#tBasit .ua-mod-anah { display: inline-block; flex: none; width: 30px; height: 17px; margin-left: auto; border-radius: 9px; background: #C9D3D1; position: relative; transition: background .2s; }
-#tBasit .ua-mod-anah b { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s; }
-#tBasit[data-ua-mod="basit"] .ua-mod-anah { background: #D93025; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah { background: #13897C; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah b { left: 15px; }
-html.dar #tBasit .ua-mod-anah { display: none; }
 .ua-mod-pen { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 28, 34, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arakom, serif; animation: uaModGir .18s ease-out; }
 @keyframes uaModGir { from { opacity: 0; } to { opacity: 1; } }
 .ua-mod-kutu { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: min(780px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 14px; color: #1F2430; }
@@ -1004,14 +974,8 @@ html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok { display:
 html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok svg { width: 22px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; animation: uaKkOk 1.6s ease-in-out infinite; }
 @keyframes uaKkOk { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
-/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. ANAHTAR (13.12.2026) — öğretmen: «basit mod açıkken switch kapalı gibi görünüyor»: 24.12.2026: anahtar = sunum modu; açık (sağda, yeşil) sunumda, kapalı (kırmızı) basit modda */
+/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. 24.12.2026: anahtar kalktı, düğmede yalnız seçili mod (dosyanın sonunda) */
 #tBasit { position: relative; }
-#tBasit .ua-mod-anah { display: inline-block; flex: none; width: 30px; height: 17px; margin-left: auto; border-radius: 9px; background: #C9D3D1; position: relative; transition: background .2s; }
-#tBasit .ua-mod-anah b { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s; }
-#tBasit[data-ua-mod="basit"] .ua-mod-anah { background: #D93025; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah { background: #13897C; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah b { left: 15px; }
-html.dar #tBasit .ua-mod-anah { display: none; }
 .ua-mod-pen { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 28, 34, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arakom, serif; animation: uaModGir .18s ease-out; }
 @keyframes uaModGir { from { opacity: 0; } to { opacity: 1; } }
 .ua-mod-kutu { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: min(780px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 14px; color: #1F2430; }
@@ -1103,14 +1067,8 @@ html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok { display:
 html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok svg { width: 22px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; animation: uaKkOk 1.6s ease-in-out infinite; }
 @keyframes uaKkOk { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
-/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. ANAHTAR (13.12.2026) — öğretmen: «basit mod açıkken switch kapalı gibi görünüyor»: 24.12.2026: anahtar = sunum modu; açık (sağda, yeşil) sunumda, kapalı (kırmızı) basit modda */
+/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. 24.12.2026: anahtar kalktı, düğmede yalnız seçili mod (dosyanın sonunda) */
 #tBasit { position: relative; }
-#tBasit .ua-mod-anah { display: inline-block; flex: none; width: 30px; height: 17px; margin-left: auto; border-radius: 9px; background: #C9D3D1; position: relative; transition: background .2s; }
-#tBasit .ua-mod-anah b { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s; }
-#tBasit[data-ua-mod="basit"] .ua-mod-anah { background: #D93025; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah { background: #13897C; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah b { left: 15px; }
-html.dar #tBasit .ua-mod-anah { display: none; }
 .ua-mod-pen { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 28, 34, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arakom, serif; animation: uaModGir .18s ease-out; }
 @keyframes uaModGir { from { opacity: 0; } to { opacity: 1; } }
 .ua-mod-kutu { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: min(780px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 14px; color: #1F2430; }
@@ -1304,14 +1262,8 @@ html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok { display:
 html.kk-acik:not(.kk-ay-ust):not(.mobil) header.ust #tKalem .ua-kk-ok svg { width: 22px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; animation: uaKkOk 1.6s ease-in-out infinite; }
 @keyframes uaKkOk { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
-/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. ANAHTAR (13.12.2026) — öğretmen: «basit mod açıkken switch kapalı gibi görünüyor»: 24.12.2026: anahtar = sunum modu; açık (sağda, yeşil) sunumda, kapalı (kırmızı) basit modda */
+/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. 24.12.2026: anahtar kalktı, düğmede yalnız seçili mod (dosyanın sonunda) */
 #tBasit { position: relative; }
-#tBasit .ua-mod-anah { display: inline-block; flex: none; width: 30px; height: 17px; margin-left: auto; border-radius: 9px; background: #C9D3D1; position: relative; transition: background .2s; }
-#tBasit .ua-mod-anah b { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s; }
-#tBasit[data-ua-mod="basit"] .ua-mod-anah { background: #D93025; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah { background: #13897C; }
-#tBasit[data-ua-mod="sunum"] .ua-mod-anah b { left: 15px; }
-html.dar #tBasit .ua-mod-anah { display: none; }
 .ua-mod-pen { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 28, 34, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arakom, serif; animation: uaModGir .18s ease-out; }
 @keyframes uaModGir { from { opacity: 0; } to { opacity: 1; } }
 .ua-mod-kutu { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: min(780px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 14px; color: #1F2430; }
@@ -1546,7 +1498,12 @@ html.mobil .mm-don svg { width: 22px; height: 22px; fill: none; stroke: currentC
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: center; }
 .mm-don-bilgi.gor { opacity: 1; transform: translateX(-50%); }
 
-/* ANAHTAR = SUNUM (24.12.2026) — öğretmen: «switch açıldığında yazı sunum modu olmalı, switch kapalı olduğunda yazı basit mod olarak
-   değişmeli ve kırmızı renk görünmeli»: açık (sağda, yeşil) = Sunum modu; kapalı (solda, kırmızı) = Basit mod, yazısı ve simgesi de kırmızı */
-#tBasit[data-ua-mod="basit"], #tBasit[data-ua-mod="basit"]:hover, #tBasit[data-ua-mod="basit"].aktif { background: #FDECEA !important; color: #C5221F !important; border-color: #F3B9B4 !important; }
-#tBasit[data-ua-mod="basit"] svg { stroke: currentColor; }
+/* YALNIZ SEÇİLİ MOD (24.12.2026) — öğretmen: «soldaki menüde seçili mod svg si olsun, tıklayınca ekrana seçmek için iki mod çıkıyor
+   zaten, hangi mod seçilmişse o mod görünsün, menüde switch olmasın»: anahtar yok; iki modun da «açık» görünen kendi rengi var
+   (sunum yeşil, basit mavi), üzerine gelince yalnız zemini biraz koyulaşır, renk değişmez. */
+#tBasit[data-ua-mod], #tBasit[data-ua-mod].aktif { background: var(--mz) !important; color: var(--mr) !important; border-color: transparent !important; transition: background .15s; }
+#tBasit[data-ua-mod]:hover, #tBasit[data-ua-mod]:focus-visible { background: var(--mh) !important; color: var(--mr) !important; }
+#tBasit[data-ua-mod="sunum"] { --mr: #0E7C66; --mz: #E3F4F0; --mh: #CFEBE4; }
+#tBasit[data-ua-mod="basit"] { --mr: #1E5BD8; --mz: #E8F0FE; --mh: #D5E3FD; }
+#tBasit[data-ua-mod] svg, #tBasit[data-ua-mod] span { color: inherit; }
+#tBasit[data-ua-mod] svg { stroke: currentColor; }
