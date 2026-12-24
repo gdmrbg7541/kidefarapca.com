@@ -231,7 +231,7 @@
 
   function kayitYaz(zorla) {
     var u = kullanici();
-    if (!u || u.uid !== D.uid || !D.ilkGeldi || D.cikiyor || !yetkili() || !guvenlikHazir()) return;
+    if (!u || u.uid !== D.uid || !D.ilkGeldi || D.cikiyor || D.dustu || !yetkili() || !guvenlikHazir()) return;
     var b = D.liste[CID], simdi = Date.now();
     /* AD VERİLMEMİŞ CİHAZ KAYIT TUTMAZ (03.12.2026); eski sürümden kalan kaydı bir kez silinir */
     if (!ozelAd()) {
@@ -370,6 +370,16 @@
        giriş yapıldıysa işaret ESKİDİR (kayıt hemen yeniden yazılır, işaret
        kalkar). Cihazların saati farklı olabildiği için zaman karşılaştırılmaz. */
     if (b && b.cik && !D.yeniGiris) { uzaktanKapat(); return; }
+    /* KAYIT DÜŞTÜ (24.12.2026): bu cihazın kaydı vardı, şimdi yok ya da kapalı — aynı cihazın başka bir sayfası çıkış yapıyor.
+       Eskiden bu sayfa kaydı hemen yeniden «açık» yazıyor, silinen / çıkış yapan cihaz öbür cihazlarda açık görünüyordu.
+       Yeni girişte (dinle), ad verilince ve oturum gerçekten sürüyorsa bir dakika sonra yeniden yazılır. */
+    if (!ilk && D.vardi && !D.yeniGiris && !D.dustu && (!b || b.kapali)) {
+      D.dustu = true;
+      clearTimeout(D.dustuZ);
+      D.dustuZ = setTimeout(function () { D.dustu = false; if (!document.hidden) kayitYaz(true); }, 60000);
+    }
+    D.vardi = !!(b && !b.kapali);
+    if (D.vardi) D.dustu = false;
     if (ilk || !b || b.cik || (b && !ozelAd())) kayitYaz(true);
     if (iz && !onbellek) yerelSil('kidef_yeni_giris');
     temizle();
@@ -379,6 +389,7 @@
   function dinle(u) {
     if (D.dinleyici) { try { D.dinleyici(); } catch (e) { } D.dinleyici = null; }
     D.liste = {}; D.ilkGeldi = false; D.istenen = {}; D.rol = ''; D.temiz = false; D.silindi = false; D.duzen = false;
+    D.vardi = D.dustu = false; clearTimeout(D.dustuZ);
     if (!u) { arayuzTazele(); return; }
     var b = belge(u.uid);
     if (!b) return;
@@ -652,7 +663,7 @@
         ust = '<span class="cih-nokta istendi"></span>' + kac((istek && Date.now() - istek < 15000) || (c.cik && Date.now() - c.cik < 15000)
           ? kd('cih.kapaniyor', 'Kapatılıyor…') : kd('cih.istendi', 'Çıkış istendi · cihaz açılınca kapanır'));
       } else if (c.durum === 'acik') {
-        ust = '<span class="cih-nokta' + (simdiAcik(c) ? ' acik' : '') + '"></span>' + kac(simdiAcik(c) ? kd('cih.acik', 'Açık') : kd('cih.oturum_acik', 'Oturumu açık')) + ' · ' + kac(kd('cih.son_gorulme', 'son görülme: {z}', { z: onceMetni(c.son) }));
+        ust = '<span class="cih-nokta' + (simdiAcik(c) ? ' acik' : '') + '"></span>' + kac(simdiAcik(c) ? kd('cih.acik', 'Açık') : kd('cih.oturum_acik', 'Şu an açık değil')) + ' · ' + kac(kd('cih.son_gorulme', 'son görülme: {z}', { z: onceMetni(c.son) }));
         tus = '<button type="button" class="cih-kucuk" data-is="kapat" data-id="' + kac(c.id) + '">' + kac(kd('cih.kapat', 'Çıkış yaptır')) + '</button>';
       } else {
         ust = '<span class="cih-nokta"></span>' + kac(kd('cih.kapali', 'Kapalı')) + ' · ' + kac(kd('cih.son_kullanim', 'son kullanım: {z}', { z: onceMetni(c.son) })) +
@@ -746,6 +757,7 @@
       if (y) {
         g['cihazlar.' + CID] = { ad: y, tarayici: bil.tarayici, tur: bil.tur, giris: cihazGirisi(u.uid) || (D.liste[CID] && +D.liste[CID].giris) || simdi,
                                   son: simdi, adli: 1 };
+        D.dustu = false;                                              /* ad verildi: kayıt yeniden yazılabilir */
         yerelYaz(ANAHTAR_YAZ + '_' + u.uid, String(simdi));
         D.liste[CID] = g['cihazlar.' + CID];                         /* pencere hemen yeni adı göstersin */
         kayitli = true;

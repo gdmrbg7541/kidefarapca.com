@@ -153,6 +153,15 @@
    · BOŞUNA BEKLEME YOK (23.12.2026) — öğretmen: "eskiden kalan bir cihaz ... ona tıkladım yanlışlıkla ... giriş yapmamışsa
      beklemede kalmamalı, iptal olmalı". Seçilen cihaz isteği SESSIZ_SURE içinde görmezse (goruldu gelmez: site kapalı, giriş yok)
      ya da beklerken çıkış yaparsa istek iptal olur (istekBit 'yok'). İsteği gören cihaza cevap için 60 sn tanınır.
+   · LİSTEDE YALNIZ CEVAP VEREN CİHAZ (24.12.2026) — öğretmen: "kumanda seçilen cihazdan yansıtılacak cihaz görünmüyor ...
+     silinen eski cihazlar veya çıkış yapmış cihazlar hala çevrim içi görünüyor".
+       - Kayıttaki son görülmeye bakıp «girişli» saymak (23.12.2026, uzak) KALKTI: çıkışını bildiremeyen cihaz gün sonuna dek
+         görünüyordu. Cihaz ancak kendisi cevap verirse listede; oturumu kapalı cihaz cevap veremez.
+       - Buna karşılık girişli cihaz arka plandayken de cevap verir (bildirim izni olmasa da): ab 1 bildirimle sorulur,
+         2 o cihazda siteyi öne getirmek gerekir.
+       - Sınıf Ekranı kaydı (izle/) dakikada bir ts yazar (sistem/tahta.js); IZLE_TAZE'den eskiyse kalıntıdır, sayılmaz.
+       - Adsız ama açık cihaz listeye girmez; altta «adı yok» notuyla söylenir (adsizNot) — öğretmen neden görünmediğini bilsin.
+       - × yalnız pencere kapanana dek gizler; eskiden cihaz listeden kalıcı düşebiliyordu.
    Motor ve veritabanı kuralı: sistem/tahta.js.
    ===================================================================== */
 (function () {
@@ -523,6 +532,7 @@
       if (durumDinle || !kullanici()) return;
       var kok = db.ref('tahta/' + kullanici().uid);
       durumDinle = kok;
+      db.ref('.info/serverTimeOffset').on('value', function (s) { saatFarki = +s.val() || 0; });
       kok.child('yayin').on('value', function (s) { yayin = s.val(); yayinOkundu = true; durumYaz(); tahtalarCiz(); soruKontrol(); noktaYaz(); donusKontrol(); kapananBak(); }, function () { });
       kok.child('izle').on('value', function (s) { izle = s.val(); izleOkundu = true; durumYaz(); tahtalarCiz(); noktaYaz(); donusKontrol(); soruKontrol(); }, function () { });
       kok.child('ekran').on('value', function (s) { ekran = s.val(); ekranOkundu = true; durumYaz(); tahtalarCiz(); soruKontrol(); }, function () { ekranOkundu = true; soruKontrol(); });
@@ -566,6 +576,7 @@
     stilKur();
     panelKapat(true);                                 /* yeniden çizim: bekleyen bağlantı isteği korunur (10.11.2026) */
     if (yeniden !== true) GORUNUM = (ISTEK && !ISTEK.bitti) ? (ISTEK.rol === 'yansit' ? 'ekran' : 'kumanda') : '';
+    if (yeniden !== true) { GIZLI = {}; try { localStorage.removeItem('kidef_thg_gizli'); } catch (e) { } }
     if (yeniden !== true) { AD.duzen = false; AD.hata = ''; AD.yazilan = null; }      /* bu cihazın adı: satır kapalı açılır */
     var p = document.createElement('div');
     p.id = 'thgPerde';
@@ -829,12 +840,15 @@
   function hedefYaz(h) {
     try { if (h && h.k) localStorage.setItem('kidef_tahta_hedef', JSON.stringify({ k: h.k, ad: h.ad || '' })); else localStorage.removeItem('kidef_tahta_hedef'); } catch (e) { }
   }
+  /* izle/ kaydı canlı mı: Sınıf Ekranı sayfası dakikada bir ts yazar; eskisi kapanmış sayfanın kalıntısı (24.12.2026) */
+  var IZLE_TAZE = 180000, saatFarki = 0;
+  function izleTaze(t) { return Date.now() + saatFarki - (+t.ts || 0) < IZLE_TAZE; }
   function tahtalar() {
     var l = [];
     if (izle) for (var k in izle) {
       if (!Object.prototype.hasOwnProperty.call(izle, k)) continue;
       var t = izle[k];
-      if (t && t.cevrimici && t.cihaz === 'tahta' && (t.kimlik === kimlik() || gorunurMu(t.kimlik || k, t.ad))) l.push({ kimlik: t.kimlik || k, ad: t.ad || '', sinif: t.sinif || '', sinifAcik: !!t.sinifAcik });
+      if (t && t.cevrimici && t.cihaz === 'tahta' && izleTaze(t) && (t.kimlik === kimlik() || gorunurMu(t.kimlik || k, t.ad))) l.push({ kimlik: t.kimlik || k, ad: t.ad || '', sinif: t.sinif || '', sinifAcik: !!t.sinifAcik });
     }
     l.sort(function (a, b) { return (a.ad || a.kimlik) < (b.ad || b.kimlik) ? -1 : 1; });
     return l;
@@ -1081,8 +1095,8 @@
      kapanırken cevap verilmez — öbür cihazın listesinde «şimdi açık» görünmesin; yeniden görününce süren yoklama
      cevaplanır (gorunurluk). yy: bu cihazın az önce cevapladığı öbür yoklamalar (iki pencere aynı anda açıksa). */
   function arkada() { return document.visibilityState === 'hidden'; }
-  /* bu cihaza istek ulaştırılabilir mi: sayfa ekranda ya da (arka plandaysa) tarayıcı bildirimi gösterebiliyor (07.12.2026) */
-  function ulasilir() { return !FB.kapaniyor && (!arkada() || bildirimHazir()); }
+  /* arka plandaki girişli cihaz da cevap verir (24.12.2026); donmuş ya da kapalı sayfa zaten veremez */
+  function ulasilir() { return !FB.kapaniyor; }
   function yoklaGor(y) {                              /* süren yoklamanın bu sayfaya ilk gelişi (cihazların saati karşılaştırılmaz) */
     var j = (y && typeof y === 'object' && y.y) ? String(y.y) : '';
     if (j && j !== FB.yoklaJ) { FB.yoklaJ = j; FB.yoklaZ = Date.now(); }
@@ -1099,12 +1113,12 @@
     var ben = kimlik();
     if (!ben || !y || typeof y !== 'object' || !y.y || y.k === ben) return;
     if (!ulasilir()) return;
-    var j = String(y.y), s = Date.now(), ab = arkada() ? 1 : 0;
+    var j = String(y.y), s = Date.now(), ab = arkada() ? (bildirimHazir() ? 1 : 2) : 0;
     if (FB.yanitlanan === j && FB.abSon === ab && !yanitEksik(j)) return;      /* arka plan / ekran değiştiyse yeniden yazılır */
     FB.yanitlanan = j; FB.geriJ = ''; FB.abSon = ab;
     FB.yanitlar = FB.yanitlar.filter(function (x) { return x.y !== j && s - x.z < YK_ARALIK + YK_ESNEK; });
     var c = { y: j, ad: hazirAd(), tur: turBul(), t: s };
-    if (ab) c.ab = 1;                                  /* arka planda: istek bildirimle sorulur (07.12.2026) */
+    if (ab) c.ab = ab;                                 /* arka planda: istek bildirimle sorulur (07.12.2026) */
     if (FB.yanitlar.length) c.yy = FB.yanitlar.slice(-4).map(function (x) { return x.y; });
     FB.yanitlar.push({ y: j, z: s });
     var o = {}; o['tahtaYanit.' + ben] = c;
@@ -1278,21 +1292,13 @@
       var r = Yn[k];
       if (!gorunurMu(k, r.ad, r.t)) continue;
       gor[k] = 1;
-      l.push({ kimlik: k, ad: String(r.ad || '').slice(0, 40) || tahtaAdi({ kimlik: k }), tur: SIM_TUR[r.tur] ? String(r.tur) : 'bilgisayar', izle: false, ab: !!r.ab });
+      l.push({ kimlik: k, ad: String(r.ad || '').slice(0, 40) || tahtaAdi({ kimlik: k }), tur: SIM_TUR[r.tur] ? String(r.tur) : 'bilgisayar', izle: false, ab: !!r.ab, uzak: r.ab === 2 });
     }
     hazirlar().forEach(function (t) {
       if (gor[t.kimlik]) { l.forEach(function (x) { if (x.kimlik === t.kimlik && t.izle) x.izle = true; }); return; }
       gor[t.kimlik] = 1;
       l.push({ kimlik: t.kimlik, ad: t.ad, tur: 'tahta', izle: !!t.izle });
     });
-    /* cevap vermeyen ama bu hesapta oturumu süren adlı cihazlar (23.12.2026) */
-    try {
-      window.KidefCihazlar.liste().forEach(function (c) {
-        if (c.durum !== 'acik' || gor[c.id] || !gorunurMu(c.id, c.ad)) return;
-        gor[c.id] = 1;
-        l.push({ kimlik: c.id, ad: String(c.ad).slice(0, 40), tur: SIM_TUR[c.tur] ? c.tur : 'bilgisayar', izle: false, ab: true, uzak: true });
-      });
-    } catch (e) { }
     var ek = (ekran && ekran.kimlik) || '';
     l = gizliSuz(l);
     l.sort(function (a, b) { return ((b.kimlik === ek) - (a.kimlik === ek)) || (a.ad < b.ad ? -1 : (a.ad > b.ad ? 1 : 0)); });
@@ -1303,8 +1309,23 @@
      (ekranı kapalı, sekmesi açık) cihazlar da görünüyordu. Her çipin köşesinde × : o cihaz bu cihazın listesinden çıkar
      (bu cihazda saklanır: kidef_thg_gizli). Çıkarılan cihaz, sitesi o cihazda yeniden ÖNDE açılınca (arka planda değil)
      kendiliğinden listeye döner; Sınıf Ekranı sayfası açık cihaz, sayfası kapanıp yeniden açılınca döner. */
-  function gizliOku() { try { var v = JSON.parse(localStorage.getItem('kidef_thg_gizli') || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } }
-  function gizliYaz(v) { try { localStorage.setItem('kidef_thg_gizli', JSON.stringify(v)); } catch (e) { } }
+  var GIZLI = {};                                     /* yalnız pencere açıkken (24.12.2026; panelAc boşaltır) */
+  function gizliOku() { return GIZLI; }
+  function gizliYaz(v) { GIZLI = v; }
+  /* adı olmadığı için listeye girmeyen, şu an açık öbür cihazlar (24.12.2026) */
+  function adsizlar() {
+    var l = [], gor = {}, ben = kimlik(), Yn = yanitlayanlar();
+    var ekle = function (k, ad) { if (k !== ben && !gor[k] && adsizMi(ad, k) && !kapatilanMi(k)) { gor[k] = 1; l.push(String(ad || '') || tahtaAdi({ kimlik: k })); } };
+    for (var k in Yn) if (sahip(Yn, k)) ekle(k, Yn[k].ad);
+    if (izle) for (var i in izle) if (sahip(izle, i)) {
+      var t = izle[i];
+      if (t && t.cevrimici && t.cihaz === 'tahta' && izleTaze(t)) ekle(String(t.kimlik || i), t.ad);
+    }
+    return l.sort();
+  }
+  function adsizNot(l) {
+    return l.length ? '<div class="thg-ipucu thg-adsiznot">' + kac(kd('th.p_adsiz_not', 'Adı olmayan açık cihaz: {adlar}. Burada görünmesi için o cihazda kumanda simgesine dokunup «Ad ver» de.', { adlar: l.join(', ') })) + '</div>' : '';
+  }
   function gizliSuz(l) {
     var G = gizliOku(), degisti = false, gor = {}, simdi = Date.now();
     var c = l.filter(function (x) {
@@ -1394,7 +1415,7 @@
   }
   function cipHtml(x, rol) {
     var arka = !x.izle && !!x.ab;                     /* arka planda: istek bildirimle sorulur (07.12.2026) */
-    var alt = x.izle ? kd('th.p_cip_ekran_acik', 'Sınıf Ekranı açık') : (x.uzak ? kd('th.p_cip_uzak', 'girişli · orada siteyi aç') : arka ? kd('th.p_cip_arkada', 'arka planda · bildirimle sorulur') : kd('th.p_cip_acik', 'şimdi açık'));
+    var alt = x.izle ? kd('th.p_cip_ekran_acik', 'Sınıf Ekranı açık') : (x.uzak ? kd('th.p_cip_uzak', 'arka planda · orada siteyi öne getir') : arka ? kd('th.p_cip_arkada', 'arka planda · bildirimle sorulur') : kd('th.p_cip_acik', 'şimdi açık'));
     var et = rol === 'izle' ? kd('th.p_cip_ekran_et', '{ad} Sınıf Ekranı olsun, bu cihaz kumanda', { ad: x.ad })
                             : kd('th.p_cip_kumanda_et', '{ad} kumanda olsun, bu cihaz Sınıf Ekranı', { ad: x.ad });
     var cik = kd('th.p_cip_cikar', '{ad} listeden çıksın', { ad: x.ad });
@@ -1409,14 +1430,16 @@
     var l = acikCihazlar(), e = l.filter(function (x) { return !x.izle; });        /* Sınıf Ekranı sayfasındaki cihaz kumanda yapılamaz */
     araYazE(e);
     hatirCiz(l);                                      /* hatırlanan cihaz açıksa tek dokunuşluk düğme (13.12.2026) */
-    var im = JSON.stringify(l);
+    var ads = adsizlar(), im = JSON.stringify([l, ads]);
     if (im === cihazImza) return;
     cihazImza = im;
-    kc.hidden = !l.length; ec.hidden = !e.length;
+    kc.hidden = !l.length && !ads.length; ec.hidden = !e.length && !ads.length;
     kc.innerHTML = l.length ? '<div class="thg-bas">' + kac(kd('th.p_acik_cihazlar', 'Girişli cihazlar')) + '</div><div class="thg-cipler">' +
       l.map(function (x) { return cipHtml(x, 'izle'); }).join('') + '</div>' : '';
+    kc.innerHTML += adsizNot(ads);
     ec.innerHTML = e.length ? '<div class="thg-bas">' + kac(kd('th.p_acik_cihazlar', 'Girişli cihazlar')) + '</div><div class="thg-cipler">' +
       e.map(function (x) { return cipHtml(x, 'yansit'); }).join('') + '</div>' : '';
+    ec.innerHTML += adsizNot(ads);
     chipKilit();                                      /* bekleyen istek varken düğmeler kilitli (10.11.2026) */
   }
   /* dokunulan cihaz: rol 'izle' → o cihaz Sınıf Ekranı, bu cihaz kumanda; 'yansit' → tersi: o cihaz kumanda, bu cihaz
@@ -1604,7 +1627,7 @@
       ust = '<span class="thg-radar" aria-hidden="true"></span><span>' + kac(kd('th.p_istek_bekle', '{ad} cihazında onay bekleniyor…', { ad: ad })) + '</span>' +
             '<button type="button" class="thg-iptal" data-thg="istek-iptal">' + kac(kd('th.p_istek_iptal', 'İptal')) + '</button>';
       alt = d === 'gonder' ? kd('th.p_istek_gonder', 'İstek gönderiliyor…')
-          : d === 'bekle' && I.uzak ? kd('th.p_istek_alt_uzak', 'O cihazda siteyi aç ya da öne getir; çıkan pencerede «Onayla»ya bas. Cihaz görünmezse istek 20 saniyede iptal olur.')
+          : d === 'bekle' && I.uzak ? kd('th.p_istek_alt_uzak', 'O cihazda siteyi öne getir; çıkan pencerede «Onayla»ya bas. Cihaz görünmezse istek 20 saniyede iptal olur.')
           : (I.ab && !I.uzak ? kd('th.p_istek_alt_ab', 'Site o cihazda arka planda: istek bildirimle gitti. Orada «Onayla»ya basılınca bağlanılır.')      /* 07.12.2026 */
           : d === 'goruldu' ? kd('th.p_istek_goruldu', 'İstek o cihazda göründü. Orada «Onayla»ya basılınca bağlanılır.')
           : kd('th.p_istek_alt', 'O cihazda çıkan pencerede «Onayla»ya basılmalı. Cevap gelmezse istek bir dakika sonra kapanır.'));
