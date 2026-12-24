@@ -23,7 +23,6 @@
           durur, dokununca yeniden açılır). En çok EN_COK sekme.
         · Sayfanın «Geri»si ve window.close()'u sekmeyi kapatır; telefonun
           geri tuşu ana sayfaya döner.
-        · Ayarlardan kapatılabilir (kidefSekmeAyar.kapali).
    3) Sekmenin içindeki sayfa: sistem/kapi.js <head>'de kendini tanıtır
       (KidefSekme.baglan) ve window.__kidefSekme = true olur. Sayfa kapısı
       (site kilidi, öğrenci kilidi…) sekmede de TAM çalışır.
@@ -392,6 +391,7 @@
     'html.ks-serit body{padding-top:var(--ks-y,42px)!important}',
     'html.ks-serit body>header{top:var(--ks-y,42px)!important}',
     'html.ks-onde{overflow:hidden!important}',
+    '@media print{.ks-cubuk{display:none!important}html.ks-serit body{padding-top:0!important}}',
     'html.ks-onde body>header *,html.ks-onde #home-hub-section *{animation-play-state:paused!important}',
     /* menü */
     '.ks-perde{position:fixed;inset:0;z-index:2420;background:rgba(15,42,67,.35)}',
@@ -840,7 +840,15 @@
     }
   } catch (e) { return; }
 
-  var AY = yerelAl('kidefSekmeAyar') || {};
+  /* SEKME SATIRI HER ZAMAN VAR (Geylani, 24.12.2026: "asla sekme satırı görünmemezlik yapmamalı, her dosya index içinde sekme olarak
+     açılmalı"). «Sayfalar site içi sekmede açılsın» ayarı kalktı (eskiden kapatan da sekmeli kullanır); satır girişten önce de durur;
+     doğrudan açılan sınıf ya da okul adresi (yer imi, eski tarayıcı sekmesi) ana sayfanın içinde sekme olur: DERIN. */
+  var AY = yerelAl('kidefSekmeAyar') || {}, DERIN = '';
+  delete AY.kapali;
+  if (/[?&]okul=1(&|$)/.test(location.search) || (/[?&]sinif=[^&]/.test(location.search) && /[?&]sube=[^&]/.test(location.search))) {
+    DERIN = siteAdresi(location.href);
+    try { history.replaceState(history.state, '', location.pathname); } catch (e) { DERIN = ''; }
+  }
   var ANA = { id: 'ana', ad: '', u: location.pathname };
   var SK = [ANA], ETKIN = 'ana', G = gecmisYap(), CB = null, ITILDI = false, asilAc = window.open;
   function bul(id) { return SK.filter(function (t) { return t.id === id; })[0] || null; }
@@ -849,7 +857,7 @@
     return null;
   }
   function sekmelikMi(u, ozellik) {
-    if (AY.kapali || !u) return '';
+    if (!u) return '';
     if (ozellik && /(^|[,\s])(width|height|popup)/i.test(ozellik)) return '';
     var a = siteAdresi(u);
     if (!a) return '';
@@ -1030,7 +1038,7 @@
   }
   /* SABİT SEKMELER (Sınıflarım, Defter…): öğretmen girince ana sayfanın yanında simge olarak hazır durur. Çıkışta ve öğrencide yoktur. */
   function sabitDiz() {
-    var o = ogretmenMi(), l = o && !AY.kapali ? GRUP.sabitler() : [];
+    var o = ogretmenMi(), l = o ? GRUP.sabitler() : [];
     if (o === null) return;
     SK.slice(1).forEach(function (t) {
       if (!t.p || l.some(function (x) { return x.u === t.p; })) return;
@@ -1115,7 +1123,7 @@
   function hazirla(ms) {
     clearTimeout(HAZ);
     HAZ = setTimeout(function () {
-      if (AY.kapali || !ogretmenMi() || zayif() || SK.filter(function (x) { return x.f && !x.g; }).length >= CANLI_EN - 1) return;
+      if (!ogretmenMi() || zayif() || SK.filter(function (x) { return x.f && !x.g; }).length >= CANLI_EN - 1) return;
       var t = SK.filter(function (x) { return x.p && !x.f && !gomuTur(x.u) && x.id !== ETKIN; })[0];
       if (!t) return;
       cerceveAc(t); ciz();
@@ -1310,7 +1318,11 @@
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!a || a.hasAttribute('download')) return;
     var h = (a.getAttribute('target') || '').toLowerCase();
-    if (!h || h === '_self') return;
+    if (!h || h === '_self') {                         /* ana sayfadaki düz bağlantı da siteyi bırakıp gitmez */
+      var ic = !t && baskaSayfa(a.href);
+      if (ic) { e.preventDefault(); ac(ic); }
+      return;
+    }
     if (h === '_top' || h === '_parent') {
       if (t && siteAdresi(a.href)) { e.preventDefault(); w.location.assign(a.href); }        /* ana sayfanın kendisi değişmesin */
       return;
@@ -1320,7 +1332,20 @@
     e.preventDefault();
     ac(u, { isim: a.getAttribute('target') });
   }
+  /* ana sayfanın yerine geçecek adres: sitenin index dışındaki bir sayfası ya da bir sınıf / okul; değilse '' */
+  function baskaSayfa(u) {
+    var a = siteAdresi(u), y = a.replace(/[?#].*$/, '');
+    if (!/(\.html?|\/)$/i.test(y) || /\/indeks\.html$/i.test(y)) return '';
+    if (/\/(index\.html)?$/i.test(y) && anaKlasor(y)) return /[?&](sinif=[^&]+&sube=[^&]|okul=1)/.test(a) ? a : '';
+    return a;
+  }
   window.addEventListener('click', function (e) { bagTik(e, window, null); });
+  /* betikle gidiş (location.href = …) de sekmede açılır; tarayıcı desteklemiyorsa eskisi gibi */
+  if (window.navigation && navigation.addEventListener) navigation.addEventListener('navigate', function (e) {
+    if (window.__kidefKabuk || !e.cancelable || e.navigationType === 'reload' || e.navigationType === 'traverse' || e.hashChange || e.formData || e.downloadRequest !== null || e.destination.sameDocument) return;
+    var u = baskaSayfa(e.destination.url);
+    if (u) { e.preventDefault(); ac(u); }
+  });
   window.open = function (url, isim, oz) {
     var a = url ? sekmelikMi(url, oz) : '';
     if (!a) return asilAc.apply(window, arguments);
@@ -1331,11 +1356,30 @@
     if (ITILDI && !(history.state && history.state.kidefSekme)) { ITILDI = false; if (ETKIN !== 'ana') sec('ana'); }
   });
 
+  /* SINIF HER ZAMAN KENDİ SEKMESİNDE: fn(w) sınıf ekrana gelince o sekmenin penceresiyle çağrılır (ör. Etkinlikler'e geç) */
+  function sinifAc(l, c, fn) {
+    var t = ac(siteAdresi('index.html?sinif=' + encodeURIComponent(l) + '&sube=' + encodeURIComponent(c))), n = 0;
+    if (fn) (function bak() {
+      var w = t.f && t.f.contentWindow, a = null;
+      try { a = w.document.querySelector('#content .tab-panel.active') && w.llAktifSinif && w.llAktifSinif(); } catch (e) { }
+      if (a && a.lId === l && a.cId === c) { try { fn(w); } catch (e) { } return; }
+      if (n++ < 80) setTimeout(bak, 250);
+    })();
+    return t;
+  }
+  /* son bakılan sınıf; yoksa okul */
+  function sonSinifAc(fn) {
+    var k = yerelAl('ll_son_sinif'), d = null;
+    try { d = data.levels[k.l].classes[k.c]; } catch (e) { }
+    if (d) sinifAc(k.l, k.c, fn); else ac(kurumYolu({}, 0));
+  }
+
   /* gömülü sekmedeki bir düğme ana sayfanın görünümünü değiştirdi (ör. Listelerim): ana sekme öne gelir */
   function gorunumBagla() {
     var asil = window.changeView;
     if (typeof asil !== 'function' || asil.__ks) return;
     window.changeView = function (v) {
+      if (v === 'listelerim-section' && ogretmenMi()) { sonSinifAc(); return; }              /* sınıf listesi ana sayfanın yerine geçmez */
       var t = bul(ETKIN);
       if (t && t.g && v && v !== 'home-hub-section') sec('ana');
       return asil.apply(this, arguments);
@@ -1346,7 +1390,7 @@
   var ONCEDEN = {};
   function onYukle() {
     var b = navigator.connection || {};
-    if (AY.kapali || b.saveData || /2g/.test(b.effectiveType || '') || !ogretmenMi()) return;
+    if (b.saveData || /2g/.test(b.effectiveType || '') || !ogretmenMi()) return;
     var l = GRUP.sabitler().map(function (x) { return x.u; }).filter(function (u) { return !gomuTur(u) && !/\/(kitap|flipbooks)\//.test(u) && !ONCEDEN[u]; });
     (function sirada() {
       var u = l.shift();
@@ -1368,7 +1412,7 @@
   window.KidefSekme = {
     kabuk: kabukPencere, yenile: yenile,
     sekmeMi: function (w) { return !!pencereninSekmesi(w); },
-    baglan: baglan, ac: function (u) { var a = siteAdresi(u); return a ? ac(a) : null; }, sec: sec, kapat: kapat,
+    baglan: baglan, ac: function (u) { var a = siteAdresi(u); return a ? ac(a) : null; }, sec: sec, kapat: kapat, sinifAc: sinifAc, sonSinifAc: sonSinifAc,
     menu: function () { if (CB) CB.menu(); },
     etkinAdres: function () { return ETKIN === 'ana' ? '' : bul(ETKIN).u; },
     liste: function () { return SK.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== ANA && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p || '', snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, krn: t.krn }; }); },
@@ -1380,19 +1424,17 @@
     CB = cubukKur({
       liste: window.KidefSekme.liste, etkin: window.KidefSekme.etkin, sec: cubukSec, kapat: kapat, grupAc: grupAc, duzen: duzenListe, yenile: yenile,
       yeni: function () { ac(siteAdresi(window.KidefSekmeCekirdek.YENI), { ad: kd('ks.yeni', 'Yeni sekme') }); },
+      gor: function () { return true; },
       serit: function (acik) { document.documentElement.classList.toggle('ks-serit', acik); },
       ayarlar: function () {
         function kutu(ad, isaretli, yazi) { return '<label class="ks-satir"><input type="checkbox" data-ka="' + ad + '"' + (isaretli ? ' checked' : '') + '>' + kac(yazi) + '</label>'; }
         return (ETKIN !== 'ana' ? '<button type="button" class="ks-satir" data-km="disari">' + SIM.dis + kac(kd('ks.disari', 'Bu sayfayı tarayıcı sekmesinde aç')) + '</button>' : '') +
-          kutu('ic', !AY.kapali, kd('ks.ic', 'Sayfalar site içi sekmede açılsın')) +
           (TAM.olur() ? kutu('tam', AY.tam !== false, kd('ks.oto_tam', 'Sekme açılınca tam ekrana geç')) : '');
       },
       ayar: function (ad, d) {
         if (ad === 'disari') { var u = window.KidefSekme.etkinAdres(); if (u) asilAc.call(window, u, '_blank'); return; }
-        if (ad === 'ic') AY.kapali = !d;
         if (ad === 'tam') AY.tam = !!d;
         yerelYaz('kidefSekmeAyar', AY);
-        if (ad === 'ic') sabitDiz();
       }
     });
     /* sayfa yenilendi: sekmeler yerinde (yalnız öndeki hemen yüklenir) */
@@ -1401,7 +1443,7 @@
       if (KABUKTA && sessionStorage.getItem('kidefYenile')) nt = 'reload';
       sessionStorage.removeItem('kidefYenile');
       if (KABUKTA) history.replaceState(history.state, '', location.pathname + location.hash);
-      if ((nt === 'reload' || nt === 'back_forward') && k && k.l && k.l.length && !AY.kapali) {
+      if ((nt === 'reload' || nt === 'back_forward') && k && k.l && k.l.length) {
         ITILDI = !!(history.state && history.state.kidefSekme);
         k.l.slice(0, EN_COK - 1).forEach(function (x) { var u = siteAdresi(x.u); if (u) SK.push({ id: String(x.id), u: u, ad: String(x.ad || ''), isim: x.isim || '', p: siteAdresi(x.p || '') || '', acik: x.acik, snf: x.snf, snfK: x.snfK || '', snfAd: x.snfAd || '', krn: +x.krn || 0, dsnf: x.dsnf || '', acan: x.snf ? '' : 'ana', f: null, son: +x.son || 0 }); });
         if (k.a !== 'ana' && bul(k.a)) sec(k.a);
@@ -1412,6 +1454,7 @@
     duzenUygula();
     try { new MutationObserver(function () { if (!DIZILIYOR) duzenUygula(); }).observe($('home-hub-section'), { childList: true }); } catch (e) { }
     girisIzle(60);
+    if (DERIN) ac(DERIN);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kur); else kur();
 })();

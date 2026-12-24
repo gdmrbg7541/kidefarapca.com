@@ -4960,7 +4960,7 @@ function llOkulPopupAc() {
     try {
         /* içeride (anasayfada) açıkken de görünüm değişmemeli */
         var _yalnizOkul = !!(window.KidefSinifBag &&
-            (window.KidefSinifBag.yalnizOkul || window.KidefSinifBag.icerde));
+            (window.KidefSinifBag.yalnizOkul || window.KidefSinifBag.icerde)) || !!(window.KidefSekme && KidefSekme.sinifAc);      /* ana sayfada sınıf listesi ayrı sekmededir */
         if (!_yalnizOkul) {
             if (typeof appState !== 'undefined' && appState.currentView !== 'listelerim-section' &&
                 typeof changeView === 'function') {
@@ -5590,6 +5590,16 @@ function llOkulSinifSec(lId, cId) {
        yüklenmiyor.
        Normal sekmede (pencere listenin üstündeyken) davranış DEĞİŞMİYOR:
        sınıf aynı sekmede seçilir. */
+    /* ANA SAYFADA HER ZAMAN SEKME (24.12.2026) — Geylani: "ana sayfadaki bi sınıfı açınca masaüstünde sekme görünmedi, asla
+       sekme satırı görünmemezlik yapmamalı". Okul paneli yeniden çizilirken icerde işareti bir an kalkıyor, o sırada basılan
+       sınıf sekmesiz, ana sayfanın yerine açılıyordu. En üstteki sayfada artık koşul aranmaz (sistem/sekme.js › sinifAc). */
+    if (window.KidefSekme && KidefSekme.sinifAc) {
+        var _pk = document.getElementById('llOkulPopup');
+        KidefSekme.sinifAc(lId, cId);
+        if (_pk && !(_pk.closest && _pk.closest('#siniflarim'))) llOkulPopupKapat();
+        try { window.KidefSinifBag.kapiSifirla(); } catch (e) { }
+        return;
+    }
     /* KURUM SİMGESİNDEN AYRI SEKME (02.12.2026) — öğretmen: "kurum svg sinden bi sınıf açınca ayrı sekme olarak
        açılması lazım neden bi şeyler güncelleyince bu özellik kayboluyor anlamıyorum".
        Anasayfadaki binadan sınıf zaten ayrı sekmede açılıyordu (aşağıda, değişmedi). Sınıf listesindeyken rozetin
@@ -6463,6 +6473,7 @@ window.tpSinifPopupKapat = tpSinifPopupKapat;
 
 /* Profildeki sinif kutusuna tiklaninca: Listelerim acilir + o sinif secilir. */
 function llProfilSinifSec(lId, cId) {
+    if (window.KidefSekme && KidefSekme.sinifAc) { KidefSekme.sinifAc(lId, cId); return; }
     try { if (typeof window.openListelerim === 'function') window.openListelerim(); } catch (e) { }
     setTimeout(function () { try { selectClass(lId, cId); } catch (e) { } }, 160);
 }
@@ -6609,6 +6620,11 @@ function llBildirimGit() {
     var son = (window._gvYeniSonuc || {}).son || null;
     var uid = son && son.ogrenciUid;
     var ac = function (lId, cId) {
+        if (window.KidefSekme && KidefSekme.sinifAc) {
+            var gec = function (w) { w.switchTab(11); };
+            if (lId && cId) KidefSekme.sinifAc(lId, cId, gec); else KidefSekme.sonSinifAc(gec);
+            return;
+        }
         try { if (typeof changeView === 'function') changeView('listelerim-section'); } catch (e) { }
         try { if (typeof initListelerim === 'function' && (typeof data === 'undefined' || !data)) initListelerim(); } catch (e) { }
         var dene = 0;
@@ -7514,6 +7530,10 @@ function taramaAramaDegisti(el) {
 /* Tarama artik PROFILDE oldugu icin once Listelerim gorunumune gecilir,
    sonra sinif secilir ve veli penceresi acilir. */
 function taramaAc(lId, cId, si) {
+    if (window.KidefSekme && KidefSekme.sinifAc) {
+        KidefSekme.sinifAc(lId, cId, function (w) { w.switchTab(0); });
+        return;
+    }
     curLId = lId; curCId = cId;
     try { if (typeof changeView === 'function') changeView('listelerim-section'); } catch (e) { }
     try { if (typeof initListelerim === 'function') initListelerim(); } catch (e) { }
