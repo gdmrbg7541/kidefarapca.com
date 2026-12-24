@@ -6468,8 +6468,8 @@
     /* kabuk başka bir çerçevenin içinde açıldıysa (kabuk içinde kabuk) çalışma */
     var icte = false;
     try { icte = window.top !== window.self; } catch (e) { icte = true; }
-    /* site içi sekmede başlatıldı (sistem/sekme.js): kabuk bütün pencereyi alır */
-    try { if (icte && window.parent.KidefSekme && window.parent.KidefSekme.sekmeMi(window)) { window.top.location.replace(location.href); return; } } catch (e) { }
+    /* site içi sekmede ya da tam ekranda yenilenmiş ana sayfada başlatıldı (sistem/sekme.js): kabuk bütün pencereyi alır */
+    try { var ks = icte && window.parent.KidefSekme; if (ks && (ks.sekmeMi(window) || (ks.kabuk && ks.kabuk() === window))) { window.top.location.replace(location.href); return; } } catch (e) { }
     if (icte) { try { location.replace('index.html'); } catch (e) { } return; }
     stilKur();
     gorunurlukKur();
