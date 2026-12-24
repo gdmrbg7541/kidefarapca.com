@@ -85,6 +85,8 @@
         if (/g=kitaplar|sunumlar/.test(y[0]) && trDisi()) return;
         var m = /[?]g=([a-z-]+)/.exec(y[0]);
         if (m) var_[m[1]] = 1;
+        var K = y === C.YER[0] && C.kurumlar();
+        if (K && K.l.length) { K.l.forEach(function (k, i) { l.push({ u: C.kurumYolu(k, i), ad: k.ad, ic: C.yerSim(C.kurumYolu(k, i), i + 1), renk: y[4] }); }); return; }      /* her kuruma bir Sınıflarım */
         l.push({ u: y[0], ad: kd(y[2], y[1]), ic: svg(y[3]), renk: y[4] });
       });
       BOLUM.forEach(function (b) {

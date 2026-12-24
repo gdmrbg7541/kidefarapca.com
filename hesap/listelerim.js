@@ -5239,7 +5239,7 @@ function llOkulPopupAc() {
             '<button type="button" class="okul-ktus sil" title="Kurumu sil (seviyeler Genel\'e taşınır)"' +
             ' onclick="llOkulKurumIslem(\'sil\',\'' + kId + '\')">' + llIcon('cop') + '</button>' +
             '</span>');
-        return '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '">' +
+        return '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
             '<svg class="okul-bayrak" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
                 '<line x1="12" y1="2.4" x2="12" y2="11" stroke="#7f8c8d" stroke-width="1.6"/>' +
                 '<path class="li-bayrakcik" d="M12.6 2.8h7l-1.7 2.5 1.7 2.5h-7z" fill="#e74c3c"/></svg>' +
@@ -6297,7 +6297,7 @@ function renderTeacherProfile(deneme) {
             ? '<button type="button" class="okul-kat-ekle" onclick="tpKatAc(\'' + (kId || 'GENEL') + '\')">' +
               '🧱 Seviye (kat) Ekle</button>'
             : '';
-        return '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '">' +
+        return '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
             '<svg class="okul-bayrak" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
                 '<line x1="12" y1="2.4" x2="12" y2="11" stroke="#7f8c8d" stroke-width="1.6"/>' +
                 '<path class="li-bayrakcik" d="M12.6 2.8h7l-1.7 2.5 1.7 2.5h-7z" fill="#e74c3c"/></svg>' +

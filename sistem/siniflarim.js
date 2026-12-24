@@ -1282,7 +1282,7 @@
         if (kapali) { kapali = false; baslikDurum(b); }
         setTimeout(function () {
             try {
-                var hedef = b.querySelector('.okul-kat-ekle') ||
+                var hedef = [].filter.call(b.querySelectorAll('.okul-kat-ekle'), function (e) { return e.offsetParent; })[0] ||
                             b.querySelector('.sn-okul');
                 if (hedef && hedef.scrollIntoView) {
                     hedef.scrollIntoView({ behavior: 'smooth', block: 'center' });

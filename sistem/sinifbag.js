@@ -292,6 +292,23 @@
         } catch (e) { }
     }
 
+    /* KURUM SEKMESİ (24.12.2026, sistem/sekme.js › kurumlar): birden çok kurumda her Sınıflarım sekmesi yalnız kendi kurumunu
+       gösterir. Adreste kurum yoksa: kumandada ilk kurum (öbürlerinin sekmesi yanında), canlı derste ve tarayıcı sekmesinde hepsi. */
+    function kurumSuz() {
+        try {
+            var C = window.KidefSekmeCekirdek, K = C && C.kurumlar(), id = new URLSearchParams(location.search).get('kurum'), T = null, n = 0, c = '';
+            try { T = window.parent !== window && window.parent.KidefTahta; } catch (e) { }
+            if (K && K.l.length) {
+                if (id) K.l.forEach(function (k, i) { if (k.id === id) n = i + 1; });
+                else if (T && !T.canli) n = 1;
+                if (n) c = C.kurumSuz('#llOkulPopup', K.l[n - 1].id, n);
+            }
+            var s = document.getElementById('sbKurumStil');
+            if (!s) { if (!c) return; s = document.createElement('style'); s.id = 'sbKurumStil'; document.head.appendChild(s); }
+            if (s.textContent !== c) s.textContent = c;
+        } catch (e) { }
+    }
+
     function okulKur() {
         yalnizOkul = true;
         basligiGizle();
@@ -303,6 +320,7 @@
         okulZaman = setInterval(function () {
             var z = okulZaman;
             tur++;
+            kurumSuz();
             if (!acildi) {
                 if (typeof llOkulPopupAc === 'function') {
                     try { llOkulPopupAc(); acildi = true; perdeKapa(); } catch (e) { }
