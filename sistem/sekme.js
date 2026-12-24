@@ -188,6 +188,7 @@
   }
   function sabitAd(x) { var y = yerBul(x.u); return y ? yerAd(y) : x.ad || ''; }
 
+  var GENIS = '(min-width:1001px) and (min-height:560px)';      /* bilgisayar ve tahta: sekmeler ve yazıları büyük (Geylani, 24.12.2026) */
   var STIL = [
     '.ks-cubuk{position:fixed;left:0;right:0;top:0;height:var(--ks-y,42px);z-index:2410;display:flex;align-items:stretch;gap:4px;box-sizing:border-box;',
     ' padding:4px 6px 0;padding-left:calc(6px + env(safe-area-inset-left,0px));padding-right:calc(6px + env(safe-area-inset-right,0px));background:linear-gradient(90deg,#FFC107 0%,#F39C12 50%,#EF5350 100%);color:#0f2a43;',
@@ -260,6 +261,11 @@
     '.ks-cubuk button:focus-visible{outline:3px solid #0f2a43;outline-offset:-3px}',
     '.ks-menu button:focus-visible,.ks-menu input:focus-visible{outline:3px solid #FFC107;outline-offset:-3px}',
     '@media (max-width:640px){.ks-dug span{display:none}.ks-sekme{min-width:84px;max-width:150px}}',
+    '@media ' + GENIS + '{.ks-cubuk{font-size:18px;gap:6px;padding-top:5px}.ks-liste{gap:5px}.ks-sekme.aile:not(.aile-ilk){margin-inline-start:-5px}.ks-cubuk svg{width:22px;height:22px}',
+    ' .ks-sekme{min-width:120px;max-width:270px}.ks-sekme .ks-sec svg{width:27px;height:27px}.ks-sekme.sabit .ks-ad{max-width:210px}',
+    ' .ks-sec{gap:8px;padding-inline-start:14px!important}.ks-sekme.ana .ks-sec,.ks-sekme.sabit.kucuk .ks-sec{padding:0 17px!important}',
+    ' .ks-kapat{width:38px}.ks-kapat svg{width:17px;height:17px}.ks-arti{width:46px;margin-bottom:5px!important}.ks-arti svg{width:25px;height:25px}',
+    ' .ks-dug{gap:8px;min-width:46px;padding:0 13px!important;margin-bottom:5px!important;font-size:16px!important}.ks-dug.yen svg{width:23px;height:23px}}',
     '@media (max-width:1000px){.ks-dug.cik span{display:none}}',
     '.ks-cerceve{position:fixed;left:0;top:var(--ks-y,42px);width:100%;height:calc(100% - var(--ks-y,42px));border:0;background:#fff;z-index:2400;display:block}',
     /* sayfa gelene kadar boş beyaz değil, dönen halka: basışın işlediği hemen belli olsun */
@@ -314,7 +320,7 @@
   }
   var YUK = 42;
   function olcu() {
-    YUK = window.innerHeight < 480 ? 36 : 42;
+    YUK = window.innerHeight < 480 ? 36 : window.matchMedia(GENIS).matches ? 56 : 42;
     document.documentElement.style.setProperty('--ks-y', YUK + 'px');
   }
 

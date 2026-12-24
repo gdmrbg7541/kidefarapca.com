@@ -2447,10 +2447,11 @@ textarea.im-metin{ resize: vertical; min-height: 110px; line-height: 1.55; }
 }
 
 /* TAM EKRANDAYKEN site basligi gizlenir; sekme cubugu tepeye yapisir */
-html:fullscreen header{ display: none !important; }
-html:-webkit-full-screen header{ display: none !important; }
-html:fullscreen #ll-root.logged-in #content .tabs,
-html:-webkit-full-screen #ll-root.logged-in #content .tabs{ top: 0; }
+/* sekme çubuğu varken (öğretmen) başlık tam ekranda da durur (Geylani, 24.12.2026) */
+html:fullscreen:not(.ks-serit) header{ display: none !important; }
+html:-webkit-full-screen:not(.ks-serit) header{ display: none !important; }
+html:fullscreen:not(.ks-serit) #ll-root.logged-in #content .tabs,
+html:-webkit-full-screen:not(.ks-serit) #ll-root.logged-in #content .tabs{ top: 0; }
 
 /* .ll-geri (sekme cubugunun basindaki ← tusu) 05.10.2026'da
    kaldirildi; bicimleri de alindi. Yedek:
