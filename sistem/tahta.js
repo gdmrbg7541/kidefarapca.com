@@ -1147,8 +1147,7 @@
            değil») — kumanda da çıksın. Yalnız bu yansıtma oturumu (bas) için; bağlantı
            kopması, başka cihazın Sınıf Ekranı olması çıkış yazmaz. */
         if (isaret) k.child('cikis').set({ id: BEN, kimlik: KIMLIK, cihaz: CIHAZ, bas: (S.yayin && S.yayin.bas) || null, ts: TS() });
-        k.child('izle/' + BEN).onDisconnect().cancel();
-        k.child('izle/' + BEN).remove();
+        k.child('izle/' + BEN).remove();          /* onDisconnect durur: sayfa silme gitmeden kapanırsa sunucu siler (24.12.2026) */
       }
     } catch (e) { }
     var u = adres || 'index.html';
@@ -6453,7 +6452,8 @@
         var tk = tahtaKaydi(), tkImza = JSON.stringify(tk);
         if (tkImza !== Z.sonTahtaKaydi) { Z.sonTahtaKaydi = tkImza; v = v || {}; for (var ta in tk) if (has(tk, ta)) v[ta] = tk[ta]; }
       }
-      if (v) { v.ts = TS(); S.kok.child('izle/' + BEN).update(v); }
+      if (!v && CIHAZ === 'tahta' && !CANLI && S.baglanti && SIMDI() - (Z.nabizZ || 0) > 60000) v = {};      /* nabız: kumanda listesi eski kaydı canlı sanmasın (24.12.2026) */
+      if (v) { Z.nabizZ = SIMDI(); v.ts = TS(); S.kok.child('izle/' + BEN).update(v); }
       zNoktaYaz();
     }, 2500);
     /* önce yuvalardaki eski olaylar: uygulanmaz. Yansıtma sürüyorsa tahta
