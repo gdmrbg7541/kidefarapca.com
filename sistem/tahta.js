@@ -2805,7 +2805,9 @@
         if (e) { skSil(e); SK.l.splice(SK.l.indexOf(e), 1); }
       }
       t = skYeni(CEK.yeniId(), a, CEK.sabitAd({ u: a }), '', 1);
-      t.acan = SK.a; SK.l.push(t); SK.l = CEK.aileDiz(SK.l);
+      t.acan = SK.a; SK.l.push(t);
+      CEK.okulAc(SK.l, t, function (u2, ad2) { var o = skYeni(CEK.yeniId(), u2, ad2, '', 1); o.acan = '0'; SK.l.push(o); return o; });      /* sınıfla birlikte okulu */
+      SK.l = CEK.aileDiz(SK.l);
     }
     if (isim) t.isim = isim;
     if (arkada) t.acik = 1; else skLiderGec(t.id);
