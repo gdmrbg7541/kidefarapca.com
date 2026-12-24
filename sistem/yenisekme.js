@@ -132,5 +132,11 @@
   window.KidefYeniSekme = { kur: kur };
   if (!document.getElementById('ytListe')) return;                              /* ana sayfa: sistem/sekme.js kurar */
   if (/[?&]g=siniflar(&|$)/.test(location.search)) { location.replace('index.html?okul=1'); return; }      /* ilk günkü Sınıflarım adresi: artık okul binası */
+  /* kumandada «+» › Defter: açık sınıfın defteri (sistem/tahta.js › skDefterAc) */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || !C.defterMi(a.href)) return;
+    try { if (window.parent !== window && window.parent.KidefTahta && window.parent.KidefTahta.defterAc()) e.preventDefault(); } catch (x) { }
+  }, true);
   kur(document, location.search, false);
 })();

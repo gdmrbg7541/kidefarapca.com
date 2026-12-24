@@ -2765,9 +2765,27 @@
     skCiz();
   }
   function skKontrol() { dokunuldu(); return S.lider; }      /* çubuğa dokunan cihaz kontrolü alır */
+  /* AÇIK SINIFIN DEFTERİ (24.12.2026, sistem/sekme.js › sonSinif): sabit Defter'e basılınca en son bakılan sınıfın defteri */
+  function skAcikSinif() { return CEK.sonSinif(SK.l, function (t) { return t === SK.et ? SIMDI() : t.sonZ || 0; }); }
+  function skDefter(id) {
+    var t = skBul(id), k = t && CEK.defterMi(t.p) ? skAcikSinif() : '';
+    if (!k || t.dsnf === k) { skLiderGec(id); return; }
+    t.dsnf = k;
+    if (!t.f) t.u = CEK.defterYolu(k);
+    skLiderGec(id);
+    if (SK.a !== id || !Y.belge) { if (SK.a === id) { t.u = CEK.defterYolu(k); CERCEVE.src = t.u; } return; }
+    if (!CEK.defterGecir(Y.win, k)) { t.u = CEK.defterYolu(k); try { Y.win.location.replace(t.u); } catch (e) { } }
+  }
+  /* «+» sayfasından Defter: tek defter sekmesinde açılır, «+» kapanır */
+  function skDefterAc() {
+    var arti = SK.a, k = skAcikSinif(), d = SK.l.filter(function (t) { return t.id !== '0' && CEK.defterMi(t.p); })[0];
+    if (!S.lider) return;
+    if (d) skDefter(d.id); else skAc(k ? CEK.defterYolu(k) : CEK.YER[3][0], 'kidefDefter');
+    if (SK.a !== arti && arti !== '0') skKapat(arti);
+  }
   function skSec(id) {
     if (!skKontrol()) return;
-    if (id !== SK.a) { skLiderGec(id); return; }
+    if (id !== SK.a) { skDefter(id); return; }
     if (id === '0' && !CEK.anasayfaMi(adresAl(CERCEVE.contentWindow))) { try { CERCEVE.contentWindow.location.assign('index.html'); } catch (e) { } }
   }
   function skAc(u, ad, arkada) {
@@ -2802,7 +2820,7 @@
       skLiderGec(d.id);
     }
     skSil(t);
-    if (t.p) { t.acik = 0; t.u = t.p; t.isim = ''; t.ad = CEK.sabitAd({ u: t.p, ad: t.pad }); } else SK.l.splice(SK.l.indexOf(t), 1);
+    if (t.p) { t.acik = 0; t.u = t.p; t.isim = ''; t.dsnf = ''; t.ad = CEK.sabitAd({ u: t.p, ad: t.pad }); } else SK.l.splice(SK.l.indexOf(t), 1);
     skYayinla();
   }
   /* sabit sekmeler: öğretmenin hesabındaki seçim (yalnız kumanda ekler; tahta listeyi yayından alır) */
@@ -2863,7 +2881,7 @@
   function skArayuz() {
     if (!skVar() || SK.cb) return;
     SK.cb = CEK.cubuk({
-      liste: function () { return SK.l.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== SK.et && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p, snf: t.snf }; }); },
+      liste: function () { return SK.l.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== SK.et && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p, snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf }; }); },
       etkin: function () { return SK.a; }, sec: skSec, kapat: skKapat,
       yeni: function () { if (skKontrol()) skAc(CEK.YENI); },
       grupAc: function (l) {
@@ -6542,6 +6560,7 @@
     /* çerçevedeki sayfa yeni sekme açtırır (ör. Defter düğmesi). true: sekme açıldı / izleyende lider açacak */
     sekmeAc: function (u, ad) { if (!skVar()) return false; if (!takipte()) setTimeout(function () { skAc(u, ad); }, 0); return true; },
     SK: SK, sekmeVar: skVar,
+    defterAc: function () { if (!skVar()) return false; if (!takipte()) setTimeout(skDefterAc, 0); return true; },      /* «+» sayfasındaki Defter */
     kanal: { kur: kanalKur, durum: kanalDurum }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();

@@ -227,6 +227,14 @@
    · İki parmakla açınca %250'ye kadar yakınlaşır (UI.yak, yakinlas); iki parmakla aşağı
      yukarı, yakınken sağa sola gezilir. Dokunmatik yüzeyde ve Ctrl + tekerlekle de.
      Yakınlaşma kaydedilmez, tahtaya yansımaz.
+   DEFTER v28 (24.12.2026, Geylani: "açılan defterin bi sınıfa mı genel defter mi olduğunu
+   anlamak için ekstra bi vurgu veya defterde bi yazı vs olsun büyükçe"):
+   · Ayrı sekmedeki defterin bir RENGİ var: sınıf düzeyine göre (DF_RENK), genel defter
+     koyu gri. Sağ üstteki defter adı bu renkte dolu ve büyük; çubuğun altında aynı renkte şerit.
+   · Defter açılınca ve başka deftere geçilince adı ekranın ortasında büyükçe görünür,
+     kendiliğinden kalkar (kapakGoster); yazmayı engellemez.
+   · defter.html?okl=<seviye>&okc=<sınıf> (sekmelerdeki Defter simgesi): sinifBul adresi
+     deftere çevirir; açık defterde sinifaGec yenilemeden geçer.
    ÖĞRENCİ DEFTERİ (30.11.2026) — yönetici: "bi öğrenci giriş yapınca, bi arapça defteri olsun".
    defter.html?ogrenci=1 (ana sayfada öğrencinin Sınıfım bölümündeki «Defterim» kitabı açar): giriş yapmış
    ÖĞRENCİNİN kendi defteri — tekBasina({ …, ogrenci: true }). Araçlar öğretmen defterindekilerle aynı (kalemler,
@@ -3452,6 +3460,7 @@
         /* sekme kapanırken / yenilenirken kayıp olmasın: 3 sn'de bir kaydedilir */
         setInterval(function () { if (TEK && D && D.kirli) sessizKaydet(); }, 3000);
         cizimAyarla();
+        renkKoy(); kapakGoster();
         /* yazı çalışması: «Silik yazı» penceresi açık gelir (yansıtmayı izleyen ekranda açılmaz) */
         if (YAZI) { if (YK) setTimeout(function () { if (UI && !yIzleyen()) silikAc(); }, 700); else silikAc(); }
     }
@@ -5736,8 +5745,24 @@
     /* üst çubuktaki düğme (ayrı sekmede) */
     function defterTusuAd() {
         if (!D) return '';
-        if (D.sinif === 'genel') return '<b>Genel</b><small>defter</small>';
-        return '<b>' + esc(D.sube || sinifAdi(D.sinif)) + '</b>' + (D.sube ? '<small>' + esc(sinifAdi(D.sinif)) + '</small>' : '');
+        if (D.sinif === 'genel') return '<b>Genel<span> defter</span></b>';
+        return '<b>' + esc(D.sube || sinifAdi(D.sinif)) + '</b><small>' + (D.sube ? esc(sinifAdi(D.sinif)) + ' ' : '') + 'defteri</small>';
+    }
+    /* DEFTERİN RENGİ VE KAPAĞI (v28) */
+    var DF_RENK = { genel: '#334155', 1: '#0B7285', 2: '#7A3B12', 3: '#5A50E0', 4: '#8A5A00', 5: '#1F6FB8', 6: '#7C3AED', 7: '#C2410C', 8: '#0E7C66',
+                    9: '#B0235A', 10: '#8A5A00', 11: '#0B7285', 12: '#7A3B12' };
+    function defterRenk(s) { return DF_RENK[s] || '#5A50E0'; }
+    function renkKoy() { if (UI && D && TEK && !YAZI && !OGR) { UI.kutu.classList.add('ys-renkli'); UI.kutu.style.setProperty('--ys-dr', defterRenk(D.sinif)); } }
+    function kapakGoster(alt) {
+        if (!UI || !D || !TEK || YAZI || OGR) return;
+        [].forEach.call(UI.sahne.querySelectorAll('.ys-kapak'), function (x) { x.remove(); });
+        var g = D.sinif === 'genel', k = document.createElement('div');
+        k.className = 'ys-kapak';
+        k.setAttribute('role', 'status');
+        k.innerHTML = IK.defterler + '<b>' + esc(g ? 'Genel defter' : (D.sube || sinifAdi(D.sinif))) + '</b>' +
+            '<span>' + (g ? 'Bir sınıfa ait değil' : (D.sube ? esc(sinifAdi(D.sinif)) + ' ' : '') + 'defteri') + '</span>' + (alt ? '<small>' + esc(alt) + '</small>' : '');
+        UI.sahne.appendChild(k);
+        setTimeout(function () { k.remove(); }, 2600);
     }
     function defterTusuHtml() {
         if (!TEK || YAZI || OGR) return '';
@@ -5756,6 +5781,7 @@
         if (a) a.innerHTML = defterTusuAd();
         var m = UI.ort.querySelector('.ys-menu-ad small');
         if (m) m.textContent = etiket();
+        renkKoy();
     }
     function dlKur() {
         if (!UI) return;
@@ -5903,7 +5929,7 @@
             cizimAyarla();
             aracGuncelle();
             defterTusuGuncelle();
-            bildir(etiket() + (sur && !bosMu(D.sayfalar) ? ' — kaldığın yerden' : ' — boş defter'));
+            kapakGoster(sur && !bosMu(D.sayfalar) ? 'Kaldığın yerden' : 'Boş defter');
             try { payBasla(); } catch (e) { }          /* ÖĞRETMEN DEFTERİ (30.11.2026) */
         };
         gecmisListe(bb.sinif).then(bitir, function () { bitir([]); });
@@ -5918,6 +5944,26 @@
         kimlikKoy(b);
         D.sinif = b.sinif; D.sube = b.sube;
         defterTusuGuncelle();
+        kapakGoster();
+    }
+    /* SEKMELERDEN (v28): Sınıflarım'daki seviye + sınıf kimliğinden defter */
+    function sinifCoz(v, lId, cId) {
+        var lvl = v && v.levels && v.levels[lId], cls = lvl && lvl.classes && lvl.classes[cId];
+        return cls ? sinifKimligi(lId, lvl, cls) : null;
+    }
+    /* → Promise: defter ya da null (sınıf bulunamadı) */
+    function sinifBul(lId, cId) {
+        var b = sinifCoz(okulYerel(), lId, cId);
+        if (b) return Promise.resolve(b);
+        return Promise.race([okulBulut(), new Promise(function (r) { setTimeout(r, 6000); })]).then(function (v) { return sinifCoz(v, lId, cId); });
+    }
+    /* açık defteri o sınıfınkine çevirir; yapılamıyorsa false (sekme sayfayı adresiyle açar) */
+    function sinifaGec(lId, cId) {
+        if (!TEK || YAZI || OGR || !UI || !D || UI.degisiyor || yIzleyen()) return false;
+        var b = sinifCoz(okulYerel() || (_dlBulut && _dlBulut.v), lId, cId);
+        if (!b) return false;
+        if (acikDefterMi(b)) kapakGoster(); else defterDegistir(b);
+        return true;
     }
     function v26StilKur() {
         if (document.getElementById('ys-v26-stil')) return;
@@ -5937,6 +5983,21 @@
             '.ys-ust3 .ys-dsec .ys-dsec-ok{display:flex; flex:none; opacity:.65; transition:transform .18s ease;}',
             '.ys-ust3 .ys-dsec .ys-dsec-ok svg{width:18px; height:18px;}',
             '.ys-ust3 .ys-dsec.sec .ys-dsec-ok{transform:rotate(180deg); opacity:.95;}',
+            /* DEFTERİN RENGİ (v28): ad düğmesi dolu ve büyük, çubuğun altında şerit, açılışta ortada kapak */
+            '#ysKutu.ys-renkli .ys-arac.ys-ust3{border-bottom:5px solid var(--ys-dr);}',
+            '#ysKutu.ys-renkli .ys-dsec,#ysKutu.ys-renkli .ys-dsec:hover,#ysKutu.ys-renkli .ys-dsec.sec{background:var(--ys-dr); color:#fff;}',
+            '#ysKutu.ys-renkli .ys-dsec:hover{filter:brightness(1.1);}',
+            '#ysKutu.ys-renkli .ys-dsec .ys-dsec-ik{color:#fff;}',
+            '#ysKutu.ys-renkli .ys-dsec .ys-dsec-ad b{font-size:1.3rem;}',
+            '#ysKutu.ys-renkli .ys-dsec .ys-dsec-ad small{color:rgba(255,255,255,.92); font-size:.74rem;}',
+            '.ys-kapak{position:absolute; left:50%; top:44%; z-index:5; box-sizing:border-box; width:max-content; min-width:min(300px,80%); max-width:88%; padding:26px 44px 24px; border-radius:26px;',
+            '  background:var(--ys-dr,#334155); color:#fff; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; pointer-events:none;',
+            '  box-shadow:0 22px 60px rgba(15,23,42,.35); transform:translate(-50%,-50%); animation:ysKapak 2.6s ease both;}',
+            '.ys-kapak svg{width:46px; height:46px; opacity:.9;}',
+            '.ys-kapak b{font-size:clamp(2.4rem,8vw,4.6rem); line-height:1.1; font-weight:900; overflow-wrap:anywhere;}',
+            '.ys-kapak span{font-size:1.3rem; font-weight:800;} .ys-kapak small{font-size:.95rem; font-weight:700; opacity:.9; margin-top:4px;}',
+            '@keyframes ysKapak{0%{opacity:0; transform:translate(-50%,-50%) scale(.86)}9%,72%{opacity:1; transform:translate(-50%,-50%) scale(1)}100%{opacity:0; transform:translate(-50%,-50%) scale(.96)}}',
+            '@media (prefers-reduced-motion: reduce){.ys-kapak{animation:none;}}',
             /* açılan liste: çubuğun altından, sağda, yukarıdan aşağı */
             '.ys-dl{position:absolute; top:calc(100% + 1px); right:0; z-index:9; width:368px; max-width:calc(100vw - 16px); box-sizing:border-box;',
             '  overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; background:#fff; color:#2C3E50;',
@@ -5973,6 +6034,7 @@
             '@media (max-width:760px){.ys-ust3 .ys-dsec{height:40px; border-radius:11px; padding:0 8px 0 7px; gap:5px;}',
             '  .ys-ust3 .ys-dsec .ys-dsec-ad small{display:none;} .ys-ust3 .ys-dsec .ys-dsec-ad b{font-size:.86rem; max-width:62px;}',
             '  .ys-ust3 .ys-dsec .ys-dsec-ik svg{width:21px; height:21px;} .ys-ust3 .ys-dsec .ys-dsec-ok{display:none;}',
+            '  #ysKutu.ys-renkli .ys-dsec .ys-dsec-ad b{font-size:1.02rem; max-width:62px;} #ysKutu.ys-renkli .ys-dsec .ys-dsec-ad b span{display:none;}',
             '  .ys-dl{border-radius:0 0 0 18px;} .ys-dl-izgara{grid-template-columns:repeat(auto-fill, minmax(84px, 1fr));}}',
             '@media (max-width:380px){.ys-ust3 .ys-dsec .ys-dsec-ad b{max-width:48px;}}',
             '@media (max-width:340px){.ys-ust3 .ys-dsec .ys-dsec-ad{display:none;} .ys-ust3 .ys-dsec{padding:0 9px;}}',     /* en dar telefon: yalnız simge */
@@ -6384,7 +6446,7 @@
 
     window.KidefYaziSayfasi = {
         ac: ac, kapat: kapat, kucult: kucult, buyut: buyut, tekBasina: tekBasina,
-        tek: function () { return TEK; }, adres: defterAdresi,
+        tek: function () { return TEK; }, adres: defterAdresi, sinifBul: sinifBul, sinifaGec: sinifaGec,
         yazi: function () { return YAZI; }, rolYenile: rolYenile,
         ogrenci: function () { return OGR; },                           /* ÖĞRENCİ DEFTERİ (30.11.2026) */
         /* ÖĞRETMEN DEFTERİ (30.11.2026): salt okunur çizim (sistem/defterizle.js) ve deneme */
