@@ -1304,6 +1304,7 @@ function _aosCiz(kap) {
             sira('kayit', 'Kayıt tarihi', 'Kayıt tarihine göre, yeniden eskiye (ay başlıklarıyla)') +
             sira('ogretmen', 'Öğretmen', 'Bağlı olduğu öğretmene göre (öğretmen başlıklarıyla; bağsızlar en sonda)') + '</div>' +
         '</div>' +
+        '<div id="aosOzet"></div>' +                       /* SIRALAMA ÖZETİ (24.12.2026) */
         '<div class="aog-grid" id="aosGrid">' + L.map(_aosKart).join('') +
           '<p class="aog-bos" id="aosBos" style="display:none;">Bu süzgece uyan öğrenci yok.</p></div>';
     adminOgrenciSirala();
@@ -1401,6 +1402,7 @@ function adminOgrenciSuz(yeni) {
         var o = _aos.veri[k.getAttribute('data-aos-uid')];
         return o ? { son: o.son, gun: (o.doc && o.doc.kullanim && o.doc.kullanim.gun) || {} } : null;
     }, 'öğrenci', (!gorunen || ara) ? 0 : ((_aos.suzgec !== 'hepsi' || _aos.ogtSec) ? 1 : 2));
+    _aozCiz('aos', [_aos.sira], 'öğrenci');                                    /* SIRALAMA ÖZETİ (24.12.2026) */
     var bos = document.getElementById('aosBos');
     if (bos) bos.style.display = gorunen ? 'none' : '';
     _aogkTazele('admin-student-list');                                         /* SÜZGEÇLER KOMPAKT (08.12.2026) */
@@ -2580,6 +2582,18 @@ function _ogtStil() {
         '#aogGrid .aog-gunsure, #aosGrid .aog-gunsure{display:none; font-size:.76rem; font-weight:700; color:#1B4F9C;}',
         '#aosGrid .aog-gunsure{color:#0E7C66;}',
         '#aogGrid.aog-sira-son .aog-gunsure:not(:empty), #aosGrid.aog-sira-son .aog-gunsure:not(:empty){display:block;}',
+        /* SIRALAMA ÖZETİ (24.12.2026) */
+        '.aoz{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 10px; padding:9px 12px; border:1px solid #D3E2FB; border-radius:12px; background:#F4F8FF;}',
+        '.aoz-ad{flex:1 1 100%; font-size:.86rem; font-weight:900; color:#1B4F9C;}',
+        '.aoz-ad small{font-size:.76rem; font-weight:700; color:#6B7F99; margin-inline-start:4px;}',
+        '.aoz-cip{display:inline-flex; align-items:baseline; gap:6px; padding:3px 11px; border:1px solid #D5DEE8; border-radius:999px; background:#fff;',
+        '  font-size:.8rem; font-weight:700; color:#55606D;}',
+        '.aoz-cip b{font-size:1.12rem; font-weight:900; color:#1B4F9C; font-variant-numeric:tabular-nums;}',
+        '.aoz-cip.kalan{background:transparent; border-style:dashed;}',
+        '.aoz-cip.kalan b{color:#55606D;}',
+        '.aoz-cip.sifir{opacity:.55;}',
+        '#aosOzet .aoz{border-color:#CDEBE2; background:#F1FAF7;}',
+        '#aosOzet .aoz-ad, #aosOzet .aoz-cip:not(.kalan) b{color:#0E7C66;}',
         /* öğrenci listesi (05.11.2026): öğretmen seçimi, kart satırları, öğretmen başlıkları */
         '#admin-student-list .aos-ogt{border:1.5px solid #E1E7EF; border-radius:999px; padding:6px 10px; font-family:inherit; font-size:.82rem;',
         '  font-weight:800; color:#55606D; background:#fff; max-width:260px;}',
@@ -2811,6 +2825,54 @@ function _aogGunBasliklariDoldur(grid, kartSecici, kisiAl, kisiAd, sabitKip) {
         var kullanan = (a && S[a]) ? S[a].n : 0;
         b.style.display = (n || (b.classList.contains('aog-gun-sabit') && (sabitKip === 2 || (sabitKip === 1 && kullanan > 0)))) ? '' : 'none';
     });
+}
+
+/* ==========================================================================
+   SIRALAMA ÖZETİ (24.12.2026) — yönetici: "en çok kullananlara bakarken saate göre bi özet olsun örneğin 5 saat üstü
+   kullanan kaç öğretmen var, 10, 15, 20, 25, 50, 100 gibi, diğer filtrelere de özel özetler ekle mantıklıysa".
+   Listenin üstünde, seçili sıralamaya göre kişi sayıları. «N üstü» birikimlidir ve sınır dahildir (100 saat kullanan
+   5, 10 … üstünde de sayılır); sondaki kesik çizgili çipler dışarıda kalanlardır.
+   · Öğretmen: sure · son · ogrenci · kayit · oturum · tahta. Öğrenci: sure · son · kayit. Ada ya da öğretmene göre
+     sıralamada özet yok. «Tahta» süzgeci seçiliyken tahta özeti, sıralama ne olursa olsun, ayrıca çıkar.
+   · Yalnız GÖRÜNEN kartlar sayılır (süzgeç + arama). Ek sorgu yok.
+   ========================================================================== */
+var _AOZ = {
+    sure:    { ad: 'Toplam süre',    alan: 'sure',    kat: 3600, sinir: [5, 10, 15, 20, 25, 50, 100], ek: ' sa üstü', az: '5 saatten az', yok: 'kullanım kaydı yok' },
+    tahta:   { ad: 'Tahta süresi',   alan: 'tahta',   kat: 3600, sinir: [1, 5, 10, 20, 50], ek: ' sa üstü', az: '1 saatten az', yok: 'tahta kullanmamış', enAz: 60 },
+    ogrenci: { ad: 'Öğrenci sayısı', alan: 'ogrenci', kat: 1, sinir: [10, 25, 50, 100, 200], ek: '+', az: '1–9', yok: 'öğrencisi yok' },
+    oturum:  { ad: 'Oturum sayısı',  alan: 'oturum',  kat: 1, sinir: [5, 10, 20, 50, 100], ek: '+', az: '1–4', yok: 'oturumu yok' },
+    son:     { ad: 'Son görülme',    alan: 'son',     gun: [1, 7, 30], eski: '30 günden uzun süredir girmeyen', yok: 'kullanım kaydı yok' },
+    kayit:   { ad: 'Kayıt tarihi',   alan: 'kayit',   gun: [1, 7, 30, 90], eski: '90 günden eski', yok: 'kayıt tarihi yok' }
+};
+/* değerler (sn, adet ya da ms) → [{ yazi, n, kalan }] */
+function _aozSay(T, D) {
+    var say = function (f) { return D.filter(f).length; }, C, enAz = T.enAz || 1;
+    if (T.gun) {                                             /* takvim günüyle: 7 = bugün ve önceki 6 gün */
+        C = T.gun.map(function (g) {
+            var ilk = _aogGunGeri(g - 1);
+            return { yazi: g === 1 ? 'bugün' : 'son ' + g + ' gün', n: say(function (v) { return v > 0 && _aosGunAd(v) >= ilk; }) };
+        });
+        C.push({ yazi: T.eski, n: say(function (v) { return v > 0; }) - C[C.length - 1].n, kalan: true });
+    } else {
+        C = T.sinir.map(function (s) { return { yazi: s + T.ek, n: say(function (v) { return v >= s * T.kat; }) }; });
+        C.push({ yazi: T.az, n: say(function (v) { return v >= enAz && v < T.sinir[0] * T.kat; }), kalan: true });
+    }
+    C.push({ yazi: T.yok, n: say(function (v) { return v < enAz; }), kalan: true });
+    return C;
+}
+/* on: 'aog' | 'aos' (kart sınıfı ve data- öneki) · turler: _AOZ anahtarları */
+function _aozCiz(on, turler, kisiAd) {
+    var kutu = document.getElementById(on + 'Ozet');
+    if (!kutu) return;
+    var K = [].filter.call(document.querySelectorAll('#' + on + 'Grid .' + on + '-kart'), function (k) { return k.style.display !== 'none'; });
+    kutu.innerHTML = !K.length ? '' : turler.filter(function (t) { return _AOZ[t]; }).map(function (t) {
+        var T = _AOZ[t], D = K.map(function (k) { return parseFloat(k.getAttribute('data-' + on + '-' + T.alan)) || 0; });
+        return '<div class="aoz" data-aoz="' + t + '"><span class="aoz-ad">' + T.ad + ' <small>' + K.length + ' ' + kisiAd + '</small></span>' +
+            _aozSay(T, D).map(function (c) {
+                return '<span class="aoz-cip' + (c.kalan ? ' kalan' : '') + (c.n ? '' : ' sifir') + '" title="' + K.length + ' ' + kisiAd + ' içinde %' +
+                    Math.round(c.n * 100 / K.length) + '">' + c.yazi + ' <b>' + c.n + '</b></span>';
+            }).join('') + '</div>';
+    }).join('');
 }
 
 /* ==========================================================================
@@ -3251,6 +3313,7 @@ function renderAdminTeacherList(kaynak) {
                     sira('ad', 'A → Z') + sira('sure', 'En çok kullanan') + sira('son', 'Son kullanan') + sira('ogrenci', 'En çok öğrencisi') +
                     sira('kayit', 'Kayıt tarihi') + sira('oturum', 'En çok oturum') + sira('tahta', 'En çok tahta') + '</div>' +
                 '</div>' +
+                '<div id="aogOzet"></div>' +                       /* SIRALAMA ÖZETİ (24.12.2026) */
                 '<div class="aog-grid" id="aogGrid">' + kartlar +
                   '<p class="aog-bos" id="aogBos" style="display:none;">Bu süzgece uyan öğretmen yok.</p></div>';
             adminOgretmenSirala();
@@ -3348,6 +3411,7 @@ function adminOgretmenSuz(yeni) {
         var o = _adminOgretmenler[k.getAttribute('data-aog-uid')];
         return { son: parseFloat(k.getAttribute('data-aog-son')) || 0, gun: (o && o.kullanim && o.kullanim.gun) || {} };
     }, 'öğretmen', (!gorunen || ara) ? 0 : ((_aogSuzgec !== 'hepsi' || _aogOturum !== 'hepsi') ? 1 : 2));
+    _aozCiz('aog', _aogSuzgec === 'tahta' && _aogSira !== 'tahta' ? [_aogSira, 'tahta'] : [_aogSira], 'öğretmen');   /* SIRALAMA ÖZETİ (24.12.2026) */
     var bos = document.getElementById('aogBos');
     if (bos) bos.style.display = gorunen ? 'none' : '';
     _aogkTazele('admin-teacher-list');                                         /* SÜZGEÇLER KOMPAKT (08.12.2026) */
