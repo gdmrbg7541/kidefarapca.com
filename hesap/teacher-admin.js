@@ -31,7 +31,7 @@ var _AIK = {
     kumanda: '<rect x="8.2" y="2.8" width="7.6" height="18.4" rx="2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 12.6v.2M12 16.4v.2"/>',
     takvim: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="2.2"/><path d="M3.6 9.8h16.8M8 3.2v3.4M16 3.2v3.4"/>',
     goz: '<path d="M2.6 12s3.4-6.2 9.4-6.2 9.4 6.2 9.4 6.2-3.4 6.2-9.4 6.2S2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.6"/>',
-    yenile: '<path d="M19.6 12a7.6 7.6 0 1 1-2.5-5.6"/><path d="M19.8 4.4v4.2h-4.2"/>',
+    yenile: '<path d="M4.73 8.91A7.9 7.9 0 0 1 19.16 8.66M19.27 15.09A7.9 7.9 0 0 1 4.84 15.34"/><path fill="currentColor" stroke-width="1.2" d="M16.44 9.93L21.88 7.39L20.16 13.16zM7.56 14.07L2.12 16.61L3.84 10.84z"/>',
     tik: '<circle cx="12" cy="12" r="8.6"/><path d="m8.2 12.2 2.6 2.6 5-5.4"/>',
     carpi: '<circle cx="12" cy="12" r="8.6"/><path d="m9 9 6 6M15 9l-6 6"/>',
     yasak: '<circle cx="12" cy="12" r="8.6"/><path d="M7.6 12h8.8"/>',
@@ -73,6 +73,11 @@ window.KidefAdminIkon = _aik;
 /* simgelerin ve madde madde listelerin biçimi — ilk simge istenince bir kez eklenir */
 function _aikStil() {
     if (document.getElementById('aik-stil')) return;
+    /* «Yenile» düğmesine basınca simgesi saat yönünde bir tur döner (sistem/sekme.js › KidefDon) */
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('button'), s = b && b.querySelector('.aik-yenile');
+        if (s && window.KidefDon) KidefDon.tur(s);
+    }, true);
     var st = document.createElement('style');
     st.id = 'aik-stil';
     st.textContent = [

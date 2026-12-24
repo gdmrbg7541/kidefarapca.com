@@ -102,13 +102,38 @@
     cik: svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
     sil: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
     ayar: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
-    yenile: svg('<path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/>'),
+    yenile: svg('<path d="M4.73 8.91A7.9 7.9 0 0 1 19.16 8.66M19.27 15.09A7.9 7.9 0 0 1 4.84 15.34"/><path fill="currentColor" stroke-width="1.2" d="M16.44 9.93L21.88 7.39L20.16 13.16zM7.56 14.07L2.12 16.61L3.84 10.84z"/>'),
     disli: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
     asagi: svg('<path d="m6 9 6 6 6-6"/>'),
     yukari: svg('<path d="m6 15 6-6 6 6"/>'),
     tut: svg('<path d="M5 9h14M5 15h14"/>'),
     dis: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>')
   };
+
+  /* YENİLEME SİMGESİNİN DÖNÜŞÜ (24.12.2026) — öğretmen: "saat yönünde dönen pürüzsüz bi animasyonu olsun". Simge 180° bakışımlı, tam
+     merkezinde döner. basla: durdurulana dek sabit hızla; bitir: bulunduğu açıdan yavaşlayarak durur; tur: bir tam tur. Hiçbirinde sıçrama yok. */
+  var DON = {
+    SURE: 1000,
+    aci: function (s) { var m = /matrix\(([^,]+),([^,]+)/.exec(getComputedStyle(s).transform); return m ? (Math.atan2(+m[2], +m[1]) * 180 / Math.PI + 360) % 360 : 0; },
+    oynat: function (s, a, b, o) { if (s.__don) s.__don.cancel(); return (s.__don = s.animate([{ transform: 'rotate(' + a + 'deg)' }, { transform: 'rotate(' + b + 'deg)' }], o)); },
+    /* faz: dönüşün başladığı an (Date.now); yenilenen sayfada simge kaldığı açıdan sürer */
+    basla: function (s, faz) {
+      if (!s || !s.animate) return 0;
+      var a = faz ? (Date.now() - faz) % DON.SURE * 360 / DON.SURE : DON.aci(s);
+      DON.oynat(s, a, a + 360, { duration: DON.SURE, iterations: Infinity });
+      return Date.now() - a * DON.SURE / 360;
+    },
+    bitir: function (s) {
+      if (!s || !s.animate || !s.__don) return;
+      var a = DON.aci(s), k = 360 - a; if (k < 120) k += 360;
+      DON.oynat(s, a, a + k, { duration: 2 * k * DON.SURE / 360, easing: 'cubic-bezier(.33,.67,.67,1)' });      /* ilk hızı dönüş hızıyla aynı */
+    },
+    tur: function (s) {
+      if (!s || !s.animate || (s.__don && s.__don.playState === 'running')) return;
+      DON.oynat(s, 0, 360, { duration: 900, easing: 'cubic-bezier(.45,.05,.25,1)' });
+    }
+  };
+  window.KidefDon = DON;
 
   /* SABİTLENEBİLEN YERLER: [adres, ad, dil anahtarı, simge, ızgaradaki rengi]. Açık bir sayfa da sabitlenebilir; simgesi adresinden bulunur. */
   var YER = [
@@ -229,7 +254,7 @@
     '.ks-arti[hidden]{visibility:hidden;display:block;width:0}',
     '.ks-dug{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;padding:0 10px!important;margin-bottom:4px!important;border-radius:9px;background:rgba(255,255,255,.42)!important;white-space:nowrap}',
     '.ks-dug:hover{background:rgba(255,255,255,.65)!important}',
-    '.ks-dug.yen:disabled svg{animation:ksDon .8s linear infinite}@keyframes ksDon{to{transform:rotate(-360deg)}}',
+    '.ks-dug.yen svg{width:20px;height:20px;will-change:transform}.ks-dug.yen:disabled{color:inherit;opacity:1}',
     '.ks-dug.yen.olmadi{background:#FFE3E0!important;color:#C62828!important}',
     '.ks-dug.cik{background:#C62828!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}',
     '.ks-cubuk button:focus-visible{outline:3px solid #0f2a43;outline-offset:-3px}',
@@ -481,6 +506,28 @@
         setTimeout(function () { if (L.__et === e && et2.isConnected && !et2.classList.contains('ana')) et2.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, 300);      /* büyüme bitince */
       }
     }
+    /* yenileme: basınca döner, yeni sayfa açılırken kaldığı yerden sürer, sayfa yüklenince yavaşlayıp durur */
+    var sYen = dYen.firstChild;
+    function yenileBas() {
+      if (dYen.disabled) return;
+      dYen.disabled = true;
+      try { sessionStorage.setItem('kidefDon', String(DON.basla(sYen))); } catch (e) { }
+      function birak() { dYen.disabled = false; DON.bitir(sYen); try { sessionStorage.removeItem('kidefDon'); } catch (e) { } }
+      B.yenile().then(function () { setTimeout(birak, 15000); }, function () {      /* sayfa hâlâ buradaysa (yenilemeden vazgeçildi) düğme geri gelir */
+        birak(); dYen.classList.add('olmadi'); setTimeout(function () { dYen.classList.remove('olmadi'); }, 3000);
+      });
+    }
+    dYen.addEventListener('pointerenter', function (e) {
+      if (e.pointerType === 'mouse' && !dYen.disabled && !matchMedia('(prefers-reduced-motion:reduce)').matches) DON.tur(sYen);
+    });
+    if (B.yenile) try {
+      var faz = +sessionStorage.getItem('kidefDon'); sessionStorage.removeItem('kidefDon');
+      if (faz && Date.now() - faz < 30000) {
+        DON.basla(sYen, faz);
+        var dur = function () { setTimeout(function () { if (!dYen.disabled) DON.bitir(sYen); }, 400); };
+        if (document.readyState === 'complete') dur(); else window.addEventListener('load', dur);
+      }
+    } catch (e) { }
     el.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-ks]') : null;
       if (!b) return;
@@ -489,7 +536,7 @@
       else if (is === 'kapat') B.kapat(id);
       else if (is === 'yeni') B.yeni();
       else if (is === 'tam') TAM.degistir();
-      else if (is === 'yenile') { if (!dYen.disabled) { dYen.disabled = true; B.yenile().catch(function () { dYen.disabled = false; dYen.classList.add('olmadi'); setTimeout(function () { dYen.classList.remove('olmadi'); }, 3000); }); } }
+      else if (is === 'yenile') yenileBas();
       else if (is === 'menu') { if (menu) menuKapat(); else menuAc(); }
     });
     /* çok sekmede çubuk yana kayar: parmakla, dokunmatik yüzeyle, fare tekerleğiyle */
