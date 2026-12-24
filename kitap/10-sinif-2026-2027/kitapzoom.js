@@ -4424,13 +4424,42 @@
       } catch (e) { }
     }
     function ipAd(s) { return kkSayfaAdi(s); }
+    /* AYRAÇ ANİMASYONU (24.12.2026) — öğretmen: «ayraç olan kısım açıldığında ayraç animasyonu ekleyelim, ayracı kaldırdığında
+       ayraç çıksın»: ayraç konunca ve ayraçlı sayfa açılınca kurdele yukarıdan iner, hafifçe sallanır; kaldırılınca (ya da başka
+       sayfaya konunca) yukarı çekilip çıkar. Sayfası açık değilken yukarıda bekler (kip-bekle), sayfa açılınca iner (ipGor). */
+    function ipAnim(b, ad, sure) {
+      clearTimeout(b._ipZ);
+      b.classList.remove('kip-gir', 'kip-cik', 'kip-bekle');
+      if (!ad) return;
+      void b.offsetWidth; b.classList.add(ad);
+      b._ipZ = setTimeout(function () {
+        b.classList.add('kip-dur'); b.classList.remove(ad);            /* çıkınca gri iz küçülerek değil, yerinde belirir */
+        void b.offsetWidth; b.classList.remove('kip-dur');
+      }, sure);
+    }
+    function ipDegis(b, s, sec) {
+      var acik = kkGorunen().indexOf(s) >= 0, sakin = false;
+      try { sakin = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+      b.classList.toggle('secili', sec);
+      if (sakin || (!sec && !acik)) ipAnim(b);
+      else if (!sec) ipAnim(b, 'kip-cik', 620);
+      else if (acik && IP.hazir) ipAnim(b, 'kip-gir', 1150);
+      else { ipAnim(b); b.classList.add('kip-bekle'); }
+    }
+    function ipGor() {                                               /* sayfa değişince / kitap açılınca */
+      var b = IP.s && flip.kitap && flip.kitap.querySelector('.yuz > .kip[data-kip="' + IP.s + '"]');
+      if (!b || !IP.hazir) return;
+      var acik = kkGorunen().indexOf(IP.s) >= 0, bek = b.classList.contains('kip-bekle');
+      if (acik && bek) ipAnim(b, 'kip-gir', 1150);
+      else if (!acik && !bek) { ipAnim(b); b.classList.add('kip-bekle'); }
+    }
     /* bütün izler + cildin ucu */
     function ipCiz() {
       try { ipYanGuncelle(); } catch (e) { }                         /* İPLİ SAYFAYA GİT */
       if (!flip.kitap) return;
       [].forEach.call(flip.kitap.querySelectorAll('.yuz > .kip'), function (b) {
         var s = +b.getAttribute('data-kip'), sec = s === IP.s;
-        if (b.classList.contains('secili') !== sec) b.classList.toggle('secili', sec);
+        if (b.classList.contains('secili') !== sec) ipDegis(b, s, sec);
         b.setAttribute('aria-pressed', sec ? 'true' : 'false');
         var t = sec ? 'Ayraç bu sayfada — kaldırmak için dokun' : 'Ayraç: ' + ipAd(s) + ' sayfasına koy';
         if (b.title !== t) { b.title = t; b.setAttribute('aria-label', t); }
@@ -4569,12 +4598,13 @@
     ipCiz();
     (function () {                                     /* sayfa değişince cildin ucu */
       var onceki = flip.degisti;
-      flip.degisti = function () { var r = onceki.apply(this, arguments); ipKuyruk(); return r; };
+      flip.degisti = function () { var r = onceki.apply(this, arguments); ipKuyruk(); ipGor(); return r; };
     })();
     kok.addEventListener('storage', function (e) {     /* öbür sekmede ip değişti */
       if (e.key !== IP.anahtar) return;
       ipOku(); ipCiz();
     });
+    setTimeout(function () { IP.hazir = true; ipGor(); }, 900);        /* AYRAÇ ANİMASYONU: kitap açılınca */
     setTimeout(ipAcilisOnerisi, 1200);
     var ipDis = {
       sayfa: function () { return IP.s; },
