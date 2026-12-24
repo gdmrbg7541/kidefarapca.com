@@ -865,7 +865,7 @@
               Bina, kapı giydirmeleri ve düğmeler böylece hep aynıdır.
        yeni   «+» ve tek kategori listeleri (yenisekme.html?g=…): sistem/yenisekme.js gölge kökte çizer.
      Kitap, oyun, defter, sözlük ayrı dosya kalır; sabit olanların dosyaları önceden indirilir (onYukle). */
-  var GOM_YER = null, YENI_JS = null, YENI_YOL = 'sistem/yenisekme.js?v=0a33ddc4', YENI_CSS = 'sistem/yenisekme.css?v=3a3ae9b6';
+  var GOM_YER = null, YENI_JS = null, YENI_YOL = 'sistem/yenisekme.js?v=c4d70a63', YENI_CSS = 'sistem/yenisekme.css?v=b265afc9';
   function gomuTur(u) {
     if (/\/index\.html\?okul=1(&kurum=[^&#]*)?$/.test(u)) return ogrenciMi() ? '' : 'okul';
     return /\/yenisekme\.html(\?g=[a-z-]+)?$/.test(u) ? 'yeni' : '';
@@ -888,7 +888,7 @@
       if (t.f !== f) return;
       var k = f.attachShadow({ mode: 'open' });
       k.innerHTML = '<link rel="stylesheet" href="' + YENI_CSS + '"><main class="yt" hidden dir="' + kac(document.documentElement.dir || 'ltr') + '"><h1 id="ytBaslik"></h1><div id="ytListe"></div></main>';
-      k.firstChild.onload = k.firstChild.onerror = function () { k.lastChild.hidden = false; };
+      k.firstChild.onload = k.firstChild.onerror = function () { k.querySelector('.yt').hidden = false; };
       t.yt = window.KidefYeniSekme.kur(k, (/\?.*$/.exec(t.gu) || [''])[0], true);
       k.addEventListener('click', function (e) { gomuTik(e, t); });
     }, function () {                                   /* betik gelmedi: sayfanın kendisi */

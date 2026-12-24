@@ -18,11 +18,25 @@ body>.yt{min-height:100vh;min-height:100dvh}
 
 .yt-k{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;padding:4px 2px;border-radius:20px;color:inherit;text-align:center;text-decoration:none;touch-action:manipulation}
 .yt-k i{display:flex;align-items:center;justify-content:center;width:var(--b);aspect-ratio:1;border-radius:26%;background:var(--r,#fff);color:#fff;box-shadow:0 2px 4px rgba(15,42,67,.12),0 8px 22px rgba(15,42,67,.12);transition:transform .16s ease}
-.yt-k i svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.yt-k i:not(.kart) svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* ana sayfa kartlarının kendi çizimleri */
 .yt-k i.kart{background:#fff}
 .yt-k i.kart.dolu{background:var(--r)}
-.yt-k i.kart svg{width:80%;height:80%;fill:revert-layer;stroke:revert-layer;stroke-width:revert-layer;stroke-linecap:revert-layer;stroke-linejoin:revert-layer}
+.yt-k i.kart.ton{background:linear-gradient(var(--r),var(--r)),#fff}
+.yt-k i.kart svg{width:78%;height:78%;overflow:visible;font-weight:400}
+.yt-k i.kart svg text{font-family:Arakom,Marhey,system-ui,sans-serif!important}
+.bekle i{visibility:hidden}
+/* ana sayfada kartı olmayanların hareketleri (öbürleri ana sayfanın stillerinden toplanır: yenisekme.js › hareketTopla) */
+.yt-bayrak{transform-box:fill-box;transform-origin:0 50%;animation:ytBayrak 2.6s ease-in-out infinite}
+@keyframes ytBayrak{0%,100%{transform:skewY(0) scaleX(1)}50%{transform:skewY(7deg) scaleX(.86)}}
+.yt-kt1,.yt-kt2,.yt-kt3{transform-box:fill-box;transform-origin:50% 100%;animation:ytKitap 3.6s ease-in-out infinite}
+.yt-kt2{animation-delay:.25s}.yt-kt3{animation-delay:.5s}
+@keyframes ytKitap{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
+.yt-yazi{stroke-dasharray:46;animation:ytYazi 4.2s ease-in-out infinite}
+@keyframes ytYazi{0%{stroke-dashoffset:46}55%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:46}}
+.yt-kalem{transform-box:fill-box;transform-origin:0 100%;animation:ytKalem 1.2s ease-in-out infinite}
+@keyframes ytKalem{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg) translateX(1.5px)}}
+.dusuk-guc [class^="yt-"]{animation:none!important}
 .yt-k img{height:min(30vh,240px);max-width:92%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;box-shadow:0 3px 12px rgba(15,42,67,.28);background:#dfe8ea;transition:transform .16s ease}
 .yt-k:hover i,.yt-k:hover img{transform:translateY(-3px)}
 .yt-k:active i,.yt-k:active img{transform:scale(.95)}
@@ -36,4 +50,4 @@ body>.yt{min-height:100vh;min-height:100dvh}
 /* dik */
 @media (orientation:portrait){.yt{--s:4;--b:min(72%,14vh)}.yt-iz{gap:26px 10px}.yt-k img{height:auto;width:80%}}
 @media (orientation:portrait) and (max-width:640px){.yt{--s:3;--b:min(76%,10.6vh);padding:12px 8px 14px;font-size:14px}.yt-iz{gap:11px 4px}.yt-k{gap:6px}.yt h1{margin:0 6px 12px;font-size:21px}}
-@media (prefers-reduced-motion:reduce){.yt *{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.yt *{transition:none!important;animation:none!important}}
