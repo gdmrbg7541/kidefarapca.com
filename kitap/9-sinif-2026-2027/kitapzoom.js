@@ -7731,6 +7731,7 @@
       var aE = L[i], QE = aE && aE.t === 'cevap' && dsCvMod(aE) ? dsCevapVeri(aE) : null;   /* EŞLEŞTİRME BEKLER (25.11.2026): eşleştirme bitmeden «birlikte» adım açılmaz */
       if (QE && QE.some(function (q) { return q && q.t === 'match'; }) && dsCvL(s, i).length < dsCvN(aE)) return;
       if (n.t === 'cevap' && n.sb) { dsSesSonuBekle(s, i); return; }   /* DİNLE SEÇ (30.11.2026): ses bitince açılır */
+      if (n.t === 'kaynak' && ((((kok.KITAP_VERI || {}).kaynak || [])[+n.k]) || {}).tur === 'video') return;   /* VİDEO KENDİLİĞİNDEN AÇILMAZ (24.12.2026, Padlet 6/3 s.104, 9/3 s.122, 146): yönergeye dokununca etkinlik görünür; video ileriyle ya da karekodla açılır */
       if (n.bas === 'ile' && !(typeof n.zm === 'number' && typeof L[i].zm === 'number' && n.zm - L[i].zm > 3)) { dsAdimaGit(i + 1, true); return; }   /* «BİRLİKTE» ZAMANDAN ÖNCE GELMEZ (09.12.2026): şeritte belirgin sonraysa beklenir */
       if (n.bas === 'sonra') {
         var gk = Math.max(0, Math.min(60, +n.gk || 0));
