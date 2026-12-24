@@ -4152,6 +4152,7 @@
         var zemin = new Image(), yazi = new Image(), gelen = 0, bozuk = false, kac = iki ? 2 : 1;
         var geldi = function () {
           if (bozuk || ++gelen < 2) return;
+          yuz._metinBirak = null;
           /* TEK ÖĞE (25.10.2026) — öğretmen: "bazı yazılar diğer sayfada da
              görünüyor". Yazılar ayrı bir <img> olarak yüzün üstüne konunca bazı
              tarayıcılarda (Safari) çevrilmiş yaprağın öbür yüzünde de
@@ -4166,8 +4167,15 @@
           img.src = yazi.src;
           yuz.dataset.metin = '1';
           yuz.dataset.zemin = String(kac);
+          sonraki();
         };
-        var gelmedi = function () { bozuk = true; yuz.dataset.metin = 'yok'; };
+        var gelmedi = function () { bozuk = true; yuz._metinBirak = null; yuz.dataset.metin = 'yok'; sonraki(); };
+        yuz._metinBirak = function () {                       /* uzağa atlandı: yarım kalan katman bırakılır */
+          bozuk = true; yuz._metinBirak = null;
+          zemin.onload = zemin.onerror = yazi.onload = yazi.onerror = null;
+          zemin.src = ''; yazi.src = '';
+          delete yuz.dataset.metin;
+        };
         zemin.onload = geldi; yazi.onload = geldi;
         zemin.onerror = function () {                         /* 2K'sı yoksa bugünkü zemin */
           if (kac === 2) { kac = 1; zemin.src = adres('zemin', no, '.webp'); return; }
@@ -4183,18 +4191,29 @@
         var no = basili(yuz), img = yuz.querySelector('img'), z2 = new Image();
         if (!img || !no || yok[no]) return;
         yuz.dataset.zemin = 'y';
-        z2.onload = function () { img.style.backgroundImage = zeminUrl(z2.src); yuz.dataset.zemin = '2'; };
-        z2.onerror = function () { yuz.dataset.zemin = 'x'; };   /* yok: bir daha denenmez */
+        yuz._zeminBirak = function () { yuz._zeminBirak = z2.onload = z2.onerror = null; z2.src = ''; yuz.dataset.zemin = '1'; };
+        z2.onload = function () { yuz._zeminBirak = null; img.style.backgroundImage = zeminUrl(z2.src); yuz.dataset.zemin = '2'; };
+        z2.onerror = function () { yuz._zeminBirak = null; yuz.dataset.zemin = 'x'; };   /* yok: bir daha denenmez */
         z2.src = adres('zemin2k', no, '.webp');
       }
+      /* YALNIZ YAKIN SAYFALAR (24.12.2026): önce açık sayfaların katmanı; iki yanınki onlar bitince (flip.acikHazir).
+         Aralığın (5 sayfa) dışında kalan yarım katman indirmesi bırakılır. */
+      function sonraki() { setTimeout(yakinlar, 0); flip.sirayiSur(); }
       function yakinlar() {                                  /* açık yayılım ve iki yanı */
         var a = Math.max(0, flip.c - 1), b = Math.min(flip.yapraklar.length - 1, flip.c + 1);
         var acik = acikYuzler();
+        flip.yapraklar.forEach(function (y) {
+          [y.children[0], y.children[1]].forEach(function (yz) {
+            if ((yz._metinBirak || yz._zeminBirak) && !flip.yakinMi(+yz.dataset.sayfa)) { if (yz._metinBirak) yz._metinBirak(); if (yz._zeminBirak) yz._zeminBirak(); }
+          });
+        });
+        acik.forEach(function (yz) { uygula(yz, ikiK(yz)); });
+        acik.forEach(yukselt);
+        if (!flip.acikHazir()) return;
         for (var i = a; i <= b; i++) {
           var y = flip.yapraklar[i];
-          if (y) [y.children[0], y.children[1]].forEach(function (yz) { uygula(yz, acik.indexOf(yz) >= 0 && ikiK(yz)); });
+          if (y) [y.children[0], y.children[1]].forEach(function (yz) { uygula(yz, false); });
         }
-        acik.forEach(yukselt);
       }
       var ykZ = 0;
       metinYukselt = function () {
