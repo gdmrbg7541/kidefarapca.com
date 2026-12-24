@@ -2600,3 +2600,67 @@ html:not(.yanli) header.ust { visibility: hidden; animation: kzUstGec 0s linear 
   .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) .kk-isler .kk-s { width: 27px !important; min-width: 27px !important; }
   .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) .kk-s.kk-tur { width: 28px !important; height: 28px !important; }
 }
+
+/* İKİ POPUP BİR ARADA (24.12.2026) — öğretmen: «kalem popup ı açıldığında diğer araçlar için de bi tuş açılsın … araçlar popup ın altında
+   kalem popup ı da tek tuşla açılıp kullanılabilir olmalı … klavye kısayolu kalem ve araçlarda». Alttaki popup öbürünün renginde. */
+.kk-sg.kk-gecg { gap: 2px; margin-left: 2px; padding-left: 6px; border-left: 1px solid #EBD5A8; }
+.kk-serit:not(.kk-kucuk):not(.kk-dikey) > .kk-gecg { order: 1; }
+.kk-serit.kk-arac-kip .kk-klv { display: none !important; }        /* araçlarda klavye zaten var */
+.kk-s.kk-ekd .kk-ce-n { font: 700 24px/1 'Amiri', 'Noto Naskh Arabic', serif; margin-top: -4px; }
+.kk-serit:not(.kk-arac-kip) .kk-s.kk-ekd:not(.secili) { color: #1E5BD8; }
+.kk-serit:not(.kk-arac-kip) .kk-s.kk-ekd.acik:not(.secili) { background: #DCEBFD; }
+.kk-serit.kk-arac-kip .kk-s.kk-ekd:not(.secili) { color: #8A5A12; }
+.kk-serit.kk-arac-kip .kk-s.kk-ekd.acik:not(.secili) { background: #FBEBC9; }
+.kk-serit.kk-arac-kip .kk-s.kk-ekd.secili, .kk-serit.kk-arac-kip .kk-s.kk-ekd.secili:hover { background: #fff !important; color: var(--kk-kr, #1E5BD8); box-shadow: inset 0 0 0 2.5px var(--kk-kr, #1E5BD8); }
+.kk-serit.kk-arac-kip.kk-fosta .kk-s.kk-ekd.secili { color: #7A5B00; box-shadow: inset 0 0 0 2.5px var(--kk-fr, #E0B400); }
+.kk-serit.kk-dikey .kk-ekd { grid-column: 1; grid-row: 3; }
+.kk-serit.kk-dikey .kk-klv { grid-column: 1; grid-row: 8; }
+.kk-serit.kk-dikey.kk-arac-kip .kk-ekd { grid-column: 3; grid-row: 8; justify-self: center; }
+.kk-ek { position: absolute; left: 0; top: 100%; z-index: 2; width: max-content; box-sizing: border-box; padding: 6px 8px; border-radius: 18px;
+  background: linear-gradient(180deg, #F7FBFF 0%, #E8F2FD 100%); color: #1E3A5F; border: 1px solid #C9DCF2;
+  box-shadow: 0 10px 26px rgba(20, 60, 110, .22), 0 2px 5px rgba(20, 60, 110, .10); animation: kkEkGir .16s ease-out; }
+.kk-ek[hidden] { display: none; }
+.kk-arac-kip > .kk-ek { background: linear-gradient(180deg, #FFFDF8 0%, #FFF5E2 100%); color: #4A3B22; border-color: #EED9AE;
+  box-shadow: 0 10px 26px rgba(92, 64, 14, .22), 0 2px 5px rgba(92, 64, 14, .10); }
+@keyframes kkEkGir { from { opacity: 0; } to { opacity: 1; } }
+.kk-ek > span { display: flex; align-items: center; gap: 4px; }
+.kk-ek > .kk-ek-ka, .kk-arac-kip > .kk-ek > .kk-ek-ar { display: none; }
+.kk-arac-kip > .kk-ek > .kk-ek-ka { display: flex; }
+.kk-eb { -webkit-appearance: none; appearance: none; margin: 0; padding: 0; border: 0; width: 46px; height: 46px; border-radius: 13px; flex: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; background: transparent; color: inherit; -webkit-tap-highlight-color: transparent; }
+.kk-eb svg { width: 27px; height: 27px; flex: none; }
+.kk-eb:hover { background: #D9E9FB; }
+.kk-eb:focus-visible { outline: 2px solid #1E5BD8; outline-offset: 1px; }
+.kk-eb .kk-ce-n { font: 700 34px/1 'Amiri', 'Noto Naskh Arabic', serif; margin-top: -7px; }
+.kk-eb[data-kk="ct"] { color: #188038; } .kk-eb[data-kk="cx"] { color: #D93025; }
+.kk-ek-ar .kk-eb.secili { background: #1E5BD8; color: #fff; }
+.kk-ek-ay { width: 1px; height: 28px; background: #EBD5A8; margin: 0 3px; flex: none; }
+.kk-ek-ka .kk-eb:hover { background: #FBEBC9; }
+.kk-eb.kk-et { background: #fff; color: var(--kk-kr, #1E5BD8); box-shadow: inset 0 0 0 1px #EEDDB9; }
+.kk-eb.kk-et.kk-et-f { color: #7A5B00; }
+.kk-eb.kk-et.secili { box-shadow: inset 0 0 0 2.5px var(--kk-sec, #1E5BD8); }
+.kk-eb.kk-et.kk-et-f.secili { box-shadow: inset 0 0 0 2.5px #E0B400; }
+.kk-eb.kk-er, .kk-ek-ka .kk-eb.kk-er:hover { width: 36px; height: 36px; border-radius: 50%; background: var(--kk); box-shadow: 0 1px 3px rgba(15, 23, 42, .25); }
+.kk-fosta .kk-eb.kk-er, .kk-fosta .kk-ek-ka .kk-eb.kk-er:hover { background: var(--kkf); }
+.kk-eb.kk-er.secili { box-shadow: inset 0 0 0 2.5px var(--kk), inset 0 0 0 5px #FFF8EA, 0 1px 3px rgba(15, 23, 42, .25); }
+.kk-fosta .kk-eb.kk-er.secili { box-shadow: inset 0 0 0 2.5px var(--kkf), inset 0 0 0 5px #FFF8EA, 0 1px 3px rgba(15, 23, 42, .25); }
+.kk-serit .kk-ek .kk-eb[data-kk="gez"] { display: inline-flex !important; }
+.kk-eb.kk-ew { width: 38px; }
+.kk-ew i { display: block; width: 22px; border-radius: 9px; background: currentColor; }
+.kk-ew .kk-w-i { height: 2px; } .kk-ew .kk-w-o { height: 4.5px; } .kk-ew .kk-w-k { height: 8px; }
+.kk-eb.kk-ew.secili { background: #fff; box-shadow: inset 0 0 0 2px var(--kk-sec, #1E5BD8); }
+.kk-serit.kk-dikey > .kk-ek > span { flex-direction: column; }
+.kk-serit.kk-dikey > .kk-ek .kk-ek-ay { width: 28px; height: 1px; margin: 3px 0; }
+@media (max-width: 640px) {       /* telefon: silgi, geri, ileri, araçlar ve klavye ikinci satırda; ikinci popup ekrana sığar */
+  .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) { flex-wrap: wrap !important; justify-content: center; border-radius: 20px; }
+  .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey)::before { display: block; order: 2; }
+  .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) > .kk-isler { order: 2; border-left: 0; padding-left: 0 !important; }
+  .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) > .kk-gecg { order: 2; margin-left: 6px; }
+  .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) > .kk-gecg .kk-s, .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) > .kk-isler .kk-s { width: 38px !important; height: 34px !important; border-radius: 11px; }
+  .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) > .kk-gecg .kk-s svg, .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) > .kk-isler .kk-s svg { width: 22px !important; height: 22px !important; }
+  .kk-ek { padding: 5px 6px; } .kk-ek > span { gap: 2px; }
+  .kk-eb { width: 40px; height: 40px; } .kk-eb svg { width: 24px; height: 24px; }
+  .kk-eb.kk-et { width: 34px; height: 34px; } .kk-eb.kk-er, .kk-ek-ka .kk-eb.kk-er:hover { width: 27px; height: 27px; } .kk-eb.kk-ew { width: 28px; height: 34px; }
+  .kk-ek-ay { margin: 0 1px; }
+}
+@media (prefers-reduced-motion: reduce) { .kk-ek { animation: none; } }

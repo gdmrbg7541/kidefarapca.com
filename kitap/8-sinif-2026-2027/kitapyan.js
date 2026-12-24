@@ -2134,7 +2134,7 @@
       if (false && u && !u.no && /s[öo]zl[üu]k/i.test(u.ad || '') && u.bas >= 1) isaret(u.bas + F, IK_SOZ,   /* SÖZLÜK İŞARETİ YOK (16.12.2026, öğretmen: «ilerleme çubuğunda aşağıdaki sözlük ikonu olmasın») */ 'Sözlük (s. ' + u.bas + ')', function () { git(u.bas + F); });
     });
     var ip = +H.getAttribute('data-ip');
-    if (ip >= 1) isaret(ip, IK_IP, 'İpli sayfa (kaldığım yer)', function () { var t = document.getElementById('tIpGit'); if (t) t.click(); else git(ip); });
+    if (ip >= 1) isaret(ip, IK_IP, 'Ayraç (kaldığım yer)', function () { var t = document.getElementById('tIpGit'); if (t) t.click(); else git(ip); });
     bolgeIsaretle();
   }
   /* ŞERİT KÜÇÜLT = YÜZEN İMLEÇ (11.12.2026) — öğretmen: «daraltınca kalem popup yüzme moduna geçmeli ve yazmamalı»:
