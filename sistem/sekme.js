@@ -61,7 +61,7 @@
   var EN_COK = 10, GRUP_EN = 20, SABIT_EN = 12;
   var CANLI_EN = (function () {
     var m = +navigator.deviceMemory || 8;
-    return m <= 4 ? 3 : 4;
+    return m <= 4 ? 3 : navigator.deviceMemory >= 8 && navigator.hardwareConcurrency >= 8 ? 6 : 4;
   })();
   var PROJE = 'kidefarapca-98f9c';
   var KOK = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '');                /* index.html ve tahta.html sitenin kökünde */
@@ -155,7 +155,7 @@
   var SIM_SINIF = '<path fill="#8A5232" stroke="#5C3418" stroke-width="1.4" d="M6 21.3V4a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 4v17.3z"/><path fill="#FFF6E3" stroke="none" d="M8.6 5.2h6.8v5H8.6z"/><path stroke="#5C3418" stroke-width="1.6" d="M4 21.3h16"/><circle cx="15.2" cy="14" r="1.2" fill="#FFC107" stroke="none"/>';      /* tek bir sınıfın sekmesi: okulun kapısı */
   var SIM_SAYFA = '<path d="M6 3h8l5 5v13H6ZM14 3v5h5"/>';
   function yerBul(u) {
-    var a = siteAdresi(u).replace(/(\?okul=1)&kurum=[^&#]*$/, '$1'), d = null;
+    var a = siteAdresi(u).replace(/(\?okul=1)&kurum=[^&#]*$/, '$1').replace('/kaliplartablosumobil.html', '/kaliplartablosu.html'), d = null;      /* telefonda tablo kendi sayfasına geçer */
     YER.forEach(function (y) { if (!d && siteAdresi(kok(y[0])) === a) d = y; });
     return d;
   }
@@ -207,6 +207,15 @@
       else if (a === 'sinif') { var s = sinifAl(t).split('|')[0]; t.krn = K.l.length ? K.s[s] || t.krn || 0 : 0; }
     });
     return l;
+  }
+  /* SINIFLA BİRLİKTE OKULU (Geylani, 24.12.2026: "anasayfada bi sınıfa tıklanırsa sekmelerde hem kurum svg si hem sınıf sekmesi
+     açılsın"): t sınıf sekmesiyse kurumunun okul sekmesi de açılır; sabit değilse eklenir. ekle(adres, ad) → sekme */
+  function okulAc(l, t, ekle) {
+    if (aile(t) !== 'sinif') return;
+    kurumYaz(l);
+    var o = l.filter(function (x, i) { return i && aile(x) === 'okul' && (x.krn || 0) === (t.krn || 0); })[0], K = kurumlar(), i = Math.max(0, (t.krn || 0) - 1);
+    if (!o) { var u = kurumYolu(K && K.l[i] || {}, i); o = ekle(u, sabitAd({ u: u })); }
+    o.acik = 1;
   }
   /* okul sayfasında yalnız o kurumun binası (çatısı sekmesinin renginde); no 0: hepsi */
   function kurumSuz(kap, id, no) {
@@ -689,7 +698,7 @@
         (acik.length ? '<form class="ks-kaydet"><input type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="' + kac(kd('ks.ornek', 'Grup adı, ör. 8-A Salı')) + '" aria-label="' + kac(kd('ks.grup_ad', 'Grup adı')) + '">' +
           '<button type="submit">' + kac(kd('ks.kaydet', 'Kaydet')) + '</button></form>' : '') +
         (kullanici() ? '' : '<p style="margin:10px 0 0">' + kac(kd('ks.girissiz', 'Giriş yapmadın: gruplar yalnız bu cihazda durur.')) + '</p>')) +
-        (ogt ? '<div class="ks-bolum"><h3>' + kac(kd('ks.sabit', 'Sabit sekmeler')) + '</h3><p>' + kac(kd('ks.sabit_ac', 'Seçtiklerin çubukta hep simge olarak durur.')) + '</p><div class="ks-yerler"></div></div>' +
+        (ogt ? '<div class="ks-bolum"><h3>' + kac(kd('ks.sabit', 'Sabit sekmeler')) + '</h3><p>' + kac(kd('ks.sabit_ac', 'Seçtiklerin çubukta simge olarak durur, site açılınca arkada hazır beklerler.')) + '</p><div class="ks-yerler"></div></div>' +
           (B.duzen ? '<details class="ks-bolum ks-duzen"><summary>' + kac(kd('ks.duzen', 'Ana sayfa düzeni')) + SIM.asagi + '</summary><p>' + kac(kd('ks.duzen_ac', 'Kategorileri tutup sürükle ya da oklarla taşı.')) + '</p><div class="ks-sirala"></div>' +
             '<button type="button" class="ks-satir" data-km="asil">' + SIM.yenile + kac(kd('ks.asil', 'Sitenin kendi sırasına dön')) + '</button></details>' : '') : '') +
         '<div class="' + (ogr ? '' : 'ks-bolum') + '">' + (TAM.olur() ? '<button type="button" class="ks-satir" data-km="tam">' + (TAM.acik() ? SIM.cik : SIM.tam) + kac(TAM.acik() ? kd('th.tam_cik', 'Tam ekrandan çık') : kd('th.tam_ekran', 'Tam ekran')) + '</button>' : '') +
@@ -805,7 +814,7 @@
 
   window.KidefSekmeCekirdek = {
     EN_COK: EN_COK, CANLI_EN: CANLI_EN, cubuk: cubukKur, tam: TAM, gecmis: gecmisYap, siteAdresi: siteAdresi, anasayfaMi: anasayfaMi,
-    adKisalt: adKisalt, yeniId: yeniId, YENI: 'yenisekme.html', ogrenciMi: ogrenciMi, ogretmenMi: ogretmenMi, sabitAd: sabitAd, gruplar: GRUP, stil: stilKur, YER: YER, aileDiz: aileDiz,
+    adKisalt: adKisalt, yeniId: yeniId, YENI: 'yenisekme.html', ogrenciMi: ogrenciMi, ogretmenMi: ogretmenMi, sabitAd: sabitAd, okulAc: okulAc, gruplar: GRUP, stil: stilKur, YER: YER, aileDiz: aileDiz,
     kurumlar: kurumlar, kurumYolu: kurumYolu, kurumSuz: kurumSuz, yerSim: yerSim, kurumRenk: kurumRenk,
     sonSinif: sonSinif, defterMi: defterMi, defterYolu: defterYolu, defterGecir: defterGecir
   };
@@ -1015,7 +1024,7 @@
     var i = SK.indexOf(t);
     if (ETKIN === id) { var d = bul(t.acan) || SK[i - 1] || ANA; sec(d.id); }
     uyut(t);
-    if (t.p) { t.acik = 0; t.u = t.p; t.dsnf = ''; t.ad = sabitAd({ u: t.p, ad: t.pad }); }                /* sabit sekme: simgesi kalır */
+    if (t.p) { t.acik = 0; t.u = t.p; t.dsnf = ''; t.ad = sabitAd({ u: t.p, ad: t.pad }); hazirla(); }                /* sabit sekme: simgesi kalır, sayfası arkada yeniden hazırlanır */
     else SK.splice(SK.indexOf(t), 1);
     ciz();
   }
@@ -1041,6 +1050,7 @@
     });
     SK = [ANA].concat(ilk, SK.slice(1).filter(function (t) { return !t.p; }));
     ciz();
+    if (o) hazirla();
   }
   GRUP.haber.push(sabitDiz);
   GRUP.haber.push(duzenUygula);
@@ -1092,11 +1102,37 @@
         if (bu !== no) return;
         sabitDiz(); duzenUygula();
         var o = ogretmenMi();
-        if (o) { setTimeout(function () { yeniYukle().catch(function () { }); onYukle(); }, 5000); GRUP.al().catch(function () { }); return; }                      /* başka cihazda değişen sabitler ve gruplar */
+        if (o) { setTimeout(function () { yeniYukle().catch(function () { }); onYukle(); }, 5000); hazirla(3000); GRUP.al().catch(function () { }); return; }                      /* başka cihazda değişen sabitler ve gruplar */
         if (u && n++ < 40) setTimeout(yokla, n < 10 ? 500 : 2000);
       })();
     });
   }
+  /* HAZIR BEKLEYENLER (Geylani, 24.12.2026: "ayarlardan hazır sekmeleri seçince index açıldığında o sekmeler arkaplanda açılsın,
+     hazırda dursun"): sabit sekmelerin sayfaları tek tek arkada yüklenir, çubukta simge kalır. Öndeki sayfaya her zaman yer
+     bırakılır (CANLI_EN - 1); sığmayanın ve zayıf cihazın dosyaları yalnız indirilir (onYukle). */
+  var HAZ = 0, OGE = null;
+  function zayif() { var b = navigator.connection || {}; return b.saveData || /2g/.test(b.effectiveType || '') || document.documentElement.classList.contains('dusuk-guc'); }
+  function hazirla(ms) {
+    clearTimeout(HAZ);
+    HAZ = setTimeout(function () {
+      if (AY.kapali || !ogretmenMi() || zayif() || SK.filter(function (x) { return x.f && !x.g; }).length >= CANLI_EN - 1) return;
+      var t = SK.filter(function (x) { return x.p && !x.f && !gomuTur(x.u) && x.id !== ETKIN; })[0];
+      if (!t) return;
+      cerceveAc(t); ciz();
+      var bitti = 0, sonra = function () { if (!bitti) { bitti = 1; hazirla(900); } };
+      t.f.addEventListener('load', sonra); setTimeout(sonra, 15000);
+    }, ms || 2500);
+  }
+  /* arkada yüklenen sayfa kendi kutusunu odaklarsa yazılan yer kaybolmasın */
+  document.addEventListener('focusin', function (e) { if (e.target.localName !== 'iframe') OGE = e.target; });
+  window.addEventListener('blur', function () {
+    setTimeout(function () {
+      var a = document.activeElement;
+      if (!a || a.localName !== 'iframe' || !a.classList.contains('ks-cerceve') || !a.classList.contains('gizli')) return;
+      a.blur(); window.focus();
+      if (OGE && OGE.isConnected) try { OGE.focus({ preventScroll: true }); } catch (e) { }
+    }, 0);
+  });
   /* yeni sekme (ya da aynı adres / aynı ad açıksa o sekme) */
   function ac(u, s) {
     s = s || {};
@@ -1113,6 +1149,7 @@
       t = { id: yeniId(), u: u, ad: adKisalt(s.ad) || sabitAd({ u: u }), isim: isim, acan: ETKIN, f: null, son: 0 };
       SK.push(t);
     }
+    okulAc(SK, t, function (a, ad) { var o = { id: yeniId(), u: a, ad: ad, isim: '', acan: 'ana', f: null, son: 0 }; SK.push(o); return o; });
     if (!s.arkada) {
       sec(t.id);
       if (AY.tam !== false) TAM.ac().catch(function () { });
