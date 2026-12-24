@@ -55,7 +55,7 @@
 <script src="sistem/rol.js?v=c2c8fb6a"></script>
 <!-- DENEME HAKLARI (24.10.2026): PDF indir ve Geçmiş — destek vermeyen öğretmene 5 deneme, bir kez (25.10.2026) -->
 <script src="sistem/hak.js?v=91bef842"></script>
-<script src="sistem/yazisayfasi.js?v=236a6e3b"></script>
+<script src="sistem/yazisayfasi.js?v=571f0fb7"></script>
 <script src="sistem/defterizle.js?v=f6adb08d"></script>
 <script>
 (function () {
@@ -160,6 +160,9 @@
   }
   var sinif = param('sinif').replace(/[^0-9A-Za-z_x]/g, '').slice(0, 26);
   var sube = param('sube').slice(0, 40), seviye = param('seviye').slice(0, 60);
+  /* SEKMELERDEN (24.12.2026): defter.html?okl=<seviye>&okc=<sınıf> — açık sınıfın defteri; girişten sonra deftere çevrilir */
+  var okl = param('okl').slice(0, 80), okc = param('okc').slice(0, 80);
+  if (!sinif && okl && okc) sinif = 'genel';
   if (!sinif) { goster('Sınıf belli değil', 'Defter, ana sayfada Sınıflarım\'dan bir sınıf açıp sağ alttaki Defter simgesine basınca açılır.'); return; }
   document.title = 'Defter' + (sube ? ' · ' + sube : (/^\d+$/.test(sinif) ? ' · ' + sinif + '. sınıf' : '')) + ' — Kidef Arapça';
   try { if (!firebase.apps.length) firebase.initializeApp(AYAR); } catch (e) { goster('Bağlantı kurulamadı', 'Sayfayı yenileyip tekrar dene.'); return; }
@@ -177,9 +180,19 @@
       window.appState = window.appState || {};
       window.appState.userRole = rol === 'admin' ? 'admin' : 'teacher';
       window.appState.currentUserName = (o && o.isim) || u.displayName || '';
-      document.getElementById('dfBekle').hidden = true;
-      var acildi = window.KidefYaziSayfasi && window.KidefYaziSayfasi.tekBasina({ sinif: sinif, sube: sube, seviyeAd: seviye });
-      if (!acildi) goster('Defter açılamadı', 'Sayfayı yenileyip tekrar dene.');
+      var ac = function () {
+        document.getElementById('dfBekle').hidden = true;
+        var acildi = window.KidefYaziSayfasi && window.KidefYaziSayfasi.tekBasina({ sinif: sinif, sube: sube, seviyeAd: seviye });
+        if (!acildi) goster('Defter açılamadı', 'Sayfayı yenileyip tekrar dene.');
+      };
+      if (!okl || !okc || !window.KidefYaziSayfasi) { ac(); return; }
+      var coz = function (b) {                                 /* sınıf bulunamadıysa genel defter */
+        sinif = b ? b.sinif : 'genel'; sube = b ? b.sube : ''; seviye = b ? b.seviyeAd : 'Genel defter';
+        try { history.replaceState(history.state, '', window.KidefYaziSayfasi.adres({ sinif: sinif, sube: sube, seviyeAd: seviye })); } catch (e) { }
+        document.title = 'Defter' + (sube ? ' · ' + sube : '') + ' — Kidef Arapça';
+        ac();
+      };
+      window.KidefYaziSayfasi.sinifBul(okl, okc).then(coz, function () { coz(null); });
     });
   });
 })();
