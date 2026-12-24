@@ -2394,7 +2394,7 @@
     p.className = 'ua-mod-pen' + (ilk ? ' ua-mod-ilk' : ''); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Kitap modu');
     p.innerHTML = '<div class="ua-mod-kutu"><div class="ua-mod-ust"><span>' + (ilk ? 'Bu kitabı nasıl kullanmak istersiniz?' : 'Kitap modu') + '</span>' +
       '<button type="button" class="ua-mod-x" aria-label="Kapat" title="Kapat"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>' +
-      '<div class="ua-mod-kartlar">' + modKart('sunum', ilk ? false : !basit, ilk) + modKart('basit', ilk ? true : basit, ilk) + '</div>' +
+      '<div class="ua-mod-kartlar">' + modKart('basit', ilk ? true : basit, ilk) + modKart('sunum', ilk ? false : !basit, ilk) + '</div>' +   /* basit solda, sunum sağda (24.12.2026, öğretmen) */
       '<div class="ua-mod-alt">' + (ilk ? 'Seçiminiz bu kitap için hatırlanır (girişliyseniz hesabınızda da); bir daha sorulmaz. Pencereyi kapatırsanız basit modla açılır. Sol menüdeki mod düğmesinden istediğiniz zaman değiştirebilirsiniz.'
         : 'Mod bu kitapta hatırlanır; ayarlar bu cihazdaki bütün kitaplarda geçerli.') + '</div></div>';
     function kapat() { if (p.parentNode) p.parentNode.removeChild(p); document.removeEventListener('keydown', esc, true); }
