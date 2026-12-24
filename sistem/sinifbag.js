@@ -158,6 +158,8 @@
     /* ----------------------------------------------------- PERDE ---- */
     function perdeAc(bilgi) {
         if (document.getElementById(PERDE_ID)) return;
+        /* Sayfa yüklenirken ayrı perde açılmaz: ana sayfanın açılış ekranı sınıfın adıyla durur (24.12.2026, index.html › KidefAcilis). */
+        if (window.KidefAcilis && KidefAcilis.tut(bilgi.ad, bilgi.kurum)) return;
 
         var s = document.createElement('style');
         s.id = 'sbPerdeStil';
@@ -221,6 +223,7 @@
     }
 
     function perdeKapa() {
+        if (window.KidefAcilis) KidefAcilis.birak();
         var p = document.getElementById(PERDE_ID);
         if (!p) return;
         p.classList.add('sb-kalk');
