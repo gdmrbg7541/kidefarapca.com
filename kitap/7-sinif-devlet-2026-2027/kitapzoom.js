@@ -9262,7 +9262,7 @@
       var fark = icFark(), KV = kok.KITAP_VERI, U = (KV && Array.isArray(KV.uniteler)) ? KV.uniteler : [];
       function say(f1, f2) { return P.filter(function (p) { return p >= f1 && p <= f2; }).length; }
       function isaret(el, n) {
-        var i = document.createElement('span'); i.className = 'tders'; i.textContent = '▶ ' + n;
+        var i = document.createElement('span'); i.className = 'tders'; i.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 .5 L9 5 L1.5 9.5 Z"/></svg>' + (+n);
         i.title = 'Ders adımı olan sayfa: ' + n; el.appendChild(i);
       }
       U.forEach(function (u) {
@@ -11367,3 +11367,112 @@
     });
   };
 })(window);
+
+/* İÇİNDEKİLER GÖRSELLERİ BAŞ (24.12.2026) — üretilen blok: _kaynak/uretici/icindekiler/ */
+(function (kok) {
+  /* Öğretmen: «içindekiler kısmı hiç şık değil, yazı boyutu büyük olsun, yazıdan önce o ünite başlığıyla ilgili animasyonlu svg ler olsun».
+     Veri: kitabın yanındaki icsvg.js (icSvgKur.py üretir; yalnız bu kitabın görselleri). Pencere ilk açılınca okunur; görsel ancak
+     ekrana girince çizilir, ekrandan çıkınca ya da pencere kapanınca durur (tahtadaki zayıf bilgisayar yorulmasın).
+     Dosya yoksa eski numara kutuları kalır. Satırları uygulama.js ve 13. bölüm kurar; burası yalnız süsler. */
+  var D = kok.document; if (!D || kok.KitapIcSvg) return;
+  var V = null, durum = 0, sayac = 0, gozcu = null;                    /* durum: 0 okunmadı · 1 okunuyor · 2 hazır · 3 yok */
+  var RENK = ['#2563EB', '#B45309', '#047857', '#7C3AED', '#BE185D', '#0E7490', '#C2410C', '#4338CA'];
+  function dizi(l) { return [].slice.call(l); }
+  function liste() { return D.getElementById('tocListe'); }
+  function duragan() {
+    try { return kok.matchMedia('(prefers-reduced-motion: reduce)').matches || D.documentElement.classList.contains('dusuk-guc'); } catch (e) { return false; }
+  }
+  function saydam(h, a) { var n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  function el(ad, sinif, yazi) { var e = D.createElement(ad); e.className = sinif; if (yazi) e.textContent = yazi; return e; }
+
+  /* ---- görseller */
+  function yukle() {
+    if (durum) return; durum = 1;
+    function bitti() { V = kok.KITAP_ICSVG || null; durum = V && V.svg ? 2 : 3; if (durum === 3) { var l = liste(); if (l) l.classList.add('ik-yok'); } else gorunenleri(); }
+    if (kok.KITAP_ICSVG) return bitti();
+    var d = new Date(), s = D.createElement('script');
+    s.src = new URL('icsvg.js?t=' + (location.protocol === 'file:' ? Date.now() : '' + d.getFullYear() + (d.getMonth() + 1) + d.getDate()), location.href).href;
+    s.onload = s.onerror = bitti; D.head.appendChild(s);
+  }
+  function kimlik(k) {
+    var a = k.getAttribute('data-ik').split('|');                      /* kapak · u|sayfa · k|yaprak|sıra · h|başlık */
+    if (a[0] === 'kapak') return V.kapak;
+    var x = (V[a[0]] || {})[a[1]];
+    return a[0] === 'k' ? (x || [])[+a[2]] : x;
+  }
+  function ciz(k) {
+    if (k.firstChild) return;
+    var ad = kimlik(k), s = ad && V.svg[ad]; if (!s) { k.classList.add('ik-bos'); return; }
+    s = s.split('ks-' + ad + '-').join('ik' + (++sayac) + '-');         /* aynı görsel iki satırda: id'ler çakışmasın */
+    k.innerHTML = s.replace('<svg', '<svg aria-hidden="true" focusable="false"');
+  }
+  function oynat(k, oyna) {
+    var s = k.querySelector('svg'); if (!s) return;
+    oyna = oyna && !duragan(); k.classList.toggle('ik-dur', !oyna);
+    try { if (oyna) s.unpauseAnimations(); else s.pauseAnimations(); } catch (e) { }
+  }
+  function goster(k, gorunur) {
+    k._gor = gorunur;
+    if (gorunur && durum === 0) yukle();
+    if (gorunur && durum === 2) ciz(k);
+    oynat(k, gorunur);
+  }
+  function gorunenleri() { var l = liste(); if (l) dizi(l.querySelectorAll('.ik-g')).forEach(function (k) { if (k._gor) goster(k, true); }); }
+  function kutu(anahtar) {
+    var k = el('span', 'ik-g'); k.setAttribute('data-ik', anahtar); k.setAttribute('aria-hidden', 'true');
+    if (!gozcu && kok.IntersectionObserver) gozcu = new IntersectionObserver(function (L) { L.forEach(function (x) { goster(x.target, x.isIntersecting); }); }, { rootMargin: '60px 0px' });
+    if (gozcu) gozcu.observe(k); else k._gor = true;
+    return k;
+  }
+
+  /* ---- satırlar */
+  function basligiBol(e, kalip) {                                       /* «1. Ünite: Merhaba» → küçük «1. Ünite» + büyük «Merhaba» */
+    var t = e && e.firstChild; if (!t || t.nodeType !== 3) return;
+    var m = kalip.exec(t.nodeValue), p = D.createDocumentFragment();
+    if (m) p.appendChild(el('span', 'ik-no', m[1]));
+    p.appendChild(el('span', 'ik-ad', m ? m[2] : t.nodeValue)); e.replaceChild(p, t);
+  }
+  function susle() {
+    var l = liste(); if (!l) return;
+    l.classList.add('ik-liste');
+    var U = (kok.KITAP_VERI && kok.KITAP_VERI.uniteler) || [], renk = '#475569', sira = 0, sayi = {};
+    dizi(l.children).forEach(function (b) {
+      if (b.classList.contains('tunite')) {
+        var git = b.getAttribute('data-git'), u = U.filter(function (x) { return String(x.bas) === git; })[0];
+        renk = u && u.renk ? u.renk : (u && u.no ? RENK[sira++ % RENK.length] : '#475569');
+        if (!b.querySelector('.ik-g')) {
+          b.insertBefore(kutu(git === 'kapak' ? 'kapak' : 'u|' + git), b.firstChild);
+          basligiBol(b.querySelector('.mt b'), /^(\d+\. Ünite): (.+)$/);
+        }
+      } else if (b.classList.contains('tkonular')) {
+        dizi(b.querySelectorAll('.tkonu')).forEach(function (t) {
+          var f = t.getAttribute('data-konu-f'), n = sayi[f] = sayi[f] === undefined ? 0 : sayi[f] + 1;
+          if (t.querySelector('.ik-g')) return;
+          t.insertBefore(kutu('k|' + f + '|' + n), t.firstChild);
+          basligiBol(t.querySelector('.ad'), /^(\d+\. Ders): (.+)$/);
+        });
+      } else if (b.classList.contains('unite')) {                       /* Kidef Arapça'nın kendi listesi */
+        var h = b.querySelector('h3'), y = h && !h.querySelector('.ik-g') ? dizi(h.childNodes).filter(function (x) { return x.nodeType === 3; }).map(function (x) { return x.nodeValue; }).join('').trim() : '';
+        renk = RENK[sira++ % RENK.length];
+        if (y) h.insertBefore(kutu('h|' + y.replace(/^Metin Tahlili · /, '').replace(/^(\d+\. Sınıf).*$/, '$1')), h.firstChild);
+      }
+      b.style.setProperty('--ik', renk); b.style.setProperty('--ik-a', saydam(renk, .07)); b.style.setProperty('--ik-b', saydam(renk, .2));
+    });
+    if (!gozcu) { yukle(); if (durum === 2) gorunenleri(); }
+  }
+  function simdiyeKaydir() {                                            /* pencere açılınca okunan ünite / ders görünsün */
+    var l = liste(), g = l && l.parentNode; if (!g) return;
+    var b = l.querySelector('.tkonular:not(.tk-kapali) .tkonu.simdi') || l.querySelector('.tunite.simdi'); if (!b) return;
+    var r = b.getBoundingClientRect(), a = g.getBoundingClientRect();
+    g.scrollTop += r.top - a.top - Math.max(0, (a.height - r.height) / 2);
+  }
+  function kur() {
+    var l = liste(); if (!l) return;
+    susle();
+    new MutationObserver(susle).observe(l, { childList: true });        /* 13. bölüm ve arama satırları yeniden kurar */
+    var t = D.getElementById('tIcindekiler'); if (t) t.addEventListener('click', function () { setTimeout(simdiyeKaydir, 0); });
+  }
+  kok.KitapIcSvg = { susle: susle, durum: function () { return durum; } };
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', kur); else kur();
+})(window);
+/* İÇİNDEKİLER GÖRSELLERİ SON */
