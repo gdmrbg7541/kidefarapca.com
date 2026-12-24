@@ -266,7 +266,13 @@
     var u = kullanici();
     if (!u || !yetkili()) return Promise.resolve(false);           /* öğrencinin kaydı yok */
     var b = D.liste[CID], sil = silDeger();
-    if (!b || !sil) return Promise.resolve(false);
+    if (!sil) return Promise.resolve(false);
+    /* kumanda listesindeki cevabı da geri alınır: çıkan cihaz (adsız olsa da) öbür cihazda hemen düşer (25.12.2026) */
+    D.kapaniyor = true;
+    setTimeout(function () { D.kapaniyor = false; }, 8000);           /* çıkış olmadıysa yeniden cevap verir */
+    var y = {}; y['tahtaYanit.' + CID] = sil;
+    var geri = guncelle(u.uid, y);
+    if (!b) return zamanAsimi(geri, 1500);
     if (b.kaldir) return zamanAsimi(alanYaz(u.uid, sil), 1500);         /* başka cihazdan kaldırıldı: kayıt tamamen gider (09.12.2026) */
     if (adliMi(b, CID) && ozelAd()) {
       var g = {}, simdi = Date.now();
@@ -421,7 +427,7 @@
         D.yeniGiris = !!(uid && D.sonDurum === null);
         if (D.yeniGiris) D.taze = true;                  /* oturum numarası bu girişte yeniden alınır */
         D.sonDurum = uid;
-        D.cikiyor = false;
+        D.cikiyor = false; D.kapaniyor = false;
         if (uid !== D.uid) { D.uid = uid; dinle(uid ? u : null); }
         if (!uid) { pencereKapat(); kapatildiBildir(); yerelSil(ANAHTAR_NO); D.taze = false; }
         arayuzTazele();
