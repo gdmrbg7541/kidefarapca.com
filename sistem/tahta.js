@@ -2667,7 +2667,7 @@
   SK.et = SK.l[0];
   function skVar() { return !!CEK && !CANLI; }
   function skBul(id) { for (var i = 0; i < SK.l.length; i++) if (SK.l[i].id === id) return SK.l[i]; return null; }
-  function skJson() { return JSON.stringify(SK.l.map(function (t) { return [t.id, t.u, t.ad || '', t.p || '', t.acik ? 1 : 0, t.snf ? 1 : 0]; })); }
+  function skJson() { return JSON.stringify(SK.l.map(function (t) { return [t.id, t.u, t.ad || '', t.p || '', t.acik ? 1 : 0, t.snf ? 1 : 0, t.krn || 0]; })); }
   function skBelgeninki(d) {
     if (!d || !skVar()) return null;
     for (var i = 0; i < SK.l.length; i++) { try { if (SK.l[i].f && SK.l[i].f.contentDocument === d) return SK.l[i]; } catch (e) { } }
@@ -2848,7 +2848,7 @@
     var y = g.slice(0, 30).map(function (x) {
       var t = skBul(String(x[0])), u = CEK.siteAdresi(x[1]) || '/index.html';
       if (!t) t = skYeni(String(x[0]), u, '', '', 0);
-      t.u = u; t.ad = String(x[2] || '').slice(0, 60); t.p = CEK.siteAdresi(x[3] || '') && x[3] ? CEK.siteAdresi(x[3]) : ''; t.acik = x[4] ? 1 : 0; t.snf = x[5] ? 1 : 0;
+      t.u = u; t.ad = String(x[2] || '').slice(0, 60); t.p = CEK.siteAdresi(x[3] || '') && x[3] ? CEK.siteAdresi(x[3]) : ''; t.acik = x[4] ? 1 : 0; t.snf = x[5] ? 1 : 0; t.krn = +x[6] || 0;
       return t;
     });
     if (!y.some(function (t) { return t.id === onde; })) return;
@@ -2881,7 +2881,7 @@
   function skArayuz() {
     if (!skVar() || SK.cb) return;
     SK.cb = CEK.cubuk({
-      liste: function () { return SK.l.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== SK.et && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p, snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf }; }); },
+      liste: function () { return SK.l.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== SK.et && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p, snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, krn: t.krn }; }); },
       etkin: function () { return SK.a; }, sec: skSec, kapat: skKapat,
       yeni: function () { if (skKontrol()) skAc(CEK.YENI); },
       grupAc: function (l) {
@@ -2897,6 +2897,11 @@
     });
     if (CIHAZ === 'bilgisayar') {
       CEK.gruplar.haber.push(skSabit);
+      window.addEventListener('storage', function (e) {        /* çerçevedeki sayfa sınıf listesini indirdi: kurumlar belli oldu */
+        if (e.key !== 'schoolData' && e.key !== 'kidefSiniflarimSahip') return;
+        var k = JSON.stringify(CEK.kurumlar());
+        if (k !== SK.kurum) { SK.kurum = k; skSabit(); }
+      });
       skSabit();
       CEK.gruplar.al().catch(function () { });
     }
