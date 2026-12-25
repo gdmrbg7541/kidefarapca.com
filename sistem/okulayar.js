@@ -5,13 +5,14 @@
    bi tasarım bütünlüğünde olsun".
    Kurum › seviye › şube iç içe, aynı satır biçimiyle. Her basamakta: ad, arşiv, silme, altındakiler ve ekleme. Seviyede
    ayrıca ödev, sınav, kura ve davranış ayarları (hesap/listelerim.js › lvlIzgara / lvlDoldur / saveLvlConfig).
-   Her basamakta tek satır açık durur. Veri hesap/listelerim.js'in `data`sıdır; silme ve arşiv oradaki işlevlerle
+   Her basamakta tek satır açık durur; seviyenin şubeleri de kapalı gelen bir satırdır, başka seviyeye geçince her şey
+   kapanır (Geylani: "okul ayarında şubeler de kapalı akordiyon olsun"). Veri hesap/listelerim.js'in `data`sıdır; silme ve arşiv oradaki işlevlerle
    (şifre + onay) yapılır, sonucu saat() izler: ağaç değişince hem akordiyon hem okul çizimi yenilenir.
      KidefOkulAyar.ac(kurumId?, seviyeId?)  ·  KidefOkulAyar.kapat()
    ====================================================================== */
 (function () {
     'use strict';
-    var ID = 'llOkulAyar', acik = { k: null, l: null, c: null }, notDugum = null, notL = null, kirli = false, bekci = null, iz = '';
+    var ID = 'llOkulAyar', acik = { k: null, l: null, s: false, c: null }, notDugum = null, notL = null, kirli = false, bekci = null, iz = '';
 
     function kok() { return document.getElementById(ID); }
     function kac(s) { return behKacis(s); }
@@ -68,9 +69,9 @@
             cs.forEach(function (c) { var_[sade(l.classes[c].name)] = 1; });
             var harf = !no ? [] : 'ABCDEFGHIJKL'.split('').filter(function (h) { return !var_[no + h]; }).slice(0, 4)
                 .map(function (h) { return [no + h, no + h]; });
-            return kimlik('Seviye adı', l.name) + altBas('Şubeler') +
-                cs.map(function (c) { return sinifHtml(lId, c); }).join('') +
-                ekle('sinif', 'Şube ekle', harf, 'Başka ad') +
+            return kimlik('Seviye adı', l.name) + satir('subeler', lId, 'Şubeler', cs.length + ' şube', acik.s, function () {
+                return cs.map(function (c) { return sinifHtml(lId, c); }).join('') + ekle('sinif', 'Şube ekle', harf, 'Başka ad');
+            }) +
                 altBas('Not ayarları', 'bu seviyenin bütün şubelerinde geçerli') + '<div class="oa-not-yuva"></div>';
         });
     }
@@ -82,7 +83,8 @@
             return (kId === 'GENEL' ? '' : kimlik('Okul adı', ad)) + altBas('Seviyeler') +
                 ls.map(seviyeHtml).join('') +
                 ekle('seviye', 'Seviye ekle', [5, 6, 7, 8, 9, 10].filter(function (n) { return !var_[n]; })
-                    .map(function (n) { return [n, n + '. sınıf']; }), 'Başka ad');
+                    .map(function (n) { return [n, n + '. sınıf']; }), 'Başka ad') +
+                (KidefOkulGorsel.elle(kId) ? '<button type="button" class="oa-tus oa-diz" data-is="diz">Kapıları kendiliğinden sırala</button>' : '');
         });
     }
 
@@ -140,13 +142,21 @@
     function kaydet() { save(); yenile(); }
     function katla(tur, id) {
         if (tur === 'sinif') { acik.c = acik.c === id ? null : id; ciz(); return; }
+        if (tur === 'subeler') { acik.s = !acik.s; acik.c = null; if (acik.s) kartAc(null); ciz(); return; }
         birak(function () {
             notDugum = null;
             if (tur === 'seviye') acik.l = acik.l === id ? null : id;
             else { acik.k = acik.k === id ? null : id; acik.l = null; }
-            acik.c = null;
+            acik.s = false; acik.c = null;
             ciz();
             gorunsun();
+        });
+    }
+    /* seviyenin bölümlerinden (şubeler, not kartları) biri açık durur */
+    function kartAc(kart) {
+        [].forEach.call(notDugum ? notDugum.querySelectorAll('.lvl-kart') : [], function (x) {
+            x.classList.toggle('acik', x === kart);
+            x.querySelector('.oa-bas').setAttribute('aria-expanded', String(x === kart));
         });
     }
     function gorunsun() {
@@ -185,7 +195,7 @@
             return;
         }
         birak(function () {
-            notDugum = null; acik.c = null;
+            notDugum = null; acik.s = false; acik.c = null;
             if (tur === 'kurum') {
                 if (!data.kurumlar) data.kurumlar = {};
                 acik.k = 'K' + Date.now(); acik.l = null;
@@ -193,7 +203,7 @@
                 kaydet();
             } else {
                 var s = llSeviyeKur(acik.k, /^\d+$/.test(deger) ? parseInt(deger, 10) : deger);
-                if (s) acik.l = s.lId;
+                if (s) { acik.l = s.lId; acik.s = true; }                 /* yeni seviye: sıradaki iş şubeleri */
                 yenile();
             }
             gorunsun();
@@ -219,13 +229,11 @@
         if (is === 'kapat') kapat();
         else if (is === 'katla') katla(tur, id);
         else if (is === 'kart') {
-            var ac = !b.parentNode.classList.contains('acik');
-            [].forEach.call(notDugum.querySelectorAll('.lvl-kart'), function (x) {
-                var bu = ac && x === b.parentNode;
-                x.classList.toggle('acik', bu);
-                x.querySelector('.oa-bas').setAttribute('aria-expanded', String(bu));
-            });
+            var kart = b.parentNode.classList.contains('acik') ? null : b.parentNode;
+            kartAc(kart);
+            if (kart && acik.s) { acik.s = false; acik.c = null; ciz(); }
         }
+        else if (is === 'diz') { KidefOkulGorsel.sifirla(id); ciz(); }
         else if (is === 'ad') adKaydet(tur, id, b.parentNode.querySelector('.oa-ad'));
         else if (is === 'ekle') ekleIs(b.closest('.oa-ekle'), b);
         else if (is === 'not') notKaydet();
@@ -257,7 +265,7 @@
         var ks = Object.keys(kurumlar()), k = kok();
         if (k) k.remove();
         notDugum = null; kirli = false;
-        acik = { k: kId || (ks.length === 1 ? ks[0] : null), l: lId || null, c: null };
+        acik = { k: kId || (ks.length === 1 ? ks[0] : null), l: lId || null, s: !!lId, c: null };
         k = document.createElement('div');
         k.id = ID;
         k.innerHTML = '<div class="oa-kutu" role="dialog" aria-modal="true" aria-labelledby="oaBas"><div class="oa-ust"><h3 id="oaBas">Okul ayarları</h3>' +

@@ -155,6 +155,8 @@
             ' stroke-width="2.8" stroke-linecap="round"/></svg>' +
             '<span>' + (bos ? n + '. sınıf ekle' : 'Şube ekle') + '</span></button>';
     }
+    /* raf binanın altında: bina bir görsel gibi küçültülüp yaklaştırılıyor (sistem/okulgorsel.js), raf okunur boyda kalsın */
+    function rafKoy(row, kap) { row.closest('.okul-gorsel').insertAdjacentElement('afterend', kap); }
     function bosMu(row, n) { var t = tusu(row, n); return !!(t && t.classList.contains('bos')); }
     function kur(row, n) {
         var kap = document.createElement('div');
@@ -166,7 +168,7 @@
                 'Öğretmen dosyası, zümre tutanakları ve mevzuat — okul geneli belgeler.') +
                 '<div class="ih-genel-dok"><div class="ihsec-item ihsec-bassiz"><div class="ihsec-panel">' +
                 '<div class="ihsec-panel-in"></div></div></div></div>';
-            row.appendChild(kap);
+            rafKoy(row, kap);
             var d = document.getElementById('dokAccordion');
             var ic = kap.querySelector('.ihsec-panel-in');
             if (d) {
@@ -185,7 +187,7 @@
             kap.innerHTML = plaka(n + '. Sınıf Kitaplığı',
                 'Bu seviyede henüz sınıfın yok. Materyaller sınıf ekleyince açılır; kapıyı açınca ' +
                 'kitaplık sınıfın içinde hazır olur, «Nerde kalmıştık?» orada tutulur.', ekleTusu(row, n));
-            row.appendChild(kap);
+            rafKoy(row, kap);
             return kap;
         }
         /* KAPIDAN MATERYAL (02.11.2026): sınıfı olan seviyenin rafı (belgeler,
@@ -302,8 +304,9 @@
         });
         return bul;
     }
-    /* Not, satırın içinde rakamın altında; satırın dışına taşmaz, oku rakamı gösterir. */
+    /* Not, görselin üstünde rakamın altında (küçültülmez); dışına taşmaz, oku rakamı gösterir. */
     function notGoster(row, tus) {
+        row = row.closest('.okul-gorsel');
         var not = document.createElement('span');
         not.className = 'kd-kapi-not';
         not.setAttribute('role', 'status');
@@ -315,11 +318,10 @@
         row.appendChild(not);
         try {
             var rr = row.getBoundingClientRect(), tr = tus.getBoundingClientRect();
-            var z = rr.width / row.offsetWidth || 1;                /* okul sekmesinde bina küçültülmüş olabilir (sistem/sekme.js › okulSigdir) */
-            var w = not.offsetWidth, orta = (tr.left + tr.width / 2 - rr.left) / z;
-            var sol = Math.max(4, Math.min(rr.width / z - w - 4, orta - w / 2));
+            var w = not.offsetWidth, orta = tr.left + tr.width / 2 - rr.left;
+            var sol = Math.max(4, Math.min(rr.width - w - 4, orta - w / 2));
             not.style.left = Math.round(sol) + 'px';
-            not.style.top = Math.round((tr.bottom - rr.top) / z + 10) + 'px';
+            not.style.top = Math.round(tr.bottom - rr.top + 10) + 'px';
             not.style.setProperty('--ok', Math.round(orta - sol) + 'px');
         } catch (e) { }
         return not;

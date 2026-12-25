@@ -11,6 +11,7 @@ const lisans = require('./lisans');
 const { sifreOzeti, Kilit } = require('./kilit');
 const { Indirmeler } = require('./indirmeler');
 const { siteSecimi } = require('./siteayna');
+const P = require('./parcalar');
 const { sahipOzeti, sifrele, coz } = require('./gizle');
 const A = require('./ayar');
 
@@ -24,6 +25,8 @@ class Uygulama {
     this.hesap = this.hesap || new Hesap(this.getir);
     this.kayit = this.depo.oku() || {};
     if (!this.kayit.rastgele) { this.kayit.rastgele = crypto.randomUUID(); this.depo.yaz(this.kayit); }
+    /* bölümlere ayrılmadan önceki kayıt: 5 ve 6. sınıfın sayfa resimleri eksikti, yeniden denetlenip tamamlanır */
+    if (this.kayit.siteBiten && !this.kayit.siteBiten.parcalar) this.kayit.siteBiten = null;
     this.mesaj = '';
     this.indirmeler = new Indirmeler(this.saat, () => this.haber());
     this.kilit = new Kilit({ oku: () => this.kayit, yaz: (d) => this._yaz(d), saat: this.saat });
@@ -167,12 +170,12 @@ class Uygulama {
   }
 
   /* --- sitenin bilgisayardaki kopyası (siteayna.js). siteIstek: istenen içerik; siteBiten: tamamı inmiş son istek --- */
-  get siteIstek() { return { tam: false, siniflar: [], ...this.kayit.siteIstek }; }
+  get siteIstek() { return { tam: false, siniflar: [], parcalar: [], ...this.kayit.siteIstek }; }
   async siteEsitle(gizli) {
     if (this.kuruluyor || (gizli && this.siteErtele > this.saat())) return 0;
     const istek = this.siteIstek, L = siteSecimi(istek);
     try {
-      const n = await this.indirmeler.yap('site', istek.tam ? 'Sitenin tamamı' : 'Site', gizli, async (bildir, sinyal) => {
+      const n = await this.indirmeler.yap('site', this._siteAdi(istek), gizli, async (bildir, sinyal) => {
         let n = 0;
         for (const [i, x] of L.entries()) {
           const ek = L.length > 1 ? ` (${i + 1}/${L.length})` : '';
@@ -185,9 +188,15 @@ class Uygulama {
     } catch (e) {
       if (e.name !== 'AbortError') throw e;
       this.siteErtele = this.saat() + 6 * 3600e3;          // iptal edilen indirme hemen yeniden başlamasın
-      await this._siteIste(this.kayit.siteBiten || {});
+      await this._siteIste({ tam: false, siniflar: [], parcalar: [], ...this.kayit.siteBiten });
       throw new HesapHatasi('Site indirmesi iptal edildi.', 'iptal');
     }
+  }
+  /* göstergede görünen ad: henüz inmemiş parçalar */
+  _siteAdi(istek) {
+    if (istek.tam) return 'Sitenin tamamı';
+    const var_ = P.kume(this.kayit.siteBiten), L = [...P.kume(istek)].filter((p) => !var_.has(p));
+    return !L.length ? 'Site' : L.length > 2 ? `${P.ad(L[0])} ve ${L.length - 1} bölüm daha` : L.map(P.ad).join(', ');
   }
   /* Yeni isteği yaz, artık gerekmeyen materyal depolarını sil. */
   async _siteIste(degisen) {
@@ -195,12 +204,14 @@ class Uygulama {
     const kalan = siteSecimi(this.siteIstek).map((x) => x.depo);
     for (const d of A.MATERYAL_DEPOLARI) if (!kalan.includes(d) && this.kitaplik.hazir(d)) await this.kitaplik.sil(d);
   }
-  async _siteGetir(degisen) {
-    const suren = this.indirmeler.L.find((x) => x.no === 'site');
-    if (suren) await suren.soz.catch((e) => { if (e.kod === 'iptal' || e.name === 'AbortError') throw new HesapHatasi('Site indirmesi iptal edildi.', 'iptal'); });
+  /* degisen(eski istek) → yeni alanlar. Eklenen bölüm hemen «İndiriliyor» görünür; silinen, süren indirme bitince silinir. */
+  async _siteGetir(degisen, silme) {
+    const suren = silme && this.indirmeler.L.find((x) => x.no === 'site');
+    if (suren) await suren.soz.catch(() => { });
     this.siteErtele = 0;
-    await this._siteIste(degisen);
-    return this.siteEsitle(false);
+    await this._siteIste(degisen(this.siteIstek));
+    /* birkaç bölüm art arda istenince hepsi bitene kadar sürer */
+    do await this.siteEsitle(false); while (JSON.stringify(this.kayit.siteBiten) !== JSON.stringify(this.siteIstek));
   }
   _yerSart(bosYer, gerek) {
     if (bosYer < gerek) throw new HesapHatasi(`Diskte yer yetmiyor. ${Math.round(gerek / 1e9)} GB boş yer gerekir, şu an ${(bosYer / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} GB var.`);
@@ -209,7 +220,26 @@ class Uygulama {
   async siteTamKur(acik, bosYer) {
     this._anaSart();
     if (acik) { this._hakSart(); this._yerSart(bosYer, A.TAM_YER); }
-    return this._siteGetir({ tam: acik });
+    return this._siteGetir(() => ({ tam: acik }), !acik);
+  }
+
+  /* İndirme menüsünden bir ya da birkaç bölüm: indir (acik) ya da sil */
+  async parcaKur(L, acik, bosYer) {
+    this._anaSart();
+    if (!Array.isArray(L) || !L.length || L.some((p) => !P.HEPSI.includes(p))) throw new HesapHatasi('Bölüm bulunamadı.');
+    if (acik) { this._hakSart(); this._yerSart(bosYer, 1.3 * P.yer(L) + 5e8); }
+    return this._siteGetir((eski) => {
+      /* sınıf ya da «her şey» isteği parçalara açılır ki tek bölüm silinebilsin */
+      const K = P.kume(eski); for (const p of L) if (acik) K.add(p); else K.delete(p);
+      if (!acik) for (const p of [...K]) if (/^[meb]\d/.test(p) && L.includes('k' + p.slice(1)) && !P.turleri(Number(p.slice(1))).includes(p[0])) K.delete(p);
+      const siniflar = eski.siniflar.filter((no) => [...P.sinifinki(no), 'temel', 'dosya'].every((p) => K.has(p)));
+      return { tam: eski.tam && acik, siniflar, parcalar: P.HEPSI.filter((p) => K.has(p)) };
+    }, !acik);
+  }
+  parcaOzeti() {
+    const biten = P.kume(this.kayit.siteBiten), istenen = P.kume(this.siteIstek);
+    const hal = (p, ad) => ({ p, ad, mb: P.BOYUT[p], hal: biten.has(p) && istenen.has(p) ? 'yuklu' : istenen.has(p) ? 'iner' : '' });
+    return { siniflar: P.DUZEYLER.map((no) => ({ no, L: P.turleri(no).map((t) => hal(t + no, P.TURLER[t])) })), genel: Object.entries(P.GENEL).map(([p, ad]) => hal(p, ad)) };
   }
 
   /* --- sınıflar --- */
@@ -235,14 +265,14 @@ class Uygulama {
   }
   /* O düzeyin sitesi ve kitabı bu bilgisayarda, uygulamanın içinde hazır mı? */
   sinifHazir(no) {
-    const b = this.kayit.siteBiten || {};
-    return !!no && this.kitaplik.hazir(A.SINIFLAR[no]) && (!!b.tam || (b.siniflar || []).includes(no));
+    const K = P.kume(this.kayit.siteBiten);
+    return !!no && this.kitaplik.hazir(A.SINIFLAR[no]) && [...P.sinifinki(no), 'temel', 'dosya'].every((p) => K.has(p));
   }
   /* Sınıf için indir: sitenin tamamı (o düzeyin kitap, etkinlik ve materyalleriyle) uygulamanın içine iner. */
   async sinifIndir(kim, bosYer) {
-    const { s } = await this._sinifBul(kim), { siniflar } = this.siteIstek;
+    const { s } = await this._sinifBul(kim);
     if (!this.sinifHazir(s.no)) this._yerSart(bosYer, A.SINIF_YER);
-    await this._siteGetir({ siniflar: siniflar.includes(s.no) ? siniflar : [...siniflar, s.no] });
+    await this._siteGetir(({ siniflar }) => ({ siniflar: siniflar.includes(s.no) ? siniflar : [...siniflar, s.no] }));
     await this.kitapIndir(s.no);
     return s;
   }
@@ -327,7 +357,7 @@ class Uygulama {
     } finally { this.kuruluyor = false; this.siteErtele = 0; }
     if (!c.cihaz) await this.hesap.cihazBagla(id, this.cihaz, this.bilgisayarAdi, this.isletim);
     if (this.deneme) await this.hesap.paketBagla(p, path.join(yer, PAKET), this.cihaz, this.bilgisayarAdi);
-    const site = { tam: false, siniflar: [p.no] };
+    const site = { tam: false, siniflar: [p.no], parcalar: [] };
     this._yaz({ rol: { tur: 'sinif', id, no: p.no, ad: p.ad, kurum: p.kurum }, sahip: this.kayit.uid, siteIstek: site, siteBiten: site });
     this.mesaj = '';
   }
@@ -337,7 +367,7 @@ class Uygulama {
     const k = this.kayit, d = this.durum();
     return {
       sifreVar: !!k.sifre, kilitli: !!(k.rol && k.rol.tur === 'sinif' && k.sifre && this.kilit.kilitli()),
-      durum: d, mesaj: this.mesaj, ad: k.ad || '', rol: k.rol || null, siteTam: this.siteIstek.tam, siteIner: this.indirmeler.ozet().some((i) => i.no === 'site'),
+      durum: d, mesaj: this.mesaj, ad: k.ad || '', rol: k.rol || null, siteTam: this.siteIstek.tam, ...(k.rol && k.rol.tur === 'ana' && { parcalar: this.parcaOzeti() }), siteIner: this.indirmeler.ozet().some((i) => i.no === 'site'),
       siteZaman: (this.kitaplik.kayit(A.SITE_DEPO) || {}).zaman || 0, bilgisayar: this.bilgisayarAdi,
       kalanGun: lisans.kalanGun(k, this.saat()),
       kitaplar: this.kitaplar().map((no) => {
