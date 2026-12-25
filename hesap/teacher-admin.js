@@ -311,14 +311,14 @@ function sendAdminReply(uid, email, ad) {
 window.loadAdminFeedback = loadAdminFeedback;
 window.sendAdminReply = sendAdminReply;
 
-/* UYGULAMALAR (25.12.2026) — kurulum dosyaları GitHub sürümlerinde; adresler sabittir, her derlemede dosya yenilenir.
+/* UYGULAMALAR (25.12.2026) — kurulum dosyaları GitHub sürümlerinde (Android'inki sitede, indir/android); adresler sabittir, her sürümde dosya yenilenir.
    Herkese açılana kadar bağlantı yalnız bu bölümde durur. hazir:false olan sistem «hazırlanıyor» diye görünür.
    Apple'da uygulama yok: Mac, iPhone ya da iPad'den girilince üstte söylenir, öbür dosyalar yine indirilebilir. */
 var UYGULAMALAR = [
     { ad: 'Windows', not: 'Windows 10 ve üstü', hazir: true, yol: 'uygulama/kidef-arapca-win.exe' },
     { ad: 'Pardus', not: 'Pardus 21 ve üstü (.deb)', hazir: true, yol: 'uygulama/kidef-arapca-linux.deb' },
     { ad: 'Kurulumsuz Pardus', not: 'Yönetici şifresi yoksa (.AppImage)', hazir: true, yol: 'uygulama/kidef-arapca-linux.AppImage' },
-    { ad: 'Android', not: 'Telefon ve tablet (.apk)', hazir: false, yol: 'uygulama-android/kidef-arapca.apk' }
+    { ad: 'Android', not: 'Telefon ve tablet (.apk)', hazir: true, yol: 'https://kidefarapca.com/indir/android/kidef-arapca.apk' }
 ];
 function _appleMi() { return /Mac|iPhone|iPad|iPod/.test((navigator.platform || '') + ' ' + (navigator.userAgent || '')); }
 function _uygulamaHtml() {
@@ -328,11 +328,11 @@ function _uygulamaHtml() {
             'Bu cihaz Apple. Uygulama Mac, iPhone ve iPad’de henüz yok; burada siteyi tarayıcıdan kullanabilirsin. Windows ve Pardus bilgisayarın için dosyayı aşağıdan indirebilirsin.</p>' : '') +
         '<div style="display:flex; flex-wrap:wrap; gap:10px;">' + UYGULAMALAR.map(function (u) {
             var ic = '<span>' + u.ad + (u.hazir ? ' için indir' : ': hazırlanıyor') + '</span><small style="font-weight:400;">' + u.not + '</small>';
-            return u.hazir ? '<a href="https://github.com/gdmrbg7541/kidefarapca.com/releases/download/' + u.yol + '" style="' + kutu + 'background:#0E7C66; color:#fff;">' + ic + '</a>'
+            return u.hazir ? '<a href="' + (/^https:/.test(u.yol) ? '' : 'https://github.com/gdmrbg7541/kidefarapca.com/releases/download/') + u.yol + '" style="' + kutu + 'background:#0E7C66; color:#fff;">' + ic + '</a>'
                 : '<span style="' + kutu + 'background:#EDF1F3; color:#55606D;">' + ic + '</span>';
         }).join('') + '</div>' +
         '<p style="font-size:.86rem; color:#55606D; margin:12px 0 0;">Şimdilik yalnız yönetici indirir ve kullanır. Uygulama internet varken kendini günceller; yalnız .deb kurulumunda yeni dosyayı buradan indirmek gerekir. ' +
-        'Windows ilk kurulumda uyarırsa «Ek bilgi», sonra «Yine de çalıştır» de.</p></div>';
+        'Windows ilk kurulumda uyarırsa «Ek bilgi», sonra «Yine de çalıştır» de. Android ilk kurulumda sorarsa tarayıcına bu kaynaktan yükleme izni ver.</p></div>';
 }
 /* ==========================================
    9. YÖNETİCİ & ÖĞRETMEN PANELLERİ

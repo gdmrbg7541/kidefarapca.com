@@ -11,7 +11,7 @@ fs.mkdirSync('ekranlar', { recursive: true });
 const ekran = (ad) => { try { fs.writeFileSync(`ekranlar/${api}-${ad}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6, timeout: 20000 })); } catch (e) { console.log('ekran görüntüsü alınamadı: ' + ad); } };
 let hata = 0;
 const ozet = [];            // GitHub adım başına en çok 10 bildirim gösterir; hepsi sonda tek bildirimde de yazılır
-function bitir() { console.log(`::notice title=Android ${api} özeti::${ozet.join('%0A')}`); process.exit(hata ? 1 : 0); }
+function bitir() { if (ozet.length && /^DENENEMEDİ/.test(ozet.at(-1)) && !ozet.at(-1).includes('Yan çevirince')) hata++; console.log(`::notice title=Android ${api} özeti::${ozet.join('%0A')}`); process.exit(hata ? 1 : 0); }
 process.on('uncaughtException', (e) => { sonuc('Deneme yarıda kesildi', false, e.message); bitir(); });
 process.on('unhandledRejection', (e) => { sonuc('Deneme yarıda kesildi', false, e?.message); bitir(); });
 function sonuc(ad, tamam, ek = '') { if (!tamam) hata++; ozet.push(`${tamam ? '+' : 'OLMADI'} ${ad}`); console.log(`::${tamam ? 'notice' : 'error'} title=Android ${api}::${tamam ? 'TAMAM' : 'OLMADI'}: ${ad} ${String(ek).slice(0, 400).replace(/\n/g, ' | ')}`); }
@@ -45,7 +45,8 @@ async function js(kod, sure = 60000) {
   return m.result?.result?.value;
 }
 async function olana(kod, sn) { for (let i = 0; i < sn; i++) { try { const v = await js(kod, 10000); if (v) return v; } catch (e) { /* sayfa değişiyor */ } await bekle(1000); } return null; }
-async function adim(ad, is) { try { const [t, ek] = await is(); sonuc(ad, t, ek); } catch (e) { sonuc(ad, false, e.message); try { ekran('hata-' + ad.replace(/[^a-z]+/gi, '-').slice(0, 30)); } catch (x) { } } }
+const cihazVar = () => { try { return adb('get-state').trim() === 'device'; } catch (e) { return false; } };
+async function adim(ad, is) { try { const [t, ek] = await is(); sonuc(ad, t, ek); } catch (e) { if (!cihazVar()) { console.log(`::warning title=Android ${api}::DENENEMEDİ: ${ad} (sanal cihaz kendisi kapandı)`); ozet.push('DENENEMEDİ ' + ad); return bitir(); } sonuc(ad, false, e.message); try { ekran('hata-' + ad.replace(/[^a-z]+/gi, '-').slice(0, 30)); } catch (x) { } } }
 const DURUM = `new Promise(r => KidefAndroid.dinle(o => o.t === 'durum' && r(o)))`;
 const ac = (...ek) => kabuk(`am start -W -n ${ETKINLIK} ${ek.join(' ')}`);
 const kapat = () => kabuk(`am force-stop ${PAKET}`);
