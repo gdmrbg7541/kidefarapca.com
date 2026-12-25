@@ -209,8 +209,7 @@
     function okulDokAc() {
         try {
             if (!window.KidefOkulKitaplik) return false;
-            var b = document.getElementById('siniflarim');
-            if (b && typeof changeView === 'function') changeView('home-hub-section');
+            if (window.KidefSiniflarim) KidefSiniflarim.okulAc();
             window.KidefOkulKitaplik.ac(null, 'dok');
             return true;
         } catch (e) { return false; }
@@ -221,6 +220,7 @@
         return st.display !== 'none' && el.getBoundingClientRect().height > 0;
     }
     function oraya(id) {
+        if (id === 'siniflarim') { if (window.KidefSiniflarim) KidefSiniflarim.okulAc(); return; }      /* kendi sekmesinde */
         var n = 0;
         (function dene() {
             var el = document.getElementById(id);

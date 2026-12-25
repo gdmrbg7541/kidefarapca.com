@@ -82,7 +82,7 @@
                önizlemesiyle ("Giriş yap / Kayıt ol") durur. Hesabıyla
                giren öğrenciye (anonim katılım dahil) yine asla görünmez;
                Türkçe dışındaki dillerde sistem/dil.js gizler. */
-            if (!oturumVarMi()) return false;
+            if (!oturumVarMi() || acikOturum()) return false;
             var r = (typeof appState !== 'undefined' && appState.userRole) || '';
             if (r === 'student' || r === 'parent') return true;
             var uid = suankiUid();
@@ -113,7 +113,34 @@
         } catch (e) { }
         return false;
     }
+    /* BEKLEMEDEN AÇILSIN (26.12.2026) — Geylani: "Sınıflarım sekmesine basıldığı gibi hızlıca açılsın".
+       Sayfa açılırken hesap ve rol sunucudan gelene kadar davet görünüyordu. Bu cihazda en son açık olan
+       oturum öğretmeninse (ACIK_ANAHTAR; çıkışta silinir) okul cihazdaki kopyadan hemen çizilir. */
+    var ACIK_ANAHTAR = 'kidefOturumAcik', hesapBilindi = false;
+    function hesapBekleniyor() {
+        if (hesapBilindi || oturumVarMi()) return false;
+        try {
+            var u = localStorage.getItem(ACIK_ANAHTAR), s = JSON.parse(localStorage.getItem(SAHIP_ANAHTAR) || 'null');
+            return !!u && !!s && s.u === u;
+        } catch (e) { return false; }
+    }
+    /* hesap geldi ama rolü daha gelmedi (appState'te 'guest' ya da misafir kabuğunun 'student'ı duruyor) */
+    function acikOturum() {
+        if (hesapBekleniyor()) return true;
+        try {
+            var uid = suankiUid();
+            return !!uid && localStorage.getItem(ACIK_ANAHTAR) === uid && (typeof appState === 'undefined' ||
+                appState.currentUser === 'Misafir Öğrenci' || !appState.userRole || appState.userRole === 'guest');
+        } catch (e) { return false; }
+    }
+    function acikYaz(uid) {
+        try {
+            if (uid) { if (localStorage.getItem(ACIK_ANAHTAR) !== uid) localStorage.setItem(ACIK_ANAHTAR, uid); }
+            else localStorage.removeItem(ACIK_ANAHTAR);
+        } catch (e) { }
+    }
     function gorunurMu() {
+        if (acikOturum()) return true;
         if (ogrenciMi()) return false;
         return !misafirMi() && ogretmenMi();
     }
@@ -184,7 +211,9 @@
         s.id = 'sn-stil';
         s.textContent = [
             '#' + BOLUM_ID + '{ display:none; }',
-            '#' + BOLUM_ID + '.gor{ display:block; }',
+            /* ANA SAYFADA YOK (26.12.2026) — Geylani: "Sınıflarım sekmesi herkeste sabit olsun ve anasayfada
+               sınıflarım kategorisini kaldıralım". Bölüm ana sayfada gizli hazır durur; sekmeye basılınca
+               sistem/sekme.js onu sekmeye taşır ve orada gösterir. */
             /* ---- davet şeridi (14.10.2026): giriş / kayıt teşviki ---- */
             '.sn-davet{ display:flex; align-items:center; gap:clamp(10px,1.4vw,20px);',
             '  flex-wrap:wrap; margin:0 0 10px; padding:clamp(11px,1.4vw,16px) clamp(13px,1.6vw,20px);',
@@ -472,25 +501,6 @@
             '@media (prefers-reduced-motion: reduce){',
             '  #' + BOLUM_ID + ' .sn-ekle-tus{ transition:none } }',
             /* HİÇ KURUM YOKKEN ÇIKAN DAVET */
-            '#' + BOLUM_ID + ' .sn-davet{ background:#fff; border:1px dashed #C7D0DA;',
-            '  border-radius:16px; padding:26px 20px 22px; text-align:center;',
-            '  display:flex; flex-direction:column; align-items:center; gap:4px; }',
-            '#' + BOLUM_ID + ' .sn-davet svg{ width:62px; height:62px; margin-bottom:6px; }',
-            '#' + BOLUM_ID + ' .sn-davet-bas{ margin:0; font-weight:800; font-size:1.08rem;',
-            '  color:#1F2430; }',
-            '#' + BOLUM_ID + ' .sn-davet-alt{ margin:0 0 12px; color:#5B6471; font-size:.94rem;',
-            '  max-width:46ch; line-height:1.45; }',
-            '#' + BOLUM_ID + ' .sn-davet-tus{ border:0; cursor:pointer; font-family:inherit;',
-            '  font-weight:800; font-size:1rem; color:#fff; background:#16A085;',
-            '  border-radius:12px; padding:11px 22px;',
-            '  box-shadow:0 4px 12px rgba(22,160,133,.28);',
-            '  transition:transform .12s, box-shadow .15s; }',
-            '#' + BOLUM_ID + ' .sn-davet-tus:hover{ transform:translateY(-1px);',
-            '  box-shadow:0 7px 16px rgba(22,160,133,.34); }',
-            '#' + BOLUM_ID + ' .sn-davet-ikinci{ margin-top:8px; border:0; background:none;',
-            '  cursor:pointer; font-family:inherit; font-size:.9rem; color:#5B6471;',
-            '  text-decoration:underline; text-underline-offset:3px; padding:4px 6px; }',
-            '#' + BOLUM_ID + ' .sn-davet-ikinci:hover{ color:#1F2430; }',
             /* seviye seçici */
             '#snSeviye{ position:fixed; inset:0; z-index:10060; background:rgba(31,36,48,.28); }',
             '#snSeviye .sns-panel{ position:fixed; background:#fff; border:1px solid #E3E8EF;',
@@ -915,6 +925,7 @@
            önizlemesini görür; rol gelince gerçek panele kendiliğinden
            döner (aşağıdaki nabız zaten yokluyor). */
         if (ogrenciMi()) {
+            acikYaz('');
             bolum.classList.remove('gor', 'sn-salt');
             try { if (window.KidefSinifBag) window.KidefSinifBag.icerde = false; } catch (e) { }
             bolum.__govde = null;
@@ -940,8 +951,10 @@
         saltSeritSil(bolum);
         davetSil(bolum);
         gosterildi = true;
+        if (oturumVarMi()) acikYaz(suankiUid());
         bolum.__govde = 'gercek';
         okulIcineKoy(bolum);
+        okulTazele(bolum);
         otoAc(bolum);                  /* 18.10: sınıfı olana açık başla */
     }
 
@@ -1193,7 +1206,8 @@
             if (!(window.firebase && firebase.auth)) return;
             window.__snCikisIzleniyor = 1;
             firebase.auth().onAuthStateChanged(function (u) {
-                if (!u) gizle();                 /* çıkış: anında */
+                hesapBilindi = true;
+                if (!u) { acikYaz(''); gizle(); }                 /* çıkış: anında */
                 else setTimeout(function () { try { ciz(); } catch (e) { } }, 0);
             });
         } catch (e) { }
@@ -1279,6 +1293,7 @@
     function sinifEkle() {
         var b = document.getElementById(BOLUM_ID);
         if (!b) return;
+        if (!b.closest('.ks-gom')) okulAc();          /* bölüm ana sayfada gizli: önce sekmesi açılır */
         /* 25.12.2026: ekleme okulun ayar akordiyonunda; girişsiz önizlemede eskisi gibi örnek binaya iner */
         if (window.KidefOkulAyar && gorunurMu()) { KidefOkulAyar.ac(); return; }
         if (kapali) { kapali = false; baslikDurum(b); }
@@ -1329,6 +1344,25 @@
         p.classList.add('sn-okul-ici');
         yuva.appendChild(p);
         okulIzle(bolum);
+    }
+
+    /* Bina cihazdaki kopyadan çizildi; hesaptan gelen liste farklıysa (başka cihazda değişmiş) yeniden çizilir. */
+    function okulImza() {
+        try {
+            var L = data.levels || {}, K = data.kurumlar || {};
+            return JSON.stringify([data.levelOrder, data.genelKatlar,
+                Object.keys(K).map(function (k) { return [k, K[k].name, K[k].katlar]; }),
+                Object.keys(L).map(function (l) {
+                    var c = L[l].classes || {};
+                    return [l, L[l].name, L[l].kurumId, Object.keys(c).map(function (x) { return [x, c[x].name]; })];
+                })]);
+        } catch (e) { return ''; }
+    }
+    function okulTazele(bolum) {
+        var p = document.getElementById('llOkulPopup'), i = okulImza();
+        if (!p || !bolum.contains(p) || p.__imza === i) return;
+        if (p.__imza !== undefined) { try { llOkulPopupAc(); } catch (e) { } p = document.getElementById('llOkulPopup'); }
+        if (p) p.__imza = i;
     }
 
     /* Kurum eklenince pencere kapanıp yeniden açılıyor (gövdeye). Yeniden

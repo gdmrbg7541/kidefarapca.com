@@ -135,7 +135,7 @@
     function hepsi() {
       var var_ = {}, l = [ev({ u: 'index.html', ad: kd('nav.anasayfa', 'Ana sayfa'), ic: EV, renk: '#0f2a43' })];
       C.YER.forEach(function (y) {
-        if (/okul=1/.test(y[0]) && C.ogrenciMi()) return;
+        if (/okul=1/.test(y[0]) && !C.okulGor()) return;
         if (/g=kitaplar|sunumlar/.test(y[0]) && trDisi()) return;
         var m = /[?]g=([a-z-]+)/.exec(y[0]);
         if (m) var_[m[1]] = 1;
