@@ -52,7 +52,8 @@ function anaPencere() {
   pencere.on('close', (e) => { if (!kapaniyor && tepsi) { e.preventDefault(); pencere.hide(); } });
 }
 function icerikPenceresi(url, bolme, iceride, onyukleme) {
-  const ayar = { partition: bolme, sandbox: true, spellcheck: false, ...(onyukleme && { preload: path.join(__dirname, onyukleme) }) };
+  const ayar = { partition: bolme, sandbox: true, spellcheck: false, nodeIntegrationInSubFrames: true,   // ön yüklemeler çerçevelerde de çalışsın
+    ...(onyukleme && { preload: path.join(__dirname, onyukleme) }) };
   const w = new BrowserWindow({ width: 1280, height: 800, icon: SIMGE, show: false, webPreferences: ayar });
   const kur = (c) => {
     if (onyukleme) c.on('input-event', () => u.kilit.hareket());
@@ -126,7 +127,7 @@ const ISLER = {
   karekodSor: () => (qr ? u.karekodSor(qr) : 'yok'),
   cikis: () => { siteKapat(); u.cikis(); },
   anaYap: () => u.anaYap(),
-  kitapIndir: (no) => u.kitapIndir(Number(no), (p) => gonder('ilerleme', { no: Number(no), p })),
+  kitapIndir: (no) => u.kitapIndir(Number(no)),
   kitapAc(no) {
     if (!u.acikMi()) throw new Error('Önce giriş yap.');
     icerikPenceresi(`kidef://kitap/${Number(no)}/index.html`, 'persist:kitap', kitapIci);
@@ -168,6 +169,18 @@ function siteKapat() {
   sitePencere = null; siteKullanici = null;
 }
 
+/* --- indirme göstergesi: uygulama ve site pencerelerinde (indirmegosterge.js) --- */
+let sonIndirme = '[]';
+const gostergeli = (c) => { const url = c && c.url; return !!url && (url.startsWith('file:') || url.startsWith(A.SITE)); };
+function indirmeYay() {
+  const y = u.indirmeler.ozet(), s = JSON.stringify(y);
+  if (s === sonIndirme) return;
+  sonIndirme = s;
+  for (const w of BrowserWindow.getAllWindows()) if (gostergeli(w.webContents.mainFrame)) w.webContents.send('indirme', y);
+}
+ipcMain.on('indirme-iste', (olay) => { if (gostergeli(olay.senderFrame)) olay.sender.send('indirme', u.indirmeler.ozet()); });
+ipcMain.on('indirme-iptal', (olay, no) => { if (gostergeli(olay.senderFrame)) { u.indirmeler.iptal(Number(no)); indirmeYay(); } });
+
 /* --- arka plan --- */
 let suren = null;
 function arkaPlan() {
@@ -175,7 +188,7 @@ function arkaPlan() {
     try {
       u.saatIsle();
       await u.tazele();
-      const L = await u.guncelle((no, p) => gonder('ilerleme', { no, p }));
+      const L = await u.guncelle();
       if (L.length) gonder('guncellendi', L);
     } catch (e) { console.warn('Arka plan güncellemesi:', e.message); } finally { suren = null; gonder('ozet'); }
   })();
@@ -204,7 +217,7 @@ app.whenReady().then(() => {
     ...(DENEME && { deneme: true, hesap: new (require('./deneme').DenemeHesap)((url, s) => net.fetch(url, s), sifreliDepo(path.join(veri, 'deneme.bin'))) }),
     getir: (url, s) => net.fetch(url, s), kitaplik: new Kitaplik(path.join(veri, 'kitaplar'), (url, s) => net.fetch(url, s)),
     depo: sifreliDepo(path.join(veri, 'kayit.bin')), makine: makineKimligi(), bilgisayarAdi: os.hostname(),
-    isletim: process.platform === 'win32' ? 'windows' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => { gonder('ozet'); if (u) kilitUygula(); }
+    isletim: process.platform === 'win32' ? 'windows' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => { gonder('ozet'); if (u) { kilitUygula(); indirmeYay(); } }
   });
   const kitap = session.fromPartition('persist:kitap');
   kitap.protocol.handle('kidef', (istek) => kitapSun(u, istek));
@@ -216,6 +229,10 @@ app.whenReady().then(() => {
     return v ? new Response(v.govde, { headers: { 'content-type': v.tur, 'access-control-allow-origin': '*' } }) : Response.error();
   });
   const site = session.fromPartition('persist:site');
+  const onYukle = (oturum, ...dosyalar) => dosyalar.forEach((d) => oturum.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, d) }));
+  onYukle(session.defaultSession, 'indirmegosterge.js');
+  onYukle(site, 'tamekransiz.js', 'indirmegosterge.js');
+  onYukle(kitap, 'tamekransiz.js');
   const onbellek = new SiteOnbellek(path.join(veri, 'site'), (istek) => site.fetch(istek, { bypassCustomProtocolHandlers: true }));
   /* Deneme: sitedeki oturum kuralı uygulamayı henüz tanımıyor; o tek dosya uygulamanın içinden verilir. */
   site.protocol.handle('https', (istek) => (DENEME && istek.url.split('?')[0] === A.SITE + 'hesap/oturumguvenlik.js'
@@ -232,6 +249,7 @@ app.whenReady().then(() => {
   acilistaBasla();
   arkaPlan(); kendiniGuncelle();
   setInterval(() => { u.saatIsle(); siteYedekle(); if (!u.acikMi() && siteKullanici) siteKapat(); }, 15 * 60e3);
+  setInterval(indirmeYay, 700);
   setInterval(() => { if (u.kilit.bostaMi()) u.kilit.kilitle(); }, 15e3);
   setInterval(() => { if (BrowserWindow.getAllWindows().some((w) => w.isVisible())) u.kilitYokla().catch((e) => console.warn('Kilit:', e.message)); }, A.KILIT_YOKLAMA);
   setInterval(() => { arkaPlan(); kendiniGuncelle(); }, A.ESITLEME_ARASI + crypto.randomInt(600e3));   // tahtalar aynı anda sormasın

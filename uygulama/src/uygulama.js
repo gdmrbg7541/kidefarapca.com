@@ -9,6 +9,7 @@ const { Hesap, HesapHatasi } = require('./hesap');
 const { kurumlar } = require('./siniflar');
 const lisans = require('./lisans');
 const { sifreOzeti, Kilit } = require('./kilit');
+const { Indirmeler } = require('./indirmeler');
 const A = require('./ayar');
 
 const PAKET = 'kidef-paket.json', ICERIK = 'kidef-icerik.zip';
@@ -23,6 +24,7 @@ class Uygulama {
     if (!this.kayit.rastgele) { this.kayit.rastgele = crypto.randomUUID(); this.depo.yaz(this.kayit); }
     this.ogretmen = null;
     this.mesaj = '';
+    this.indirmeler = new Indirmeler(this.saat, () => this.haber());
     this.kilit = new Kilit({ oku: () => this.kayit, yaz: (d) => this._yaz(d), saat: this.saat });
   }
   get cihaz() { return crypto.createHash('sha256').update(this.kayit.rastgele + '|' + this.makine).digest('hex'); }
@@ -142,20 +144,28 @@ class Uygulama {
   }
   async kitapIndir(no, ilerle) {
     this._anaSart();
+    if (!A.SINIFLAR[no]) throw new Error('Bu sınıfın kitabı yok.');
+    await this._kitapEsitle(no, false, ilerle);
+  }
+  /* → değişen dosya sayısı */
+  async _kitapEsitle(no, gizli, ilerle) {
     const depo = A.SINIFLAR[no];
-    if (!depo) throw new Error('Bu sınıfın kitabı yok.');
-    await this.kitaplik.esitle(depo, ilerle);
-    await this.kitaplik.yanlariIndir(depo);
-    this.haber();
+    try {
+      return await this.indirmeler.yap(no, gizli, async (bildir, sinyal) => {
+        const n = await this.kitaplik.esitle(depo, (p, b) => { bildir(p, b); if (ilerle) ilerle(p); }, sinyal);
+        if (n || !gizli) { bildir(1, { asama: 'Yazı tipleri alınıyor' }); await this.kitaplik.yanlariIndir(depo); }
+        return n;
+      });
+    } catch (e) { throw e.name === 'AbortError' ? new HesapHatasi(`Arapça ${no} indirmesi iptal edildi.`, 'iptal') : e; }
   }
   /* Arka plan güncellemesi: yalnız indirilmiş kitaplar. → güncellenen sınıflar */
-  async guncelle(ilerle) {
+  async guncelle() {
     const L = [];
     if (!this.acikMi()) return L;
     for (const no of this.kitaplar()) {
       const depo = A.SINIFLAR[no];
       if (!this.kitaplik.hazir(depo)) continue;
-      if (await this.kitaplik.esitle(depo, (p) => ilerle && ilerle(no, p))) { await this.kitaplik.yanlariIndir(depo); L.push(no); }
+      try { if (await this._kitapEsitle(no, true)) L.push(no); } catch (e) { if (e.kod !== 'iptal') throw e; }
     }
     return L;
   }
@@ -264,7 +274,7 @@ class Uygulama {
       kalanGun: lisans.kalanGun(k, this.saat()),
       kitaplar: this.kitaplar().map((no) => {
         const x = this.kitaplik.kayit(A.SINIFLAR[no]);
-        return { no, hazir: !!x, zaman: x ? x.zaman : 0 };
+        return { no, iner: this.indirmeler.ozet().some((i) => i.no === no), hazir: !!x, zaman: x ? x.zaman : 0 };
       })
     };
   }

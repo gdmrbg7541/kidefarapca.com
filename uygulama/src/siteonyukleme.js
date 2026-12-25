@@ -3,7 +3,7 @@
    siteye uygulamada olduğunu bildirir. */
 const { contextBridge, ipcRenderer } = require('electron');
 
-if (location.origin === 'https://kidefarapca.com' && window === window.top) {
+if (location.origin === 'https://kidefarapca.com' && window === window.top) {        // çerçevelerde çalışmaz
   const o = ipcRenderer.sendSync('site-oturum');
   const EK = 'firebase:authUser:';
   if (o) sessionStorage.setItem('kidefVitrin', '1');                // tanıtım sayfası atlanır, ana sayfa açılır

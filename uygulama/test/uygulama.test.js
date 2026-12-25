@@ -13,6 +13,7 @@ const { seviyeNo } = require('../src/siniflar');
 const A = require('../src/ayar');
 const { DenemeHesap } = require('../src/deneme');
 const { Hesap } = require('../src/hesap');
+const { Indirmeler } = require('../src/indirmeler');
 
 const GUN = 864e5;
 const klasor = () => fs.mkdtempSync(path.join(os.tmpdir(), 'kidef-'));
@@ -247,4 +248,28 @@ test('deneme sürümü: kurallar yayınlanmadan çalışır, kayıtlar bilgisaya
   u.deneme = false; u.hesap = new Hesap(s.getir); await u.tazele();
   assert.equal(u.durum(), 'rolYok'); await u.anaYap();
   assert.equal(u.ozet().kitaplar.find((k) => k.no === 5).hazir, true);
+});
+
+test('indirme: hız ve kalan süre, iptal yarım dosyayı siler, sıradaki sürer, yeniden indirilebilir', async () => {
+  const s = new Sunucu(), u = await s.ana(), asil = u.kitaplik.getir;
+  let geldi; const basladi = new Promise((r) => { geldi = r; });
+  u.kitaplik.getir = (url, o) => (url.includes('raw.githubusercontent') && url.includes('meb5') ? new Promise((_, ret) => { geldi(); o.signal.addEventListener('abort', () => ret(o.signal.reason)); }) : asil(url, o));
+  const bes = u.kitapIndir(5), alti = u.kitapIndir(6), ayni = u.kitapIndir(5);
+  await basladi;
+  assert.deepEqual(u.indirmeler.ozet().map((x) => [x.no, x.asama]), [[5, 'Hazırlanıyor'], [6, 'Sırada']]);
+  assert.equal(u.ozet().kitaplar.find((k) => k.no === 5).iner, true);
+  u.indirmeler.iptal(5);
+  await assert.rejects(bes, /iptal edildi/); await assert.rejects(ayni, /iptal edildi/); await alti;
+  assert.deepEqual(u.indirmeler.ozet(), []);
+  assert.equal(fs.existsSync(path.join(u.kitaplik.kok, 'meb5.sinif.yeni')), false);
+  assert.equal(u.kitaplik.hazir('meb5.sinif'), false); assert.equal(u.kitaplik.hazir('meb6.sinif'), true);
+  u.kitaplik.getir = asil; await u.kitapIndir(5); assert.equal(u.kitaplik.hazir('meb5.sinif'), true);
+
+  let t = 0; const I = new Indirmeler(() => t, () => { });
+  await I.yap(7, true, async (bildir) => {
+    assert.deepEqual(I.ozet(), []);
+    for (; t <= 4000; t += 1000) bildir(t / 10000, { inen: t * 1000, toplam: 10e6 });
+    t = 4000; const x = I.ozet()[0];
+    assert.equal(x.hiz, 1e6); assert.equal(x.kalanSn, 6);
+  });
 });

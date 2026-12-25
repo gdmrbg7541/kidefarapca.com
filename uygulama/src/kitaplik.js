@@ -39,12 +39,13 @@ async function tasi(a, b) {
     }
   }
 }
-async function zipAc(zip, hedefBul, ilerle) {
+async function zipAc(zip, hedefBul, ilerle, sinyal) {
   const z = await yauzl.openPromise(zip);
   let bitti = 0;
   try {
     for await (const g of z.eachEntry()) {
       if (g.fileName.endsWith('/')) continue;
+      if (sinyal) sinyal.throwIfAborted();
       const hedef = hedefBul(g.fileName);
       if (!hedef) continue;
       await fsp.mkdir(path.dirname(hedef), { recursive: true });
@@ -89,14 +90,21 @@ class Kitaplik {
     return g.tree.filter((x) => x.type === 'blob').map((x) => ({ yol: x.path, ozet: x.sha, boyut: x.size }));
   }
 
-  /* Aynı depo için ikinci çağrı süren işi bekler. → değişen dosya sayısı */
-  esitle(depo, ilerle) {
+  /* Aynı depo için ikinci çağrı süren işi bekler. ilerle(oran, {inen, toplam, asama}); sinyal: iptal. → değişen dosya sayısı */
+  esitle(depo, ilerle, sinyal) {
     if (!this.suren.has(depo)) {
-      this.suren.set(depo, this._esitle(depo, ilerle || (() => { })).finally(() => this.suren.delete(depo)));
+      this.suren.set(depo, this._esitle(depo, ilerle || (() => { }), sinyal || new AbortController().signal).finally(() => this.suren.delete(depo)));
     }
     return this.suren.get(depo);
   }
-  async _esitle(depo, ilerle) {
+  async _esitle(depo, ilerle, sinyal) {
+    try { return await this._esitleIs(depo, ilerle, sinyal); }
+    catch (e) {                                          // iptal: yarım inen silinir. Ağ kesilirse durur, sonraki deneme kaldığı yerden sürer
+      if (sinyal.aborted) for (const ek of ['.yeni', '.zip']) await fsp.rm(this._yer(depo) + ek, { recursive: true, force: true });
+      throw e;
+    }
+  }
+  async _esitleIs(depo, ilerle, sinyal) {
     await fsp.mkdir(this.kok, { recursive: true });
     const eski = this.kayit(depo) || { dosyalar: {} };
     const surum = await this.sonSurum(depo);
@@ -107,15 +115,17 @@ class Kitaplik {
     const tam = async (d) => { try { return (await gitOzeti(guvenli(yeni, d.yol))) === d.ozet; } catch (e) { return false; } };
 
     let eksik = [];
-    await sirala(gerek, 8, async (d) => { if (!(await tam(d))) eksik.push(d); });
+    await sirala(gerek, 8, async (d) => { sinyal.throwIfAborted(); if (!(await tam(d))) eksik.push(d); });
     if (eksik.length > 400) {                            // ilk kurulum: tek dosyada indir
       const zip = this._yer(depo) + '.zip';
       let inen = 0;
-      const say = new Transform({ transform(p, _, c) { inen += p.length; ilerle(Math.min(0.9, 0.9 * inen / toplam)); c(null, p); } });
-      const y = await this._al(`https://codeload.github.com/${SAHIP}/${depo}/zip/${surum}`);
-      await pipeline(Readable.fromWeb(y.body), say, fs.createWriteStream(zip));
+      const say = new Transform({ transform(p, _, c) { inen += p.length; ilerle(Math.min(0.9, 0.9 * inen / toplam), { inen, toplam }); c(null, p); } });
+      const y = await this._al(`https://codeload.github.com/${SAHIP}/${depo}/zip/${surum}`, { signal: sinyal });
+      await pipeline(Readable.fromWeb(y.body), say, fs.createWriteStream(zip), { signal: sinyal });
+      ilerle(0.9, { inen, toplam, asama: 'Yerleştiriliyor' });
       const ister = new Set(eksik.map((d) => d.yol));
-      await zipAc(zip, (ad) => { const yol = ad.slice(ad.indexOf('/') + 1); return ister.has(yol) ? guvenli(yeni, yol) : null; });
+      await zipAc(zip, (ad) => { const yol = ad.slice(ad.indexOf('/') + 1); return ister.has(yol) ? guvenli(yeni, yol) : null; },
+        (n) => ilerle(Math.min(0.99, 0.9 + 0.09 * n / toplam), { asama: 'Yerleştiriliyor' }), sinyal);
       await fsp.rm(zip, { force: true });
       const kalan = [];
       await sirala(eksik, 8, async (d) => { if (!(await tam(d))) kalan.push(d); });
@@ -123,11 +133,13 @@ class Kitaplik {
     }
     let biten = toplam - eksik.reduce((a, d) => a + d.boyut, 0);
     await sirala(eksik, 6, async (d) => {
-      await this._dosyaIndir(depo, surum, d, guvenli(yeni, d.yol));
-      biten += d.boyut; ilerle(toplam ? biten / toplam : 1);
+      sinyal.throwIfAborted();
+      await this._dosyaIndir(depo, surum, d, guvenli(yeni, d.yol), sinyal);
+      biten += d.boyut; ilerle(toplam ? biten / toplam : 1, { inen: biten, toplam });
     });
 
-    /* tamam: yerine koy */
+    sinyal.throwIfAborted();
+    /* tamam: yerine koy (buradan sonra iptal yok, kitap yarım kalmasın) */
     const yer = this._yer(depo), dosyalar = {};
     for (const d of agac) dosyalar[d.yol] = d.ozet;
     for (const d of gerek) await tasi(guvenli(yeni, d.yol), guvenli(yer, d.yol));
@@ -137,17 +149,17 @@ class Kitaplik {
     ilerle(1);
     return gerek.length;
   }
-  async _dosyaIndir(depo, surum, d, hedef) {
+  async _dosyaIndir(depo, surum, d, hedef, sinyal) {
     const yol = d.yol.split('/').map(encodeURIComponent).join('/');
     await fsp.mkdir(path.dirname(hedef), { recursive: true });
     let hata;
     for (const url of [`https://raw.githubusercontent.com/${SAHIP}/${depo}/${surum}/${yol}`, `https://${SAHIP}.github.io/${depo}/${yol}`]) {
       try {
-        const y = await this._al(url);
-        await pipeline(Readable.fromWeb(y.body), fs.createWriteStream(hedef));
+        const y = await this._al(url, { signal: sinyal });
+        await pipeline(Readable.fromWeb(y.body), fs.createWriteStream(hedef), { signal: sinyal });
         if ((await gitOzeti(hedef)) === d.ozet) return;
         hata = new Error('Dosya bozuk indi: ' + d.yol);
-      } catch (e) { hata = e; }
+      } catch (e) { sinyal.throwIfAborted(); hata = e; }
     }
     throw hata;
   }

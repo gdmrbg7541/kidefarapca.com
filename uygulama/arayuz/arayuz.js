@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-let ozet = null, sayfa = 'ana', karekodSayac = null, cizimNo = 0;
+let ozet = null, sayfa = 'ana', karekodSayac = null, cizimNo = 0, paketSuruyor = false;
 
 async function cagir(ad, ...veri) {
   const y = await window.kidef.cagir(ad, ...veri);
@@ -27,6 +27,15 @@ async function yap(yazi, is) {
   let hata = '', sonuc;
   try { sonuc = await is(); } catch (e) { hata = e.message; }
   $('is').hidden = true;
+  await tazele();
+  if (hata) mesaj(hata);
+  return sonuc;
+}
+/* İndirme gibi uzun iş: ekran açık kalır, ilerleme üstteki göstergededir */
+async function arkada(is) {
+  mesaj('');
+  let hata = '', sonuc;
+  try { sonuc = await is(); } catch (e) { hata = e.message; }
   await tazele();
   if (hata) mesaj(hata);
   return sonuc;
@@ -108,9 +117,9 @@ async function kurulum() {
 function kitapSatiri(k, indirilir) {
   const tarih = k.zaman ? new Date(k.zaman).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : '';
   return el('div', { class: 'satir' }, el('span', { class: 'no n' + k.no }, String(k.no)),
-    el('div', {}, el('b', {}, `Arapça ${k.no}`), el('small', {}, k.hazir ? `Güncelleme: ${tarih}` : 'İndirilmedi')),
+    el('div', {}, el('b', {}, `Arapça ${k.no}`), el('small', {}, k.iner ? 'İndiriliyor. Bilgi ve iptal yukarıda.' : k.hazir ? `Güncelleme: ${tarih}` : 'İndirilmedi')),
     k.hazir ? el('button', { onclick: () => cagir('kitapAc', k.no).catch((e) => mesaj(e.message)) }, 'Kitabı aç')
-      : indirilir && el('button', { class: 'sade', onclick: () => yap(`Arapça ${k.no} indiriliyor`, () => cagir('kitapIndir', k.no)) }, 'İndir'));
+      : indirilir && !k.iner ? el('button', { class: 'sade', onclick: () => arkada(() => cagir('kitapIndir', k.no)) }, 'İndir') : null);
 }
 function ana() {
   return [el('h1', {}, 'Ne indirmek istiyorsun?'), el('div', { class: 'iki' },
@@ -135,7 +144,9 @@ async function siniflar() {
   const hazirla = (s) => {
     const isletimler = [win.checked && 'windows', par.checked && 'pardus'].filter(Boolean);
     if (!isletimler.length) { mesaj('Windows ya da Pardus seç.'); return; }
-    yap('Hazırlanıyor', () => cagir('sinifPaketi', { lId: s.lId, cId: s.cId, isletimler }))
+    if (paketSuruyor) { mesaj('Önce süren paket bitsin.'); return; }
+    paketSuruyor = true;
+    arkada(() => cagir('sinifPaketi', { lId: s.lId, cId: s.cId, isletimler })).finally(() => { paketSuruyor = false; })
       .then((yer) => { if (yer) mesaj(`${s.ad} paketi hazır: ${yer}. Flaşı sınıf bilgisayarına takıp kurabilirsin.`); });
   };
   const HAL = { bos: 'Henüz hazırlanmadı', hazir: 'Paketi hazırlandı, kurulması bekleniyor' };
@@ -161,8 +172,7 @@ function sifreSor() {
 $('cikis').addEventListener('click', () => yap('Çıkılıyor', () => cagir('cikis')));
 let tazeleSayac = null;
 window.kidef.dinle(({ tur, veri }) => {
-  if (tur === 'ilerleme' && !$('is').hidden) ilerleme(`Arapça ${veri.no} indiriliyor`, veri.p);
-  if (tur === 'paket') ilerleme(veri.yazi, veri.p);
+  if (tur === 'paket') { if ($('is').hidden) mesaj(`${veri.yazi}: %${Math.floor(veri.p * 100)}`); else ilerleme(veri.yazi, veri.p); }
   if (tur === 'guncellendi') mesaj('Güncellenen kitaplar: ' + veri.map((n) => 'Arapça ' + n).join(', '));
   /* Arka plandan gelen değişiklik: yazı yazılırken ya da iş sürerken ekranı bozma */
   if (tur === 'ozet' && $('is').hidden) {
