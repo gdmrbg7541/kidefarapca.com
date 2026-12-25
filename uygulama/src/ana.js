@@ -54,7 +54,7 @@ function anaPencere() {
   pencere.loadFile(path.join(__dirname, '..', 'arayuz', 'index.html'));
   pencere.webContents.on('will-navigate', (e) => e.preventDefault());
   pencere.webContents.setWindowOpenHandler(({ url }) => { disari(url); return { action: 'deny' }; });
-  pencere.on('close', (e) => { if (!kapaniyor && tepsi) { e.preventDefault(); pencere.hide(); } });
+  pencere.on('close', (e) => { if (!kapaniyor && tepsi) { e.preventDefault(); pencere.hide(); setTimeout(gizliceKur, 3000); } });
 }
 function icerikPenceresi(url, bolme, iceride, onyukleme, ek) {
   const ayar = { devTools: !app.isPackaged, partition: bolme, sandbox: true, spellcheck: false, nodeIntegrationInSubFrames: true,   // ön yüklemeler çerçevelerde de çalışsın
@@ -115,6 +115,7 @@ function sitePenceresi() {
   w.on('closed', () => {
     if (sitePencere !== w) return;
     sitePencere = null;
+    setTimeout(gizliceKur, 3000);
     if (girisModu) { girisModu = null; anaPencere(); }       // giriş yapmadan kapattı
     if (u.kayit.rol && u.kayit.rol.tur === 'sinif') u.kilit.kilitle();
   });
@@ -178,7 +179,7 @@ async function siteYedekle() {
 /* --- arayüzün çağırdığı işler --- */
 const bosYer = async () => { const { bavail, bsize } = await fs.promises.statfs(app.getPath('userData')); return bavail * bsize; };
 const ISLER = {
-  ozet: () => ({ ...u.ozet(), surum: app.getVersion(), yeniSurum }),
+  ozet: () => ({ ...u.ozet(), surum: app.getVersion() }),
   girisAc,
   cikis: () => { siteKapat(); u.cikis(); },
   anaYap: () => u.anaYap(),
@@ -219,7 +220,6 @@ const ISLER = {
     if (u.siteGirisli()) { await siteAc(); pencere.hide(); }
   },
   guncelle: () => arkaPlan(),
-  yeniden() { kapaniyor = true; siteKapat(); guncelleyici.quitAndInstall(true, true); },
   klasorAc: (yer) => shell.openPath(String(yer))
 };
 ipcMain.handle('kidef', async (olay, ad, ...veri) => {
@@ -245,12 +245,13 @@ function siteKapat() {
 let sonIndirme = '[]';
 const gostergeli = (c) => { const url = c && c.url; return !!url && (url.startsWith('file:') || url.startsWith(A.SITE)); };
 function indirmeYay() {
-  const y = u.indirmeler.ozet(), s = JSON.stringify(y);
+  const y = u.indirmeler.ozet(), s = JSON.stringify([y, surumHal]);
   if (s === sonIndirme) return;
   sonIndirme = s;
-  for (const w of BrowserWindow.getAllWindows()) if (gostergeli(w.webContents.mainFrame)) w.webContents.send('indirme', y);
+  for (const w of BrowserWindow.getAllWindows()) if (gostergeli(w.webContents.mainFrame)) w.webContents.send('indirme', y, surumHal);
 }
-ipcMain.on('indirme-iste', (olay) => { if (gostergeli(olay.senderFrame)) olay.sender.send('indirme', u.indirmeler.ozet()); });
+ipcMain.on('indirme-iste', (olay) => { if (gostergeli(olay.senderFrame)) olay.sender.send('indirme', u.indirmeler.ozet(), surumHal); });
+ipcMain.on('surum-bas', (olay) => { if (gostergeli(olay.senderFrame)) surumBas(); });
 ipcMain.on('indirme-iptal', (olay, no) => { if (gostergeli(olay.senderFrame)) { u.indirmeler.iptal(no); indirmeYay(); } });
 
 /* --- arka plan --- */
@@ -276,24 +277,38 @@ function acilistaBasla() {
   fs.writeFileSync(path.join(yer, 'kidef-arapca.desktop'),
     `[Desktop Entry]\nType=Application\nName=Kidef Arapça\nExec="${process.env.APPIMAGE || process.execPath}" --gizli\nX-GNOME-Autostart-enabled=true\n`);
 }
-let guncelleyici = null, yeniSurum = '';
+/* Uygulamanın yeni sürümü (Geylani, 25.12.2026: «direkt indirme tuşu görünsün, basınca indirsin, boyutu da yazsın ki mobil veri
+   kullanan görsün»). Kendiliğinden inmez; indirmegosterge.js düğmesi: var → iniyor → hazir. */
+let guncelleyici = null, surumHal = null;
+function yenidenAc() { kapaniyor = true; siteKapat(); guncelleyici.quitAndInstall(true, true); }
+function surumBas() {
+  if (!surumHal || surumHal.durum === 'iniyor') return;
+  if (surumHal.durum === 'hazir') { yenidenAc(); return; }
+  surumHal = { ...surumHal, durum: 'iniyor', p: 0 }; indirmeYay();
+  guncelleyici.downloadUpdate().catch((e) => { console.warn('Uygulama güncellemesi:', e.message); surumHal = { ...surumHal, durum: 'hata' }; indirmeYay(); });
+}
 /* Yeni sürüm indiyse ve kimse kullanmıyorsa kur; uygulama arka planda geri gelir */
 const SESSIZ = () => path.join(app.getPath('userData'), 'sessiz-ac');
 function gizliceKur() {
-  if (!yeniSurum || u.indirmeler.L.length || BrowserWindow.getAllWindows().some((w) => w.isVisible())) return;
+  if (!surumHal || surumHal.durum !== 'hazir' || kapaniyor || u.indirmeler.L.length || BrowserWindow.getAllWindows().some((w) => w.isVisible())) return;
   fs.writeFileSync(SESSIZ(), '');
-  ISLER.yeniden();
+  yenidenAc();
 }
 function kendiniGuncelle() {
   if (!app.isPackaged || (process.platform === 'linux' && !process.env.APPIMAGE)) return;   // .deb yönetici şifresi ister
   const { autoUpdater } = require('electron-updater');
   if (!guncelleyici) {
     guncelleyici = autoUpdater;
-    autoUpdater.on('update-downloaded', (b) => {              // kapanınca kurulur; pencere açık değilse hemen
-      yeniSurum = b.version; gonder('ozet');
-      gizliceKur();
+    autoUpdater.autoDownload = false;
+    autoUpdater.on('update-available', (b) => {
+      if (surumHal && surumHal.surum === b.version && surumHal.durum !== 'hata') return;
+      const dosya = b.files.find((f) => f.url.endsWith(process.platform === 'win32' ? '.exe' : '.AppImage'));
+      surumHal = { durum: 'var', surum: b.version, boyut: (dosya && dosya.size) || 0 }; indirmeYay();
     });
+    autoUpdater.on('download-progress', (b) => { surumHal = { ...surumHal, durum: 'iniyor', p: Math.floor(b.percent) }; });
+    autoUpdater.on('update-downloaded', () => { surumHal = { ...surumHal, durum: 'hazir' }; indirmeYay(); gizliceKur(); });   // pencere kapalıysa hemen, yoksa düğmeyle ya da kapanınca
   }
+  if (surumHal && surumHal.durum === 'iniyor') return;
   autoUpdater.checkForUpdates().catch((e) => console.warn('Uygulama güncellemesi:', e.message));
 }
 

@@ -1,0 +1,46 @@
+# Windows'ta kendini güncelleme: eski numaralı sürüm kurulur, düğmeye basılır, yayındaki sürümle açılması beklenir.
+name: Güncelleme denemesi
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['uygulama/src/**', 'uygulama/package*.json', '.github/workflows/guncelleme-dene.yml']
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "uygulama\nhesap" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=0.2.0-deneme.1
+        working-directory: uygulama
+        shell: bash
+      - shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
+          New-Item -ItemType Directory resim | Out-Null
+          function Cek($ad){ $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($m); try{$g.CopyFromScreen(0,0,0,0,$m.Size);$m.Save("$pwd\resim\$ad.png")}catch{Write-Output "resim yok: $_"} }
+          Start-Process uygulama\cikti\kidef-arapca-win.exe -ArgumentList '/S' -Wait
+          $exe=(Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Kidef Arap*.exe' | Where-Object Name -notlike 'Uninstall*' | Select-Object -First 1).FullName
+          $asar=Join-Path (Split-Path $exe) 'resources\app.asar'
+          function Surum(){ if(Test-Path $asar){ $t=[IO.File]::ReadAllText($asar); [regex]::Match($t,'0\.2\.0-deneme\.\d+').Value }else{'YOK'} }
+          function Dugme(){ $k=[System.Windows.Automation.AutomationElement]::RootElement
+            $p=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+            foreach($q in @(Get-Process | Where-Object {$_.Path -eq $exe -and $_.MainWindowHandle -ne 0})){ $w=[System.Windows.Automation.AutomationElement]::FromHandle($q.MainWindowHandle); foreach($d in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants,$p)){ if($d.Current.Name -match 'sürüm|dene'){ $d } } } }
+          Get-Process | Where-Object Path -eq $exe | Stop-Process -Force; Start-Sleep 3
+          Write-Output "kurulu: $(Surum)"
+          Start-Process $exe -RedirectStandardError hata.txt -RedirectStandardOutput cikti.txt
+          $son='';$ilk=$null
+          for($i=0;$i -lt 100;$i++){
+            Start-Sleep 2; $d=@(Dugme) | Select-Object -First 1; $ad=if($d){$d.Current.Name}else{'-'}
+            $isl=@(Get-Process | Where-Object Path -eq $exe).Count
+            $s="dugme=[$ad] islem=$isl surum=$(Surum)"; if($s -ne $son){ Write-Output "$($i*2)s $s"; $son=$s; Cek ("{0:000}" -f $i) }
+            if($ad -match 'indir \(' -and -not $ilk){ $ilk=$i; Start-Sleep 5; Write-Output "basmadan inen: $(@(Get-ChildItem "$env:LOCALAPPDATA\kidef-arapca-updater\pending" -ErrorAction SilentlyContinue).Count) dosya"; $d.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Write-Output 'indire basıldı' }
+            if($ad -match 'sürümü kur'){ $d.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Write-Output 'kura basıldı' }
+          }
+          Cek 'son'; $v=Surum; Write-Output "sonuc: $v"; Get-Content hata.txt -Tail 15
+          if($v -match 'deneme\.1$' -or -not @(Get-Process | Where-Object Path -eq $exe).Count){ Write-Output '::error::Güncellenmedi ya da yeniden açılmadı'; exit 1 }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: resim, path: resim }
