@@ -4564,3 +4564,66 @@ html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }
     #llOkulPopup .okul-sinif-arti{ width: 32px; height: 32px; }
     #llOkulPopup .okul-sinif-arti svg{ width: 16px; height: 16px; }
 }
+
+/* ==========================================================================
+   TABELADA + VE KAPIDA DİŞLİ (25.12.2026)
+   Geylani: "şube kapılarının üst kısmında 8a yazan yerde küçük bi artı olsun, tıklanınca yeni şube eklenebilsin" ·
+   "tüm sınıf seviye ayarlarını kapının üstündeki ayar svg sine taşıyalım".
+     TABELA: ad (.okul-tabela-ad) sınıfın ayarlarını açar; sağ üst köşedeki yeşil + şube harflerini açar. Kısaltma (…)
+       artık adın kendisinde, tabela taşmayı kesmez (yoksa köşedeki + kesilirdi).
+     DİŞLİ: kapının köşesindeki yuvarlak düğme ⋯ yerine dişli taşır.
+     PENCERE: #lvlModal'da önce sınıf kartı (şubeden açıldıysa), altında seviye ayarları.
+   ========================================================================== */
+#llOkulPopup .okul-kapi-yuva.tabelali > .okul-kapi-tabela{ position: relative; overflow: visible; text-overflow: clip; }
+#llOkulPopup .okul-tabela-ad{ display: block; position: relative; cursor: pointer; border-radius: 3px; }
+#llOkulPopup .okul-tabela-ad{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#llOkulPopup .okul-tabela-ad:hover{ color: #B9551A; }
+#llOkulPopup .okul-kapi-tabela.aktif .okul-tabela-ad:hover{ color: #FFF0DC; }
+#llOkulPopup .okul-tabela-ad:focus-visible{ outline: 2px solid #16A085; outline-offset: 2px; }
+#siniflarim.sn-salt #llOkulPopup .okul-tabela-ad{ cursor: default; pointer-events: none; }
+#llOkulPopup .okul-tabela-arti{
+    position: absolute; z-index: 3; right: -9px; top: -10px; width: 20px; height: 20px; padding: 0; margin: 0;
+    display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+    border: 1.5px solid #fff; border-radius: 50%; background: #16A085; color: #fff; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: background .15s, transform .12s;
+}
+#llOkulPopup .okul-tabela-arti::after{ content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+#llOkulPopup .okul-tabela-arti svg{ width: 11px; height: 11px; display: block; }
+#llOkulPopup .okul-tabela-arti:hover{ background: #0E7C66; transform: scale(1.12); }
+#llOkulPopup .okul-tabela-arti:focus-visible{ outline: 2px solid #E67E22; outline-offset: 2px; }
+#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta .lli{ width: 17px; height: 17px; }
+#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta .li-disli{ transform-box: fill-box; transform-origin: 50% 50%; }
+#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta:hover .li-disli{ animation: llAyarDon 1.6s linear infinite; }
+@media (min-width: 900px){
+    #llOkulPopup .okul-tabela-arti{ width: 24px; height: 24px; right: -11px; top: -12px; }
+    #llOkulPopup .okul-tabela-arti svg{ width: 13px; height: 13px; }
+    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta .lli{ width: 19px; height: 19px; }
+}
+@media (max-width: 600px){
+    #llOkulPopup .okul-tabela-arti{ width: 16px; height: 16px; right: -7px; top: -8px; border-width: 1px; }
+    #llOkulPopup .okul-tabela-arti svg{ width: 9px; height: 9px; }
+    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta .lli{ width: 14px; height: 14px; }
+}
+@media (prefers-reduced-motion: reduce){
+    #llOkulPopup .okul-tabela-arti{ transition: none; }
+    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta:hover .li-disli{ animation: none; }
+}
+
+#lvlModal .lvl-kimlik{ margin-bottom: 18px; }
+#lvlModal #lvlKartSinif{ border: 2px solid #A7E8CF; background: #F6FDFA; }
+#lvlModal #lvlKartSinif h4{ color: #0E7C66; border-bottom-color: #16A085; }
+#lvlModal .lvl-ad-satir{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#lvlModal .lvl-ad-satir label{ font-weight: 700; font-size: .92rem; color: #2c3e50; }
+#lvlModal .lvl-ad-satir input[type="text"]{ flex: 1 1 160px; min-width: 0; max-width: 420px; }
+#lvlModal .lvl-islemler{ display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+#lvlModal .lvl-islem{
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit; font-weight: 700; font-size: .9rem;
+    padding: 9px 14px; border: 1px solid #D5DEE6; border-radius: 9px; background: #fff; color: #37474F;
+    transition: background .15s, border-color .15s;
+}
+#lvlModal .lvl-islem .lli{ width: 18px; height: 18px; flex: 0 0 auto; }
+#lvlModal .lvl-islem:hover{ background: #F1F6FA; border-color: #A9BCCB; }
+#lvlModal .lvl-islem.sil{ color: #C0392B; border-color: #EBC2BC; }
+#lvlModal .lvl-islem.sil:hover{ background: #FEF0F0; border-color: #E0948A; }
+#lvlModal .lvl-ayrac{ display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; font-weight: 800; color: #9C3B0C; }
+#lvlModal .lvl-ayrac::before, #lvlModal .lvl-ayrac::after{ content: ""; flex: 1; height: 2px; background: #F0DACA; }
