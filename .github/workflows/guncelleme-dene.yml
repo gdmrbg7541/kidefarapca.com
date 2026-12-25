@@ -36,7 +36,7 @@ jobs:
             Start-Sleep 2; $D=@(Dugme); $d=@($D | Where-Object {$_.Current.Name -match 'sürümü|dene'}) + $D | Select-Object -First 1; $ad=if($d){$d.Current.Name}else{'-'}
             $isl=@(Get-Process | Where-Object Path -eq $exe).Count
             $s="dugme=[$ad] islem=$isl surum=$(Surum)"; if($s -ne $son){ Write-Output "$($i*2)s $s"; $son=$s; Cek ("{0:000}" -f $i) }
-            if($ad -match '^Güncelleme (var|hazır)'){ $d.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Write-Output 'ayrıntı açıldı' }
+            if($ad -match '^Güncelleme (var|hazır)'){ $d.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Write-Output 'ayrıntı açıldı' }
             if($ad -match 'indir \(' -and -not $ilk){ $ilk=$i; Start-Sleep 5; Write-Output "basmadan inen: $(@(Get-ChildItem "$env:LOCALAPPDATA\kidef-arapca-updater\pending" -ErrorAction SilentlyContinue).Count) dosya"; $d.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Write-Output 'indire basıldı' }
             if($ad -match 'sürümü kur'){ $d.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Write-Output 'kura basıldı' }
           }
