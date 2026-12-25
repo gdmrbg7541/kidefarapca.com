@@ -109,11 +109,15 @@ await adim('Yazdırma penceresi açılır', async () => {
 });
 await adim('Sesli okuma işlevi siteye verilir', async () => [await js(`typeof speechSynthesis.speak === 'function' && speechSynthesis.getVoices().length > 0`)]);
 
+await adim('Menüdeki «İndirmeler ve uygulama» düğmesi görünür ve çalışır', async () => {
+  const v = await js(`(() => { const d = document.getElementById('tab-uygulama'); return d.style.display + ' ' + typeof window.KIDEF_UYGULAMA.uygulamaAc + ' ' + navigator.onLine; })()`); return [v === 'inline-flex function true', v];
+});
 await internet(false); kapat(); ac();
 await adim('İnternetsiz: site açılır', async () => {
   await baglan(); const v = await olana(`document.querySelector('.ks-cubuk:not([hidden])') && document.body.innerText.length > 500 && !document.querySelector('#acilis:not([hidden])') && document.title`, 60) || await js(`document.title + ' ' + document.body.innerText.length`);
   await bekle(4000); ekran('7-internetsiz-site'); return [!!v && !/uygulama/.test(await js('location.pathname')), v];
 });
+await adim('İnternetsiz: site «İnternet yok» göstergesini çıkarır', async () => { const v = await olana(`(document.getElementById('kcdDurum') || {}).textContent`, 15); return [v === 'İnternet yok' && await js('navigator.onLine') === false, v]; });
 await adim('İnternetsiz: kitap açılır', async () => {
   await js(`location.href = '/kitap/7-sinif-devlet-2026-2027/index.html'`); await bekle(3000); await baglan();
   const v = await olana(`(() => { const R = [...document.images].filter(x => /materyal|sayfa/.test(x.currentSrc || x.src)), T = R.filter(x => x.complete && x.naturalWidth > 100); return T.length ? T.length + '/' + R.length + ' sayfa resmi, yazı tipi ' + document.fonts.size : ''; })()`, 40);

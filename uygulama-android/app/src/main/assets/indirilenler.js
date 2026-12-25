@@ -31,8 +31,9 @@ function ciz(d) {
     let not, yazi, sade = true, is;
     if (simdi) {
       not = d.toplam ? `%${Math.floor(100 * d.inen / d.toplam)}, ${mb(d.inen)} / ${mb(d.toplam)}` + (d.hiz ? `, saniyede ${(d.hiz / 1e6).toFixed(1).replace('.', ',')} MB, kalan ${sure((d.toplam - d.inen) / d.hiz)}` : '') : 'Hazırlanıyor';
-      yazi = 'Durdur'; is = () => A.yolla({ t: 'durdur' });
-    } else if (p.istendi) { not = 'Sırada'; yazi = 'Vazgeç'; is = () => A.yolla({ t: 'vazgec', id: p.id }); }
+      /* sitenin kendisi ve inmiş kitabın güncellemesi durdurulmaz (Geylani, 25.12.2026) */
+      if (p.no && !p.hazir) yazi = 'Durdur'; is = () => A.yolla({ t: 'durdur' });
+    } else if (p.istendi) { not = 'Sırada'; if (p.no && !p.hazir) yazi = 'Vazgeç'; is = () => A.yolla({ t: 'vazgec', id: p.id }); }
     else if (p.hazir) {
       not = `${mb(p.boyut)}, güncelleme ${new Date(p.zaman).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}`;
       if (onay === p.id) { yazi = 'Evet, sil'; not = 'Cihazdan silinsin mi?'; is = () => { onay = ''; A.yolla({ t: 'sil', id: p.id }); }; }

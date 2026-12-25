@@ -73,9 +73,9 @@
     pano.setAttribute('role', 'dialog'); pano.setAttribute('aria-label', 'İnternet ve eşitleme');
     pano.style.cssText = 'position:fixed; z-index:2147483000; box-sizing:border-box; width:min(360px,calc(100vw - 16px)); padding:18px; border-radius:14px; background:#fff; color:#122040; font-size:16px; line-height:1.5; box-shadow:0 10px 30px rgba(18,32,64,.28); top:' + (r.bottom + 8) + 'px; right:' + Math.max(8, Math.min(innerWidth - r.right, innerWidth - 368)) + 'px;';
     var L = !navigator.onLine
-      ? ['İnternet yok. İnmiş kitaplar, etkinlikler ve sınıf listelerin çalışır.', 'Listede, notlarda ve kitapta yaptığın değişiklikler bu bilgisayarda saklanır, internet gelince siteyle kendiliğinden eşitlenir.', 'Canlı ders, kumanda, görev gönderme ve mesajlar internet ister.']
-      : durum() === 'red' ? ['Son değişiklik siteye kaydedilemedi, bu bilgisayarda duruyor.', 'Hesabının kayıt izni kapalı olabilir. Sitede Panelim sayfasına bak.']
-      : ['Son değişiklikler siteye gönderiliyor.', 'Bitene kadar bilgisayarı kapatırsan kaybolmaz, sonraki açılışta sürer.'];
+      ? ['İnternet yok. İnmiş kitaplar, etkinlikler ve sınıf listelerin çalışır.', 'Listede, notlarda ve kitapta yaptığın değişiklikler bu cihazda saklanır, internet gelince siteyle kendiliğinden eşitlenir.', 'Canlı ders, kumanda, görev gönderme ve mesajlar internet ister.']
+      : durum() === 'red' ? ['Son değişiklik siteye kaydedilemedi, bu cihazda duruyor.', 'Hesabının kayıt izni kapalı olabilir. Sitede Panelim sayfasına bak.']
+      : ['Son değişiklikler siteye gönderiliyor.', 'Bitene kadar cihazı kapatırsan kaybolmaz, sonraki açılışta sürer.'];
     L.forEach(function (m, i) { var p = document.createElement('p'); p.textContent = m; p.style.margin = i ? '10px 0 0' : '0'; pano.appendChild(p); });
     document.body.appendChild(pano); dug.setAttribute('aria-expanded', 'true');
   }
