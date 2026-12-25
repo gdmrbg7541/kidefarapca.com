@@ -1814,6 +1814,8 @@
         else if (e.key === 'Escape') { e.preventDefault(); ceYaziBitir(false); }
         e.stopPropagation();
       });
+      ckCihazKapat(inp);
+      inp.addEventListener('pointerdown', function () { if (CK.istem && !(CK.el && !CK.el.hidden)) ceKlavye(true, inp); });   /* ✕ ile kapandıysa satıra dokununca bizim klavye döner */
       o.yuz.appendChild(inp);
       ceYaziYer();
       if (CK.istem) ceKlavye(true, inp); else CK.hedef = inp;
@@ -1928,7 +1930,8 @@
        dokununca aynı klavye yalnız rakamlarla açılır. Ayar başlıktaki düğmede (localStorage kitapKlavyeRakam: iki | ar). */
     /* RAKAM BLOĞU DÜZENİ (16.12.2026, öğretmen: «numerik tuşlar en sağda olsun ve her satırda 3 rakam olacak»): tek blok, en sağda,
        her satırda 3 tuş; «Arapça + Türkçe» ayarında tuşta iki rakam birden (büyüğü yazılan), «yalnız Arapça»da yalnız Arapça rakam */
-    var CK_NP = [[7, 8, 9], [4, 5, 6], [1, 2, 3]];
+    /* RAKAMLAR ÜSTTEN ALTA (25.12.2026) — öğretmen: «rakamlar üstten alta doğru sıralansın, klavyedeki de öyle olsun»: 1 2 3 en üstte */
+    var CK_NP = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
     /* SAYFAYA GİT İKİ RAKAM (16.12.2026) — öğretmen: «sayfaya git kısmında varsayılan olarak arapça ve türkçe rakamlar görünsün»:
        sayfa numarası klavyesinin ayarı ayrı (kitapGitRakam), varsayılanı Arapça + Türkçe; yazı klavyesininki (kitapKlavyeRakam) ayrı kalır */
     function ckRakamAnahtar() { return CK.sayi ? 'kitapGitRakam' : 'kitapKlavyeRakam'; }
@@ -2002,16 +2005,41 @@
     function ckCiz() { if (CK.el) { CK.el.innerHTML = ckHtml(); CK.el.classList.toggle('kz-tr', CK.dil === 'tr' && !CK.rakam); CK.el.classList.toggle('kz-sayi', !!CK.sayi); CK.el.classList.toggle('kz-np-iki', ckRakamAyar() !== 'ar'); } }
     function ckSayiAc(inp) {                                          /* RAKAM BLOĞU: «Sayfaya git» kutusu */
       if (!CK.el) ckKur();
-      CK.sayi = true; CK.hedef = inp; inp.setAttribute('inputmode', 'none');
+      CK.sayi = true; CK.hedef = inp; ckCihazKapat(inp);
       ckCiz(); CK.el.hidden = false;
       var r = inp.getBoundingClientRect(), k = CK.el, en = k.offsetWidth, boy = k.offsetHeight;
       var x = Math.max(4, Math.min(window.innerWidth - en - 4, r.right - en)), y = Math.max(4, r.top - boy - 10);
       k.style.left = Math.round(x) + 'px'; k.style.top = Math.round(y) + 'px';
       try { inp.select(); } catch (e) { }
     }
-    function ckSayiKapat() { if (!CK.sayi) return; CK.sayi = false; if (CK.el) { CK.el.hidden = true; ckCiz(); } var t = CK.hedef; if (t && t.id === 'gitInput') { t.removeAttribute('inputmode'); CK.hedef = null; } }
+    function ckSayiKapat() { if (!CK.sayi) return; CK.sayi = false; if (CK.el) { CK.el.hidden = true; ckCiz(); } var t = CK.hedef; if (t && t.id === 'gitInput') CK.hedef = null; }
+    /* CİHAZ KLAVYESİ AÇILMAZ (25.12.2026) — öğretmen: «dokunmatik windows bilgisayarımda dijital klavye de çıktı, cihazların kendi dijital
+       klavyelerini açmasınlar»: kendi klavyemiz olan kutularda inputmode hep «none» (kapanınca da geri alınmaz). Sayfa kutusu dokunmayla
+       açılınca ayrıca salt okunur olur: işletim sistemi kutuyu yazı alanı saymaz; takılı klavyenin tuşları ckGitTus ile yine yazar. */
+    function ckCihazKapat(inp) { inp.setAttribute('inputmode', 'none'); inp.setAttribute('virtualkeyboardpolicy', 'manual'); }
+    function ckGitTus(e) {
+      var g = e.currentTarget;
+      if (e.key === 'Enter') {                                       /* yeşil ok ya da Enter: Arapça rakam da geçerli, rakam klavyesi kapanır */
+        g.value = String(g.value || '').replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x660); });
+        setTimeout(ckSayiKapat, 0); return;
+      }
+      if (!g.readOnly || e.ctrlKey || e.metaKey || e.altKey) return;
+      var a = g.selectionStart, b = g.selectionEnd;
+      if (/^[0-9٠-٩]$/.test(e.key)) ckKoy(g, e.key, a, b);
+      else if (e.key === 'Backspace') { if (a === b) { if (!a) return; a -= 1; } ckKoy(g, '', a, b); }
+      else if (e.key === 'Delete') { if (a === b) b += 1; ckKoy(g, '', a, b); }
+      else return;
+      e.preventDefault();
+    }
+    (function ckGitKur() {
+      var g = document.getElementById('gitInput');
+      if (!g) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ckGitKur); return; }
+      ckCihazKapat(g); g.addEventListener('keydown', ckGitTus, true);
+    })();
     document.addEventListener('pointerdown', function (e) {
       var t = e.target, inp = t && t.closest ? t.closest('#gitInput') : null;
+      if (!inp && t && t.closest && t.closest('label[for="gitInput"]')) inp = document.getElementById('gitInput');   /* yazısına dokunmak da kutuyu açar */
+      if (inp) inp.readOnly = e.pointerType !== 'mouse';
       if (inp) { if (!(CK.sayi && CK.el && !CK.el.hidden)) setTimeout(function () { ckSayiAc(inp); }, 0); return; }
       if (CK.sayi && !(t && t.closest && t.closest('.kz-klavye, .git'))) ckSayiKapat();
     }, true);
@@ -2048,7 +2076,7 @@
       if (nm) d = ckNpBati() ? nm[1] : String.fromCharCode(0x660 + +nm[1]);
       if (CK.sayi && d === '__yaz') { if (t) { t.value = String(t.value || '').replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x660); }); t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); } ckSayiKapat(); return; }
       if (d === '__kapat' && KK.klavyeKip) { kkKlavyeBitti(); return; }   /* KLAVYE KİPİ (16.12.2026): ✕ klavyeyi ve yazmayı tamamen kapatır */
-      if (d === '__kapat') { ceKlavye(false); /* KALEM MENÜSÜ DÜZENİ: ✕ yalnız şimdilik kapatır, yeni yere dokununca yine açılır */ if (t) { t.removeAttribute('inputmode'); try { t.focus(); } catch (e) { } } return; }
+      if (d === '__kapat') { ceKlavye(false); /* KALEM MENÜSÜ DÜZENİ: ✕ yalnız şimdilik kapatır, yeni yere dokununca yine açılır */ if (t) { try { t.focus(); } catch (e) { } } return; }   /* CİHAZ KLAVYESİ AÇILMAZ: inputmode «none» kalır */
       if (d === '__dil') { CK.dil = CK.dil === 'tr' ? 'ar' : 'tr'; CK.rakam = false; ckCiz(); ceYaziYer(); return; }
       if (d === '__rakam') { CK.rakam = !CK.rakam; ckCiz(); return; }
       if (d === '__ekstra') { CK.ekstra = !CK.ekstra; ckCiz(); return; }
@@ -2124,7 +2152,7 @@
       if (!CK.el) ckKur();
       if (CK.sayi) { CK.sayi = false; ckCiz(); }
       if (hedef) CK.hedef = hedef;
-      if (CK.hedef) CK.hedef.setAttribute('inputmode', 'none');   /* dokunmatik cihazın kendi klavyesi açılmasın */
+      if (CK.hedef) ckCihazKapat(CK.hedef);   /* dokunmatik cihazın kendi klavyesi açılmasın */
       CK.el.hidden = false;
       ckYerlestir();
       kkKlIpucu();
