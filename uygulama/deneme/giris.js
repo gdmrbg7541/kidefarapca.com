@@ -11,6 +11,10 @@ let no = 0;
 function cek(ad) {
   if (win) ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save('${path.resolve(RESIM, `${String(++no).padStart(2, '0')}-${ad}.png`)}')`);
 }
+/* ekran resminin küçüğü günlüğe yazılır (base64) */
+function goster(ad) {
+  if (win) console.log(ps(`Add-Type -AssemblyName System.Drawing; $f=Get-ChildItem '${path.resolve(RESIM)}\\*-${ad}.png' | Select-Object -Last 1; $i=[System.Drawing.Image]::FromFile($f.FullName); $k=New-Object System.Drawing.Bitmap $i,([int]($i.Width/2)),([int]($i.Height/2)); $m=New-Object IO.MemoryStream; $k.Save($m,[System.Drawing.Imaging.ImageFormat]::Jpeg); 'RESIM:'+[Convert]::ToBase64String($m.ToArray())`));
+}
 (async () => {
   const a = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--lang=tr', path.join(__dirname, 'sahte.js')], env: { ...process.env, VERI } });
   const pencere = async (on) => { for (let i = 0; i < 150; i++) { const p = a.windows().find((x) => !x.isClosed() && x.url().startsWith(on)); if (p) return p; await dur(200); } throw new Error('pencere yok: ' + on); };
@@ -31,6 +35,14 @@ function cek(ad) {
     const d = await p.evaluate((q) => document.querySelector(q).value, s);
     if (d !== m) throw new Error(`${s} kutusuna yazılamadı: "${d}"`);
   }
+  /* dar ekranda başlıktaki düğmeler yan menüdedir */
+  async function menu(p, s) {
+    if (await p.evaluate((q) => { const c = document.getElementById('kdCekmece'); return !!c && c.contains(document.querySelector(q)); }, s)) { await bas(p, '#kdMenuTus'); await dur(900); }
+  }
+  const panoda = (kod) => a.evaluate(({ BrowserWindow }, k) => {
+    for (const w of BrowserWindow.getAllWindows()) { const v = w.contentView.children.find((x) => x.webContents && x.webContents.getURL().startsWith('file')); if (v) return v.webContents.executeJavaScript(k); }
+    return null;
+  }, kod);
   try {
     for (let tur = 1; tur <= 4; tur++) {
       const ana = await pencere('file:');
@@ -40,15 +52,23 @@ function cek(ad) {
       await yaz(giris, '#email', 'ali@ornek.com'); await yaz(giris, '#password', 'dogru'); await bas(giris, '#auth-action-btn');
       await giris.waitForFunction(() => window.KIDEF_UYGULAMA && window.KIDEF_UYGULAMA.girisli && window.firebase && firebase.auth && firebase.apps.length && firebase.auth().currentUser && !document.getElementById('acilis'), null, { timeout: 60000 });
       console.log(`${tur}. giriş tamam`); await dur(3000); cek('site');
+      /* başlıktaki indirme simgesi seçenekleri göstermeli */
+      if (tur < 3) {
+        await menu(giris, '#tab-uygulama'); await bas(giris, '#tab-uygulama'); await dur(2500); cek('indirme'); if (tur === 1) goster('indirme');
+        const n = await panoda(`[...document.querySelectorAll('button')].filter((x) => /[0-9] [MG]B/.test(x.textContent) && x.getClientRects().length).length`);
+        console.log(`${tur}. giriş: indirme ekranında ${n} seçenek`);
+        if (!(n > 5)) throw new Error('indirme seçenekleri çıkmadı');
+        await panoda(`document.getElementById('kapat') ? document.getElementById('kapat').click() : document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await dur(800); cek('kapandi');
+      }
       if (tur === 4) break;
-      if (await giris.evaluate(() => { const c = document.getElementById('kdCekmece'); return !!c && c.contains(document.getElementById('logout-btn')); })) { await bas(giris, '#kdMenuTus'); await dur(900); }   // dar ekranda yan menüde
+      await menu(giris, '#logout-btn');
       await bas(giris, '#logout-btn'); await dur(800); cek('cikis');
       const dugme = tur === 2 ? '.cih-tus.cih-hepsi' : '.cih-tus:not(.cih-hepsi)';
       await bas(giris, dugme);
     }
     console.log('SONUÇ: tamam'); process.exit(0);
   } catch (e) {
-    cek('hata'); if (win) console.log(ps(`Add-Type -AssemblyName System.Drawing; $f=Get-ChildItem '${path.resolve(RESIM)}\\*hata.png' | Select-Object -Last 1; $i=[System.Drawing.Image]::FromFile($f.FullName); $k=New-Object System.Drawing.Bitmap $i,([int]($i.Width/2)),([int]($i.Height/2)); $m=New-Object IO.MemoryStream; $k.Save($m,[System.Drawing.Imaging.ImageFormat]::Jpeg); 'RESIM:'+[Convert]::ToBase64String($m.ToArray())`)); console.log('SONUÇ: HATA', e.message.slice(0, 400));
+    cek('hata'); goster('hata'); console.log('SONUÇ: HATA', e.message.slice(0, 400));
     for (const p of a.windows()) if (!p.isClosed()) console.log(p.url(), JSON.stringify(await p.evaluate(() => document.body.innerText.slice(0, 300)).catch(() => '')));
     process.exit(1);
   }
