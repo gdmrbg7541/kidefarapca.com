@@ -1,7 +1,7 @@
 'use strict';
 /* İndirme göstergesi (Geylani, 25.12.2026: «indirme başlayınca ekran kapanmasın, sekme ayarları kısmında görünsün,
    oraya bir daha tıklayınca iptal etme ve indirme hızı vs bilgiler olsun»). Uygulama penceresinde ve site penceresinde
-   aynı dosya çalışır: sitede sekme ayarları düğmesinin, uygulamada «Siteyi aç» düğmesinin solunda durur. */
+   aynı dosya çalışır: sitede sekme ayarları düğmesinin, uygulamada «Çıkış yap» düğmesinin solunda durur. */
 const { ipcRenderer } = require('electron');
 
 if (window === window.top && (location.protocol === 'file:' || location.origin === 'https://kidefarapca.com')) {
@@ -45,14 +45,14 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
   function ciz() {
     if (!L.length) { if (yer) { kapat(); yer.remove(); } return; }
     if (!yer) kur();
-    const capa = document.querySelector('.ks-dug[data-ks="menu"]') || document.getElementById('siteAc');
+    const capa = document.querySelector('.ks-dug[data-ks="menu"]') || document.getElementById('cikis');
     if (capa ? yer.nextSibling !== capa : yer.parentNode !== document.body) {
       yer.style.cssText = capa ? 'flex:none;align-self:center;margin:0 6px' : 'position:fixed;top:8px;right:8px;z-index:2147483646';
       if (capa) capa.before(yer); else document.body.append(yer);
     }
     const p = Math.floor(L.reduce((a, x) => a + x.oran, 0) / L.length * 100);
     halka.style.setProperty('--p', p); yuzde.textContent = `%${p}`;
-    dugme.title = 'İndirme bilgisi'; dugme.setAttribute('aria-label', `İndirme sürüyor, yüzde ${p}. Bilgi ve iptal`);
+    dugme.title = 'İndirme bilgisi'; dugme.setAttribute('aria-label', `İndirme sürüyor, yüzde ${p}. Bilgi için bas`);
     if (!panoYer) return;
     const pano = panoYer.shadowRoot.querySelector('.pano'), k = dugme.getBoundingClientRect();
     pano.style.top = `${k.bottom + 8}px`; pano.style.right = `${Math.max(8, Math.min(innerWidth - k.right, innerWidth - 348))}px`;
@@ -60,6 +60,7 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
     for (const x of L) {
       let s = satirlar.get(x.no);
       if (!s) { s = satir(x); satirlar.set(x.no, s); pano.append(s.kok); }
+      s.iptal.style.display = x.arka ? 'none' : '';
       s.p.textContent = `%${Math.floor(x.oran * 100)}`; s.cubuk.value = x.oran;
       s.bilgi.textContent = x.asama === 'İndiriliyor' ? `${mb(x.inen)} / ${mb(x.toplam)}` : x.asama;
       s.hiz.textContent = x.asama !== 'İndiriliyor' ? '' : x.hiz > 0 ? `Hız: ${mb(x.hiz)}/sn, ${sure(x.kalanSn)}` : 'Hız ölçülüyor';

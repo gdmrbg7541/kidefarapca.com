@@ -21,10 +21,10 @@ class DenemeHesap extends Hesap {
   async sifreYaz(uid, o) { this.kayitlar.sifre[uid] = o; this._sakla(); }
 
   /* sınıf bilgisayarında: paket başka bilgisayara kurulmuşsa kurulmaz */
-  paketTanit(p) {
+  paketTanit(id, uid, p, sifre) {
     if (!p.deneme) throw new HesapHatasi('Bu paket deneme sürümüyle hazırlanmamış.');
-    this.kayitlar.cihaz[p.id] = { uid: p.uid, tur: 'sinif', cihaz: p.deneme.cihaz || '', cihazAd: p.deneme.cihazAd || '' };
-    if (p.deneme.sifre) this.kayitlar.sifre[p.uid] = p.deneme.sifre;
+    this.kayitlar.cihaz[id] = { uid, tur: 'sinif', cihaz: p.deneme.cihaz || '', cihazAd: p.deneme.cihazAd || '' };
+    if (sifre) this.kayitlar.sifre[uid] = sifre;
     this._sakla();
   }
   async paketBagla(p, dosya, cihaz, cihazAd) {

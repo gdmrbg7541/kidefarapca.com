@@ -8,8 +8,8 @@ class Indirmeler {
   /* is(ilerle, sinyal): ilerle(oran, {inen, toplam, asama}). gizli: bir şey inmeye başlayana kadar gösterilmez (arka plan denetimi). */
   yap(no, ad, gizli, is) {
     const var_ = this.L.find((x) => x.no === no);
-    if (var_) { if (!gizli) { var_.gizli = false; this.haber(); } return var_.soz; }
-    const x = { no, ad, gizli, asama: 'Sırada', oran: 0, inen: 0, toplam: 0, olcum: [], denetim: new AbortController() };
+    if (var_) { if (!gizli) { var_.gizli = var_.arka = false; this.haber(); } return var_.soz; }
+    const x = { no, ad, gizli, arka: gizli, asama: 'Sırada', oran: 0, inen: 0, toplam: 0, olcum: [], denetim: new AbortController() };
     const calis = async () => {
       try {
         x.denetim.signal.throwIfAborted();
@@ -38,12 +38,15 @@ class Indirmeler {
     }
     if (yeni) this.haber();
   }
-  iptal(no) { const x = this.L.find((y) => y.no === no); if (x) x.denetim.abort(); }
+  /* arka: kendiliğinden inen güncelleme, iptal edilmez (Geylani, 25.12.2026) */
+  iptal(no) { const x = this.L.find((y) => y.no === no); if (x && !x.arka) x.denetim.abort(); }
+  /* hepsini durdur ve bitmesini bekle */
+  async durdur() { const L = this.L.slice(); for (const x of L) x.denetim.abort(); await Promise.allSettled(L.map((x) => x.soz)); }
   ozet() {
     return this.L.filter((x) => !x.gizli).map((x) => {
       const [a, b] = [x.olcum[0], x.olcum[x.olcum.length - 1]], iniyor = x.asama === 'İndiriliyor';
       const hiz = iniyor && a && b && b[0] > a[0] ? Math.max(0, (b[1] - a[1]) / ((this.saat() - a[0]) / 1000)) : 0;
-      return { no: x.no, ad: x.ad + (x.ek || ''), asama: x.denetim.signal.aborted ? 'İptal ediliyor' : x.asama, oran: x.oran, inen: x.inen, toplam: x.toplam, hiz,
+      return { no: x.no, arka: x.arka, ad: x.ad + (x.ek || ''), asama: x.denetim.signal.aborted ? 'İptal ediliyor' : x.asama, oran: x.oran, inen: x.inen, toplam: x.toplam, hiz,
         kalanSn: hiz > 0 ? Math.max(0, (x.toplam - x.inen) / hiz) : 0 };
     });
   }
