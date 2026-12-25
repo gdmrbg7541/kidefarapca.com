@@ -10,6 +10,7 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
     button { font: inherit; border: 0; cursor: pointer; }
     button:focus-visible { outline: 3px solid #e3a02a; outline-offset: 2px; }
     .dugme { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: #16707a; color: #fff; white-space: nowrap; }
+    .yeni { background: #122040; } .yeni:disabled { cursor: default; font-variant-numeric: tabular-nums; }
     .halka { width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(#fff calc(var(--p) * 1%), rgba(255,255,255,.35) 0); -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px); mask: radial-gradient(circle, transparent 5px, #000 6px); }
     .pano { position: fixed; z-index: 2147483647; width: min(340px, calc(100vw - 16px)); box-sizing: border-box; padding: 16px; border: 1px solid #dfe6ee; border-radius: 14px; background: #fff; color: #122040; box-shadow: 0 10px 30px rgba(18,32,64,.25); }
     .is + .is { margin-top: 14px; padding-top: 14px; border-top: 1px solid #dfe6ee; }
@@ -21,7 +22,7 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
   const sure = (s) => (s < 60 ? 'bir dakikadan az kaldı' : s < 3600 ? `yaklaşık ${Math.round(s / 60)} dk kaldı` : `yaklaşık ${Math.floor(s / 3600)} sa ${Math.round(s % 3600 / 60)} dk kaldı`);
   const el = (ad, sinif, yazi) => { const e = document.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; };
   const golge = (e) => { const g = e.attachShadow({ mode: 'open' }), s = new CSSStyleSheet(); s.replaceSync(STIL); g.adoptedStyleSheets = [s]; return g; };
-  let L = [], yer = null, panoYer = null, dugme, yuzde, halka, satirlar = new Map();
+  let L = [], S = null, surumYer = null, surumDugme, yer = null, panoYer = null, dugme, yuzde, halka, satirlar = new Map();
 
   function kur() {
     yer = el('span'); yer.id = 'kidefIndirme';
@@ -66,9 +67,28 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
       s.hiz.textContent = x.asama !== 'İndiriliyor' ? '' : x.hiz > 0 ? `Hız: ${mb(x.hiz)}/sn, ${sure(x.kalanSn)}` : 'Hız ölçülüyor';
     }
   }
+  /* uygulamanın yeni sürümü: boyutu yazar, basınca iner */
+  function surumCiz() {
+    if (!S) { if (surumYer) surumYer.remove(); return; }
+    if (!surumYer) {
+      surumYer = el('span'); surumYer.id = 'kidefSurum'; surumDugme = el('button', 'dugme yeni'); surumDugme.type = 'button';
+      surumDugme.addEventListener('click', () => ipcRenderer.send('surum-bas'));
+      golge(surumYer).append(surumDugme);
+    }
+    const capa = yer && yer.isConnected ? yer : document.querySelector('.ks-dug[data-ks="menu"]') || document.getElementById('cikis');
+    if (capa ? surumYer.nextSibling !== capa : surumYer.parentNode !== document.body) {
+      surumYer.style.cssText = capa && capa.parentNode !== document.body ? 'flex:none;align-self:center;margin:0 6px' : 'position:fixed;top:56px;right:8px;z-index:2147483646';
+      if (capa) capa.before(surumYer); else document.body.append(surumYer);
+    }
+    const boy = S.boyut ? ` (${mb(S.boyut)})` : '';
+    surumDugme.textContent = S.durum === 'iniyor' ? `Yeni sürüm iniyor %${S.p}` : S.durum === 'hazir' ? 'Yeni sürümü kur' : S.durum === 'hata' ? `İnmedi, yeniden dene${boy}` : `Yeni sürümü indir${boy}`;
+    surumDugme.title = S.durum === 'hazir' ? 'Uygulama kapanır, yeni sürümle açılır' : S.durum === 'iniyor' ? 'Çalışmaya devam edebilirsin' : 'Basmadan inmez';
+    surumDugme.disabled = S.durum === 'iniyor';
+  }
   const hazir = (f) => (document.body ? f() : document.addEventListener('DOMContentLoaded', f, { once: true }));
-  ipcRenderer.on('indirme', (_, y) => { L = y; hazir(ciz); });
+  ipcRenderer.on('indirme', (_, y, s) => { L = y; S = s; hazir(() => { ciz(); surumCiz(); }); });
   document.addEventListener('click', (o) => { if (panoYer && !o.composedPath().includes(panoYer)) kapat(); });
   document.addEventListener('keydown', (o) => { if (o.key === 'Escape' && panoYer) { kapat(); dugme.focus(); } });
   ipcRenderer.send('indirme-iste');
+  setInterval(() => { if (S && document.body) surumCiz(); }, 1500);      // sekme çubuğu sonradan gelince yanına geçer
 }

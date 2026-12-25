@@ -46,7 +46,6 @@ async function tazele() {
     : [ozet.rol && (ozet.rol.tur === 'ana' ? 'Ana bilgisayar' : `${ozet.rol.ad}, ${ozet.rol.kurum}`), `${ozet.kalanGun} gün sonra yeniden giriş istenir`].filter(Boolean).join(' · ');
   $('cikis').hidden = ozet.durum === 'girisYok' || ozet.durum === 'sureDoldu';
   mesaj(ozet.mesaj);
-  $('yeni').hidden = !ozet.yeniSurum;
   await ciz();
 }
 async function ciz() {
@@ -169,7 +168,6 @@ function sifreSor() {
 }
 /* geri düğmesi üst çubukta: sayfa kayınca da görünür (Geylani, 25.12.2026: «geri tuşları, çarpılar yukarıda sabit olsun») */
 $('geri').addEventListener('click', () => { sayfa = 'ana'; scrollTo(0, 0); tazele(); });
-$('yeni').addEventListener('click', () => cagir('yeniden'));
 $('cikis').addEventListener('click', () => yap('Çıkılıyor', () => cagir('cikis')));
 let tazeleSayac = null;
 window.kidef.dinle(({ tur, veri }) => {
