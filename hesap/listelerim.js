@@ -3090,6 +3090,18 @@ function llBagiKopar(st) {
 }
 window.llBagiKopar = llBagiKopar;
 
+/* AD TAM GÖRÜNSÜN (26.12.2026) — öğretmen: "mobilde sınıf listelerinde öğrenci isimleri eksik oluyor tam görünsün".
+   Tek satırlık kutu dar ekranda adı kesiyordu; ad artık sığmayınca alt satıra iner. Kutunun boyunu
+   arkasındaki görünmez kopya (.ll-ad-ayna) belirler. Enter satır açmaz, adı kaydeder. */
+function llAdAlani(ad, degisince) {
+    ad = behKacis(ad || '');
+    return '<span class="ll-ad-sar"><span class="ll-ad-ayna" aria-hidden="true">' + ad + '</span>' +
+        '<textarea class="student-name-input" rows="1" cols="1" placeholder="Öğrenci Adı" aria-label="Öğrencinin adı"' +
+        ' oninput="this.previousElementSibling.textContent = this.value"' +
+        ' onkeydown="if(event.key===\'Enter\'){event.preventDefault(); this.blur();}"' +
+        ' onchange="' + degisince + '">' + ad + '</textarea></span>';
+}
+
 function renderStudents() {
     if (!curLId || !curCId || !data.levels[curLId] || !data.levels[curLId].classes[curCId]) return;
     
@@ -3137,12 +3149,8 @@ function renderStudents() {
                        title="Okul numarası (isteğe bağlı) — takım kurarken numarayla çağırabilirsin">
             </td>
             <td>
-                <div style="display:flex; align-items:center; gap:7px;">
-                    <input type="text" value="${behKacis(s.name || '')}"
-                           onchange="updateStudentName(${i}, this.value)"
-                           class="student-name-input"
-                           placeholder="Öğrenci Adı"
-                           style="flex:1; min-width:60px;">
+                <div class="ll-ad-satir">
+                    ${llAdAlani(s.name, 'updateStudentName(' + i + ', this.value)')}
                     ${llHesapRozeti(s)}
                 </div>
             </td>
@@ -3223,8 +3231,9 @@ function addSingleStudent() {
 }
 
 function updateStudentName(i, val) {
-    if (val.trim()) {
-        data.levels[curLId].classes[curCId].students[i].name = val.trim();
+    val = String(val == null ? '' : val).replace(/\s+/g, ' ').trim();      /* ad alanı çok satırlı: satır sonu ada girmesin */
+    if (val) {
+        data.levels[curLId].classes[curCId].students[i].name = val;
         save();
     }
 }
@@ -3425,14 +3434,14 @@ function renderGrades(type) {
                 ? `onclick="behAc(${si},1)" title="Artı ver (+${beh.adim}) — şimdiye dek ${artiN} artı" style="${hapStil}"`
                 : `disabled title="Davranış puanı kapalı — Seviye Ayarları penceresinden açabilirsiniz" style="${hapStil}${pasifStil}"`;
             nameCell.innerHTML =
-                `<div style="display:flex; align-items:center; gap:7px;">` +
+                `<div class="ll-ad-satir">` +
                 `<button type="button" class="beh-tus eksi" ${eksiT}>&minus;${behAcik ? `<span style="font-size:.82em;">${eksiN}</span>` : ''}</button>` +
                 `<button type="button" class="beh-tus arti" ${artiT}>+${behAcik ? `<span style="font-size:.82em;">${artiN}</span>` : ''}</button>` +
-                `<input type="text" class="student-name-input ll-not-isim" value="${behKacis(s.name || '')}" onchange="llNotIsimDegis(${si}, this.value)" placeholder="Öğrenci Adı" aria-label="Öğrencinin adı" style="flex:1;">` +   /* LİSTE MENÜSÜ: isim yerinde */
+                llAdAlani(s.name, 'llNotIsimDegis(' + si + ', this.value)') +   /* LİSTE MENÜSÜ: isim yerinde */
                 (behAcik ? `<button type="button" class="beh-gecmis-tus" onclick="behGecmis(${si})" title="Davranış geçmişi">${llIcon('saat')}</button>` : '') +
                 `</div>`;
         } else {
-            nameCell.innerHTML = '<input type="text" class="student-name-input ll-not-isim" value="' + behKacis(s.name || '') + '" onchange="llNotIsimDegis(' + si + ', this.value)" placeholder="Öğrenci Adı" aria-label="Öğrencinin adı">';   /* LİSTE MENÜSÜ: isim yerinde */
+            nameCell.innerHTML = llAdAlani(s.name, 'llNotIsimDegis(' + si + ', this.value)');   /* LİSTE MENÜSÜ: isim yerinde */
         }
 
         let weightedTotal = 0;
@@ -8603,7 +8612,7 @@ function llOdakAdres(el) {
         var tr = el.closest('tr');
         if (tr && tr.classList.contains('ll-bos-satir')) return { t: t.id, bos: true, no: el.classList.contains('ll-bos-no') };
         var satirlar = [].slice.call(t.querySelectorAll('tbody tr')), ri = satirlar.indexOf(tr);
-        var alanlar = tr ? [].slice.call(tr.querySelectorAll('input, button')) : [], ai = alanlar.indexOf(el);
+        var alanlar = tr ? [].slice.call(tr.querySelectorAll('input, textarea, button')) : [], ai = alanlar.indexOf(el);
         return (ri < 0 || ai < 0) ? null : { t: t.id, ri: ri, ai: ai };
     } catch (e) { return null; }
 }
@@ -8639,7 +8648,7 @@ function llBosEkle(inp, odak) {
         hedef = t2 ? t2.querySelector('tfoot ' + (adres.no ? '.ll-bos-no' : '.ll-bos-ad')) : null;
     } else if (adres) {
         var t3 = document.getElementById(adres.t), rows = t3 ? t3.querySelectorAll('tbody tr') : [], row = rows[adres.ri];
-        hedef = row ? row.querySelectorAll('input, button')[adres.ai] : null;
+        hedef = row ? row.querySelectorAll('input, textarea, button')[adres.ai] : null;
     }
     if (hedef && hedef.focus) { try { hedef.focus(); } catch (e) { } }
 }
