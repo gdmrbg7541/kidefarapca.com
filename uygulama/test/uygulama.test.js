@@ -332,6 +332,7 @@ test('yenilik: arayüz kendiliğinden iner, inmiş bölümün ağır dosyası so
   assert.deepEqual(u.yenilikler(), [{ ad: '5. sınıf kitap', boyut: 16 }]);       // sahte sunucu aynı dosyayı iki depoda verir
   const once = s.istekler.length; await u.siteEsitle(true); assert.equal(s.istekler.slice(once).some((x) => x.includes('raw.')), false);
   await u.yenilikIndir(); assert.equal(await oku(ses), 'yeni ses'); assert.deepEqual(u.yenilikler(), []);
+});
 
 test('simge: sekiz seçeneğin dosyaları uygulamada ve sitede var, Pardus kaydında yalnız simge değişir', () => {
   const Module = require('module'), yukle = Module._load;
