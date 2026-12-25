@@ -398,6 +398,12 @@
     '.ks-menu{position:fixed;z-index:2421;right:8px;top:calc(var(--ks-m,0px) + 8px);width:min(380px,calc(100vw - 16px));max-height:calc(100vh - var(--ks-m,0px) - 16px);max-height:calc(100dvh - var(--ks-m,0px) - 16px);',
     ' overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:16px;border-radius:16px;background:#fff;color:#0f2a43;box-shadow:0 18px 50px rgba(0,0,0,.35);',
     ' font:600 15px/1.4 Arakom,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:start}',
+    /* üstte sabit başlık ve çarpı (Geylani, 25.12.2026) */
+    '.ks-ust{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;margin:0 -16px 12px;padding:6px 8px 6px 16px;background:#fff;border-bottom:1px solid #e2e8f0;font-size:18px}',
+    '[dir=rtl] .ks-ust{padding:6px 16px 6px 8px}',
+    '.ks-ust button{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:12px;background:#f1f5f9;color:#0f2a43}',
+    '.ks-ust button:hover{background:#e2e8f0}',
+    '.ks-menu{padding-top:0;scroll-padding-top:68px}',
     '.ks-menu h3{margin:0 0 8px;font-size:17px;line-height:1.3;color:#0f2a43}',
     '.ks-menu p{margin:0 0 10px;color:#53606E;font-size:14px;font-weight:500}',
     '.ks-menu button{font:inherit;cursor:pointer;margin:0;-webkit-tap-highlight-color:transparent}',
@@ -714,7 +720,8 @@
       perde = document.createElement('div'); perde.className = 'ks-perde'; perde.addEventListener('click', menuKapat);
       menu = document.createElement('div'); menu.className = 'ks-menu'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', kd('ks.ayarlar', 'Ayarlar'));
       var acik = acikSayfalar(), YENI = acik.slice(), bekler = 0; gAcik = '';      /* YENI: kaydedilecek yeni grubun sayfaları; açık sekmeler baştan seçili */
-      menu.innerHTML = (ogr ? '' : '<h3>' + kac(kd('ks.baslik', 'Hazır sekme grupları')) + '</h3><div data-kb="liste">' + grupHtml(liste) + '</div>' +
+      menu.innerHTML = '<div class="ks-ust"><b dir="auto">' + kac(kd('ks.ayarlar', 'Ayarlar')) + '</b><button type="button" data-km="kapat" title="' + kac(kd('g.kapat', 'Kapat')) + '" aria-label="' + kac(kd('g.kapat', 'Kapat')) + '">' + SIM.x + '</button></div>' +
+        (ogr ? '' : '<h3>' + kac(kd('ks.baslik', 'Hazır sekme grupları')) + '</h3><div data-kb="liste">' + grupHtml(liste) + '</div>' +
         '<p class="ks-hata" role="alert"></p>' +
         '<form class="ks-kaydet"><input type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="' + kac(kd('ks.ornek', 'Grup adı, ör. 8-A Salı')) + '" aria-label="' + kac(kd('ks.grup_ad', 'Grup adı')) + '">' +
           '<button type="submit">' + kac(kd('ks.kaydet', 'Kaydet')) + '</button></form>' +
@@ -816,7 +823,8 @@
         if (!b) return;
         var is = b.getAttribute('data-km'), sat = b.closest('.ks-grup'), id = sat && sat.getAttribute('data-g');
         var g = liste.filter(function (x) { return x.id === id; })[0];
-        if (is === 'tam') { menuKapat(); TAM.degistir(); }
+        if (is === 'kapat') menuKapat();
+        else if (is === 'tam') { menuKapat(); TAM.degistir(); }
         else if (is === 'yukari' || is === 'asagi') {
           var st = b.closest('.ks-sira'), no = st.getAttribute('data-b');
           if (is === 'yukari' && st.previousSibling) sk.insertBefore(st, st.previousSibling); else if (is === 'asagi' && st.nextSibling) sk.insertBefore(st.nextSibling, st);
