@@ -43,13 +43,15 @@ class SiteOnbellek {
 }
 
 /* Öğretmenin sitedeki verisinin günlük kopyası (son 30 gün). */
+/* veri: şifrelenmiş kopya (Buffer) */
 async function yedekle(klasor, veri, saat) {
   const gun = new Date(saat).toISOString().slice(0, 10);
   await fsp.mkdir(klasor, { recursive: true });
-  const yer = path.join(klasor, `site-${gun}.json`);
+  const yer = path.join(klasor, `site-${gun}.bin`);
   await fsp.writeFile(yer + '.tmp', veri);
   await fsp.rename(yer + '.tmp', yer);
-  const L = (await fsp.readdir(klasor)).filter((a) => /^site-\d{4}-\d\d-\d\d\.json$/.test(a)).sort();
+  for (const a of await fsp.readdir(klasor)) if (a.endsWith('.json')) await fsp.rm(path.join(klasor, a));   // ilk sürümün şifresiz kopyaları
+  const L = (await fsp.readdir(klasor)).filter((a) => /^site-\d{4}-\d\d-\d\d\.bin$/.test(a)).sort();
   for (const a of L.slice(0, -30)) await fsp.rm(path.join(klasor, a));
 }
 

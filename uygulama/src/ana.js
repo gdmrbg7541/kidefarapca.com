@@ -16,6 +16,11 @@ const DENEME = !!require('../package.json').kidefDeneme;     // bkz. deneme.js
 protocol.registerSchemesAsPrivileged([{ scheme: 'kidef', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 app.setName('Kidef Arapça');
 if (app.isPackaged) app.setPath('userData', path.join(app.getPath('appData'), 'kidef-arapca'));   // güncellemede ve kaldırmada yerinde kalır
+/* Uygulamanın içine dışarıdan bağlanan ya da şifreli bağlantıyı gevşeten seçeneklerle açılmaz (Geylani, 25.12.2026: «uygulamanın
+   açılıp verilerin çalınmaması için gerekli önlemleri alalım»). Kod ve Node seçenekleri package.json › electronFuses ile kapalıdır. */
+const YASAK = ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk', 'js-flags', 'ignore-certificate-errors',
+  'ignore-certificate-errors-spki-list', 'host-rules', 'host-resolver-rules', 'disable-web-security', 'load-extension', 'user-data-dir'];
+if (app.isPackaged && YASAK.some((s) => app.commandLine.hasSwitch(s))) app.exit(0);
 if (!app.requestSingleInstanceLock()) app.exit(0);
 
 const SIMGE = path.join(__dirname, '..', 'arayuz', 'simge.png');
@@ -45,14 +50,14 @@ function disari(url) { if (/^https?:/.test(url)) shell.openExternal(url); }
 function anaPencere() {
   if (pencere && !pencere.isDestroyed()) { pencere.show(); pencere.focus(); return; }
   pencere = new BrowserWindow({ width: 1100, height: 760, minWidth: 720, minHeight: 540, icon: SIMGE, title: 'Kidef Arapça', backgroundColor: '#f6f8fb',
-    webPreferences: { preload: path.join(__dirname, 'onyukleme.js'), sandbox: true, spellcheck: false } });
+    webPreferences: { devTools: !app.isPackaged, preload: path.join(__dirname, 'onyukleme.js'), sandbox: true, spellcheck: false } });
   pencere.loadFile(path.join(__dirname, '..', 'arayuz', 'index.html'));
   pencere.webContents.on('will-navigate', (e) => e.preventDefault());
   pencere.webContents.setWindowOpenHandler(({ url }) => { disari(url); return { action: 'deny' }; });
   pencere.on('close', (e) => { if (!kapaniyor && tepsi) { e.preventDefault(); pencere.hide(); } });
 }
 function icerikPenceresi(url, bolme, iceride, onyukleme, ek) {
-  const ayar = { partition: bolme, sandbox: true, spellcheck: false, nodeIntegrationInSubFrames: true,   // ön yüklemeler çerçevelerde de çalışsın
+  const ayar = { devTools: !app.isPackaged, partition: bolme, sandbox: true, spellcheck: false, nodeIntegrationInSubFrames: true,   // ön yüklemeler çerçevelerde de çalışsın
     ...(ek && { additionalArguments: ek }), ...(onyukleme && { preload: path.join(__dirname, onyukleme) }) };
   const w = new BrowserWindow({ width: 1280, height: 800, icon: SIMGE, show: false, webPreferences: ayar });
   const kur = (c) => {
@@ -72,18 +77,28 @@ const kitapIci = (y) => /^(kidef:|about:blank|blob:kidef|data:)/.test(y);
 const siteIci = (y) => { try { return y === 'about:blank' || /(^|\.)(kidefarapca\.com|firebaseapp\.com)$|^accounts\.google\.com$|^gdmrbg7541\.github\.io$/.test(new URL(y).hostname); } catch (e) { return false; } };
 
 /* --- site: uygulamadaki girişle açılır; sınıfta şifrenin arkasındadır --- */
-async function siteAc() {
-  if (sitePencere && !sitePencere.isDestroyed()) { sitePencere.show(); sitePencere.focus(); return; }
-  await siteKullaniciAl();
-  sitePenceresi();
-  siteYenile();
+let acilan = null;
+function siteAc() {
+  if (sitePencere && !sitePencere.isDestroyed()) { sitePencere.show(); sitePencere.focus(); return Promise.resolve(); }
+  if (!acilan) acilan = (async () => {
+    await siteKullaniciAl();
+    if (!u.siteGirisli()) { anaPencere(); return; }          // bu arada oturum kapandı ya da kilitlendi
+    sitePenceresi();
+    siteYenile();
+  })().finally(() => { acilan = null; });
+  return acilan;
 }
+/* Uygulamanın sayfası (indirmeler, sınıf paketleri, şifre) sitenin menüsünden açılır */
+ipcMain.on('uygulama-ac', (olay) => { if (siteden(olay)) anaPencere(); });
+/* Yeni kurulan bilgisayarda flaş takılıysa kurulum sayfası kendiliğinden gelsin */
+async function paketVarsaAc() { if (u.durum() === 'rolYok' && (await Uygulama.paketAra(suruculer())).length) anaPencere(); }
 async function siteKullaniciAl() {
   siteKullanici = null;
   if (!u.siteGirisli()) return;
   try {
-    if (!u.hesap.jeton) await u.tazele();
-    siteKullanici = { kullanici: await u.hesap.siteOturumu(), giris: String(u.kayit.giris) };
+    const oturum = (async () => { if (!u.hesap.jeton) await u.tazele(); return u.hesap.siteOturumu(); })();
+    const kullanici = await Promise.race([oturum, new Promise((_, r) => setTimeout(() => r(new Error('süre')), 10e3))]);   // zayıf ağda açılış beklemesin
+    siteKullanici = { kullanici, giris: String(u.kayit.giris) };
   } catch (e) { siteKullanici = { surer: true }; }          // internet yok: sitede saklı oturum geçerli
 }
 /* sınıf bilgisayarında site yalnız o sınıfı açar (sinifsinir.js) */
@@ -125,9 +140,10 @@ ipcMain.on('site-girdi', async (olay, yenileme) => {
     await u.gir(yenileme, bekle);
     if (w.isDestroyed()) { u.cikis(); return; }
     girisModu = null;
-    if (u.durum() === 'site' || kim === 'ogrenci') {         // öğrenci: site aynı pencerede sürer
+    if (u.siteGirisli()) {                                   // site aynı pencerede sürer
       await siteKullaniciAl();
-      w.loadURL(A.SITE);
+      w.loadURL(A.SITE + u.siteYolu());
+      if (kim !== 'ogrenci') await paketVarsaAc();
     } else { siteKapat(); anaPencere(); }
   } catch (e) {
     girisModu = null; siteKapat(); u.mesaj = e.message; anaPencere(); gonder('ozet');
@@ -149,12 +165,13 @@ function kilitUygula() {
   }
 }
 /* Sınıflar, notlar ve ayarlar: site verisinin bu bilgisayardaki günlük kopyası (giriş anahtarı kopyalanmaz). */
+const YEDEK = () => path.join(app.getPath('userData'), 'yedek');
 async function siteYedekle() {
   const w = sitePencere;
   if (!w || w.isDestroyed() || !siteIci(w.webContents.getURL())) return;
   try {
     const v = await w.webContents.executeJavaScript(`JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => !k.startsWith('firebase:'))))`);
-    if (v && v.includes('schoolData')) await yedekle(path.join(app.getPath('userData'), 'yedek'), v, Date.now());
+    if (v && v.includes('schoolData')) await yedekle(YEDEK(), safeStorage.encryptString(v), Date.now());
   } catch (e) { console.warn('Yedek alınamadı:', e.message); }
 }
 
@@ -170,10 +187,9 @@ const ISLER = {
     if (!u.acikMi()) throw new Error('Önce giriş yap.');
     icerikPenceresi(`kidef://kitap/${Number(no)}/index.html`, 'persist:kitap', kitapIci);
   },
-  siteAc,
   siteTam: async (acik) => u.siteTamKur(!!acik, await bosYer()),
   sinifIndir: async (s) => u.sinifIndir(s, await bosYer()),
-  async kilitAc(sifre) { u.kilit.dene(String(sifre)); await siteAc(); },
+  async kilitAc(sifre) { u.kilit.dene(String(sifre)); await siteAc(); pencere.hide(); },
   sifreKur: (sifre) => u.sifreKur(String(sifre)),
   siniflar: () => u.siniflar(),
   async sinifPaketi(s) {
@@ -181,12 +197,27 @@ const ISLER = {
     if (c.canceled) return null;
     return u.sinifPaketi(s, c.filePaths[0], (yazi, p) => gonder('paket', { yazi, p }));
   },
+  /* Şifreli duran son yedeği öğretmenin seçtiği yere açık olarak yazar; yalnız ana bilgisayarda */
+  async yedekKaydet() {
+    if (!u.acikMi() || u.kayit.rol.tur !== 'ana') throw new Error('Yedek yalnız ana bilgisayardan alınır.');
+    await siteYedekle();
+    const L = fs.existsSync(YEDEK()) ? fs.readdirSync(YEDEK()).filter((a) => a.endsWith('.bin')).sort() : [];
+    if (!L.length) throw new Error('Henüz yedek yok. Site bir kez açılınca oluşur.');
+    const ad = L[L.length - 1], c = await dialog.showSaveDialog(pencere, { title: 'Sınıfların yedeği', defaultPath: `Kidef sınıf yedeği ${ad.slice(5, 15)}.json` });
+    if (c.canceled) return null;
+    fs.writeFileSync(c.filePath, safeStorage.decryptString(fs.readFileSync(path.join(YEDEK(), ad))));
+    return c.filePath;
+  },
   paketAra: () => Uygulama.paketAra(suruculer()),
   async paketSec() {
     const c = await dialog.showOpenDialog(pencere, { title: 'Sınıf paketinin klasörünü seç', properties: ['openDirectory'] });
     return c.canceled ? [] : Uygulama.paketAra([c.filePaths[0]]);
   },
-  paketKur: (yer) => u.paketKur(String(yer), (p) => gonder('paket', { yazi: 'Kitap kuruluyor', p })),
+  async paketKur(yer) {
+    await u.paketKur(String(yer), (p) => gonder('paket', { yazi: 'Kuruluyor', p }));
+    siteKapat();                                             // site bundan sonra yalnız bu sınıfı açar
+    if (u.siteGirisli()) { await siteAc(); pencere.hide(); }
+  },
   guncelle: () => arkaPlan(),
   yeniden() { kapaniyor = true; siteKapat(); guncelleyici.quitAndInstall(true, true); },
   klasorAc: (yer) => shell.openPath(String(yer))
@@ -246,6 +277,13 @@ function acilistaBasla() {
     `[Desktop Entry]\nType=Application\nName=Kidef Arapça\nExec="${process.env.APPIMAGE || process.execPath}" --gizli\nX-GNOME-Autostart-enabled=true\n`);
 }
 let guncelleyici = null, yeniSurum = '';
+/* Yeni sürüm indiyse ve kimse kullanmıyorsa kur; uygulama arka planda geri gelir */
+const SESSIZ = () => path.join(app.getPath('userData'), 'sessiz-ac');
+function gizliceKur() {
+  if (!yeniSurum || u.indirmeler.L.length || BrowserWindow.getAllWindows().some((w) => w.isVisible())) return;
+  fs.writeFileSync(SESSIZ(), '');
+  ISLER.yeniden();
+}
 function kendiniGuncelle() {
   if (!app.isPackaged || (process.platform === 'linux' && !process.env.APPIMAGE)) return;   // .deb yönetici şifresi ister
   const { autoUpdater } = require('electron-updater');
@@ -253,16 +291,16 @@ function kendiniGuncelle() {
     guncelleyici = autoUpdater;
     autoUpdater.on('update-downloaded', (b) => {              // kapanınca kurulur; pencere açık değilse hemen
       yeniSurum = b.version; gonder('ozet');
-      if (!BrowserWindow.getAllWindows().some((w) => w.isVisible()) && !u.indirmeler.L.length) ISLER.yeniden();
+      gizliceKur();
     });
   }
   autoUpdater.checkForUpdates().catch((e) => console.warn('Uygulama güncellemesi:', e.message));
 }
 
-/* Öğrencide uygulama doğrudan sitedir; öğretmende önce uygulamanın sayfası gelir. */
+/* Uygulama siteyle açılır (Geylani, 25.12.2026: «uygulama açıldığında siteyi açmış gibi olacak»). Giriş yoksa ya da sınıf
+   kilitliyse önce uygulamanın sayfası gelir. */
 function ac() {
-  const r = u.kayit.rol, sinif = r && r.tur === 'sinif' && u.siteGirisli();
-  if (u.durum() === 'site' || sinif) siteAc(); else if (girisModu && sitePencere) sitePencere.show(); else anaPencere();
+  if (girisModu && sitePencere) sitePencere.show(); else if (u.siteGirisli()) siteAc().then(paketVarsaAc); else anaPencere();
 }
 app.on('second-instance', ac);
 app.on('window-all-closed', () => { if (!tepsi) app.quit(); });
@@ -298,11 +336,13 @@ app.whenReady().then(() => {
     tepsi.setContextMenu(Menu.buildFromTemplate([{ label: 'Kidef Arapça’yı aç', click: ac }, { label: 'Kapat', click: () => app.quit() }]));
     tepsi.on('click', ac);
   } catch (e) { tepsi = null; }
-  if (!GIZLI || !tepsi) ac();
+  const sessiz = GIZLI || fs.existsSync(SESSIZ());
+  fs.rmSync(SESSIZ(), { force: true });
+  if (!sessiz || !tepsi) ac();
   acilistaBasla();
   arkaPlan(); siteYenile(); kendiniGuncelle();
   setInterval(siteYenile, A.SITE_YOKLAMA);
-  setInterval(() => { u.saatIsle(); siteYedekle(); if (!u.girisli() && siteKullanici) { siteKapat(); anaPencere(); } }, 15 * 60e3);
+  setInterval(() => { u.saatIsle(); siteYedekle(); if (!u.girisli() && siteKullanici) { siteKapat(); anaPencere(); } gizliceKur(); }, 15 * 60e3);
   setInterval(indirmeYay, 700);
   setInterval(() => { if (u.kilit.bostaMi()) u.kilit.kilitle(); }, 15e3);
   setInterval(() => { if (BrowserWindow.getAllWindows().some((w) => w.isVisible())) u.kilitYokla().catch((e) => console.warn('Kilit:', e.message)); }, A.KILIT_YOKLAMA);

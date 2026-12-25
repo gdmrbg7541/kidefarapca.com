@@ -44,7 +44,7 @@ async function tazele() {
   ozet = await cagir('ozet');
   $('altBaslik').textContent = ozet.durum === 'girisYok' ? 'Sürüm ' + ozet.surum
     : [ozet.rol && (ozet.rol.tur === 'ana' ? 'Ana bilgisayar' : `${ozet.rol.ad}, ${ozet.rol.kurum}`), `${ozet.kalanGun} gün sonra yeniden giriş istenir`].filter(Boolean).join(' · ');
-  $('cikis').hidden = $('siteAc').hidden = ozet.durum === 'girisYok' || ozet.durum === 'sureDoldu';
+  $('cikis').hidden = ozet.durum === 'girisYok' || ozet.durum === 'sureDoldu';
   mesaj(ozet.mesaj);
   $('yeni').hidden = !ozet.yeniSurum;
   await ciz();
@@ -52,6 +52,7 @@ async function tazele() {
 async function ciz() {
   const no = ++cizimNo;
   const e = ozet.durum === 'girisYok' || ozet.durum === 'sureDoldu' ? giris()
+    : ozet.kilitli ? sifreSor()
     : ozet.durum === 'site' ? yalnizSite()
     : ozet.durum === 'hakYok' ? hakYok()
     : ozet.durum === 'rolYok' ? await kurulum()
@@ -77,13 +78,12 @@ function giris() {
 }
 function yalnizSite() {
   return [el('div', { class: 'kart' }, el('h1', {}, ozet.ad ? `Merhaba ${ozet.ad}` : 'Merhaba'),
-    el('p', {}, 'Site bu uygulamada açılır, girişin bir ay sürer.'), el('button', { onclick: () => cagir('siteAc') }, 'Siteyi aç'))];
+    el('p', {}, `Sürüm ${ozet.surum}. Site ve uygulama internet varken kendiliğinden güncellenir.`))];
 }
 function hakYok() {
   return [el('div', { class: 'kart' }, el('h1', {}, 'Uygulama destek veren öğretmenlere açık'),
     el('p', {}, 'Bu dönemin desteği onaylanınca kitapları indirip internetsiz kullanabilirsin. Site her zamanki gibi açık.'),
-    el('div', { class: 'secenek' }, el('button', { onclick: () => cagir('siteAc') }, 'Siteyi aç'),
-      el('button', { class: 'sade', onclick: () => yap('Denetleniyor', () => cagir('guncelle')) }, 'Yeniden denetle')))];
+    el('button', { onclick: () => yap('Denetleniyor', () => cagir('guncelle')) }, 'Yeniden denetle'))];
 }
 
 /* --- ilk kurulum: ana bilgisayar mı, sınıf mı --- */
@@ -115,16 +115,18 @@ function ana() {
   return [el('h1', {}, 'Ne indirmek istiyorsun?'), el('div', { class: 'iki' },
     el('div', { class: 'kart' }, el('h2', {}, 'Bir sınıfım için'), el('p', {}, 'Sitenin o sınıfa özel, indirilmiş hali. Flaşla tahtaya taşınır, yalnız orada çalışır.'),
       el('button', { onclick: () => { sayfa = 'siniflar'; scrollTo(0, 0); yap('Sınıfların getiriliyor', async () => { }); } }, 'Sınıf seç')),
-    el('div', { class: 'kart' }, el('h2', {}, 'Ana bilgisayarım için'), el('p', {}, 'Siteyi buradan aç. Kitapları tek tek ya da her şeyi birden indir, arkada güncel kalır.'))),
+    el('div', { class: 'kart' }, el('h2', {}, 'Ana bilgisayarım için'), el('p', {}, 'Kitapları tek tek ya da her şeyi birden indir, arkada güncel kalır.'))),
   el('h2', {}, 'Kitaplar'), ...ozet.kitaplar.map((k) => kitapSatiri(k, true)),
   el('h2', {}, 'Site'), siteSatiri(),
-  el('h2', {}, 'Sınıf şifresi'), sifreSatiri()];
+  el('h2', {}, 'Sınıf şifresi'), sifreSatiri(),
+  el('h2', {}, 'Yedek'), el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Sınıflar ve notlar'), el('small', {}, 'Her gün kendiliğinden, şifreli saklanır. İstersen bir kopyasını dosya olarak kaydet.')),
+    el('button', { class: 'sade', onclick: () => arkada(() => cagir('yedekKaydet')).then((yer) => { if (yer) mesaj('Yedek kaydedildi: ' + yer); }) }, 'Kaydet'))];
 }
 function siteSatiri() {
   const z = ozet.siteZaman ? new Date(ozet.siteZaman).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
   const tik = el('input', { type: 'checkbox', checked: ozet.siteTam, onchange: () => arkada(() => cagir('siteTam', tik.checked)) });
   return el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Sitenin son sürümü'),
-    el('small', {}, ozet.siteIner ? 'İndiriliyor. Bilgi ve iptal yukarıda.' : z ? `Kendiliğinden güncellenir. Son yenileme: ${z}` : 'İnternet varken kendiliğinden iner.')),
+    el('small', {}, ozet.siteIner ? 'İndiriliyor. Bilgi yukarıda.' : z ? `Kendiliğinden güncellenir. Son yenileme: ${z}` : 'İnternet varken kendiliğinden iner.')),
     el('label', { class: 'tik' }, tik, 'Her şey yüklü olsun (yaklaşık 5,5 GB)'));
 }
 function sifreSatiri() {
@@ -133,7 +135,7 @@ function sifreSatiri() {
     el('div', {}, el('b', {}, ozet.sifreVar ? 'Şifren var' : 'Şifren yok'), el('small', {}, 'İstersen koy: tahtada listeler ve notlar bu şifreyle açılır. 4 ile 8 rakam.')), s, el('button', { class: 'sade' }, ozet.sifreVar ? 'Değiştir' : 'Kaydet'));
 }
 function sinif() { return [el('h1', {}, ozet.rol.ad), el('p', {}, el('small', {}, `${ozet.rol.kurum}. İnternet varken arka planda güncellenir.`)),
-  el('p', {}, el('button', { onclick: () => $('siteAc').click() }, `${ozet.rol.ad} sınıfını aç`)), ...ozet.kitaplar.map((k) => kitapSatiri(k, false))]; }
+  ...ozet.kitaplar.map((k) => kitapSatiri(k, false))]; }
 
 async function siniflar() {
   let K;
@@ -158,15 +160,12 @@ async function siniflar() {
       : [el('p', {}, 'Sitede henüz sınıfın yok. Önce sitede kurumunu ve sınıflarını ekle.')])];
 }
 
-$('siteAc').addEventListener('click', () => (ozet && ozet.kilitli ? sifreSor() : yap('Site açılıyor', () => cagir('siteAc'))));
 function sifreSor() {
-  const s = el('input', { type: 'password', inputmode: 'numeric', maxlength: '8', required: true, autocomplete: 'off' });
-  ++cizimNo;
-  $('ekran').replaceChildren(el('div', { class: 'kart' }, el('h1', {}, 'Site kilitli'),
-    el('p', {}, 'Sınıf listeleri ve notlar öğretmenin şifresiyle açılır. Telefondan siteye girip kilidi oradan da açabilirsin.'),
+  const s = el('input', { type: 'password', inputmode: 'numeric', maxlength: '8', required: true, autofocus: true, autocomplete: 'off' });
+  return [el('div', { class: 'kart' }, el('h1', {}, `${ozet.rol.ad} kilitli`),
+    el('p', {}, 'Site öğretmenin şifresiyle açılır. Telefondan siteye girip kilidi oradan da açabilirsin.'),
     el('form', { onsubmit: (o) => { o.preventDefault(); const d = s.value; s.value = ''; yap('Açılıyor', () => cagir('kilitAc', d)); } },
-      el('label', {}, 'Sınıf şifresi', s), el('div', { class: 'secenek' }, el('button', {}, 'Aç'), el('button', { type: 'button', class: 'sade', onclick: () => tazele() }, 'Vazgeç')))));
-  s.focus();
+      el('label', {}, 'Sınıf şifresi', s), el('button', {}, 'Aç'))), ...ozet.kitaplar.map((k) => kitapSatiri(k, false))];
 }
 /* geri düğmesi üst çubukta: sayfa kayınca da görünür (Geylani, 25.12.2026: «geri tuşları, çarpılar yukarıda sabit olsun») */
 $('geri').addEventListener('click', () => { sayfa = 'ana'; scrollTo(0, 0); tazele(); });

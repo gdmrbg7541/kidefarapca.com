@@ -11,6 +11,7 @@ const lisans = require('./lisans');
 const { sifreOzeti, Kilit } = require('./kilit');
 const { Indirmeler } = require('./indirmeler');
 const { siteSecimi } = require('./siteayna');
+const { sahipOzeti, sifrele, coz } = require('./gizle');
 const A = require('./ayar');
 
 const PAKET = 'kidef-paket.json', ICERIK = 'kidef-icerik.zip';
@@ -156,7 +157,7 @@ class Uygulama {
   /* Arka plan güncellemesi: yalnız indirilmiş kitaplar. → güncellenen sınıflar */
   async guncelle() {
     const L = [];
-    if (!this.acikMi()) return L;
+    if (!this.acikMi() || this.kuruluyor) return L;
     for (const no of this.kitaplar()) {
       const depo = A.SINIFLAR[no];
       if (!this.kitaplik.hazir(depo)) continue;
@@ -168,7 +169,7 @@ class Uygulama {
   /* --- sitenin bilgisayardaki kopyası (siteayna.js). siteIstek: istenen içerik; siteBiten: tamamı inmiş son istek --- */
   get siteIstek() { return { tam: false, siniflar: [], ...this.kayit.siteIstek }; }
   async siteEsitle(gizli) {
-    if (gizli && this.siteErtele > this.saat()) return 0;
+    if (this.kuruluyor || (gizli && this.siteErtele > this.saat())) return 0;
     const istek = this.siteIstek, L = siteSecimi(istek);
     try {
       const n = await this.indirmeler.yap('site', istek.tam ? 'Sitenin tamamı' : 'Site', gizli, async (bildir, sinyal) => {
@@ -257,7 +258,8 @@ class Uygulama {
     await fsp.mkdir(yer, { recursive: true });
     await this.kitaplik.paketYaz(this._bolumler(s.no), path.join(yer, ICERIK), (p) => adim('Paket yazılıyor', p));
     for (const k of kurulumlar) await fsp.copyFile(k, path.join(yer, path.basename(k)));
-    await fsp.writeFile(path.join(yer, PAKET), JSON.stringify({ surum: 1, id, uid: this.kayit.uid, lId, cId, no: s.no, ad: s.ad, kurum: kurum.ad, ...(this.deneme && { deneme: { sifre: this.kayit.sifre } }) }));
+    await fsp.writeFile(path.join(yer, PAKET), JSON.stringify({ surum: 2, sahip: sahipOzeti(this.kayit.uid), lId, cId, no: s.no, ad: s.ad, kurum: kurum.ad,
+      ...(this.deneme && { deneme: { sifre: this.kayit.sifre && sifrele(this.kayit.sifre, this.kayit.uid) } }) }));
     await fsp.writeFile(path.join(yer, 'OKU.txt'), [
       `${s.ad} (${kurum.ad}) için Kidef Arapça`, '',
       '1. Bu klasörü flaş belleğe kopyala, flaşı sınıf bilgisayarına tak.',
@@ -304,7 +306,7 @@ class Uygulama {
     try {
       const p = JSON.parse(await fsp.readFile(path.join(yer, PAKET), 'utf8'));
       await fsp.access(path.join(yer, ICERIK));
-      return p.surum === 1 && A.SINIFLAR[p.no] ? { ...p, yer } : null;
+      return p.surum === 2 && A.SINIFLAR[p.no] ? { ...p, yer } : null;
     } catch (e) { return null; }
   }
   async paketKur(yer, ilerle) {
@@ -312,16 +314,21 @@ class Uygulama {
     if (this.kayit.rol) throw new HesapHatasi('Bu bilgisayar zaten kurulu.');
     const p = await Uygulama.paketOku(yer);
     if (!p) throw new HesapHatasi('Burada sınıf paketi bulunamadı.');
-    if (p.uid !== this.kayit.uid) throw new HesapHatasi('Bu paket başka bir öğretmen için hazırlanmış.', 'sahip');
-    if (this.deneme) this.hesap.paketTanit(p);
-    const c = await this.hesap.cihaz(p.id);
+    if (p.sahip !== sahipOzeti(this.kayit.uid)) throw new HesapHatasi('Bu paket başka bir öğretmen için hazırlanmış.', 'sahip');
+    const id = this._sinifId(p);
+    if (this.deneme) this.hesap.paketTanit(id, this.kayit.uid, p, p.deneme && p.deneme.sifre && coz(p.deneme.sifre, this.kayit.uid));
+    const c = await this.hesap.cihaz(id);
     if (!c) throw new HesapHatasi('Bu paketin kaydı kaldırılmış. Ana bilgisayardan yeniden hazırla.');
     if (c.cihaz && c.cihaz !== this.cihaz) throw new HesapHatasi(`Bu paket «${c.cihazAd}» bilgisayarına kurulmuş.`, 'dolu');
-    await this.kitaplik.paketKur(this._bolumler(p.no).map((x) => x.depo), path.join(yer, ICERIK), ilerle);
-    if (!c.cihaz) await this.hesap.cihazBagla(p.id, this.cihaz, this.bilgisayarAdi, this.isletim);
+    this.kuruluyor = true;                                 // arka plandaki site indirmesi aynı klasöre yazmasın
+    try {
+      await this.indirmeler.durdur();
+      await this.kitaplik.paketKur(this._bolumler(p.no).map((x) => x.depo), path.join(yer, ICERIK), ilerle);
+    } finally { this.kuruluyor = false; this.siteErtele = 0; }
+    if (!c.cihaz) await this.hesap.cihazBagla(id, this.cihaz, this.bilgisayarAdi, this.isletim);
     if (this.deneme) await this.hesap.paketBagla(p, path.join(yer, PAKET), this.cihaz, this.bilgisayarAdi);
     const site = { tam: false, siniflar: [p.no] };
-    this._yaz({ rol: { tur: 'sinif', id: p.id, no: p.no, ad: p.ad, kurum: p.kurum }, sahip: this.kayit.uid, siteIstek: site, siteBiten: site });
+    this._yaz({ rol: { tur: 'sinif', id, no: p.no, ad: p.ad, kurum: p.kurum }, sahip: this.kayit.uid, siteIstek: site, siteBiten: site });
     this.mesaj = '';
   }
 

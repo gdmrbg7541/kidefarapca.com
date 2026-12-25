@@ -259,6 +259,8 @@ test('deneme sürümü: kurallar yayınlanmadan çalışır, kayıtlar bilgisaya
   u.hesap = new DenemeHesap(kapali, depo); await u.tazele();
   assert.equal(u.durum(), 'acik'); assert.equal(u.ozet().sifreVar, true);
   await u.sinifIndir(PAKET, 1e11); const yer = await u.sinifPaketi(PAKET, klasor());
+  const acikYazi = fs.readFileSync(path.join(yer, 'kidef-paket.json'), 'utf8');
+  for (const x of ['ali', u.kayit.sifre.ozet, u.kayit.sifre.tuz]) assert.ok(!acikYazi.includes(x), 'pakette kimlik ve şifre özeti açık durmaz');
   const tahta = (ad) => { let k = null; const t = s.bilgisayar(ad); t.deneme = true; t.hesap = new DenemeHesap(kapali, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
   const t1 = tahta('t1'); await t1.gir('y-ali'); await t1.paketKur(yer); await t1.tazele();
   assert.equal(t1.durum(), 'acik'); assert.equal(t1.siteGirisli(), false); t1.kilit.dene('4821'); assert.equal(t1.siteGirisli(), true);
@@ -292,4 +294,11 @@ test('indirme: hız ve kalan süre, iptal yarım dosyayı siler, sıradaki süre
     t = 4000; const x = I.ozet()[0];
     assert.equal(x.hiz, 1e6); assert.equal(x.kalanSn, 6);
   });
+});
+
+test('kendiliğinden inen güncelleme iptal edilemez, istenen indirme edilir', async () => {
+  const { Indirmeler } = require('../src/indirmeler');
+  const L = new Indirmeler(Date.now, () => { }), sur = (_, sinyal) => new Promise((ok, red) => { sinyal.addEventListener('abort', () => red(sinyal.reason)); setTimeout(ok, 30); });
+  const arka = L.yap('site', 'Site', true, sur); await null; L.iptal('site'); await arka;
+  const elle = L.yap('site', 'Site', false, sur); await null; assert.equal(L.ozet()[0].arka, false); L.iptal('site'); await assert.rejects(elle);
 });
