@@ -208,7 +208,7 @@
       var r = sahne.getBoundingClientRect();
       var mx = (r.width * (z.o - 1)) / 2, my = (r.height * (z.o - 1)) / 2;
       z.x = Math.max(-mx, Math.min(mx, z.x));
-      z.y = Math.max(-my - (z.o > 1.02 ? (z.prAlt || 0) : 0), Math.min(my, z.y));   /* PARÇALI YAKINLAŞMA: alttaki düğme kadar fazla kayabilir */
+      z.y = Math.max(-my - (z.o > 1.02 ? (z.prAlt || 0) : 0), Math.min(my + (z.o > 1.02 ? (z.prUst || 0) : 0), z.y));   /* PARÇALI YAKINLAŞMA: alttaki düğme kadar fazla kayabilir · BAŞLIK ÇUBUĞUN ALTINDA KALMAZ (25.12.2026): üstte de ders çubuğu kadar */
       if (flip.tekli) sayfayaSinirla();
       if (z.odak) { try { z.odak(); } catch (e) { } }   /* ETKİNLİK ODAĞI: bölümün içinde */
     }
@@ -221,7 +221,7 @@
       var yw = g.w / (2 * o), yh = g.h / (2 * o);          /* görünen alanın yarısı (1x) */
       var cx = g.w / 2 - z.x / o, cy = g.h / 2 - z.y / o;  /* ekran ortasının sayfadaki yeri */
       cx = g.en >= 2 * yw ? Math.max(g.x + yw, Math.min(g.x + g.en - yw, cx)) : g.x + g.en / 2;
-      cy = g.boy >= 2 * yh ? Math.max(g.y + yh, Math.min(g.y + g.boy - yh, cy)) : g.y + g.boy / 2;
+      cy = g.boy >= 2 * yh ? Math.max(g.y + yh - (o > 1.02 ? (z.prUst || 0) : 0) / o, Math.min(g.y + g.boy - yh, cy)) : g.y + g.boy / 2;
       z.x = (g.w / 2 - cx) * o; z.y = (g.h / 2 - cy) * o;
     }
 
@@ -4967,6 +4967,7 @@
       try {
         var g = dsSayfaKutu(DS_PR.s), B = DS_PR.b; if (!(g.boy > 0 && z.o > 0)) return DS_PR.k;
         var yy = ((-z.y / z.o) + g.h / 2 - g.y) / g.boy * 100, p = (B.y2 - B.y1) / DS_PR.n;
+        if (DS_PR.zy != null && Math.abs(z.y - DS_PR.zy) <= g.h * 0.02 + 1) return DS_PR.k;   /* PARÇA KENDİLİĞİNDEN ATLAMAZ (25.12.2026, Padlet 7/4 s.117): dik ekranda ilk parça sayfanın üstüne dayanınca orta nokta 2. parçaya düşüyor, ses çubuğu açılınca görüntü oraya kayıp başlığı kesiyordu */
         return Math.max(0, Math.min(DS_PR.n - 1, Math.floor((yy - B.y1) / p)));
       } catch (e) { return DS_PR.k; }
     }
@@ -5023,7 +5024,7 @@
       o = Math.max(ENAZ, Math.min(a.dev ? 14 : ENCOK, Math.min(g.w * 0.97 / Math.max(1, bw), g.h * 0.9 / Math.max(1, bh))));   /* YAZI DEVASA (06.12.2026): «dev» → 14 kata kadar */   /* SEÇİLEN ALAN (25.11.2026): seçilen alanın tamamı ekranı doldurur */
       if (+a.yk > 0) o = Math.max(ENAZ, Math.min(ENCOK, o * (+a.yk) / 100));   /* YAKINLIK ELLE (12.11.2026): tezgâhta ayarlanan oran */
       var PRA = (DS_PR.b && a.ay === 1 && a.t === 'yakin') ? 72 : 0;     /* PARÇALI YAKINLAŞMA: «▲ 1 / 3 ▼» ekranın en altında; parça onun ÜSTÜNE sığar, kitabın altını kapatmaz */
-      z.prAlt = PRA;
+      z.prAlt = PRA; z.prUst = 0;
       if (PRA && bh * o > (g.h - PRA) * 0.94) o = Math.max(ENAZ, (g.h - PRA) * 0.94 / Math.max(1, bh));
       var ox = g.x + g.en / 2;                                           /* yatay: sayfa ortası */
       if (o > og + 0.05) {
@@ -5040,13 +5041,17 @@
       try {                                                             /* YÖNERGE ÇUBUĞUN ALTINDA KALMAZ (22.12.2026, Padlet 6/1 s.13–23): sağ üstteki ders çubuğu bandın üstüne biniyorsa bant aşağı iner */
         var cb = DS.aktif && !a.dev && document.querySelector('.ds-bar:not([hidden])'), cr = cb && cb.getBoundingClientRect(), sr = cr && sahne.getBoundingClientRect();
         if (cr && cr.height && cr.top - sr.top < g.h * 0.25) {
+          sinirla();                                                   /* önce sayfanın kenarına dayanan gerçek yer (dik ekranda ilk parça) */
           var ust = (by - g.h / 2) * o + z.y + g.h / 2, alt = ust + bh * o, ck = cr.bottom - sr.top + 6;   /* bandın ekrandaki üstü / altı */
           var sag = (bx + bw - g.w / 2) * o + z.x + g.w / 2;
-          if (ust < ck && sag > cr.left - sr.left) z.y += Math.max(0, Math.min(ck - ust, PRA && DS_PR.k < 1 ? 70 : g.h - 4 - PRA - alt));
+          if (ust < ck && sag > cr.left - sr.left) {
+            var kay = Math.max(0, Math.min(ck - ust, PRA && DS_PR.k < 1 ? 70 : g.h - 4 - PRA - alt));
+            z.y += kay; z.prUst = Math.min(kay, 76);                   /* BAŞLIK ÇUBUĞUN ALTINDA KALMAZ (25.12.2026, Padlet 7/4 s.117): sayfanın en üstündeki başlık için sayfa çubuğun altına inebilir */
+          }
         }
       } catch (h) { }
       sinirla();
-      DS_PR.o = z.o;                                                   /* PARÇALI YAKINLAŞMA */
+      DS_PR.o = z.o; DS_PR.zy = z.y;                                   /* PARÇALI YAKINLAŞMA */
       if (DS.aktif) DS_YQ.son = { s: s, a: a0 };
       if (!zorla && DS.aktif && Math.abs(z.o - eo) < eo * 0.02 && Math.abs(z.x - ex) < g.w * 0.02 && Math.abs(z.y - ey) < g.h * 0.02) { z.o = eo; z.x = ex; z.y = ey; return; }
       zUygula(DS_YQ.anim !== false);
@@ -8952,7 +8957,7 @@
           var cx = g.w / 2 - z.x / oo, cy = g.h / 2 - z.y / oo;
           var ry1 = g.y + g.boy * o.y1 / 100, ry2 = g.y + g.boy * o.y2 / 100;
           cx = g.en >= 2 * yw ? Math.max(g.x + yw, Math.min(g.x + g.en - yw, cx)) : g.x + g.en / 2;
-          cy = ry2 - ry1 >= 2 * yh ? Math.max(ry1 + yh, Math.min(ry2 - yh + (z.prAlt || 0) / oo, cy)) : (ry1 + ry2) / 2;   /* PARÇALI YAKINLAŞMA: alttaki düğme kadar boşluk */
+          cy = ry2 - ry1 >= 2 * yh ? Math.max(ry1 + yh - (z.prUst || 0) / oo, Math.min(ry2 - yh + (z.prAlt || 0) / oo, cy)) : (ry1 + ry2) / 2;   /* PARÇALI YAKINLAŞMA: alttaki düğme kadar boşluk */
           z.x = (g.w / 2 - cx) * oo; z.y = (g.h / 2 - cy) * oo;
         };
         var ox = z.x, oy = z.y; sinirla(); if (ox !== z.x || oy !== z.y) zUygula(true);
