@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+/* İmza bilgisi depoda durmaz: imza.properties (dosya, sifre, ad) derleyenin elindedir. Yoksa yalnız deneme (debug) derlenir. */
+def imza = new Properties()
+def imzaDosyasi = rootProject.file(System.getenv('KIDEF_IMZA') ?: 'imza.properties')
+if (imzaDosyasi.exists()) imzaDosyasi.withInputStream { imza.load(it) }
+
+android {
+    namespace 'com.kidefarapca.uygulama'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.kidefarapca.uygulama'
+        minSdk 24
+        targetSdk 36
+        versionCode 1              // her yayında bir artar; kurulu uygulama buna bakıp kendini günceller
+        versionName '0.1.0'
+    }
+    signingConfigs {
+        if (imza.dosya) yayin {
+            storeFile file(imza.dosya)
+            storePassword imza.sifre
+            keyAlias imza.ad
+            keyPassword imza.sifre
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.deneme' }
+        release {
+            minifyEnabled false
+            signingConfig imza.dosya ? signingConfigs.yayin : null
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { disable 'SetJavaScriptEnabled'; abortOnError true }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
+}
