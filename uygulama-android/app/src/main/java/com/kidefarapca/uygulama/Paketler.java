@@ -1,75 +1,119 @@
 package com.kidefarapca.uygulama;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** İndirilebilen parçalar. Her parça sitenin (ve kitap depolarının) hangi klasörlerinden oluştuğunu söyler. */
+/**
+ * İndirilebilen bölümler (Geylani, 25.12.2026: «tüm kategoriler ayrı ayrı indirilebilsin, sınıfım kategorisi de… kitap tek
+ * indirilebilir veya belgeler»). Bölümler, adları ve sırası bilgisayar uygulamasıyla aynıdır: uygulama/src/parcalar.js.
+ * Sınıf bölümleri: k5 kitap, m5 ses, video ve karekodlar, e5 etkinlikler, b5 belgeler.
+ */
 final class Paketler {
     static final String SAHIP = "gdmrbg7541", SITE = "kidefarapca.com", CEKIRDEK = "site";
-
-    static final class Kaynak {
-        final String depo, onek;
-        Kaynak(String depo, String onek) { this.depo = depo; this.onek = onek; }
-    }
+    /** Bölümlerin dosya kuralı değişince artırılır: cihazdaki listeler bir kez yeniden çıkarılır. */
+    static final String TANIM = "2";
 
     static final class Paket {
-        final String id, ad, aciklama;
-        final int no;                       // sınıf numarası (rengi için); yoksa 0
-        final List<Kaynak> kaynaklar;
-        Paket(String id, int no, String ad, String aciklama, Kaynak... k) {
-            this.id = id; this.no = no; this.ad = ad; this.aciklama = aciklama; kaynaklar = Arrays.asList(k);
-        }
-        List<String> depolar() {
-            List<String> L = new ArrayList<>();
-            for (Kaynak k : kaynaklar) if (!L.contains(k.depo)) L.add(k.depo);
-            return L;
-        }
-        boolean icerir(String depo, String yol) {
-            for (Kaynak k : kaynaklar) if (k.depo.equals(depo) && yol.startsWith(k.onek)) return !id.equals(CEKIRDEK) || cekirdekMi(yol);
-            return false;
-        }
+        final String id, ad;
+        final int no, mb;                   // sınıf (yoksa 0), yaklaşık boyut
+        private final List<String> depolar;
+        Paket(String id, int no, String ad, int mb, String... depolar) { this.id = id; this.no = no; this.ad = ad; this.mb = mb; this.depolar = Arrays.asList(depolar); }
+        List<String> depolar() { return depolar; }
+        boolean icerir(String depo, String yol) { return id.equals(paketi(depo, yol)); }
+        String tamAd() { return no == 0 ? ad : no + ". sınıf: " + ad; }
     }
 
+    /* yaklaşık boyutlar (MB): uygulama/src/boyut.json */
+    private static final Map<String, Integer> BOYUT = new HashMap<>();
     static final Map<String, Paket> HEPSI;
     static {
+        String[] b = ("k5 506 m5 1 e5 1 b5 51 k6 301 m6 1 e6 1 b6 48 k7 517 m7 77 e7 33 b7 65 k8 122 m8 843 e8 1 b8 47 k9 216 m9 742 e9 27 b9 39 "
+            + "k10 144 m10 1011 e10 1 b10 30 temel 44 kidef 298 metin 6 sunum 241 dosya 45").split(" ");
+        for (int i = 0; i < b.length; i += 2) BOYUT.put(b[i], Integer.parseInt(b[i + 1]));
         Map<String, Paket> m = new LinkedHashMap<>();
-        ekle(m, new Paket(CEKIRDEK, 0, "Site", "Sınıflar, oyunlar, sözlük, defter ve öbür sayfalar", new Kaynak(SITE, "")));
-        ekle(m, kitap(5, "Arapça 5", "5-sinif-2026-2027", 8));
-        ekle(m, kitap(6, "Arapça 6", "6-sinif-2026-2027", 7));
-        ekle(m, kitap(7, "Arapça 7", "7-sinif-devlet-2026-2027", 7));
-        ekle(m, kitap(8, "Arapça 8", "8-sinif-2026-2027", 8));
-        ekle(m, kitap(9, "Arapça 9", "9-sinif-2026-2027", 9));
-        ekle(m, kitap(10, "Arapça 10", "10-sinif-2026-2027", 10));
-        ekle(m, new Paket("kidef", 0, "Kidef Arapça", "2. baskı",
-            new Kaynak(SITE, "kitap/kidef-arapca-2-baski/"), new Kaynak("kidefarapca-materyal-kidef", "")));
+        ekle(m, new Paket(CEKIRDEK, 0, "Site", 80, SITE));
+        String[] tur = { "k", "Kitap", "m", "Ses, video ve karekodlar", "e", "Etkinlikler", "b", "Belgeler" };
+        int[] depo = { 8, 7, 7, 8, 9, 10 };         // 5-10. sınıf dosyalarının materyal deposu
+        for (int n = 5; n <= 10; n++) {
+            String materyal = "kidefarapca-materyal-" + depo[n - 5];
+            for (int i = 0; i < tur.length; i += 2) {
+                String id = tur[i] + n;
+                if (kucuk(id)) continue;
+                if (tur[i].equals("k") || tur[i].equals("m")) ekle(m, new Paket(id, n, tur[i + 1], BOYUT.get(id), SITE, materyal));
+                else ekle(m, new Paket(id, n, tur[i + 1], BOYUT.get(id), SITE));
+            }
+        }
+        ekle(m, new Paket("temel", 0, "Temel beceriler", BOYUT.get("temel"), SITE));
+        ekle(m, new Paket("kidef", 0, "Kidef Arapça kitabı", BOYUT.get("kidef"), SITE, "kidefarapca-materyal-kidef"));
+        ekle(m, new Paket("metin", 0, "Metinlerle Arapça", BOYUT.get("metin"), SITE));
+        ekle(m, new Paket("sunum", 0, "Sunumlar", BOYUT.get("sunum"), SITE, "kidefarapca-materyal-kidef"));
+        ekle(m, new Paket("dosya", 0, "Genel belgeler", BOYUT.get("dosya"), SITE));
         HEPSI = Collections.unmodifiableMap(m);
     }
     private static void ekle(Map<String, Paket> m, Paket p) { m.put(p.id, p); }
-    private static Paket kitap(int no, String ad, String klasor, int materyal) {
-        return new Paket(String.valueOf(no), no, ad, "Ders kitabı ve etkinlikleri", new Kaynak(SITE, "kitap/" + klasor + "/"),
-            new Kaynak(SITE, "kitapetkinlikleri/" + no + "/"), new Kaynak("kidefarapca-materyal-" + materyal, klasor + "/"));
+    /** Neredeyse boş bölüm menüde ayrı yazılmaz, kitapla birlikte iner. */
+    private static boolean kucuk(String parca) { return parca.matches("[meb]\\d+") && BOYUT.get(parca) <= 1; }
+
+    /** Dosya hangi pakette iner? Yayına girmeyen dosyada null. */
+    static String paketi(String depo, String yol) {
+        if (depo.equals(SITE) && !yayinda(yol)) return null;
+        String p = parca(depo, yol);
+        if (p.isEmpty()) return depo.equals(SITE) ? CEKIRDEK : null;
+        return kucuk(p) ? "k" + p.substring(1) : p;
     }
 
-    /** Sitenin her zaman hazır duran bölümü: kitaplar, baskıya hazır belgeler ve yayına girmeyen dosyalar dışında her şey. */
-    private static boolean cekirdekMi(String y) {
+    private static final Pattern SINIF = Pattern.compile("(?:^|[/-])(\\d+)-sinif"), ARAPCA = Pattern.compile("(?:^|/)arapca-(\\d+)-"), ETKINLIK = Pattern.compile("^kitapetkinlikleri/(\\d+)/([^/]+)");
+    private static String duzey(String yol) {
+        Matcher m = SINIF.matcher(yol);
+        if (!m.find()) { m = ARAPCA.matcher(yol); if (!m.find()) return ""; }
+        return m.group(1).matches("[5-9]|10") ? m.group(1) : "";
+    }
+    private static String parca(String depo, String yol) {
+        if (!depo.equals(SITE)) {
+            if (yol.startsWith("sunu/")) return "sunum";
+            if (yol.startsWith("kidef-")) return "kidef";
+            String n = duzey(yol);
+            return n.isEmpty() ? "" : (yol.matches("[^/]+/(ses|video|sarki|eicerik)/.*") ? "m" : "k") + n;
+        }
+        if (!yol.matches("(kitapetkinlikleri|kitap|dosyalar)/.*") && !yol.matches("(?i).*\\.(mp4|pdf|docx?|pptx?|zip|wav)")) return "";
+        Matcher e = ETKINLIK.matcher(yol);
+        if (e.find()) return (e.group(2).equals("belgeler") ? "b" : e.group(2).matches("karekod|eicerik") ? "m" : "e") + e.group(1);
+        if (yol.startsWith("kitap/")) {
+            if (yol.startsWith("kitap/kapaklar/")) return "";               // ana sayfadaki kapaklar siteyle iner
+            if (yol.startsWith("kitap/kidef-")) return "kidef";
+            if (yol.startsWith("kitap/metinlerle-")) return "metin";
+            String n = duzey(yol);
+            return !n.isEmpty() ? "k" + n : yol.matches(".*\\.(html|js|css)") ? "" : "dosya";
+        }
+        if (yol.matches("(alfabe|okumayazma)/.*|[^/]+\\.wav")) return "temel";
+        if (yol.matches("(?i).*\\.pptx?")) return "sunum";
+        String n = duzey(yol);
+        return n.isEmpty() ? "dosya" : "b" + n;
+    }
+
+    /** Depodaki dosya sitede yayınlanıyor mu? */
+    private static boolean yayinda(String y) {
         if (y.startsWith(".")) return false;
         int b = y.indexOf('/');
-        if (b < 0) return !y.startsWith("_") && !y.matches("(?i).*\\.(pdf|txt|md|rules|py)") && !y.startsWith("firestore") && !y.equals("firebase.json") && !y.equals("vercel.json");
+        if (b < 0) return !y.startsWith("_") && !y.matches("(?i).*\\.(txt|md|rules|py)") && !y.startsWith("firestore") && !y.equals("firebase.json") && !y.equals("vercel.json");
         String k = y.substring(0, b);
-        if (k.equals("kitap")) return y.startsWith("kitap/kapaklar/") || y.equals("kitap/izle.html");
-        return !k.equals("kitapetkinlikleri") && !k.equals("dosyalar") && !k.equals("functions") && !k.equals("indir") && !k.startsWith("uygulama");
+        return !k.equals("functions") && !k.equals("indir") && !k.startsWith("uygulama");
     }
 
     /** Depodaki dosyanın sitedeki yolu. */
     static String siteYolu(String depo, String yol) { return depo.equals(SITE) ? "/" + yol : "/" + depo + "/" + yol; }
-
-    /** İndirme hakkı isteyen (kitap) yol mu? */
-    static boolean kitapMi(String yol) {
-        return yol.startsWith("/kitapetkinlikleri/") || yol.startsWith("/kidefarapca-materyal-") || (yol.startsWith("/kitap/") && !yol.startsWith("/kitap/kapaklar/") && !yol.equals("/kitap/izle.html"));
+    /** Sitedeki yolun deposu ve depodaki yolu. */
+    static String[] depoYolu(String siteYolu) {
+        String y = siteYolu.substring(1);
+        if (!y.startsWith("kidefarapca-materyal-")) return new String[] { SITE, y };
+        int b = y.indexOf('/');
+        return new String[] { y.substring(0, b), y.substring(b + 1) };
     }
     private Paketler() { }
 }

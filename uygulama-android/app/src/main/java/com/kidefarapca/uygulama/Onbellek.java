@@ -59,7 +59,7 @@ final class Onbellek {
         Set<String> sira = new HashSet<>(), bakilan = new HashSet<>();
         for (java.util.Map.Entry<String, Depo.Dosya> d : l.dosyalar.entrySet()) {
             if (d.getValue().boyut > 3_000_000 || !d.getKey().matches(".*\\.(html|css|js)")) continue;
-            File f = depo.bul(d.getKey());
+            File f = depo.bul(d.getKey(), true);
             if (f != null) try { bul(ADRES, new String(Depo.oku(f), StandardCharsets.ISO_8859_1), null, sira); } catch (IOException e) { /* bu dosya atlanır */ }
         }
         for (int kat = 0; kat < 3 && !sira.isEmpty(); kat++) {               // yazı tipi listesi (css) → yazı tipi dosyaları

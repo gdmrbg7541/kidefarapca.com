@@ -144,18 +144,26 @@
     var a = '/__uygulama/indirilenler.html';
     if (window.KidefSekme) window.KidefSekme.ac(a); else location.href = a;
   }
-  function yeniSite() {
-    if (document.getElementById('kidef-yeni') || !document.body) return;
+  function bant(yazi, dugme, is, sure) {
+    if (document.getElementById('kidef-yeni') || !document.body) return false;
     var k = document.createElement('div');
     k.id = 'kidef-yeni'; k.setAttribute('role', 'status');
     k.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:12px;max-width:92vw;padding:10px 12px 10px 18px;border-radius:14px;background:#122040;color:#fff;font:17px/1.35 Arakom,system-ui,sans-serif';
-    k.innerHTML = '<span>Sitenin yeni sürümü indi.</span><button type="button" style="min-height:44px;padding:6px 16px;border:0;border-radius:10px;background:#fff;color:#122040;font:inherit">Yenile</button>';
-    k.lastChild.addEventListener('click', function () { location.reload(); });
+    k.innerHTML = '<span></span><button type="button" style="flex:none;min-height:44px;padding:6px 16px;border:0;border-radius:10px;background:#fff;color:#122040;font:inherit"></button>';
+    k.firstChild.textContent = yazi; k.lastChild.textContent = dugme;
+    k.lastChild.addEventListener('click', function () { k.remove(); is(); });
     document.body.appendChild(k);
-    setTimeout(function () { k.remove(); }, 12000);
+    setTimeout(function () { k.remove(); }, sure);
+    return true;
+  }
+  function yeniSite() { bant('Sitenin yeni sürümü indi.', 'Yenile', function () { location.reload(); }, 12000); }
+  /* uygulamanın yeni sürümü: her açılışta bir kez söylenir, basılmadan inmez (mobil veri) */
+  function yeniSurum() {
+    try { if (sessionStorage.getItem('kidefYeniSurum') === son.yeniSurum) return; } catch (e) { }
+    if (bant('Uygulamanın yeni sürümü var.', 'İndir (' + Math.max(1, Math.round(son.yeniBoyut / 1e6)) + ' MB)', function () { yolla({ t: 'kur' }); }, 20000)) try { sessionStorage.setItem('kidefYeniSurum', son.yeniSurum); } catch (e) { }
   }
   function baslat() {
-    window.KidefAndroid.dinle(function (o) { if (o.t === 'durum') { son = o; ciz(); } else if (o.t === 'yeniSite') yeniSite(); });
+    window.KidefAndroid.dinle(function (o) { if (o.t === 'durum') { son = o; ciz(); if (o.yeniSurum) yeniSurum(); } else if (o.t === 'yeniSite') yeniSite(); });
     var n = 0, z = setInterval(function () { ciz(); if ((dug && dug.isConnected) || ++n > 60) clearInterval(z); }, 500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', baslat); else baslat();
