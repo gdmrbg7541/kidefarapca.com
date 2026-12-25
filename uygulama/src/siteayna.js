@@ -5,22 +5,18 @@
    GitHub'daki asıldan gelir ve özetiyle doğrulanır; site penceresi önce bu kopyaya bakar. */
 const { SITE_DEPO, MATERYAL_DEPOLARI, SAHIP } = require('./ayar');
 const { dosyaYaniti } = require('./kitapsun');
+const { parca, kume, depolar } = require('./parcalar');
 
 /* Sitede yayınlanmayan ya da yönlendirilen dosyalar (vercel.json › redirects) hiç alınmaz. */
 const YAYINDA = (yol) => !/^(functions|uygulama|\.github)\/|^_stg|^listelerim\.html$|\.(txt|md|rules|xsd)$/i.test(yol);
-const KLASOR = /^(kitapetkinlikleri|kitap|dosyalar)\//;
-const AGIR = (yol) => KLASOR.test(yol) || /\.(mp4|pdf|docx?|pptx?|zip|wav)$/i.test(yol);
-/* O düzeyin sınıf bilgisayarında internetsiz gereken her şey: başka düzeylerin kitap ve etkinlikleri dışında site. */
-function sinifin(yol, no) {
-  if (!KLASOR.test(yol)) return true;
-  const m = yol.match(/^kitapetkinlikleri\/(\d+)\//) || yol.match(/^(?:kitap|dosyalar)\/(\d+)-sinif/);
-  return !m || Number(m[1]) === no;
-}
-/* istek: { tam, siniflar: [5, 9] } → indirilecek depolar ve her birinden seçilecek dosyalar */
-function siteSecimi({ tam, siniflar = [] }) {
-  const L = [...siniflar].sort((a, b) => a - b);
-  return [{ depo: SITE_DEPO, ad: tam ? 'tam' : ['cekirdek', ...L].join('+'), sec: (yol) => YAYINDA(yol) && (tam || !AGIR(yol) || L.some((no) => sinifin(yol, no))) },
-    ...MATERYAL_DEPOLARI.filter((d) => tam || L.some((no) => d.endsWith('-' + no))).map((depo) => ({ depo }))];
+/* istek: parcalar.js › kume → indirilecek depolar ve her birinden seçilecek dosyalar */
+function siteSecimi(istek) {
+  const K = kume(istek), ad = ['cekirdek', ...K].join('+');
+  return [SITE_DEPO, ...depolar(K)].map((depo) => ({ depo, ad, sec: (yol) => {
+    if (depo === SITE_DEPO && !YAYINDA(yol)) return false;
+    const p = parca(depo, yol);
+    return p ? K.has(p) : depo === SITE_DEPO || !!istek.tam;
+  } }));
 }
 
 function yerBul(url) {
