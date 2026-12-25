@@ -311,6 +311,29 @@ function sendAdminReply(uid, email, ad) {
 window.loadAdminFeedback = loadAdminFeedback;
 window.sendAdminReply = sendAdminReply;
 
+/* UYGULAMALAR (25.12.2026) — kurulum dosyaları GitHub sürümlerinde; adresler sabittir, her derlemede dosya yenilenir.
+   Herkese açılana kadar bağlantı yalnız bu bölümde durur. hazir:false olan sistem «hazırlanıyor» diye görünür.
+   Apple'da uygulama yok: Mac, iPhone ya da iPad'den girilince üstte söylenir, öbür dosyalar yine indirilebilir. */
+var UYGULAMALAR = [
+    { ad: 'Windows', not: 'Windows 10 ve üstü', hazir: true, yol: 'uygulama/kidef-arapca-win.exe' },
+    { ad: 'Pardus', not: 'Pardus 21 ve üstü (.deb)', hazir: true, yol: 'uygulama/kidef-arapca-linux.deb' },
+    { ad: 'Kurulumsuz Pardus', not: 'Yönetici şifresi yoksa (.AppImage)', hazir: true, yol: 'uygulama/kidef-arapca-linux.AppImage' },
+    { ad: 'Android', not: 'Telefon ve tablet (.apk)', hazir: false, yol: 'uygulama-android/kidef-arapca.apk' }
+];
+function _appleMi() { return /Mac|iPhone|iPad|iPod/.test((navigator.platform || '') + ' ' + (navigator.userAgent || '')); }
+function _uygulamaHtml() {
+    var kutu = 'display:flex; flex-direction:column; gap:2px; padding:12px 18px; border-radius:12px; text-decoration:none; font-weight:700; ';
+    return '<div style="padding:10px 0;">' +
+        (_appleMi() ? '<p id="admin-uygulama-apple" style="margin:0 0 12px; padding:12px 14px; border-radius:12px; background:#FFF6DF; color:#6B4E00;">' +
+            'Bu cihaz Apple. Uygulama Mac, iPhone ve iPad’de henüz yok; burada siteyi tarayıcıdan kullanabilirsin. Windows ve Pardus bilgisayarın için dosyayı aşağıdan indirebilirsin.</p>' : '') +
+        '<div style="display:flex; flex-wrap:wrap; gap:10px;">' + UYGULAMALAR.map(function (u) {
+            var ic = '<span>' + u.ad + (u.hazir ? ' için indir' : ': hazırlanıyor') + '</span><small style="font-weight:400;">' + u.not + '</small>';
+            return u.hazir ? '<a href="https://github.com/gdmrbg7541/kidefarapca.com/releases/download/' + u.yol + '" style="' + kutu + 'background:#0E7C66; color:#fff;">' + ic + '</a>'
+                : '<span style="' + kutu + 'background:#EDF1F3; color:#55606D;">' + ic + '</span>';
+        }).join('') + '</div>' +
+        '<p style="font-size:.86rem; color:#55606D; margin:12px 0 0;">Şimdilik yalnız yönetici indirir ve kullanır. Uygulama internet varken kendini günceller; yalnız .deb kurulumunda yeni dosyayı buradan indirmek gerekir. ' +
+        'Windows ilk kurulumda uyarırsa «Ek bilgi», sonra «Yine de çalıştır» de.</p></div>';
+}
 /* ==========================================
    9. YÖNETİCİ & ÖĞRETMEN PANELLERİ
    ========================================== */
@@ -462,6 +485,13 @@ function renderAdminPanel() {
                 </summary>
                 <div id="admin-all-lessons" style="margin-top: 15px; margin-bottom: 10px; max-height: 400px; overflow-y: auto;"></div>
             </details>
+
+            <!-- UYGULAMALAR (25.12.2026) — yönetici: "şimdilik hepsine sadece yönetici panelinde indirip kullanabilelim". -->
+            ${_aonYoneticiMi() ? `
+            <details class="admin-details" name="admin-accordion" id="admin-uygulama-details">
+                <summary class="admin-summary">${_aik('telefon')}Uygulamalar (Windows, Pardus, Android)</summary>
+                ${_uygulamaHtml()}
+            </details>` : ''}
 
             <!-- «👨‍🏫 Öğretmenler» en üste, Öğretmen Onayları ile birleşti; «💛 Beklenen Destek»
                  en altta kendi akordiyonunda (ÖĞRETMENLER BİR ARADA, 02.11.2026). -->

@@ -155,6 +155,13 @@
         return false;
     }
 
+    /* BİLGİSAYAR UYGULAMASI (25.12.2026) — öğretmen: "öğretmen ana bilgisayarında bi ay boyunca bi girişle kullanabilsin".
+       Site uygulamanın içinde uygulamanın girişiyle açıldıysa 40 dakika ve gün kuralı işlemez: süreyi (bir ay) ve sınıftaki
+       kilidi (şifre, 10 dakika) uygulama yönetir (uygulama/src). Nesneyi uygulama koyar; tarayıcıda yoktur. */
+    function uygulamaMi() {
+        try { var U = window.KIDEF_UYGULAMA || window.top.KIDEF_UYGULAMA; return !!(U && U.girisli); } catch (e) { return false; }
+    }
+
     /* ---------------- durum ---------------- */
     var sonHareketZ = Date.now();
     var sonGercekZ = 0;                     /* bu sayfada son dokunuş/tuş (oynayan medya sayılmaz) */
@@ -215,7 +222,7 @@
     function hareketGeldi() {
         if (uyariAcik) return;
         sonGercekZ = suan();
-        if (karar === 'gecerli' && girisliMi() && !mobilMi() && suan() - sonHareket() >= dk(BOSTA_DK)) { cik('bosta'); return; }
+        if (karar === 'gecerli' && girisliMi() && !mobilMi() && !uygulamaMi() && suan() - sonHareket() >= dk(BOSTA_DK)) { cik('bosta'); return; }
         /* çerçevede: önce üst sayfa denetlesin (süresi dolduysa o kapatır, bu dokunuş yazılmaz) */
         if (karar === 'cerceve') { var g = ustKoruma(); if (g && typeof g._denetle === 'function') { try { g._denetle(); } catch (e) { } } }
         hareketYaz();
@@ -748,6 +755,7 @@
         if (karar !== 'gecerli') return;          /* açılış kararı bekleniyor ya da çıkılıyor */
         var u = kullanici();
         if (!u) return;
+        if (uygulamaMi()) { uyariKapat(); return; }
         if (gunUyari) return;                     /* «Yeni gün» uyarısı sayıyor */
         if (gunDenetle(u)) return;
         /* telefonda/tablette 40 dakika kuralı yok: gece 00:00'da çıkış */
@@ -814,6 +822,7 @@
     /* Saklanan oturumla açılış: '' sürer · 'gun' · 'bosta' (çıkış nedeni). */
     function acilisDenetle(u) {
         var simdi = suan(), k = gunOku(), mobil = mobilMi();
+        if (uygulamaMi()) { gunYaz(u.uid, simdi); return ''; }
         /* AZ ÖNCE GİRİŞ (09.12.2026) — yönetici: "mobil cihazlarda bazen giriş yapıldığı halde 12'den sonra çıkış
            yapılmıştır giriş yapın uyarısı çıkıyor ama zaten giriş yapmışım". Telefon dünden kalan kaydı (gece yarısı sayfa
            kapalıydı, çıkış yazılmadı) taşırken giriş, bu dosya Firebase'i dinlemeye başlamadan yapılınca (sayfa yüklenirken,

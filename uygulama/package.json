@@ -1,0 +1,91 @@
+{
+  "name": "kidef-arapca",
+  "productName": "Kidef Arapca",
+  "version": "0.2.0",
+  "description": "Kidef Arapça kitapları: ana bilgisayar ve sınıf uygulaması",
+  "homepage": "https://kidefarapca.com",
+  "author": {
+    "name": "Kidef Arapça",
+    "email": "kidefarapca@gmail.com"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/ana.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "windows": "electron-builder --win nsis --x64",
+    "pardus": "electron-builder --linux deb AppImage --x64"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "yauzl": "3.4.0",
+    "yazl": "3.3.1"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.kidefarapca.uygulama",
+    "artifactName": "kidef-arapca-${os}.${ext}",
+    "files": [
+      "src/**",
+      "arayuz/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "cikti",
+      "buildResources": "derleme"
+    },
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/gdmrbg7541/kidefarapca.com/releases/download/uygulama"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "derleme/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Kidef Arapça",
+      "uninstallDisplayName": "Kidef Arapça",
+      "deleteAppDataOnUninstall": false,
+      "language": "1055"
+    },
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "icon": "derleme/icon.png",
+      "category": "Education",
+      "executableName": "kidef-arapca",
+      "desktop": {
+        "entry": {
+          "Name": "Kidef Arapça"
+        }
+      },
+      "maintainer": "Kidef Arapça <kidefarapca@gmail.com>",
+      "synopsis": "Kidef Arapça kitapları"
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "libasound2",
+        "libgbm1"
+      ]
+    },
+    "detectUpdateChannel": false
+  },
+  "kidefDeneme": true
+}
