@@ -1,0 +1,41 @@
+name: Güncelleme denemesi
+on:
+  push:
+    branches: ['claude/project-thread-5dodz5']
+    paths: ['.github/workflows/guncelleme-dene.yml']
+permissions: { contents: read, actions: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy: { fail-fast: false, matrix: { kip: [acik, gizli, kapat] } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: windows, path: eski, run-id: 51837508413, github-token: '${{ github.token }}' }
+      - shell: pwsh
+        run: |
+          $kip='${{ matrix.kip }}'
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          New-Item -ItemType Directory resim | Out-Null
+          function Cek($ad){ $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($m); try{$g.CopyFromScreen(0,0,0,0,$m.Size);$m.Save("$pwd\resim\$ad.png")}catch{Write-Output "resim yok: $_"} }
+          $k=(Get-ChildItem eski -Recurse -Filter *win.exe | Select-Object -First 1).FullName
+          Start-Process $k -ArgumentList '/S' -Wait
+          $exe=(Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Kidef Arap*.exe' | Where-Object Name -notlike 'Uninstall*' | Select-Object -First 1).FullName
+          function Surum(){ if(Test-Path $exe){(Get-Item $exe).VersionInfo.ProductVersion}else{'DOSYA YOK'} }
+          Get-Process | Where-Object Path -eq $exe | Stop-Process -Force; Start-Sleep 3
+          Write-Output "kurulu: $(Surum) $exe"
+          $a=@{FilePath=$exe;RedirectStandardOutput="$pwd\cikti.txt";RedirectStandardError="$pwd\hata.txt";PassThru=$true}; if($kip -eq 'gizli'){$a.ArgumentList='--gizli'}
+          $p=Start-Process @a
+          $son=''
+          for($i=0;$i -lt 60;$i++){
+            Start-Sleep 5
+            $P2=@(Get-Process | Where-Object Path -eq $exe); $pen=@($P2 | Where-Object MainWindowHandle -ne 0 | ForEach-Object MainWindowTitle) -join '|'
+            $kur=@(Get-ChildItem "$env:LOCALAPPDATA\*updater*" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {"$($_.Name)=$($_.Length)"}) -join ' '
+            $s="surum=$(Surum) islem=$($P2.Count) pencere=[$pen] indirilen=[$kur] kurucu=$(@(Get-Process | Where-Object Name -like '*kidef-arapca*').Count)"
+            if($s -ne $son){Write-Output "$($i*5+5)s $s";$son=$s; Cek ("{0:000}" -f ($i*5+5))}
+            if($kip -eq 'kapat' -and $i -eq 24){Write-Output 'pencere kapatılıyor'; $P2|Where-Object MainWindowHandle -ne 0|ForEach-Object{$_.CloseMainWindow()}; Start-Sleep 4; Write-Output 'yeniden açılıyor'; Start-Process $exe}
+            if($kip -eq 'acik' -and $i -eq 30){Write-Output 'bilgisayar kapanır gibi (işlem öldürülüyor), yeniden açılıyor'; $P2|Stop-Process -Force; Start-Sleep 3; Start-Process $exe}
+          }
+          Cek 'son'; Get-Content cikti.txt,hata.txt -Tail 60
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'resim-${{ matrix.kip }}', path: resim }
