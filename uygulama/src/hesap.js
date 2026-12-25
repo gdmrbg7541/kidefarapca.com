@@ -80,6 +80,20 @@ class Hesap {
     this.jeton = { deger: g.id_token, bit: Date.now() + (Number(g.expires_in) - 60) * 1000, uid: g.user_id, yenileme: g.refresh_token };
     return { uid: g.user_id, yenileme: g.refresh_token };
   }
+  /* Site penceresine verilecek oturum: sitedeki Firebase 8'in sakladığı kullanıcı kaydı biçiminde. */
+  async siteOturumu() {
+    await this._yetki();
+    const g = await this._json(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE.anahtar}`, { idToken: this.jeton.deger });
+    const k = g.users[0];
+    return {
+      uid: k.localId, email: k.email || null, emailVerified: !!k.emailVerified, displayName: k.displayName || null, photoURL: k.photoUrl || null,
+      phoneNumber: k.phoneNumber || null, isAnonymous: false, tenantId: null, providerData: (k.providerUserInfo || []).map((p) => ({
+        uid: p.rawId || p.federatedId || k.localId, displayName: p.displayName || null, photoURL: p.photoUrl || null, email: p.email || null, phoneNumber: null, providerId: p.providerId })),
+      apiKey: FIREBASE.anahtar, appName: '[DEFAULT]', authDomain: FIREBASE.proje + '.firebaseapp.com',
+      stsTokenManager: { apiKey: FIREBASE.anahtar, refreshToken: this.jeton.yenileme, accessToken: this.jeton.deger, expirationTime: this.jeton.bit },
+      redirectEventId: null, lastLoginAt: k.lastLoginAt || null, createdAt: k.createdAt || null, multiFactor: { enrolledFactors: [] }
+    };
+  }
   unut() { this.jeton = null; }
 
   async _yetki() {
@@ -128,6 +142,11 @@ class Hesap {
     if (yeni) yazma.updateTransforms.push({ fieldPath: 't', setToServerValue: 'REQUEST_TIME' });
     if (maske) yazma.updateMask = { fieldPaths: maske };
     await this._json(FS + KOK + ':commit', { writes: [yazma] }, await this._yetki());
+  }
+  /* Sınıf şifresi (özeti): uygulamaAyar/{uid} — site de aynı belgeyi yazar. */
+  sifreOku(uid) { return this.oku('uygulamaAyar/' + uid); }
+  async sifreYaz(uid, o) {
+    await this._json(FS + KOK + ':commit', { writes: [{ update: { name: KOK + '/uygulamaAyar/' + uid, fields: sar(o) }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }] }, await this._yetki());
   }
   cihazAc(id, alanlar) { return this._yaz(id, alanlar, true); }
   cihazBagla(id, cihaz, cihazAd, isletim) { return this._yaz(id, { cihaz, cihazAd, isletim }, false, ['cihaz', 'cihazAd', 'isletim']); }

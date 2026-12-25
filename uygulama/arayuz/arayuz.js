@@ -117,7 +117,13 @@ function ana() {
     el('div', { class: 'kart' }, el('h2', {}, 'Bir sınıfım için'), el('p', {}, 'Sınıfını seç, paketi flaşa yaz, sınıftaki bilgisayara kur.'),
       el('button', { onclick: () => { sayfa = 'siniflar'; yap('Sınıfların getiriliyor', async () => { }); } }, 'Sınıf seç')),
     el('div', { class: 'kart' }, el('h2', {}, 'Ana bilgisayarım için'), el('p', {}, 'Aşağıdaki kitaplardan istediğini indir. İndirdiklerin arka planda güncellenir.'))),
+  el('h2', {}, 'Sınıf şifresi'), sifreSatiri(),
   el('h2', {}, 'Kitaplar'), ...ozet.kitaplar.map((k) => kitapSatiri(k, true))];
+}
+function sifreSatiri() {
+  const s = el('input', { type: 'password', inputmode: 'numeric', maxlength: '8', required: true, autocomplete: 'new-password', 'aria-label': 'Sınıf şifresi' });
+  return el('form', { class: 'satir', onsubmit: (o) => { o.preventDefault(); yap('Kaydediliyor', () => cagir('sifreKur', s.value)); } },
+    el('div', {}, el('b', {}, ozet.sifreVar ? 'Şifren var' : 'Şifren yok'), el('small', {}, 'Sınıftaki bilgisayarda site bu şifreyle açılır. 4 ile 8 rakam.')), s, el('button', { class: 'sade' }, ozet.sifreVar ? 'Değiştir' : 'Kaydet'));
 }
 function sinif() { return [el('h1', {}, `${ozet.rol.ad} kitabı`), el('p', {}, el('small', {}, 'İnternet varken arka planda güncellenir.')), ...ozet.kitaplar.map((k) => kitapSatiri(k, false))]; }
 
@@ -142,7 +148,16 @@ async function siniflar() {
       : [el('p', {}, 'Sitede henüz sınıfın yok. Önce sitede kurumunu ve sınıflarını ekle.')]), geri];
 }
 
-$('siteAc').addEventListener('click', () => cagir('siteAc'));
+$('siteAc').addEventListener('click', () => (ozet && ozet.kilitli ? sifreSor() : yap('Site açılıyor', () => cagir('siteAc'))));
+function sifreSor() {
+  const s = el('input', { type: 'password', inputmode: 'numeric', maxlength: '8', required: true, autocomplete: 'off' });
+  ++cizimNo;
+  $('ekran').replaceChildren(el('div', { class: 'kart' }, el('h1', {}, 'Site kilitli'),
+    el('p', {}, 'Sınıf listeleri ve notlar öğretmenin şifresiyle açılır. Telefondan siteye girip kilidi oradan da açabilirsin.'),
+    el('form', { onsubmit: (o) => { o.preventDefault(); const d = s.value; s.value = ''; yap('Açılıyor', () => cagir('kilitAc', d)); } },
+      el('label', {}, 'Sınıf şifresi', s), el('div', { class: 'secenek' }, el('button', {}, 'Aç'), el('button', { type: 'button', class: 'sade', onclick: () => tazele() }, 'Vazgeç')))));
+  s.focus();
+}
 $('cikis').addEventListener('click', () => yap('Çıkılıyor', () => cagir('cikis')));
 let tazeleSayac = null;
 window.kidef.dinle(({ tur, veri }) => {

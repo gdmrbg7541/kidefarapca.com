@@ -40,3 +40,4 @@ progress { width: 100%; height: 12px; accent-color: #16707a; }
 #is .kutu { width: min(440px, 90vw); padding: 26px; border-radius: 16px; background: #fff; }
 #is b { display: block; margin-bottom: 14px; font-weight: normal; }
 .kart h2 { margin-top: 0; }
+.satir input[type=password] { width: 130px; }

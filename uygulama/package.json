@@ -1,7 +1,7 @@
 {
   "name": "kidef-arapca",
-  "productName": "Kidef Arapça",
-  "version": "0.1.0",
+  "productName": "Kidef Arapca",
+  "version": "0.2.0",
   "description": "Kidef Arapça kitapları: ana bilgisayar ve sınıf uygulaması",
   "homepage": "https://kidefarapca.com",
   "author": { "name": "Kidef Arapça", "email": "kidefarapca@gmail.com" },
@@ -31,7 +31,7 @@
     "directories": { "output": "cikti", "buildResources": "derleme" },
     "publish": { "provider": "generic", "url": "https://github.com/gdmrbg7541/kidefarapca.com/releases/download/uygulama" },
     "win": { "target": "nsis", "icon": "derleme/icon.png" },
-    "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "Kidef Arapça", "language": "1055" },
-    "linux": { "target": ["deb", "AppImage"], "icon": "derleme/icon.png", "category": "Education", "executableName": "kidef-arapca", "maintainer": "Kidef Arapça <kidefarapca@gmail.com>", "synopsis": "Kidef Arapça kitapları" }
+    "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "Kidef Arapça", "uninstallDisplayName": "Kidef Arapça", "deleteAppDataOnUninstall": false, "language": "1055" },
+    "linux": { "target": ["deb", "AppImage"], "icon": "derleme/icon.png", "category": "Education", "executableName": "kidef-arapca", "desktop": { "entry": { "Name": "Kidef Arapça" } }, "maintainer": "Kidef Arapça <kidefarapca@gmail.com>", "synopsis": "Kidef Arapça kitapları" }
   }
 }

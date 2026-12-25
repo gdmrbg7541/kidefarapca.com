@@ -1,0 +1,56 @@
+'use strict';
+/* Site penceresi: internet varken siteden alır ve bir kopyasını saklar, internet yokken o kopyayı verir. */
+const crypto = require('crypto');
+const fs = require('fs');
+const fsp = fs.promises;
+const path = require('path');
+const { SITE_ALANLARI } = require('./ayar');
+const EN_BUYUK = 25 * 1024 * 1024, BEKLE = 12000;
+
+class SiteOnbellek {
+  constructor(kok, getir) { this.kok = kok; this.getir = getir; }
+  /* Sürüm damgası (?v=, ?t=) ve sayfa parametreleri kopyayı değiştirmez; yazı tipi adreslerinde parametre içeriktir. */
+  anahtar(url) {
+    const u = new URL(url), a = /^fonts\./.test(u.hostname) ? u.href : u.origin + u.pathname.replace(/\/$/, '/index.html');
+    return path.join(this.kok, crypto.createHash('sha1').update(a).digest('hex'));
+  }
+  uygun(istek) {
+    return istek.method === 'GET' && !istek.headers.get('range') && SITE_ALANLARI.includes(new URL(istek.url).hostname);
+  }
+  async ver(istek) {
+    if (!this.uygun(istek)) return this.getir(istek);
+    let y = null;
+    try { y = await Promise.race([this.getir(istek), new Promise((_, r) => setTimeout(() => r(new Error('süre')), BEKLE))]); } catch (e) { }
+    if (!y || y.status >= 500) return (await this.oku(istek.url)) || y || Response.error();
+    if (y.status === 200 && Number(y.headers.get('content-length') || 0) <= EN_BUYUK) this._sakla(istek.url, y.clone()).catch(() => { });
+    return y;
+  }
+  async _sakla(url, y) {
+    const g = Buffer.from(await y.arrayBuffer());
+    if (g.length > EN_BUYUK) return;
+    const yer = this.anahtar(url), gecici = yer + '.' + crypto.randomUUID();
+    const bas = Buffer.from(JSON.stringify({ tur: y.headers.get('content-type') || 'application/octet-stream' }) + '\n');
+    await fsp.mkdir(this.kok, { recursive: true });
+    await fsp.writeFile(gecici, Buffer.concat([bas, g]));
+    await fsp.rename(gecici, yer);
+  }
+  async oku(url) {
+    try {
+      const d = await fsp.readFile(this.anahtar(url)), i = d.indexOf(10);
+      return new Response(d.subarray(i + 1), { headers: { 'content-type': JSON.parse(d.subarray(0, i)).tur, 'access-control-allow-origin': '*' } });
+    } catch (e) { return null; }
+  }
+}
+
+/* Öğretmenin sitedeki verisinin günlük kopyası (son 30 gün). */
+async function yedekle(klasor, veri, saat) {
+  const gun = new Date(saat).toISOString().slice(0, 10);
+  await fsp.mkdir(klasor, { recursive: true });
+  const yer = path.join(klasor, `site-${gun}.json`);
+  await fsp.writeFile(yer + '.tmp', veri);
+  await fsp.rename(yer + '.tmp', yer);
+  const L = (await fsp.readdir(klasor)).filter((a) => /^site-\d{4}-\d\d-\d\d\.json$/.test(a)).sort();
+  for (const a of L.slice(0, -30)) await fsp.rm(path.join(klasor, a));
+}
+
+module.exports = { SiteOnbellek, yedekle };

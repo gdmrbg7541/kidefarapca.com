@@ -22,8 +22,8 @@ function kalanGun(kayit, saat) {
 
 /* Çıkışta kitaplar ve bilgisayarın rolü durur; yalnız giriş bilgisi silinir. */
 function cikis(kayit) {
-  const { rol, sonGorulen, rastgele, sahip } = kayit || {};
-  return { rol, sonGorulen, rastgele, sahip };
+  const { rol, sonGorulen, rastgele, sahip, sifre, kilit } = kayit || {};
+  return { rol, sonGorulen, rastgele, sahip, sifre, kilit };
 }
 
 module.exports = { simdi, durum, kalanGun, cikis };

@@ -676,8 +676,21 @@ service cloud.firestore {
                        && request.resource.data.t == request.time && uygKimlik(request.resource.data);
       allow update: if uygHakki() && resource.data.uid == request.auth.uid
                        && resource.data.cihaz == '' && request.resource.data.cihaz is string && request.resource.data.cihaz.size() == 64
-                       && degisen().hasOnly(['cihaz', 'cihazAd', 'isletim', 'son']);
+                       && degisen().hasOnly(['cihaz', 'cihazAd', 'isletim', 'son'])
+                    // Sınıftaki site kilidi: öğretmen siteden «Kilitle» / «Aç» der, uygulama uygular.
+                    || isSignedIn() && resource.data.uid == request.auth.uid && resource.data.tur == 'sinif'
+                       && degisen().hasOnly(['kilit', 'kilitT'])
+                       && request.resource.data.kilit in ['acik', 'kilitli'] && request.resource.data.kilitT == request.time;
       allow delete: if isAdmin();
+    }
+
+    //     uygulamaAyar/{uid} = { tuz, ozet, t }: sınıf şifresinin özeti (şifrenin kendisi yazılmaz). Yalnız öğretmenin kendisi.
+    match /uygulamaAyar/{uid} {
+      allow get:    if isOwner(uid);
+      allow create, update: if isOwner(uid) && isTeacherOrAdmin()
+                       && request.resource.data.keys().hasOnly(['tuz', 'ozet', 't'])
+                       && request.resource.data.tuz is string && request.resource.data.ozet is string && request.resource.data.ozet.size() == 64;
+      allow delete: if isOwner(uid) || isAdmin();
     }
 
     // Meydan okuma listesi — öğretmenin tarayıcısı yazar (kendi öğrencileri); o öğretmenin öğrencileri okur.

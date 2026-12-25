@@ -49,9 +49,9 @@ jobs:
         run: |
           for s in 11 12; do
             docker run --rm -v "$PWD/cikti:/c" debian:$s bash -c '
-              apt-get update -qq && apt-get install -y -qq xvfb /c/kidef-arapca-linux.deb >/dev/null || exit 1
-              (timeout 20 xvfb-run -a "/opt/Kidef Arapça/kidef-arapca" --no-sandbox || true)
-              find /root/.config -name kayit.bin | grep -q .' || { echo "::error::Debian $s: uygulama açılmadı"; exit 1; }
+              apt-get update -qq && apt-get install -y -qq xvfb xauth /c/kidef-arapca-linux.deb >/dev/null || exit 1
+              (timeout 25 xvfb-run -a kidef-arapca --no-sandbox || true)
+              find /root/.config -name kayit.bin | grep -q .' > cikti/kayit.txt 2>&1 || { echo "::error::Debian $s: uygulama açılmadı: $(tail -c 1500 cikti/kayit.txt | tr '\n' '|')"; exit 1; }
             echo "::notice::Debian $s: kuruldu ve açıldı"
           done
       - uses: actions/upload-artifact@v4

@@ -18,7 +18,11 @@ module.exports = {
     pardus: ['kidef-arapca-linux.deb', 'kidef-arapca-linux.AppImage']
   },
   GIRIS_OMRU: 30 * 24 * 3600e3,          // ayda bir giriş zorunlu
+  KILIT_BOSTA: 10 * 60e3,                // sınıfta bu kadar dokunulmazsa site kilitlenir
+  KILIT_YOKLAMA: 45e3,                   // siteden gelen «kilitle / aç» isteğine bakma aralığı
   ESITLEME_ARASI: 3 * 3600e3,            // arka planda güncelleme denetimi
+  /* Site penceresinde internetsiz açılabilsin diye saklanan alanlar. */
+  SITE_ALANLARI: ['kidefarapca.com', 'gdmrbg7541.github.io', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'],
   /* Etkinliklerin dışarıdan aldığı yazı tipi ve kitaplıklar: indirilirken saklanır, internetsizken buradan verilir. */
   YAN_ALANLAR: ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'cdn.tailwindcss.com']
 };

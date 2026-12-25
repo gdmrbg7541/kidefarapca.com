@@ -1449,12 +1449,72 @@ function llSaltGeriAl() {
     try { alert(m); } catch (e) { }
 }
 
+/* ======================================================================
+   BİLGİSAYAR UYGULAMASI: İNTERNETSİZ DEĞİŞİKLİK KAYBOLMASIN (25.12.2026)
+   Öğretmen: "her veri uygulama içinde saklanacak ve silinmemeli kolay kolay".
+   Uygulamada (window.KIDEF_UYGULAMA) site internetsiz de açılır. O sırada
+   yapılan değişiklik buluta gidene kadar bekliyor sayılır; internet gelince
+   buluttaki listeyle ÜÇ YÖNLÜ birleştirilir (asıl = son eşitlenen kopya).
+   Yalnız bir tarafta değişen alan o taraftan alınır; ikisinde de değiştiyse
+   bu bilgisayardaki kalır ve buluttaki kopya schoolData_yedek'e yazılır.
+   Tarayıcıda hiçbir şey değişmez.
+   ====================================================================== */
+var LL_BEKLEYEN = 'kidefBekleyen', LL_ASIL = 'kidefBulutAsil';
+function llUygulamaMi() { try { return !!window.KIDEF_UYGULAMA; } catch (e) { return false; } }
+function llBirlestir(asil, yerel, bulut) {
+    function es(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    function nesne(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+    /* öğrenci dizisi gibi, her öğesi kimlikli dizi: kimlikle eşlenir */
+    function harita(L) {
+        if (!Array.isArray(L)) return null;
+        var h = {}, i, k;
+        for (i = 0; i < L.length; i++) {
+            k = nesne(L[i]) ? (L[i].id || L[i].loginCode) : null;
+            if (!k || h['#' + k]) return null;
+            h['#' + k] = L[i];
+        }
+        return h;
+    }
+    function bir(a, y, b) {
+        if (es(y, b) || es(a, b)) return y;
+        if (es(a, y)) return b;
+        if (nesne(y) && nesne(b)) {
+            var o = {}, A = nesne(a) ? a : {};
+            Object.keys(y).concat(Object.keys(b)).forEach(function (k) {
+                if (k in o) return;
+                var v = bir(A[k], y[k], b[k]);
+                if (v !== undefined) o[k] = v;
+            });
+            return o;
+        }
+        var hy = harita(y), hb = harita(b);
+        if (hy && hb) {
+            var s = bir(harita(a) || {}, hy, hb);
+            return Object.keys(hy).concat(Object.keys(hb).filter(function (k) { return !hy[k]; }))
+                .filter(function (k) { return s[k] !== undefined; }).map(function (k) { return s[k]; });
+        }
+        /* not geçmişi gibi, iki tarafta da sonuna eklenen dizi: iki tarafın ekleri de kalır */
+        if (Array.isArray(a) && Array.isArray(y) && Array.isArray(b) && es(a, y.slice(0, a.length)) && es(a, b.slice(0, a.length)))
+            return y.concat(b.slice(a.length));
+        return y;
+    }
+    return bir(asil, yerel, bulut);
+}
+function llEsitlendi(uid, metin) {
+    if (!llUygulamaMi()) return;
+    try {
+        localStorage.setItem(LL_ASIL, JSON.stringify({ u: uid, v: metin }));
+        if (localStorage.getItem('schoolData') === metin) localStorage.removeItem(LL_BEKLEYEN);
+    } catch (e) { }
+}
+
 // save() fonksiyonunu şu şekilde güncelleyin
 function save() {
     /* Girişsizken hiçbir şey yazılmaz — yukarıdaki açıklamaya bak. */
     if (llSaltGorunumMu()) { llSaltGeriAl(); return; }
     // 1. Önce bilgisayara (Local) kaydet
     localStorage.setItem('schoolData', JSON.stringify(data));
+    try { var _bk = llUygulamaMi() && firebase.auth().currentUser; if (_bk) localStorage.setItem(LL_BEKLEYEN, _bk.uid); } catch (e) { }
     renderSidebar();
     /* Profildeki "Kurumlarim & Siniflarim" binasi da guncel kalsin
        (sifre/onay pencereleri asenkron kapandigi icin zamanlayiciya
@@ -1498,11 +1558,12 @@ function save() {
             } catch (e) { }
             return;
         }
+        const _giden = JSON.stringify(data);
         db.collection("kullanicilar").doc(user.uid).set({
-            userData: JSON.stringify(data),
+            userData: _giden,
             lastUpdate: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true })
-        .then(() => console.log("Bulutla eşleşti ✅"))
+        .then(() => { llEsitlendi(user.uid, _giden); console.log("Bulutla eşleşti ✅"); })
         .catch((error) => console.error("Bulut kayıt hatası:", error));
     }
 }
@@ -7038,7 +7099,15 @@ function verileriGetir(uid) {
         var yGercek = yerelSahip && ySay > 0 && !llDemoMu(yerel);
         var geriYukle = false;
 
-        if (bGercek) {
+        var _bekleyen = false;
+        try { _bekleyen = llUygulamaMi() && localStorage.getItem(LL_BEKLEYEN) === uid; } catch (e) { }
+        if (bGercek && yGercek && _bekleyen) {                /* uygulamada internetsiz yapılan değişiklik (25.12.2026) */
+            var _asil = null;
+            try { var _as = JSON.parse(localStorage.getItem(LL_ASIL) || 'null'); if (_as && _as.u === uid) _asil = JSON.parse(_as.v); } catch (e) { }
+            try { localStorage.setItem('schoolData_yedek', JSON.stringify({ t: Date.now(), uid: uid, veri: bulut })); } catch (e) { }
+            data = llBirlestir(_asil, yerel, bulut);
+            geriYukle = true;
+        } else if (bGercek) {
             data = bulut;
             console.log("Bulut verileri başarıyla senkronize edildi! 🔄");
         } else if (yGercek) {
@@ -7064,13 +7133,15 @@ function verileriGetir(uid) {
                 kaynak: bGercek ? 'bulut' : (yGercek ? 'yerel (geri yüklendi)' : 'boş')
             }));
         } catch (e) { }
+        if (!geriYukle && bGercek) llEsitlendi(uid, JSON.stringify(data));
         if (geriYukle) {
+            var _gy = JSON.stringify(data);
             try {
                 db.collection("kullanicilar").doc(uid).set({
                     userData: JSON.stringify(data),
                     lastUpdate: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true })
-                .then(function () { console.log("Yerel sınıflar buluta geri yüklendi ✅"); })
+                .then(function () { llEsitlendi(uid, _gy); console.log("Yerel sınıflar buluta geri yüklendi ✅"); })
                 .catch(function (e) { console.error("Geri yükleme hatası:", e); });
             } catch (e) { }
         } else if (bTemiz && data === bulut) {

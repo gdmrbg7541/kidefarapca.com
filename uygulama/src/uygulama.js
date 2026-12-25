@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { Hesap, HesapHatasi } = require('./hesap');
 const { kurumlar } = require('./siniflar');
 const lisans = require('./lisans');
+const { sifreOzeti, Kilit } = require('./kilit');
 const A = require('./ayar');
 
 const PAKET = 'kidef-paket.json', ICERIK = 'kidef-icerik.zip';
@@ -22,6 +23,7 @@ class Uygulama {
     if (!this.kayit.rastgele) { this.kayit.rastgele = crypto.randomUUID(); this.depo.yaz(this.kayit); }
     this.ogretmen = null;
     this.mesaj = '';
+    this.kilit = new Kilit({ oku: () => this.kayit, yaz: (d) => this._yaz(d), saat: this.saat });
   }
   get cihaz() { return crypto.createHash('sha256').update(this.kayit.rastgele + '|' + this.makine).digest('hex'); }
   _yaz(d) { Object.assign(this.kayit, d); this.depo.yaz(this.kayit); this.haber(); }
@@ -57,6 +59,7 @@ class Uygulama {
       const t = this.saat();
       this._yaz({ uid: o.uid, yenileme: o.yenileme, giris: t, sonGorulen: t, hakBit, ad: this.ogretmen.ad });
       await this._rolDenetle();
+      await this._sifreAl();
     } catch (e) { if (!this.kayit.uid) this.hesap.unut(); throw e; }
   }
 
@@ -68,6 +71,7 @@ class Uygulama {
       this.ogretmen = await this.hesap.ogretmen(this.kayit.uid);
       this._yaz({ hakBit: await this.hesap.hakBit(this.kayit.uid), ad: this.ogretmen.ad });
       await this._rolDenetle();
+      await this._sifreAl();
     } catch (e) {
       if (e.kod === 'gecersiz' || e.kod === 'rol') this.cikis('Oturum kapandı. Yeniden giriş yap.');
       else if (e.kod !== 'ag') throw e;
@@ -77,9 +81,40 @@ class Uygulama {
     const r = this.kayit.rol;
     if (!r) return;
     const c = await this.hesap.cihaz(r.id);
-    if (c && c.cihaz === this.cihaz) return;
+    if (c && c.cihaz === this.cihaz) { this.kilit.uzaktan(c); return; }
     this._yaz({ rol: null });
     this.mesaj = 'Bu bilgisayarın kaydı kaldırılmış. Yeniden kurman gerekiyor.';
+  }
+
+  /* --- sınıf şifresi ve kilit --- */
+  async _sifreAl() {
+    const s = await this.hesap.sifreOku(this.kayit.uid);
+    this._yaz({ sifre: s && s.ozet ? { tuz: s.tuz, ozet: s.ozet } : null });
+  }
+  async sifreKur(sifre) {
+    this._anaSart();
+    if (!/^\d{4,8}$/.test(sifre)) throw new HesapHatasi('Şifre 4 ile 8 rakam arasında olsun.');
+    const tuz = crypto.randomBytes(16).toString('hex'), s = { tuz, ozet: sifreOzeti(sifre, tuz) };
+    await this.hesap.sifreYaz(this.kayit.uid, s);
+    this._yaz({ sifre: s });
+  }
+  /* Öğretmen siteden «Kilitle» ya da «Aç» dediyse uygula. */
+  async kilitYokla() {
+    const r = this.kayit.rol;
+    if (!r || r.tur !== 'sinif' || !this.acikMi()) return;
+    try {
+      if (!this.hesap.jeton) this._yaz({ yenileme: (await this.hesap.yenile(this.kayit.yenileme)).yenileme });
+      await this._rolDenetle();
+    } catch (e) { if (e.kod !== 'ag') throw e; }
+  }
+  /* Site penceresi tek girişle açılsın mı? Ana bilgisayarda evet; sınıfta yalnız şifre konmuş ve kilit açıksa. */
+  siteGirisli() {
+    if (!this.acikMi()) return false;
+    return this.kayit.rol.tur === 'ana' || (!!this.kayit.sifre && !this.kilit.kilitli());
+  }
+  siteYolu() {
+    const m = this.kayit.rol && this.kayit.rol.tur === 'sinif' && this.siteGirisli() ? this.kayit.rol.id.split('__') : null;
+    return m ? `index.html?sinif=${encodeURIComponent(m[1])}&sube=${encodeURIComponent(m[2])}` : '';
   }
 
   /* --- ana bilgisayar --- */
@@ -223,6 +258,7 @@ class Uygulama {
   ozet() {
     const k = this.kayit, d = this.durum();
     return {
+      sifreVar: !!k.sifre, kilitli: !!(k.rol && k.rol.tur === 'sinif' && k.sifre && this.kilit.kilitli()),
       durum: d, mesaj: this.mesaj, ad: k.ad || '', rol: k.rol || null, bilgisayar: this.bilgisayarAdi,
       kalanGun: lisans.kalanGun(k, this.saat()),
       kitaplar: this.kitaplar().map((no) => {

@@ -9,14 +9,17 @@ const QR = require('qrcode');
 const { Uygulama } = require('./uygulama');
 const { Kitaplik } = require('./kitaplik');
 const { kitapSun } = require('./kitapsun');
+const { SiteOnbellek, yedekle } = require('./siteonbellek');
 const A = require('./ayar');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'kidef', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
+app.setName('Kidef Arapça');
+if (app.isPackaged) app.setPath('userData', path.join(app.getPath('appData'), 'kidef-arapca'));   // güncellemede ve kaldırmada yerinde kalır
 if (!app.requestSingleInstanceLock()) app.exit(0);
 
 const SIMGE = path.join(__dirname, '..', 'arayuz', 'simge.png');
 const GIZLI = process.argv.includes('--gizli');            // bilgisayar açılışında arka planda başlar
-let u, pencere, tepsi, kapaniyor = false, qr = null;
+let u, pencere, sitePencere, tepsi, kapaniyor = false, qr = null, siteKullanici = null;
 
 function makineKimligi() {
   try {
@@ -47,11 +50,13 @@ function anaPencere() {
   pencere.webContents.setWindowOpenHandler(({ url }) => { disari(url); return { action: 'deny' }; });
   pencere.on('close', (e) => { if (!kapaniyor && tepsi) { e.preventDefault(); pencere.hide(); } });
 }
-function icerikPenceresi(url, bolme, iceride) {
-  const w = new BrowserWindow({ width: 1280, height: 800, icon: SIMGE, show: false, webPreferences: { partition: bolme, sandbox: true, spellcheck: false } });
+function icerikPenceresi(url, bolme, iceride, onyukleme) {
+  const ayar = { partition: bolme, sandbox: true, spellcheck: false, ...(onyukleme && { preload: path.join(__dirname, onyukleme) }) };
+  const w = new BrowserWindow({ width: 1280, height: 800, icon: SIMGE, show: false, webPreferences: ayar });
   const kur = (c) => {
+    if (onyukleme) c.on('input-event', () => u.kilit.hareket());
     c.setWindowOpenHandler(({ url: y }) => {
-      if (iceride(y)) return { action: 'allow', overrideBrowserWindowOptions: { icon: SIMGE, webPreferences: { partition: bolme, sandbox: true, spellcheck: false } } };
+      if (iceride(y)) return { action: 'allow', overrideBrowserWindowOptions: { icon: SIMGE, webPreferences: ayar } };
       disari(y); return { action: 'deny' };
     });
     c.on('will-navigate', (e, y) => { if (!iceride(y)) { e.preventDefault(); disari(y); } });
@@ -64,6 +69,50 @@ function icerikPenceresi(url, bolme, iceride) {
 const kitapIci = (y) => /^(kidef:|about:blank|blob:kidef|data:)/.test(y);
 const siteIci = (y) => { try { return y === 'about:blank' || /(^|\.)(kidefarapca\.com|firebaseapp\.com)$|^accounts\.google\.com$|^gdmrbg7541\.github\.io$/.test(new URL(y).hostname); } catch (e) { return false; } };
 
+/* --- site: uygulamadaki girişle açılır; sınıfta şifrenin arkasındadır --- */
+async function siteAc() {
+  if (sitePencere && !sitePencere.isDestroyed()) { sitePencere.show(); sitePencere.focus(); return; }
+  siteKullanici = null;
+  if (u.siteGirisli()) {
+    try {
+      if (!u.hesap.jeton) await u.tazele();
+      siteKullanici = { kullanici: await u.hesap.siteOturumu(), giris: String(u.kayit.giris) };
+    } catch (e) {                                           // internet yok: sitede saklı oturum geçerli
+      siteKullanici = { surer: true };
+    }
+  }
+  sitePencere = icerikPenceresi(A.SITE + u.siteYolu(), 'persist:site', siteIci, 'siteonyukleme.js');
+  sitePencere.on('close', (e) => {
+    e.preventDefault();
+    const w = sitePencere;
+    Promise.race([siteYedekle(), new Promise((r) => setTimeout(r, 2000))]).finally(() => w.destroy());
+  });
+  sitePencere.on('closed', () => { sitePencere = null; if (u.kayit.rol && u.kayit.rol.tur === 'sinif') u.kilit.kilitle(); });
+}
+ipcMain.on('site-oturum', (olay) => {
+  const c = olay.senderFrame;
+  if (!c || new URL(c.url || A.SITE).origin !== new URL(A.SITE).origin || !u.kayit.rol) { olay.returnValue = null; return; }
+  const tur = u.kayit.rol.tur, izin = u.siteGirisli();
+  olay.returnValue = izin && siteKullanici ? { tur, ...siteKullanici } : { tur };
+});
+/* Kilitlenince site gizlenir; içindeki yarım iş durur, şifreyle kaldığı yerden sürer. */
+function kilitUygula() {
+  const r = u.kayit.rol;
+  if (r && r.tur === 'sinif' && u.kayit.sifre && u.kilit.kilitli() && sitePencere && !sitePencere.isDestroyed() && sitePencere.isVisible() && siteKullanici) {
+    for (const w of BrowserWindow.getAllWindows()) if (w !== pencere && w.webContents.session === session.fromPartition('persist:site')) w.hide();
+    anaPencere();
+  }
+}
+/* Sınıflar, notlar ve ayarlar: site verisinin bu bilgisayardaki günlük kopyası (giriş anahtarı kopyalanmaz). */
+async function siteYedekle() {
+  const w = sitePencere;
+  if (!w || w.isDestroyed() || !siteIci(w.webContents.getURL())) return;
+  try {
+    const v = await w.webContents.executeJavaScript(`JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => !k.startsWith('firebase:'))))`);
+    if (v && v.includes('schoolData')) await yedekle(path.join(app.getPath('userData'), 'yedek'), v, Date.now());
+  } catch (e) { console.warn('Yedek alınamadı:', e.message); }
+}
+
 /* --- arayüzün çağırdığı işler --- */
 const ISLER = {
   ozet: () => ({ ...u.ozet(), surum: app.getVersion() }),
@@ -74,14 +123,16 @@ const ISLER = {
     return { resim: await QR.toDataURL(`${A.SITE}index.html?qr=${encodeURIComponent(q.oturumId)}`, { width: 260, margin: 1 }), dogrulama: q.dogrulama, omurSn: q.omurSn };
   },
   karekodSor: () => (qr ? u.karekodSor(qr) : 'yok'),
-  cikis: () => u.cikis(),
+  cikis: () => { siteKapat(); u.cikis(); },
   anaYap: () => u.anaYap(),
   kitapIndir: (no) => u.kitapIndir(Number(no), (p) => gonder('ilerleme', { no: Number(no), p })),
   kitapAc(no) {
     if (!u.acikMi()) throw new Error('Önce giriş yap.');
     icerikPenceresi(`kidef://kitap/${Number(no)}/index.html`, 'persist:kitap', kitapIci);
   },
-  siteAc() { icerikPenceresi(A.SITE, 'persist:site', siteIci); },
+  siteAc,
+  async kilitAc(sifre) { u.kilit.dene(String(sifre)); await siteAc(); },
+  sifreKur: (sifre) => u.sifreKur(String(sifre)),
   siniflar: () => u.siniflar(),
   async sinifPaketi(s) {
     const c = await dialog.showOpenDialog(pencere, { title: 'Paketin yazılacağı flaş belleği seç', properties: ['openDirectory', 'createDirectory'] });
@@ -109,6 +160,11 @@ function suruculer() {
     try { for (const a of fs.readdirSync(k)) L.push(path.join(k, a), ...fs.readdirSync(path.join(k, a)).map((b) => path.join(k, a, b))); } catch (e) { }
   }
   return L;
+}
+
+function siteKapat() {
+  for (const w of BrowserWindow.getAllWindows()) if (w !== pencere) w.destroy();
+  sitePencere = null; siteKullanici = null;
 }
 
 /* --- arka plan --- */
@@ -146,7 +202,7 @@ app.whenReady().then(() => {
   u = new Uygulama({
     getir: (url, s) => net.fetch(url, s), kitaplik: new Kitaplik(path.join(veri, 'kitaplar'), (url, s) => net.fetch(url, s)),
     depo: sifreliDepo(path.join(veri, 'kayit.bin')), makine: makineKimligi(), bilgisayarAdi: os.hostname(),
-    isletim: process.platform === 'win32' ? 'windows' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => gonder('ozet')
+    isletim: process.platform === 'win32' ? 'windows' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => { gonder('ozet'); if (u) kilitUygula(); }
   });
   const kitap = session.fromPartition('persist:kitap');
   kitap.protocol.handle('kidef', (istek) => kitapSun(u, istek));
@@ -157,6 +213,9 @@ app.whenReady().then(() => {
     const v = u.kitaplik.yanOku(istek.url) || await u.kitaplik.yanIndir(istek.url).catch(() => null);
     return v ? new Response(v.govde, { headers: { 'content-type': v.tur, 'access-control-allow-origin': '*' } }) : Response.error();
   });
+  const site = session.fromPartition('persist:site');
+  const onbellek = new SiteOnbellek(path.join(veri, 'site'), (istek) => site.fetch(istek, { bypassCustomProtocolHandlers: true }));
+  site.protocol.handle('https', (istek) => onbellek.ver(istek));
   Menu.setApplicationMenu(null);
   try {
     tepsi = new Tray(nativeImage.createFromPath(SIMGE).resize({ width: 22, height: 22 }));
@@ -167,6 +226,8 @@ app.whenReady().then(() => {
   if (!GIZLI || !tepsi) anaPencere();
   acilistaBasla();
   arkaPlan(); kendiniGuncelle();
-  setInterval(() => u.saatIsle(), 3600e3);
+  setInterval(() => { u.saatIsle(); siteYedekle(); if (!u.acikMi() && siteKullanici) siteKapat(); }, 15 * 60e3);
+  setInterval(() => { if (u.kilit.bostaMi()) u.kilit.kilitle(); }, 15e3);
+  setInterval(() => { if (BrowserWindow.getAllWindows().some((w) => w.isVisible())) u.kilitYokla().catch((e) => console.warn('Kilit:', e.message)); }, A.KILIT_YOKLAMA);
   setInterval(() => { arkaPlan(); kendiniGuncelle(); }, A.ESITLEME_ARASI + crypto.randomInt(600e3));   // tahtalar aynı anda sormasın
 });
