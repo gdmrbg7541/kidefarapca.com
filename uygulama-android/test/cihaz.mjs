@@ -3,13 +3,18 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 const [apk, api] = process.argv.slice(2), PAKET = 'com.kidefarapca.uygulama.deneme', ETKINLIK = `${PAKET}/com.kidefarapca.uygulama.AnaEkran`;
-const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64e6 });
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64e6, timeout: 120000 });
 const kabuk = (s) => adb('shell', s);
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync('ekranlar', { recursive: true });
-const ekran = (ad) => fs.writeFileSync(`ekranlar/${api}-${ad}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }));
+/* Ekran görüntüsü yalnız bakmak içindir: alınamazsa deneme sürer. */
+const ekran = (ad) => { try { fs.writeFileSync(`ekranlar/${api}-${ad}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6, timeout: 20000 })); } catch (e) { console.log('ekran görüntüsü alınamadı: ' + ad); } };
 let hata = 0;
-function sonuc(ad, tamam, ek = '') { if (!tamam) hata++; console.log(`::${tamam ? 'notice' : 'error'} title=Android ${api}::${tamam ? 'TAMAM' : 'OLMADI'}: ${ad} ${String(ek).slice(0, 400).replace(/\n/g, ' | ')}`); }
+const ozet = [];            // GitHub adım başına en çok 10 bildirim gösterir; hepsi sonda tek bildirimde de yazılır
+function bitir() { console.log(`::notice title=Android ${api} özeti::${ozet.join('%0A')}`); process.exit(hata ? 1 : 0); }
+process.on('uncaughtException', (e) => { sonuc('Deneme yarıda kesildi', false, e.message); bitir(); });
+process.on('unhandledRejection', (e) => { sonuc('Deneme yarıda kesildi', false, e?.message); bitir(); });
+function sonuc(ad, tamam, ek = '') { if (!tamam) hata++; ozet.push(`${tamam ? '+' : 'OLMADI'} ${ad}`); console.log(`::${tamam ? 'notice' : 'error'} title=Android ${api}::${tamam ? 'TAMAM' : 'OLMADI'}: ${ad} ${String(ek).slice(0, 400).replace(/\n/g, ' | ')}`); }
 
 /* --- sayfanın içinde betik çalıştır --- */
 let soket = null, no = 0;
@@ -49,10 +54,10 @@ const internet = async (v) => { kabuk(`svc wifi ${v ? 'enable' : 'disable'}; svc
 adb('install', '-r', '-g', apk);
 kabuk('settings put global window_animation_scale 0');
 ac('--es deneme_rol admin');
-if (api === '30') {          // fabrika çıkışı WebView 83: köprü yok, yalnız site açılır
+if (+api <= 31) {            // fabrika çıkışı WebView 83 ve 91: köprü yok, yalnız site açılır
   await adim('Eski WebView: site yine açılır', async () => { await baglan(); const v = await olana(`document.body && document.body.innerText.length > 500 && location.pathname`, 60); await bekle(3000); ekran('1-eski'); return [!!v && !v.includes('uygulama'), v]; });
   await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
-  process.exit(hata ? 1 : 0);
+  bitir();
 }
 await adim('İlk açılışta öğretmen mi öğrenci mi sorulur', async () => { const u = await baglan(); await bekle(1500); ekran('1-secim'); return [u.endsWith('/__uygulama/secim.html') && await js(`document.querySelectorAll('button').length === 3`), u]; });
 await adim('Öğretmen seçilince sitenin giriş penceresi açılır', async () => {
@@ -113,7 +118,6 @@ await adim('İnternetsiz: kitap açılır', async () => {
   const v = await olana(`(() => { const R = [...document.images].filter(x => /materyal|sayfa/.test(x.currentSrc || x.src)), T = R.filter(x => x.complete && x.naturalWidth > 100); return T.length ? T.length + '/' + R.length + ' sayfa resmi, yazı tipi ' + document.fonts.size : ''; })()`, 40);
   await bekle(2500); ekran('8-internetsiz-kitap'); return [!!v, v || await js('document.title + document.body.innerText.slice(0,200)')];
 });
-await adim('Yan çevirince kitap ekranı doldurur', async () => { kabuk('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await bekle(4000); ekran('9-yan'); const v = await js('innerWidth > innerHeight'); kabuk('settings put system user_rotation 0'); return [v]; });
 
 kapat(); await internet(true);
 const TERCIH = `/data/data/${PAKET}/shared_prefs/kayit.xml`;
@@ -133,4 +137,11 @@ await adim('Öğretmen hesabında kitap indirme kapalı, site açık', async () 
 });
 await adim('Geri tuşu uygulamayı kapatmaz', async () => { kabuk('input keyevent 4; input keyevent 4; input keyevent 4'); await bekle(1500); return [!!kabuk(`pidof ${PAKET}`).trim()]; });
 await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
-process.exit(hata ? 1 : 0);
+/* En sonda: yazılımla çizen sanal cihaz kitabı yan çevirirken bazen kendisi kapanıyor. */
+await adim('Yan çevirince kitap ekranı doldurur', async () => {
+  kapat(); ac('--es deneme_rol admin'); await baglan(); await olana(`document.readyState === 'complete'`, 60);
+  await js(`location.href = '/kitap/7-sinif-devlet-2026-2027/index.html'`); await bekle(8000);
+  kabuk('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await bekle(5000); await baglan(); ekran('9-yan');
+  return [await js('innerWidth > innerHeight'), await js('innerWidth + "x" + innerHeight')];
+});
+bitir();
