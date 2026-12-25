@@ -170,12 +170,12 @@ await adim('Uygulamanın yeni sürümü basmadan inmez; basınca iner ve kurulur
   sunucu.close(); sunucu.closeAllConnections();
   return [/Deneme notu[^]*indir \(\d+ MB\)/.test(yazi) && basmadan === 0 && inen === 1 && sonra !== once, `${yazi} | basmadan ${basmadan}, basınca ${inen} | ${once} -> ${sonra}`];
 });
+/* Kitap girişsiz açılınca ana sayfaya dönebildiği için kitabın kendisine değil, kitabın istediği ölçüm betiğine bakılır. */
 await adim('Deneme ziyareti Google Analytics\'te sayılmaz', async () => {
   kapat(); ac('--es deneme_rol admin'); await baglan(); await olana(`document.readyState === 'complete'`, 60);
-  await js(`location.href = '/kitap/7-sinif-devlet-2026-2027/index.html'`); await bekle(3000); await baglan();
-  const v = await olana(`location.pathname.includes('/kitap/7-') && document.readyState === 'complete' && JSON.stringify({ etiket: !!document.querySelector('script[src*="googletagmanager"]'), calisti: !!window.google_tag_manager,
-    giden: performance.getEntriesByType('resource').filter(x => /google-analytics|analytics\\.google/.test(x.name)).length })`, 60) || await js(`JSON.stringify({ yol: location.href, durum: document.readyState })`), o = JSON.parse(v);
-  return [o.etiket && !o.calisti && !o.giden, v];
+  const v = await js(`new Promise((r) => { const s = document.createElement('script'), u = 'https://www.googletagmanager.com/gtag/js?id=G-FV9JD15KLW';
+    s.onload = async () => r(JSON.stringify({ uzun: (await (await fetch(u)).text()).length, calisti: !!window.google_tag_manager })); s.onerror = () => r('{"uzun":-1}'); s.src = u; document.head.append(s); })`);
+  const o = JSON.parse(v); return [o.uzun === 0 && o.calisti === false, v];
 });
 /* En sonda: yazılımla çizen sanal cihaz kitabı yan çevirirken bazen kendisi kapanıyor. */
 await adim('Yan çevirince kitap ekranı doldurur', async () => {
