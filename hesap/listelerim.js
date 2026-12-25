@@ -2383,7 +2383,7 @@ function addLevel(oncedenKurum) {
                     ad: kurum.name, kId: kId,
                     tarih: iki(d.getDate()) + '.' + iki(d.getMonth() + 1) + '.' + d.getFullYear(),
                     seviyeSayisi: uyeIdler.length, sinifSayisi: sinifSay, ogrenciSayisi: ogrSay,
-                    veri: { kurum: { name: kurum.name }, levels: seviyeler, sira: uyeIdler.slice() }
+                    veri: { kurum: { name: kurum.name, katlar: kurum.katlar }, levels: seviyeler, sira: uyeIdler.slice() }
                 });
                 uyeIdler.forEach(l => Object.values(data.levels[l].classes || {}).forEach(c => bagDurumGuncelle(c.students, 'arsiv')));
                 uyeIdler.forEach(l => { delete data.levels[l]; });
@@ -2500,6 +2500,7 @@ function addLevel(oncedenKurum) {
             if (!data.kurumlar) data.kurumlar = {};
             const hedefK = (data.kurumlar[a.kId]) ? ('K' + Date.now()) : a.kId;
             data.kurumlar[hedefK] = { name: (a.veri.kurum && a.veri.kurum.name) || a.ad };
+            if (a.veri.kurum && a.veri.kurum.katlar) data.kurumlar[hedefK].katlar = a.veri.kurum.katlar;      /* kapıların dizilişi */
             if (!Array.isArray(data.levelOrder)) data.levelOrder = Object.keys(data.levels);
             (a.veri.sira || Object.keys(a.veri.levels || {})).forEach(eskiL => {
                 const lvl = JSON.parse(JSON.stringify(a.veri.levels[eskiL]));
@@ -5155,7 +5156,8 @@ function okulTusDurum(acik) {
    rakamı olmayan seviyeler (Hazırlık, Yaz Okulu…) en başta — en altta (yönetici seçti) —, sonra 5, 6 … 10. Sayı
    seviyenin adından, adında yoksa sınıflarından birinin adından; eşitlerde eski sıra (data.levelOrder) korunur.
    Gövde alttan üste dolar (listelerim.css › OKUL KATLARI): dizinin başı giriş katında. data.levelOrder DEĞİŞMEZ
-   (Listelerim'in yan listesi ve sınıf seçici kendi sırasıyla). Sıra kendiliğinden olduğu için binada sürükleme yok. */
+   (Listelerim'in yan listesi ve sınıf seçici kendi sırasıyla). 25.12.2026: kapıların katlara dizilişi ve elle taşıma
+   sistem/okulgorsel.js'te; bu sıra oradaki kendiliğinden dizilişin ve ayar akordiyonunun sırası. */
 function llKatSirala(idler) {
     var no = function (lId) {
         var l = (typeof data !== 'undefined' && data && data.levels && data.levels[lId]) || {}, n = llSeviyeNo(l.name);
@@ -5242,11 +5244,15 @@ function llOkulPopupAc() {
         var g = (lvl.kurumId && kurumlar[lvl.kurumId]) ? lvl.kurumId : '';
         (gruplar[g] = gruplar[g] || []).push(lId);
     });
-    var katYap = function (lId) {
-        var lvl = data.levels[lId];
+    /* HER KAPI MÜSTAKİL (25.12.2026) — Geylani: "sınıflar seviye grupları şeklinde değil her kapı müstakil şekilde
+       dizilsin". kapi: «seviye/sınıf»; hangi katta, kaçıncı sırada durduğu sistem/okulgorsel.js'te. */
+    var katYap = function (kapiler) {
         var kapilar = '';
-        var cIds = lvl.classes ? Object.keys(lvl.classes) : [];
-        cIds.forEach(function (cId) {
+        kapiler.forEach(function (kapi) {
+            var lId = kapi.split('/')[0], cId = kapi.split('/')[1], lvl = data.levels[lId], ad = lvl.classes[cId].name;
+            /* seviye adı çizimde yok: adında sayı olmayan sınıfın («A») tabelasına seviyesi eklenir */
+            var _no = llSeviyeNo(ad) ? 0 : llSeviyeNo(lvl.name);
+            if (_no) ad = _no + (String(ad).length > 2 ? ' ' : '') + ad;
             var aktif = (typeof curLId !== 'undefined' && lId === curLId && typeof curCId !== 'undefined' && cId === curCId);
             /* SINIFA GİRME EFEKTİ (05.10.2026): kapı artık bir YUVA içinde —
                yuva, kapı açılırken arkasında yanan ışığı taşıyor. */
@@ -5264,38 +5270,25 @@ function llOkulPopupAc() {
                dönmez. Kanattaki eski plaka (.okul-kapi-ad) gizli durur — başka biçim ve betikler onu bulsun diye
                silinmedi; tabela ekran okuyucudan saklı, kapının adı aria-label'da. */
             kapilar += '<span class="okul-kapi-yuva tabelali"><span class="okul-kapi-tabela' + (aktif ? ' aktif' : '') + '" aria-hidden="true">' +
-                behKacis(lvl.classes[cId].name) + '</span><span class="okul-cerceve' + (aktif ? ' aktif' : '') + '">' +
+                behKacis(ad) + '</span><span class="okul-cerceve' + (aktif ? ' aktif' : '') + '">' +
                 '<button type="button" class="okul-kapi' + (aktif ? ' aktif' : '') + '"' +
                 ' data-kapi="' + lId + '/' + cId + '"' +
-                ' title="' + behKacis(lvl.classes[cId].name) + ' sınıfını aç" aria-label="' + behKacis(lvl.classes[cId].name) + ' sınıfını aç"' +
+                ' title="' + behKacis(ad) + ' sınıfını aç" aria-label="' + behKacis(ad) + ' sınıfını aç"' +
                 ' onclick="llOkulKapiAc(this,\'' + lId + '\',\'' + cId + '\')">' +
                 '<i class="okul-kapi-cam" aria-hidden="true"></i>' +
                 '<span class="okul-kapi-ad">' + behKacis(lvl.classes[cId].name) + '</span>' +
                 '<i class="okul-kapi-sac" aria-hidden="true"></i></button></span>' +
                 '</span>';
         });
-        if (!kapilar) kapilar = '<span class="okul-bos">sınıf yok</span>';
-        /* animasyonlu SINIF ikonu SADECE kat (seviye) basliginda; kapilarda ikon yok */
-        /* SÜRÜKLENEBİLİR KAT (05.10.2026 — öğretmen: "seviyeleri sürükleyerek
-           dikey yer değiştirilebilir yap"). data-lid sürükleme kodunun
-           tutamağı; başındaki noktalı simge de kullanıcının tutamağı. */
-        return '<div class="okul-kat" data-lid="' + lId + '">' +
-            '<span class="okul-kat-ad" title="' + behKacis(lvl.name) + '">' +
-            '<svg class="okul-tutamac" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-            '<circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/>' +
-            '<circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/>' +
-            '<circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>' +
-            llIcon('sinif') + '<span class="okul-kat-yazi">' + behKacis(lvl.name) + '</span>' +
-            '</span>' +
-            '<span class="okul-kapilar">' + kapilar + '</span></div>';
+        return '<div class="okul-kat sira"><span class="okul-kapilar">' + kapilar + '</span></div>';
     };
     var binaYap = function (kId, ad, uyeler, genelMi) {
         var toplamSinif = 0;
         uyeler.forEach(function (lId) { toplamSinif += Object.keys((data.levels[lId] && data.levels[lId].classes) || {}).length; });
         var buyuk = (uyeler.length >= 4 || toplamSinif >= 10) ? ' buyuk' : '';
         var katlar = '';
-        uyeler = llKatSirala(uyeler);              /* 02.12.2026: rakamsızlar, 5, 6 … 10 — gövde alttan üste dolar */
-        uyeler.forEach(function (lId) { katlar += katYap(lId); });
+        var _dizi = KidefOkulGorsel.diz(genelMi ? 'GENEL' : kId, uyeler);     /* gövde alttan üste dolar */
+        _dizi.forEach(function (k) { katlar += katYap(k); });
         var _katBos = !katlar;
         /* SEVİYE EKLE (05.10.2026): kurumun altına yeni seviye. 'GENEL'
            kurumsuz bölüm demek — addLevel bunu böyle biliyor. */
@@ -5365,14 +5358,15 @@ function llOkulPopupAc() {
            kalıyor. */
         katlar = _ekleSatiri + katlar +
             (_katBos ? ('<div class="okul-kat okul-kat-bos"><span class="okul-bos">' +
-                        'Bu kurumda henüz seviye yok. Eklemek için köşedeki dişliye bas.</span></div>') : '');
+                        'Bu okulda henüz sınıf yok. Eklemek için köşedeki dişliye bas.</span></div>') : '');
         var pencere = '<svg class="okul-pencere" viewBox="0 0 20 16" aria-hidden="true" focusable="false">' +
             '<rect x="0.6" y="0.6" width="18.8" height="14.8" rx="2" fill="#CFE7F5" stroke="#8FB8D4" stroke-width="1.2"/>' +
             '<path d="M10 1.2v13.6M1.2 8h17.6" stroke="#8FB8D4" stroke-width="1.1"/></svg>';
         /* TEK AYAR DİŞLİSİ (25.12.2026): binanın köşesinde; bu kurum açık gelen akordiyon pencere (sistem/okulayar.js) */
         var ayarTus = '<button type="button" class="okul-kose-ayar" title="Okul ayarları: seviye ve sınıf ekle, düzenle"' +
             ' aria-label="Okul ayarları" onclick="KidefOkulAyar.ac(\'' + (genelMi ? 'GENEL' : kId) + '\')">' + llIcon('disli') + '</button>';
-        return '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
+        return '<div class="okul-gorsel" data-kurum="' + behKacis(kId || 'GENEL') + '"><div class="okul-sahne" style="' + KidefOkulGorsel.en(_dizi) + '">' +
+            '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
             '<svg class="okul-bayrak" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
                 '<line x1="12" y1="2.4" x2="12" y2="11" stroke="#7f8c8d" stroke-width="1.6"/>' +
                 '<path class="li-bayrakcik" d="M12.6 2.8h7l-1.7 2.5 1.7 2.5h-7z" fill="#e74c3c"/></svg>' +
@@ -5395,7 +5389,7 @@ function llOkulPopupAc() {
                     '<circle cx="16.4" cy="23" r="1.2" fill="#F1C40F"/><circle cx="23.6" cy="23" r="1.2" fill="#F1C40F"/></svg>' +
                 pencere + '</div>' +
             '<div class="okul-taban"></div>' +
-        '</div>';
+        '</div></div></div>';
     };
     var ic = '';
     Object.keys(kurumlar).forEach(function (kId) { ic += binaYap(kId, kurumlar[kId].name, gruplar[kId] || [], false); });
@@ -5422,13 +5416,12 @@ function llOkulPopupAc() {
     document.body.appendChild(k);
     try { llKapiGiydir(); } catch (e) { }          /* kapı giydirmeleri (26.10.2026) */
     try { if (window.KidefOkulKitaplik) window.KidefOkulKitaplik.yenile(); } catch (e) { }   /* açık raf (26.10.2026) */
-    /* SAHNE (05.10.2026): binalar sırayla aşağıdan belirsin + katlar
-       sürüklenebilir olsun. DOM'a eklendikten SONRA yapılmalı. */
+    /* SAHNE (05.10.2026): binalar sırayla aşağıdan belirsin. DOM'a eklendikten SONRA yapılmalı. */
     try {
         k.querySelectorAll('.okul-bina').forEach(function (b, i) {
             b.style.setProperty('--gec', (i * 70) + 'ms');
         });
-        /* llKatSurukleBagla(k) — 02.12.2026: katlar kendiliğinden sıralı (llKatSirala), sürükleyerek sıralama kalktı */
+        KidefOkulGorsel.kur(k);                    /* sığdırma, yaklaştırma, kapı taşıma (25.12.2026) */
     } catch (e) { console.warn('okul sahnesi:', e && e.message); }
     if (!window._llOkulEsc) {
         window._llOkulEsc = function (e) {
@@ -5631,76 +5624,6 @@ function llOkulKapiAc(tus, lId, cId) {
     setTimeout(function () { llOkulSinifSec(lId, cId); }, bekle);
 }
 window.llOkulKapiAc = llOkulKapiAc;
-
-/* ======================================================================
-   SEVİYELERİ SÜRÜKLEYEREK SIRALAMA  (05.10.2026)
-   Öğretmen: "seviyeleri sürükleyerek dikey yer değiştirilebilir yap".
-   Kat yukarı/aşağı sürüklenir; bırakılan yere göre data.levelOrder
-   yeniden dizilir ve save() ile kaydedilir. Sıra sitenin HER yerinde
-   bu diziden okunduğu için (sınıf listesi, kenar çubuğu, pencere)
-   tek yerde değişmesi yetiyor.
-   KURUMLAR ARASI TAŞIMA YOK: o, seviyenin kurumunu değiştirmek demek —
-   seviye ayarlarından yapılıyor. Bırakılan kat başka binadaysa sıra
-   yine değişir ama kurum aynı kalır.
-   ====================================================================== */
-function llSeviyeSiraDegistir(tasinan, hedef, ustMu) {
-    try {
-        if (!data || !data.levels || tasinan === hedef) return;
-        if (!Array.isArray(data.levelOrder) || !data.levelOrder.length) {
-            data.levelOrder = Object.keys(data.levels);
-        }
-        var yeni = data.levelOrder.filter(function (x) { return x !== tasinan; });
-        var i = yeni.indexOf(hedef);
-        if (i < 0) return;
-        yeni.splice(ustMu ? i : i + 1, 0, tasinan);
-        data.levelOrder = yeni;
-        if (typeof save === 'function') save();
-    } catch (e) { console.warn('seviye sırası:', e && e.message); return; }
-    setTimeout(function () { try { llOkulPopupAc(); } catch (e) { } }, 0);
-}
-window.llSeviyeSiraDegistir = llSeviyeSiraDegistir;
-
-function llKatSurukleBagla(kok) {
-    var suruklenen = null;
-    var temizle = function () {
-        kok.querySelectorAll('.okul-kat').forEach(function (x) {
-            x.classList.remove('ust', 'alt');
-        });
-    };
-    kok.querySelectorAll('.okul-kat[data-lid]').forEach(function (kat) {
-        kat.setAttribute('draggable', 'true');
-        kat.addEventListener('dragstart', function (e) {
-            suruklenen = kat;
-            kat.classList.add('suruk');
-            try {
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', kat.getAttribute('data-lid'));
-            } catch (x) { }
-        });
-        kat.addEventListener('dragend', function () {
-            kat.classList.remove('suruk'); temizle(); suruklenen = null;
-        });
-        kat.addEventListener('dragover', function (e) {
-            if (!suruklenen || suruklenen === kat) return;
-            e.preventDefault();
-            var r = kat.getBoundingClientRect();
-            var ustMu = (e.clientY - r.top) < r.height / 2;
-            kat.classList.toggle('ust', ustMu);
-            kat.classList.toggle('alt', !ustMu);
-        });
-        kat.addEventListener('dragleave', function () { kat.classList.remove('ust', 'alt'); });
-        kat.addEventListener('drop', function (e) {
-            e.preventDefault();
-            if (!suruklenen || suruklenen === kat) return;
-            var r = kat.getBoundingClientRect();
-            var ustMu = (e.clientY - r.top) < r.height / 2;
-            var tasinan = suruklenen.getAttribute('data-lid');
-            temizle();
-            llSeviyeSiraDegistir(tasinan, kat.getAttribute('data-lid'), ustMu);
-        });
-    });
-}
-window.llKatSurukleBagla = llKatSurukleBagla;
 
 function llOkulSinifSec(lId, cId) {
     /* OKUL SEKMESİ SINIF SEKMESİNE DÖNÜŞÜR (06.10.2026) — öğretmen önce
