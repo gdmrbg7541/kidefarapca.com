@@ -517,7 +517,9 @@
   }
   var sonImza = null, sonGen = 0;
   function kipUygula() {
-    var gen = bas.clientWidth;
+    /* başlığın değil PENCERENİN eni: çekmece açılınca sayfanın kaydırma çubuğu
+       gizlenir (Windows'ta ~15px), başlık genişler; bu ekran değişimi değildir */
+    var gen = window.innerWidth;
     if (acik) {
       if (gen === sonGen) return;               /* kapanınca ölçülür */
       kapat(true);
