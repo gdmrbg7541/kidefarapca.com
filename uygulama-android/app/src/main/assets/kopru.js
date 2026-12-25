@@ -148,7 +148,7 @@
     if (document.getElementById('kidef-yeni') || !document.body) return false;
     var k = document.createElement('div');
     k.id = 'kidef-yeni'; k.setAttribute('role', 'status');
-    k.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:12px;max-width:92vw;padding:10px 12px 10px 18px;border-radius:14px;background:#122040;color:#fff;font:17px/1.35 Arakom,system-ui,sans-serif';
+    k.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:max-content;max-width:92vw;padding:10px 12px 10px 18px;border-radius:14px;background:#122040;color:#fff;font:17px/1.35 Arakom,system-ui,sans-serif';
     k.innerHTML = '<span></span><button type="button" style="flex:none;min-height:44px;padding:6px 16px;border:0;border-radius:10px;background:#fff;color:#122040;font:inherit"></button>';
     k.firstChild.textContent = yazi; k.lastChild.textContent = dugme;
     k.lastChild.addEventListener('click', function () { k.remove(); is(); });
