@@ -221,6 +221,9 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
                 if (!halaAyni()) return;
                 oturumBelgesiniIsle._den = 0;
                 const data = doc.exists ? doc.data() : { role: 'student', packages: [], phone: '', name: '' };
+                /* seçilen profil görseli (sistem/profilgorsel.js sonra yüklenir) */
+                window._kpgBulut = [user.uid, data.profilGorsel || ''];
+                if (window.KidefProfilGorsel) KidefProfilGorsel.bulut(user.uid, data.profilGorsel || '');
                 /* KAYDI EKSİK (26.10.2026): hesap var, site kaydı yok (yönetici silmiş ya da
                    kayıt yarım kalmış) → «Kaydını tamamla» penceresi (hesap/kayittamamla.js);
                    yazılan belge yönetici listelerine düşer. */
@@ -867,6 +870,7 @@ function updateHeaderUI() {
             ' letter-spacing:0.5px; user-select:none;">' + _bas +
             '<span style="position:absolute; right:-7px; bottom:-7px; font-size:15px; line-height:1;' +
             ' filter:drop-shadow(0 1px 2px rgba(0,0,0,0.35)); pointer-events:none;">' + _rolEmoji + '</span></span>';
+        if (window.KidefProfilGorsel) KidefProfilGorsel.yenile();
     }
     
     document.getElementById('logout-btn').style.display = isGuest ? 'none' : 'inline-block';

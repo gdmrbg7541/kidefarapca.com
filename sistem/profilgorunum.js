@@ -389,6 +389,7 @@
     h.innerHTML = heroHtml(b);
     if (h.parentNode !== s || s.firstChild !== h) s.insertBefore(h, s.firstChild);
     if (hareketYok()) { var l = h.querySelectorAll('svg.pg-svg'); for (var i = 0; i < l.length; i++) { try { l[i].pauseAnimations(); } catch (e) { } } }
+    if (window.KidefProfilGorsel) KidefProfilGorsel.kart(h);   /* seçilen görsel ve kalem düğmesi */
     if (yeni || true) sayiAnim(h);
     return h;
   }

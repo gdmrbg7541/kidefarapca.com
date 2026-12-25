@@ -10,6 +10,7 @@ const { Kitaplik } = require('./kitaplik');
 const { kitapSun } = require('./kitapsun');
 const { SiteOnbellek, yedekle } = require('./siteonbellek');
 const { siteAynasi } = require('./siteayna');
+const Simge = require('./simge');
 const A = require('./ayar');
 const DENEME = !!require('../package.json').kidefDeneme;     // bkz. deneme.js
 
@@ -23,7 +24,7 @@ const YASAK = ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'ins
 if (app.isPackaged && YASAK.some((s) => app.commandLine.hasSwitch(s))) app.exit(0);
 if (!app.requestSingleInstanceLock()) app.exit(0);
 
-const SIMGE = path.join(__dirname, '..', 'arayuz', 'simge.png');
+const simge = () => nativeImage.createFromPath(Simge.resim(Simge.secili()));
 const GIZLI = process.argv.includes('--gizli');            // bilgisayar açılışında arka planda başlar
 let u, pencere, sitePencere, tepsi, kapaniyor = false, siteKullanici = null, girisModu = null;
 
@@ -49,7 +50,7 @@ function gonder(tur, veri) { if (pencere && !pencere.isDestroyed()) pencere.webC
 function disari(url) { if (/^https?:/.test(url)) shell.openExternal(url); }
 function anaPencere() {
   if (pencere && !pencere.isDestroyed()) { pencere.show(); pencere.focus(); return; }
-  pencere = new BrowserWindow({ width: 1100, height: 760, minWidth: 720, minHeight: 540, icon: SIMGE, title: 'Kidef Arapça', backgroundColor: '#f6f8fb',
+  pencere = new BrowserWindow({ width: 1100, height: 760, minWidth: 720, minHeight: 540, icon: simge(), title: 'Kidef Arapça', backgroundColor: '#f6f8fb',
     webPreferences: { devTools: !app.isPackaged, preload: path.join(__dirname, 'onyukleme.js'), sandbox: true, spellcheck: false } });
   pencere.loadFile(path.join(__dirname, '..', 'arayuz', 'index.html'));
   pencere.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -59,11 +60,11 @@ function anaPencere() {
 function icerikPenceresi(url, bolme, iceride, onyukleme, ek) {
   const ayar = { devTools: !app.isPackaged, partition: bolme, sandbox: true, spellcheck: false, nodeIntegrationInSubFrames: true,   // ön yüklemeler çerçevelerde de çalışsın
     ...(ek && { additionalArguments: ek }), ...(onyukleme && { preload: path.join(__dirname, onyukleme) }) };
-  const w = new BrowserWindow({ width: 1280, height: 800, icon: SIMGE, show: false, webPreferences: ayar });
+  const w = new BrowserWindow({ width: 1280, height: 800, icon: simge(), show: false, webPreferences: ayar });
   const kur = (c) => {
     if (onyukleme) c.on('input-event', () => u.kilit.hareket());
     c.setWindowOpenHandler(({ url: y }) => {
-      if (iceride(y)) return { action: 'allow', overrideBrowserWindowOptions: { icon: SIMGE, webPreferences: ayar } };
+      if (iceride(y)) return { action: 'allow', overrideBrowserWindowOptions: { icon: simge(), webPreferences: ayar } };
       disari(y); return { action: 'deny' };
     });
     c.on('will-navigate', (e, y) => { if (!iceride(y)) { e.preventDefault(); disari(y); } });
@@ -90,6 +91,14 @@ function siteAc() {
 }
 /* Uygulamanın sayfası (indirmeler, sınıf paketleri, şifre) sitenin menüsünden açılır */
 ipcMain.on('uygulama-ac', (olay) => { if (siteden(olay)) anaPencere(); });
+/* Simge sitedeki profil ayarından seçilir (simge.js) */
+ipcMain.on('simge', (olay) => { olay.returnValue = Simge.secili(); });
+ipcMain.handle('simge-sec', (olay, ad) => {
+  if (!siteden(olay)) throw new Error('izin yok');
+  Simge.sec(ad);
+  for (const w of BrowserWindow.getAllWindows()) w.setIcon(simge());
+  if (tepsi) tepsi.setImage(simge().resize({ width: 22, height: 22 }));
+});
 /* Yeni kurulan bilgisayarda flaş takılıysa kurulum sayfası kendiliğinden gelsin */
 async function paketVarsaAc() { if (u.durum() === 'rolYok' && (await Uygulama.paketAra(suruculer())).length) anaPencere(); }
 /* hizli: oturum siteye daha önce aktarıldıysa internet beklenmez, Sınıflarım hemen açılır (Geylani, 26.12.2026); hesabı arkaPlan denetler. */
@@ -361,7 +370,7 @@ app.whenReady().then(() => {
   site.protocol.handle('https', (istek) => siteAynasi(u.kitaplik, istek) || onbellek.ver(istek));
   Menu.setApplicationMenu(null);
   try {
-    tepsi = new Tray(nativeImage.createFromPath(SIMGE).resize({ width: 22, height: 22 }));
+    tepsi = new Tray(simge().resize({ width: 22, height: 22 }));
     tepsi.setToolTip('Kidef Arapça');
     tepsi.setContextMenu(Menu.buildFromTemplate([{ label: 'Kidef Arapça’yı aç', click: ac }, { label: 'Kapat', click: () => app.quit() }]));
     tepsi.on('click', ac);
@@ -370,6 +379,7 @@ app.whenReady().then(() => {
   fs.rmSync(SESSIZ(), { force: true });
   if (!sessiz || !tepsi) ac();
   acilistaBasla();
+  setTimeout(() => Simge.kisayollar(), 8000);              // güncelleme kısayolu yenilemiş olabilir
   arkaPlan(); siteYenile(); kendiniGuncelle();
   setInterval(siteYenile, A.SITE_YOKLAMA);
   setInterval(() => { u.saatIsle(); siteYedekle(); if (!u.girisli() && siteKullanici) { siteKapat(); anaPencere(); } gizliceKur(); }, 15 * 60e3);

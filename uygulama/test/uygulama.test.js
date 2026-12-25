@@ -332,4 +332,17 @@ test('yenilik: arayüz kendiliğinden iner, inmiş bölümün ağır dosyası so
   assert.deepEqual(u.yenilikler(), [{ ad: '5. sınıf kitap', boyut: 16 }]);       // sahte sunucu aynı dosyayı iki depoda verir
   const once = s.istekler.length; await u.siteEsitle(true); assert.equal(s.istekler.slice(once).some((x) => x.includes('raw.')), false);
   await u.yenilikIndir(); assert.equal(await oku(ses), 'yeni ses'); assert.deepEqual(u.yenilikler(), []);
+
+test('simge: sekiz seçeneğin dosyaları uygulamada ve sitede var, Pardus kaydında yalnız simge değişir', () => {
+  const Module = require('module'), yukle = Module._load;
+  Module._load = function (ad, ...x) { return ad === 'electron' ? { app: { getPath: () => os.tmpdir(), isPackaged: false }, shell: {} } : yukle.call(this, ad, ...x); };
+  let S;
+  try { S = require('../src/simge'); } finally { Module._load = yukle; }
+  assert.equal(S.SIMGELER.length, 8);
+  for (const ad of S.SIMGELER) {
+    assert.equal(fs.readFileSync(S.resim(ad)).toString('latin1', 1, 4), 'PNG');
+    assert.equal(fs.readFileSync(S.resim(ad).replace('.png', '.ico')).readUInt16LE(2), 1);
+  }
+  assert.throws(() => S.sec('../x'));
+  assert.equal(S.masaustuKaydi('[Desktop Entry]\nIcon=kidef-arapca\nExec=/opt/x %U\n', '/a/$&.png'), '[Desktop Entry]\nIcon=/a/$&.png\nExec=/opt/x %U\n');
 });
