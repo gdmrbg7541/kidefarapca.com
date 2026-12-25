@@ -19,6 +19,13 @@
    index.html bu dosyayı </header>'ın hemen altında çağırır: başlık
    ilk boyanmadan önce yeni düzene geçer, sayfa zıplamaz.
 
+   SIĞMAYINCA (25.12.2026) — öğretmen: "12 inç dokunmatik windows ekranı dikey
+   kullanınca menü araçları iki satır oluyor, eğer araçlar 2 satır olacaksa
+   telefondaki gibi sol menüye dönüşsün". Sabit genişlik yok: başlık masaüstü
+   düzeninde ölçülür (sigiyor), sağdaki düğmeler alta düşüyorsa ya da taşıyorsa
+   aynı çekmeceye geçilir (html.kd-sigmaz). Genişlik ya da başlıktaki öğeler
+   değişince yeniden ölçülür; sığınca eski yerine döner.
+
    CANLI SİMGELER (21.10.2026) — öğretmen: "mobildeki sidebardaki svg ler
    animasyonlu olsun". Çekmece açıkken her simge anlamına uygun kısa bir
    hareket yapar; satırlar yukarıdan aşağı sırayla (simgeSirasi), 6 sn'de bir.
@@ -101,6 +108,10 @@
     '@media (orientation:landscape) and (max-height:500px){',
     '  html.kd-yanmenu #kdMenuTus{ width:34px; height:34px; margin-right:4px; }',
     '}',
+    /* sığmayan geniş ekran: tek satır — menü + site adı | profil/giriş */
+    'html.kd-yanmenu.kd-sigmaz header{ flex-wrap:nowrap !important; }',
+    'html.kd-yanmenu.kd-sigmaz #kdMenuTus{ width:46px; height:46px; border-radius:13px; }',
+    'html.kd-yanmenu.kd-sigmaz #kdMenuTus svg{ width:26px; height:26px; }',
     /* çekmece */
     '#kdCekmeceKok{ position:fixed; inset:0; z-index:10100; pointer-events:none; visibility:hidden; }',
     '#kdCekmeceKok.acik{ pointer-events:auto; visibility:visible; }',
@@ -426,6 +437,7 @@
     document.documentElement.classList.remove('kd-cekmece-acik');
     if (sonOdak && sonOdak === tus) { try { tus.focus({ preventScroll: true }); } catch (e) { } }
     sonOdak = null;
+    olcIste();                                  /* açıkken değişen öğeler şimdi ölçülsün */
   }
 
   tus.addEventListener('click', function (e) { e.preventDefault(); if (acik) kapat(); else ac(); });
@@ -472,30 +484,82 @@
   })();
 
   /* ---------------------------------------------------- kip değişimi */
-  function kipUygula() {
-    var yeni = !!mq.matches;
-    if (yeni === mobil && document.documentElement.classList.contains('kd-yanmenu') === yeni) { yerlestir(); return; }
+  var KOK = document.documentElement;
+  function kipYaz(yeni, sigmaz) {
     mobil = yeni;
-    if (!mobil) kapat(true);
-    document.documentElement.classList.toggle('kd-yanmenu', mobil);
+    KOK.classList.toggle('kd-yanmenu', yeni);
+    KOK.classList.toggle('kd-sigmaz', yeni && sigmaz);
     yerlestir();
+  }
+  /* Masaüstü düzenindeyken: başlık tek satır mı? */
+  function sigiyor() {
+    var kontrol = bas.querySelector('.user-controls');
+    /* stil dosyası daha gelmediyse ölçü anlamsız; gelince ResizeObserver yeniden çağırır */
+    if (!sol || !kontrol || getComputedStyle(bas).display !== 'flex') return true;
+    var s = sol.getBoundingClientRect(), k = kontrol.getBoundingClientRect();
+    if (!s.width || !k.width) return true;
+    return k.top < s.bottom - 1 && bas.scrollWidth <= bas.clientWidth + 1 && sol.scrollWidth <= sol.clientWidth + 1;
+  }
+  /* ölçüyü değiştirebilecek her şey: genişlik, görünen öğeler, site adı */
+  function imza() {
+    var l = [bas.clientWidth, getComputedStyle(bas).display, mq.matches];
+    var h1 = bas.querySelector('h1');
+    if (h1) l.push(getComputedStyle(h1).fontSize, h1.textContent);
+    ['header-nav-tabs', 'user-info', 'header-login-btn', 'logout-btn', 'kdDilTus'].forEach(function (id) {
+      var e = $(id);
+      if (!e) return;
+      l.push(id + ':' + (getComputedStyle(e).display !== 'none'));
+      if (id === 'header-nav-tabs') [].forEach.call(e.children, function (a) {
+        if (getComputedStyle(a).display !== 'none') l.push(a.id);
+      });
+    });
+    return l.join('|');
+  }
+  var sonImza = null, sonGen = 0;
+  function kipUygula() {
+    var gen = bas.clientWidth;
+    if (acik) {
+      if (gen === sonGen) return;               /* kapanınca ölçülür */
+      kapat(true);
+    }
+    sonGen = gen;
+    var im = imza();
+    if (im === sonImza) return;
+    sonImza = im;
+    if (mq.matches) kipYaz(true, false);
+    else {
+      /* aynı karede dener ve ölçer: arada boyama olmadığından göz kırpmaz */
+      kipYaz(false, false);
+      if (!sigiyor()) kipYaz(true, true);
+    }
     /* başlık boyu değişti: kategori başlıklarının üst boşluğu tazelensin */
-    try { document.documentElement.style.setProperty('--header-height', bas.offsetHeight + 'px'); } catch (e) { }
+    try { KOK.style.setProperty('--header-height', bas.offsetHeight + 'px'); } catch (e) { }
+  }
+  var olcSira = 0;
+  function olcIste() {
+    if (olcSira) return;
+    olcSira = requestAnimationFrame(function () { olcSira = 0; kipUygula(); });
   }
   if (mq.addEventListener) mq.addEventListener('change', kipUygula);
   else if (mq.addListener) mq.addListener(kipUygula);
+  window.addEventListener('resize', olcIste);
   kipUygula();
 
   /* dil düğmesini sistem/dil.js sonradan koyuyor; çıkış ve rozetler de
      oturum açılınca değişiyor → izlenip yerine taşınır */
   if (window.MutationObserver) {
     var kontrol = bas.querySelector('.user-controls');
-    if (kontrol) new MutationObserver(function () { if (mobil) yerlestir(); }).observe(kontrol, { childList: true });
+    if (kontrol) new MutationObserver(function () { if (mobil) yerlestir(); olcIste(); }).observe(kontrol, { childList: true });
     new MutationObserver(function () { altTazele(); isaretTazele(); })
       .observe(kok, { subtree: true, attributes: true, attributeFilter: ['style'], childList: true, characterData: true });
   }
-  document.addEventListener('DOMContentLoaded', function () { yerlestir(); });
-  window.addEventListener('load', function () { yerlestir(); });
+  /* sekmeler, profil ve yazı tipi sonradan gelir; boyları değişince yeniden ölçülür */
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(olcIste);
+    [bas, sol, bas.querySelector('.user-controls'), $('header-nav-tabs'), $('logout-btn')].forEach(function (e) { if (e) ro.observe(e); });
+  }
+  document.addEventListener('DOMContentLoaded', function () { yerlestir(); olcIste(); });
+  window.addEventListener('load', function () { yerlestir(); olcIste(); });
 
   window.KidefYanMenu = { ac: ac, kapat: kapat, mobil: function () { return mobil; } };
 })();
