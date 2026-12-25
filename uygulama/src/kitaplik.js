@@ -96,15 +96,25 @@ class Kitaplik {
     if (!y.ok) throw new Error(`İndirilemedi (${y.status}): ${url}`);
     return y;
   }
-  /* Son sürümün kimliği — GitHub API'sinin saatlik sınırına takılmayan yoldan. */
+  /* Son sürümün kimliği — GitHub API'sinin saatlik sınırına takılmayan yoldan. liste: depodaki iş akışının her değişiklikte
+     yazdığı hazır dosya listesi (refs/kidef/liste/<sürüm>); henüz yazılmadıysa boş, liste API'den alınır. */
   async sonSurum(depo) {
     const t = await (await this._al(`https://github.com/${SAHIP}/${depo}.git/info/refs?service=git-upload-pack`)).text();
     const m = t.match(/([0-9a-f]{40}) refs\/heads\/main/);
     if (!m) throw new Error('Sürüm bilgisi okunamadı: ' + depo);
-    return m[1];
+    const l = t.match(new RegExp(`([0-9a-f]{40}) refs/kidef/liste/${m[1]}`));
+    return { surum: m[1], liste: l ? l[1] : '' };
   }
-  async _agac(depo, surum) {
-    const g = await (await this._al(`https://api.github.com/repos/${SAHIP}/${depo}/git/trees/${surum}?recursive=1`)).json();
+  async _hazirListe(depo, surum, liste) {
+    if (!liste) return null;
+    try {
+      const g = await (await this._al(`https://raw.githubusercontent.com/${SAHIP}/${depo}/${liste}/agac.json`)).json();
+      return g.commit === surum && Array.isArray(g.tree) && g.tree.length ? g : null;
+    } catch (e) { return null; }                         // okunamazsa API'den
+  }
+  async _agac(depo, { surum, liste }) {
+    const g = await this._hazirListe(depo, surum, liste)
+      || await (await this._al(`https://api.github.com/repos/${SAHIP}/${depo}/git/trees/${surum}?recursive=1`)).json();
     if (g.truncated) throw new Error('Dosya listesi eksik geldi: ' + depo);
     return g.tree.filter((x) => x.type === 'blob').map((x) => ({ yol: x.path, ozet: x.sha, boyut: x.size }));
   }
@@ -128,11 +138,11 @@ class Kitaplik {
   async _esitleIs(depo, ilerle, sinyal, secim) {
     await fsp.mkdir(this.kok, { recursive: true });
     const eski = this.kayit(depo) || { dosyalar: {} };
-    const surum = await this.sonSurum(depo);
+    const son = await this.sonSurum(depo), { surum } = son;
     const secimAd = secim ? secim.ad : undefined;
     const ertele = (secim && secim.ertele) || (() => false);
     if (surum === eski.surum && eski.secim === secimAd && Object.keys(eski.bekleyen || {}).every(ertele)) return 0;
-    const hepsi = await this._agac(depo, surum), agac = secim && secim.sec ? hepsi.filter((d) => secim.sec(d.yol)) : hepsi, yeni = this._yer(depo) + '.yeni';
+    const hepsi = await this._agac(depo, son), agac = secim && secim.sec ? hepsi.filter((d) => secim.sec(d.yol)) : hepsi, yeni = this._yer(depo) + '.yeni';
     const degisen = agac.filter((d) => eski.dosyalar[d.yol] !== d.ozet), gerek = degisen.filter((d) => !ertele(d.yol));
     const bekleyen = Object.fromEntries(degisen.filter((d) => ertele(d.yol)).map((d) => [d.yol, d.boyut]));
     const tam = async (d) => { try { return (await gitOzeti(guvenli(yeni, d.yol))) === d.ozet; } catch (e) { return false; } };

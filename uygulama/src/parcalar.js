@@ -38,7 +38,8 @@ const turleri = (no) => Object.keys(TURLER).filter((t) => t === 'k' || BOYUT[t +
 const HEPSI = [...DUZEYLER.flatMap((n) => Object.keys(TURLER).map((t) => t + n)), ...Object.keys(GENEL)];
 const sinifinki = (no) => Object.keys(TURLER).map((t) => t + no);
 /* istek: { tam, siniflar: [5], parcalar: ['k6'] } → parça kümesi. Sınıf bilgisayarı genel belgeleri de alır. */
-function kume({ tam, siniflar = [], parcalar = [] } = {}) {
+function kume(istek) {
+  const { tam, siniflar = [], parcalar = [] } = istek || {};      // inmiş içerik kaydı boş (null) olabilir
   const kucuk = (p) => /^[meb]\d/.test(p) && !turleri(Number(p.slice(1))).includes(p[0]) && parcalar.includes('k' + p.slice(1));
   return new Set(tam ? HEPSI : HEPSI.filter((p) => parcalar.includes(p) || kucuk(p) || (siniflar.length && p === 'dosya') || siniflar.some((no) => sinifinki(no).includes(p))));
 }

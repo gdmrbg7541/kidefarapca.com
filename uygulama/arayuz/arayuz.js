@@ -40,7 +40,16 @@ async function arkada(is) {
   if (hata) mesaj(hata);
   return sonuc;
 }
+/* Ekran hiçbir zaman boş kalmasın: hata olursa nedeni ve çıkış yolu görünür */
 async function tazele() {
+  try { await ekraniYaz(); }
+  catch (e) {
+    $('ekran').replaceChildren(el('div', { class: 'kart' }, el('h1', {}, 'Bu ekran açılamadı'), el('p', {}, e.message),
+      el('p', {}, el('small', {}, 'Sağ üstte «Güncelleme var» çıkarsa önce onu kur.')),
+      el('button', { onclick: tazele }, 'Yeniden dene'), el('button', { class: 'sade', onclick: () => cagir('girisAc', 'ogretmen').catch((x) => mesaj(x.message)) }, 'Giriş sayfasını aç')));
+  }
+}
+async function ekraniYaz() {
   ozet = await cagir('ozet');
   $('altBaslik').textContent = ozet.durum === 'girisYok' ? 'Sürüm ' + ozet.surum
     : [ozet.rol && (ozet.rol.tur === 'ana' ? 'Ana bilgisayar' : `${ozet.rol.ad}, ${ozet.rol.kurum}`), `${ozet.kalanGun} gün sonra yeniden giriş istenir`].filter(Boolean).join(' · ');

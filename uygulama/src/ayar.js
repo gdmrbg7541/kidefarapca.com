@@ -15,7 +15,7 @@ module.exports = {
   /* Sitenin kendisi ve kidefarapca.com altından açılan materyal depoları (vercel.json › rewrites). */
   SITE_DEPO: 'kidefarapca.com',
   MATERYAL_DEPOLARI: ['kidefarapca-materyal-7', 'kidefarapca-materyal-8', 'kidefarapca-materyal-9', 'kidefarapca-materyal-10', 'kidefarapca-materyal-kidef'],
-  SITE_YOKLAMA: 10 * 60e3,               // sitede yeni sürüm var mı
+  SITE_YOKLAMA: 10 * 60e3,               // sitede, materyallerde ve inmiş kitaplarda yeni sürüm var mı
   SINIF_YER: 4e9,                        // bir sınıfın içeriği için gereken boş yer
   TAM_YER: 8e9,                          // «her şey yüklü» için gereken boş yer (içerik yaklaşık 5,5 GB, açılırken bir de zip)
   SURUM_ADRESI: `https://github.com/${SAHIP}/kidefarapca.com/releases/download/uygulama/`,
@@ -26,7 +26,7 @@ module.exports = {
   GIRIS_OMRU: 30 * 24 * 3600e3,          // ayda bir giriş zorunlu
   KILIT_BOSTA: 10 * 60e3,                // sınıfta bu kadar dokunulmazsa site kilitlenir
   KILIT_YOKLAMA: 45e3,                   // siteden gelen «kilitle / aç» isteğine bakma aralığı
-  ESITLEME_ARASI: 3 * 3600e3,            // arka planda güncelleme denetimi
+  ESITLEME_ARASI: 3 * 3600e3,            // hesap ve uygulamanın yeni sürümü
   /* Site penceresinde internetsiz açılabilsin diye saklanan alanlar. */
   SITE_ALANLARI: ['kidefarapca.com', 'gdmrbg7541.github.io', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'],
   /* Etkinliklerin dışarıdan aldığı yazı tipi ve kitaplıklar: indirilirken saklanır, internetsizken buradan verilir. */

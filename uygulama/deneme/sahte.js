@@ -2,7 +2,7 @@
 /* Uygulamayı gerçek hesap ve internet olmadan açar: site bu depodan, Firebase npm paketinden, hesap cevapları buradan gelir.
    Yalnız deneme içindir, kuruluma girmez. Kullanım: electron deneme/sahte.js (VERI = geçici veri klasörü). */
 const path = require('path'), fs = require('fs');
-const { app, net, session } = require('electron');
+const { app, net, session, safeStorage } = require('electron');
 app.setPath('userData', process.env.VERI);
 const KOK = path.join(__dirname, '..', '..'), FB = path.dirname(require.resolve('firebase/package.json'));
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -50,4 +50,11 @@ session.fromPartition = (ad) => {
   }
   return s;
 };
+/* Bilgisayarda ilk sürümlerden kalan, hesabı kapalı bir ana bilgisayar kaydı varmış gibi açılır (26.12.2026'da ekran bununla boş kalmıştı) */
+app.whenReady().then(() => {
+  const yer = path.join(process.env.VERI, 'kayit.bin');
+  if (fs.existsSync(yer)) return;
+  if (process.platform === 'linux') safeStorage.setUsePlainTextEncryption(true);
+  fs.writeFileSync(yer, safeStorage.encryptString(JSON.stringify({ rol: { tur: 'ana', id: 'ali__ana' }, sahip: 'ali', rastgele: 'x', siteIstek: { tam: false, siniflar: [] }, siteBiten: { tam: false, siniflar: [] } })));
+});
 require('../src/ana.js');

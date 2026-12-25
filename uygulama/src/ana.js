@@ -312,8 +312,19 @@ ipcMain.on('yenilik-bas', (olay) => { if (gostergeli(olay.senderFrame)) u.yenili
 ipcMain.on('indirme-iptal', (olay, no) => { if (gostergeli(olay.senderFrame)) { u.indirmeler.iptal(no); indirmeYay(); } });
 
 /* --- arka plan --- */
-/* Site kopyası: açılışta, site açılınca ve 10 dakikada bir. Yeni sürüm yoksa tek küçük istek. */
-function siteYenile() { u.siteEsitle(true).catch((e) => { if (e.kod !== 'iptal') console.warn('Site kopyası:', e.message); }); }
+/* Depolardaki değişiklik (Geylani, 26.12.2026: «gitte repolarda bir değişiklik olduğunda otomatik algılayan bir sistem olursa iyi
+   olur»): site, materyaller ve inmiş kitaplar açılışta, 10 dakikada bir ve pencereye dönünce yoklanır. Yeni sürüm yoksa depo
+   başına tek küçük istek. */
+let sonYoklama = 0;
+async function siteYenile() {
+  sonYoklama = Date.now();
+  try {
+    await u.siteEsitle(true);
+    const L = await u.guncelle();
+    if (L.length) gonder('guncellendi', L);
+  } catch (e) { if (e.kod !== 'iptal') console.warn('İçerik yoklaması:', e.message); }
+}
+app.on('browser-window-focus', () => { if (u && Date.now() - sonYoklama > 2 * 60e3) siteYenile(); });
 let suren = null;
 function arkaPlan() {
   if (!suren) suren = (async () => {
@@ -322,9 +333,7 @@ function arkaPlan() {
       const rol = u.kayit.rol && u.kayit.rol.id;
       await u.tazele();
       if (siteKullanici && (!u.girisli() || rol !== (u.kayit.rol && u.kayit.rol.id))) { siteKapat(); anaPencere(); }   // hesap kapandı ya da bilgisayarın kaydı kaldırıldı
-      const L = await u.guncelle();
-      if (L.length) gonder('guncellendi', L);
-    } catch (e) { console.warn('Arka plan güncellemesi:', e.message); } finally { suren = null; gonder('ozet'); }
+    } catch (e) { console.warn('Hesap denetimi:', e.message); } finally { suren = null; gonder('ozet'); }
   })();
   return suren;
 }
