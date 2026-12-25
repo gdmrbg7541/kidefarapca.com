@@ -1,8 +1,9 @@
+# Windows'ta kendini güncelleme: eski numaralı sürüm kurulur, düğmeye basılır, yayındaki sürümle açılması beklenir.
 name: Güncelleme denemesi
 on:
   push:
-    branches: ['claude/project-thread-5dodz5']
-    paths: ['.github/workflows/guncelleme-dene.yml']
+    branches: ['claude/**']
+    paths: ['uygulama/src/**', 'uygulama/package*.json', '.github/workflows/guncelleme-dene.yml']
 permissions: { contents: read }
 jobs:
   windows:
