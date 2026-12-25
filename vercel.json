@@ -82,6 +82,11 @@
       "permanent": false
     },
     {
+      "source": "/uygulama/:yol*",
+      "destination": "/uygulama.html",
+      "permanent": false
+    },
+    {
       "source": "/functions/:yol*",
       "destination": "/",
       "permanent": false

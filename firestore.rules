@@ -4,7 +4,8 @@ rules_version = '2';
    KIDEF ARAPÇA · FIRESTORE KURALLARI            proje: kidefarapca-98f9c
    --------------------------------------------------------------------------
    YAYIN: Firebase Console > Firestore Database > Rules > yapıştır > Publish.
-   SON EK: LİSTELER DARALDI (15.12.2026) — davetler / ogrenciOzet / ogrenciMesaj listesi yalnız kendi
+   SON EK: BİLGİSAYAR UYGULAMASI (25.12.2026) — uygulamaHak ve uygulamaCihaz blokları.
+   Önceki ek: LİSTELER DARALDI (15.12.2026) — davetler / ogrenciOzet / ogrenciMesaj listesi yalnız kendi
    öğretmenine (ya da yöneticiye); rooms listelenemez (oda yalnız kimliğiyle açılır).
    Bu dosyanın aynısı depoda firestore.rules (firebase deploy --only firestore:rules ile yayınlanır).
    Önceki ek: İLK KAYIT KORUNUR (11.12.2026) — ilkKayit bloğu; öğretmen createdAt'ini değiştiremez.
@@ -641,6 +642,41 @@ service cloud.firestore {
       allow create, update: if isAdmin()
                        && request.resource.data.bit is timestamp
                        && request.resource.data.d is string;
+      allow delete: if isAdmin();
+    }
+
+    // BİLGİSAYAR UYGULAMASI (25.12.2026) — Windows ve Pardus uygulaması (depoda uygulama/).
+    //     uygulamaHak/{ogretmenUid} = { bit: <hakkın sonu, zaman damgası>, g }
+    //  · Yalnız yönetici yazar (hesap/destek.js › uygulamaHakEsitle): bu dönem destek veren öğretmen.
+    match /uygulamaHak/{uid} {
+      allow get:    if isOwner(uid) || isAdmin();
+      allow list:   if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.bit is timestamp;
+      allow delete: if isAdmin();
+    }
+    //     uygulamaCihaz/{uid}__ana               = { uid, tur: 'ana', cihaz, cihazAd, isletim, t, son }
+    //     uygulamaCihaz/{uid}__{seviye}__{sınıf} = { uid, tur: 'sinif', lId, cId, ad, kurum, no, cihaz: '' → kurulan cihaz, … }
+    //  · Kimlik hakkın kendisidir: bir ana bilgisayar ve sınıf başına bir bilgisayar; ikinci kayıt açılamaz.
+    //  · Sınıf kaydı yalnız ana bilgisayarı olan öğretmende açılır. Boş kayda ilk kurulan bilgisayar bağlanır, sonra değişmez.
+    //  · Bilgisayar değişince kaydı yalnız yönetici kaldırır (öğretmen penceresi › Ücret).
+    match /uygulamaCihaz/{id} {
+      function uygHakki() {
+        return isTeacherOrAdmin()
+          && exists(/databases/$(database)/documents/uygulamaHak/$(request.auth.uid))
+          && get(/databases/$(database)/documents/uygulamaHak/$(request.auth.uid)).data.bit > request.time;
+      }
+      function uygKimlik(d) {
+        return (d.tur == 'ana' && id == request.auth.uid + '__ana' && d.cihaz is string && d.cihaz.size() == 64)
+            || (d.tur == 'sinif' && id == request.auth.uid + '__' + d.lId + '__' + d.cId && d.cihaz == ''
+                && exists(/databases/$(database)/documents/uygulamaCihaz/$(request.auth.uid + '__ana')));
+      }
+      allow get:    if isAdmin() || (isSignedIn() && (resource == null ? id.matches(request.auth.uid + '__.*') : resource.data.uid == request.auth.uid));
+      allow list:   if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if uygHakki() && request.resource.data.uid == request.auth.uid
+                       && request.resource.data.t == request.time && uygKimlik(request.resource.data);
+      allow update: if uygHakki() && resource.data.uid == request.auth.uid
+                       && resource.data.cihaz == '' && request.resource.data.cihaz is string && request.resource.data.cihaz.size() == 64
+                       && degisen().hasOnly(['cihaz', 'cihazAd', 'isletim', 'son']);
       allow delete: if isAdmin();
     }
 

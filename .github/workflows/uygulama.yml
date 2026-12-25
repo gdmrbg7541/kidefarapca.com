@@ -1,0 +1,69 @@
+name: Bilgisayar uygulaması
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['uygulama/**', '.github/workflows/uygulama.yml']
+permissions:
+  contents: write
+concurrency:
+  group: uygulama-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: uygulama, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: uygulama }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder --win nsis --x64 --publish never
+      - name: Kur ve aç
+        shell: pwsh
+        run: |
+          Start-Process cikti\kidef-arapca-win.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Kidef Arap*.exe' | Where-Object Name -notlike 'Uninstall*' | Select-Object -First 1
+          if (-not $exe) { Write-Output '::error::Uygulama kurulmadı'; exit 1 }
+          Get-Process | Where-Object Path -eq $exe.FullName | Stop-Process -Force
+          $p = Start-Process $exe.FullName -PassThru; Start-Sleep 15
+          if ($p.HasExited) { Write-Output "::error::Uygulama kapandı: $($p.ExitCode)"; exit 1 }
+          $kayit = Get-ChildItem $env:APPDATA -Recurse -Filter kayit.bin -ErrorAction SilentlyContinue
+          if (-not $kayit) { Write-Output '::error::Uygulama açılmadı (kayıt yok)'; exit 1 }
+          Write-Output "::notice::Windows kurulumu açıldı: $($exe.FullName)"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: "uygulama/cikti/*win.exe*\nuygulama/cikti/latest.yml" }
+  pardus:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: uygulama } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: uygulama }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder --linux deb AppImage --x64 --publish never
+      - name: Pardus 21 ve 23'ün temelinde (Debian 11, 12) kur ve aç
+        run: |
+          for s in 11 12; do
+            docker run --rm -v "$PWD/cikti:/c" debian:$s bash -c '
+              apt-get update -qq && apt-get install -y -qq xvfb /c/kidef-arapca-linux.deb >/dev/null || exit 1
+              (timeout 20 xvfb-run -a "/opt/Kidef Arapça/kidef-arapca" --no-sandbox || true)
+              find /root/.config -name kayit.bin | grep -q .' || { echo "::error::Debian $s: uygulama açılmadı"; exit 1; }
+            echo "::notice::Debian $s: kuruldu ve açıldı"
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: pardus, path: "uygulama/cikti/*linux.deb\nuygulama/cikti/*.AppImage\nuygulama/cikti/latest-linux.yml" }
+  yayin:
+    if: github.ref == 'refs/heads/main'
+    needs: [windows, pardus]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          gh release view uygulama >/dev/null 2>&1 || gh release create uygulama --latest=false --title 'Bilgisayar uygulaması' --notes 'Windows ve Pardus kurulum dosyaları (kidefarapca.com/uygulama.html).'
+          gh release upload uygulama --clobber *.exe *.blockmap *.deb *.AppImage *.yml

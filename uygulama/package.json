@@ -1,0 +1,37 @@
+{
+  "name": "kidef-arapca",
+  "productName": "Kidef Arapça",
+  "version": "0.1.0",
+  "description": "Kidef Arapça kitapları: ana bilgisayar ve sınıf uygulaması",
+  "homepage": "https://kidefarapca.com",
+  "author": { "name": "Kidef Arapça", "email": "kidefarapca@gmail.com" },
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/ana.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "windows": "electron-builder --win nsis --x64",
+    "pardus": "electron-builder --linux deb AppImage --x64"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "qrcode": "1.5.4",
+    "yauzl": "3.4.0",
+    "yazl": "3.3.1"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.kidefarapca.uygulama",
+    "artifactName": "kidef-arapca-${os}.${ext}",
+    "files": ["src/**", "arayuz/**", "package.json"],
+    "directories": { "output": "cikti", "buildResources": "derleme" },
+    "publish": { "provider": "generic", "url": "https://github.com/gdmrbg7541/kidefarapca.com/releases/download/uygulama" },
+    "win": { "target": "nsis", "icon": "derleme/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "Kidef Arapça", "language": "1055" },
+    "linux": { "target": ["deb", "AppImage"], "icon": "derleme/icon.png", "category": "Education", "executableName": "kidef-arapca", "maintainer": "Kidef Arapça <kidefarapca@gmail.com>", "synopsis": "Kidef Arapça kitapları" }
+  }
+}
