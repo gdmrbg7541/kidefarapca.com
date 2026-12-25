@@ -83,7 +83,7 @@ await adim('İndirme düğmesi sekme açmaz, menü yerinde açılır; geri tuşu
   const oncekiSekme = await js(`document.querySelectorAll('.ks-sekme').length`);
   await js(`(document.getElementById('login-modal') || { style: {} }).style.display = 'none', document.getElementById('kidef-indirme').click()`); await bekle(4000); ekran('4-indirilenler');
   const v = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f ? f.contentDocument.querySelectorAll('.satir[data-paket]').length : 0; })()`); const sekme = await js(`document.querySelectorAll('.ks-sekme').length`);
-  kabuk('input keyevent 4'); await bekle(1500); const kapandi = await js(`!document.getElementById('kidef-indirme-pano')`);
+  kabuk('input keyevent 4'); const kapandi = !!await olana(`!document.getElementById('kidef-indirme-pano')`, 10);      // yavaş sanal cihazda tuş geç işlenir
   await js(`document.getElementById('kidef-indirme').click()`); await bekle(3000);
   return [v === 22 && kapandi && sekme === oncekiSekme, `${v} satır, geri tuşu ${kapandi}, sekme ${oncekiSekme} -> ${sekme}`];
 });
