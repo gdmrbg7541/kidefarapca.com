@@ -1,0 +1,36 @@
+# main değişince deponun dosya listesi hazırlanır: Windows, Pardus ve Android uygulamaları yeni sürümü ve değişen dosyaları
+# GitHub API'sinin saatlik sınırına (aynı internetten 60 istek) takılmadan görür (Geylani, 26.12.2026: «değişiklik olduğunda otomatik algılasın»).
+# Liste dal değildir, siteyi yayınlatmaz: refs/kidef/liste/<main'in kimliği> → agac.json, API'deki git/trees cevabıyla aynı alanlar.
+# Bu dosya uygulamaların okuduğu bütün depolarda aynıdır.
+name: Dosya listesi
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dosya-listesi-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      D: repos/${{ github.repository }}/git
+      S: ${{ github.sha }}
+    steps:
+      - name: Listeyi çıkar ve koy
+        run: |
+          set -euo pipefail
+          gh api "$D/trees/$S?recursive=1" > ham.json
+          jq -e '.truncated == false' ham.json > /dev/null
+          jq -c --arg s "$S" '{commit: $s, tree: [.tree[] | select(.type == "blob") | {path, type, sha, size}]}' ham.json > agac.json
+          jq -Rs '{content: ., encoding: "utf-8"}' agac.json > blob.json
+          b=$(gh api "$D/blobs" --input blob.json --jq .sha)
+          t=$(jq -n --arg b "$b" '{tree: [{path: "agac.json", mode: "100644", type: "blob", sha: $b}]}' | gh api "$D/trees" --input - --jq .sha)
+          c=$(jq -n --arg t "$t" --arg s "$S" '{message: ("Dosya listesi " + $s), tree: $t, parents: []}' | gh api "$D/commits" --input - --jq .sha)
+          gh api "$D/refs" -f ref="refs/kidef/liste/$S" -f sha="$c" > /dev/null || gh api -X PATCH "$D/refs/kidef/liste/$S" -f sha="$c" -F force=true > /dev/null
+          echo "$(jq '.tree | length' agac.json) dosya, $c"
+          # eskiler silinir
+          for r in $(gh api "$D/matching-refs/kidef/liste/" --jq '.[].ref | select(endswith(env.S) | not)'); do gh api -X DELETE "$D/$r" > /dev/null || true; done
