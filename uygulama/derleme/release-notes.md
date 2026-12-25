@@ -1,3 +1,4 @@
+- İndirmeler ayrı pencerede değil, ayarlar gibi sitenin üstünde açılır.
 - Sınıflarım, internet beklemeden hemen açılır.
 - İndirme sayfası kategorilere ayrıldı: her birinin yanında simgesi, boyutu ve indirme tuşu var.
 - Oyunlar ve alan becerileri uygulamayla birlikte iner.

@@ -152,7 +152,7 @@ function ana() {
     el('h2', {}, 'Öbür kategoriler'), ...P.genel.map((x) => parcaSatiri(x)),
     el('h2', {}, 'Hepsi birden'), siteSatiri(),
     el('h2', {}, 'Sınıf tahtası'), el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Bir sınıfa özel uygulama'), el('small', {}, 'Flaşla tahtaya taşınır, yalnız orada ve yalnız o sınıf için çalışır.')),
-      el('button', { onclick: () => { sayfa = 'siniflar'; scrollTo(0, 0); yap('Sınıfların getiriliyor', async () => { }); } }, 'Sınıf seç')),
+      el('button', { onclick: () => { sayfa = 'siniflar'; basa(); yap('Sınıfların getiriliyor', async () => { }); } }, 'Sınıf seç')),
     el('h2', {}, 'Sınıf şifresi'), sifreSatiri(),
     el('h2', {}, 'Yedek'), el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Sınıflar ve notlar'), el('small', {}, 'Her gün kendiliğinden, şifreli saklanır. İstersen bir kopyasını dosya olarak kaydet.')),
       el('button', { class: 'sade', onclick: () => arkada(() => cagir('yedekKaydet')).then((yer) => { if (yer) mesaj('Yedek kaydedildi: ' + yer); }) }, 'Kaydet'))];
@@ -203,7 +203,18 @@ function sifreSor() {
       el('label', {}, 'Sınıf şifresi', s), el('button', {}, 'Aç'))), ...ozet.kitaplar.map((k) => kitapSatiri(k))];
 }
 /* geri düğmesi üst çubukta: sayfa kayınca da görünür (Geylani, 25.12.2026: «geri tuşları, çarpılar yukarıda sabit olsun») */
-$('geri').addEventListener('click', () => { sayfa = 'ana'; scrollTo(0, 0); tazele(); });
+$('geri').addEventListener('click', () => { sayfa = 'ana'; basa(); tazele(); });
+/* sitenin üstündeki pano (ana.js › panoAc): çarpı, Esc ya da boş yere basınca kapanır */
+const PANO = new URLSearchParams(location.search).has('pano');
+document.documentElement.classList.toggle('pano', PANO);
+$('kapat').hidden = !PANO;
+const panoKapat = () => { if ($('is').hidden) cagir('panoKapat').catch(() => { }); };       // iş sürerken kapanmasın
+$('kapat').addEventListener('click', panoKapat);
+if (PANO) {
+  document.documentElement.addEventListener('click', (o) => { if (o.target === document.documentElement) panoKapat(); });
+  document.addEventListener('keydown', (o) => { if (o.key === 'Escape' && !o.defaultPrevented && !document.querySelector('#kidefYenilik')) panoKapat(); });
+}
+function basa() { scrollTo(0, 0); document.body.scrollTop = 0; }
 $('cikis').addEventListener('click', () => yap('Çıkılıyor', () => cagir('cikis')));
 let tazeleSayac = null;
 window.kidef.dinle(({ tur, veri }) => {
