@@ -1279,6 +1279,8 @@
     function sinifEkle() {
         var b = document.getElementById(BOLUM_ID);
         if (!b) return;
+        /* 25.12.2026: ekleme okulun ayar akordiyonunda; girişsiz önizlemede eskisi gibi örnek binaya iner */
+        if (window.KidefOkulAyar && gorunurMu()) { KidefOkulAyar.ac(); return; }
         if (kapali) { kapali = false; baslikDurum(b); }
         setTimeout(function () {
             try {
