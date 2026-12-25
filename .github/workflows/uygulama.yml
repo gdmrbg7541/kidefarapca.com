@@ -32,6 +32,19 @@ jobs:
           $kayit = Get-ChildItem $env:APPDATA -Recurse -Filter kayit.bin -ErrorAction SilentlyContinue
           if (-not $kayit) { Write-Output '::error::Uygulama açılmadı (kayıt yok)'; exit 1 }
           Write-Output "::notice::Windows kurulumu açıldı: $($exe.FullName)"
+          # seçilen simge kısayollara işleniyor mu (src/simge.js)
+          Get-Process | Where-Object Path -eq $exe.FullName | Stop-Process -Force
+          Start-Sleep 2
+          Set-Content "$env:APPDATA\kidef-arapca\simge.json" '{"ad":"dad"}' -Encoding ascii
+          Start-Process $exe.FullName; Start-Sleep 25
+          $kabuk = New-Object -ComObject WScript.Shell
+          $yerler = @([Environment]::GetFolderPath('Desktop'), (Join-Path ([Environment]::GetFolderPath('Programs')) '')) | ForEach-Object { Join-Path $_ 'Kidef Arapça.lnk' }
+          foreach ($y in $yerler) {
+            if (-not (Test-Path $y)) { Write-Output "::error::Kısayol yok: $y"; exit 1 }
+            $k = $kabuk.CreateShortcut($y)
+            if ($k.IconLocation -notlike '*dad.ico*' -or $k.TargetPath -ne $exe.FullName) { Write-Output "::error::Simge değişmedi: $y $($k.IconLocation)"; exit 1 }
+          }
+          Write-Output "::notice::Seçilen simge kısayollara işlendi: $($k.IconLocation)"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "uygulama/cikti/*win.exe*\nuygulama/cikti/latest.yml" }
   pardus:
@@ -52,7 +65,10 @@ jobs:
               sed -i /security/d /etc/apt/sources.list 2>/dev/null
               apt-get update -qq && apt-get install -y -qq xvfb xauth /c/kidef-arapca-linux.deb >/dev/null || exit 1
               (timeout 25 xvfb-run -a kidef-arapca --no-sandbox || true)
-              find /root/.config -name kayit.bin | grep -q .' > cikti/kayit.txt 2>&1 || { echo "::error::Debian $s: uygulama açılmadı: $(tail -c 1500 cikti/kayit.txt | tr '\n' '|')"; exit 1; }
+              find /root/.config -name kayit.bin | grep -q . || exit 1
+              echo "{\"ad\":\"dad\"}" > /root/.config/kidef-arapca/simge.json
+              (timeout 30 xvfb-run -a kidef-arapca --no-sandbox || true)
+              grep -q "^Icon=.*dad.png" /root/.local/share/applications/kidef-arapca.desktop || { echo "simge değişmedi"; exit 1; }' > cikti/kayit.txt 2>&1 || { echo "::error::Debian $s: uygulama açılmadı: $(tail -c 1500 cikti/kayit.txt | tr '\n' '|')"; exit 1; }
             echo "::notice::Debian $s: kuruldu ve açıldı"
           done
       - uses: actions/upload-artifact@v4

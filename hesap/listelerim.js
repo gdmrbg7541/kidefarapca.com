@@ -2579,6 +2579,7 @@ function renderSidebar() {
             '<span class="ll-pk-avatar">' + behKacis(pkBas) + '</span>' +
             '<span class="ll-pk-metin"><b>' + behKacis(pkAd || 'Öğretmen') + '</b>' +
             '<small>' + pkRolYazi + '</small></span></div>';
+        if (window.KidefProfilGorsel) KidefProfilGorsel.yenile();
     }
 
     // --- 1. ÖĞRETMEN KODU: gizli durur, TIKLANINCA görünür ---
