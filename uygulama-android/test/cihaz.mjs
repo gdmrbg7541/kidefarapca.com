@@ -84,7 +84,7 @@ await adim('Kitap iner (Arapça 7), yüzde ve hız görünür', async () => {
   let d, gorulen = ''; const t = Date.now();
   for (let i = 0; i < 400; i++) {
     d = await js(DURUM);
-    if (d.suren === '7' && d.toplam && d.hiz && !gorulen) { gorulen = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f.contentDocument.querySelector('[data-paket="7"] small').textContent; })()`); ekran('5-iniyor'); }
+    if (d.suren === '7' && d.toplam && d.hiz && !/saniyede/.test(gorulen)) {   /* sayfa durumu yarım saniye geriden izler */ gorulen = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f.contentDocument.querySelector('[data-paket="7"] small').textContent; })()`); if (/saniyede/.test(gorulen)) ekran('5-iniyor'); }
     if (d.paketler.find((p) => p.id === '7').hazir || d.hata) break; await bekle(500);
   }
   return [d.paketler.find((p) => p.id === '7').hazir && /saniyede/.test(gorulen), `${Math.round((Date.now() - t) / 1000)} sn; ${gorulen} ${d.hata}`];
