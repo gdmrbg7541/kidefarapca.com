@@ -329,10 +329,11 @@
         row.appendChild(not);
         try {
             var rr = row.getBoundingClientRect(), tr = tus.getBoundingClientRect();
-            var w = not.offsetWidth, orta = tr.left + tr.width / 2 - rr.left;
-            var sol = Math.max(4, Math.min(rr.width - w - 4, orta - w / 2));
+            var z = rr.width / row.offsetWidth || 1;                /* okul sekmesinde bina küçültülmüş olabilir (sistem/sekme.js › okulSigdir) */
+            var w = not.offsetWidth, orta = (tr.left + tr.width / 2 - rr.left) / z;
+            var sol = Math.max(4, Math.min(rr.width / z - w - 4, orta - w / 2));
             not.style.left = Math.round(sol) + 'px';
-            not.style.top = Math.round(tr.bottom - rr.top + 10) + 'px';
+            not.style.top = Math.round((tr.bottom - rr.top) / z + 10) + 'px';
             not.style.setProperty('--ok', Math.round(orta - sol) + 'px');
         } catch (e) { }
         return not;

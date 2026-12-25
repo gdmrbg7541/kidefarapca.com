@@ -450,6 +450,19 @@
     '.ks-gom.okul #siniflarim .sn-bas{pointer-events:none}.ks-gom.okul #siniflarim .sn-bas button:not(.sn-bas-tus){pointer-events:auto}',
     '.ks-gom.okul #siniflarim .sn-bas-ok{display:none}',
     '.ks-gom.okul .okul-bina,.ks-gom.okul .okul-kat,.ks-gom.okul .sn-bas,.ks-gom.okul .sn-bas *{animation-duration:.01s!important;animation-delay:0s!important}',
+    /* masaüstü yatay: okul ekrana sığar (okulSigdir) */
+    '.ks-gom.okul.sig{padding:8px 14px}',
+    '.ks-gom.okul.sig #siniflarim h2.sn-bas{margin-bottom:8px;padding-top:4px;padding-bottom:4px;min-height:0}',
+    '.ks-gom.okul.sig #siniflarim .sn-fig{width:40px;height:40px}',
+    '.ks-gom.okul.sig #siniflarim .okul-bina{max-width:min(var(--okul-en,1100px),100%)!important;margin-bottom:12px!important}',
+    '.ks-gom.okul.sig #siniflarim .okul-arsa{max-width:min(var(--okul-en,1100px),100%)!important;margin:0 auto!important}',
+    '.ks-gom.okul.sig #siniflarim .okul-kat{padding-top:6px!important;padding-bottom:6px!important}',
+    '.ks-gom.okul.sig #siniflarim .okul-kat-ad{flex-basis:22%!important}',
+    '.ks-gom.okul.sig #siniflarim .okul-tabela{padding-top:5px!important;padding-bottom:5px!important}',
+    '.ks-gom.okul.sig #siniflarim .okul-giris{padding-top:4px!important}',
+    '.ks-gom.okul.sig #siniflarim>.kdih-ipucu{display:none}',
+    '.ks-gom.okul.sig #siniflarim .okul-icerik{padding:8px 18px}',
+    '.ks-gom.okul.sig #siniflarim .okul-panel{overflow:visible}',
     'html.ks-gomulu .floating-tool-button,html.ks-gomulu .feedback-fab,html.ks-gomulu #ysPil,html.ks-gomulu .yigin{display:none!important}',
     /* ana sayfa: çubuk görünürken başlık onun altından başlar; sekme öndeyken ana sayfa durur */
     'html.ks-serit body{padding-top:var(--ks-y,42px)!important}',
@@ -1137,7 +1150,7 @@
   function kurumGoster(t) {
     var K = t && kurumlar(), n = K ? kurumBul(K, t.u) : 0, st = $('ksKurumStil'), c = kurumSuz('.ks-gom.okul', n ? K.l[n - 1].id : '', n);
     if (!st) { if (!c) return; st = document.createElement('style'); st.id = 'ksKurumStil'; document.head.appendChild(st); }
-    if (st.textContent !== c) st.textContent = c;
+    if (st.textContent !== c) { st.textContent = c; okulOlc(); }
   }
   /* kurum eklendi, silindi, adı değişti ya da liste hesaptan yeni geldi */
   var KURUM_IMZA = null;
@@ -1166,8 +1179,37 @@
     DIZILIYOR = true;
     if (t) { GOM_YER = document.createComment('siniflarim'); b.parentNode.replaceChild(GOM_YER, b); t.f.appendChild(b); }
     else { GOM_YER.parentNode.replaceChild(b, GOM_YER); GOM_YER = null; }
+    if (!OKUL_IZ) OKUL_IZ = new MutationObserver(okulOlc);
+    OKUL_IZ.disconnect();
+    if (t) OKUL_IZ.observe(b, { childList: true, subtree: true });
+    okulSigdir();
     setTimeout(function () { DIZILIYOR = false; duzenUygula(); }, 0);
   }
+  /* OKUL EKRANA SIĞAR (Geylani, 25.12.2026: "masaüstü yatayda okul sekmesi açıldığında okul sığsın sabit olsun dikey scroll olmasın"):
+     bina, taşmayacağı en büyük ölçüye küçülür. Sınıf eklenince, pencere boyu değişince yeniden ölçülür. Kitaplık rafı açıkken
+     ölçü değişmez, taşarsa kayar. Telefonda, dik ekranda ve ana sayfadaki bölümde eskisi gibi. */
+  var OKUL_YATAY = window.matchMedia('(min-width:901px) and (orientation:landscape)'), OKUL_KF = 0, OKUL_IZ = null, OKUL_EN_AZ = 0.4;
+  function okulSigdir() {
+    var b = $('siniflarim'), o = b && b.querySelector('.sn-okul'), g = b && b.closest('.ks-gom.okul');
+    if (!o) return;
+    var olur = !!g && OKUL_YATAY.matches;
+    if (g) g.classList.toggle('sig', olur);
+    if (!olur) { o.style.zoom = ''; o.style.removeProperty('--okul-en'); return; }
+    if (o.querySelector('.okul-raf')) return;
+    /* bina genişledikçe sınıflar daha az kata dizilir: hangi genişlikte daha büyük kalıyorsa o seçilir */
+    var iyi = 0, iyiEn = 0;
+    [1100, 1500, 2000].forEach(function (en) {
+      o.style.setProperty('--okul-en', en + 'px');
+      for (var z = 1; z > iyi + 0.001 && z >= OKUL_EN_AZ - 0.001; z -= 0.03) {
+        o.style.zoom = z.toFixed(2);
+        if (g.scrollHeight <= g.clientHeight) { iyi = z; iyiEn = en; break; }
+      }
+    });
+    o.style.setProperty('--okul-en', (iyiEn || 2000) + 'px');
+    o.style.zoom = (iyi || OKUL_EN_AZ).toFixed(2);
+  }
+  function okulOlc() { cancelAnimationFrame(OKUL_KF); OKUL_KF = requestAnimationFrame(okulSigdir); }
+  window.addEventListener('resize', okulOlc);
   function cerceveAc(t) { var g = gomuTur(t.u); if (g) gomuAc(t, g); else cerceve(t); }
   function cerceve(t) {
     var f = document.createElement('iframe');
