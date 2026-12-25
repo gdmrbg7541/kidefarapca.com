@@ -1,3 +1,2 @@
-Kitap, ses ve video, etkinlikler ve belgeler ayrı ayrı iniyor
-İndirme sayfası sitedeki kategoriler gibi
-Güncellemenin boyutu görünüyor, basmadan inmiyor
+Yeni uygulama simgesi: Harf Kapısı
+Sekiz simgeden birini profilinden seç
