@@ -69,3 +69,11 @@ button.kisi:hover { border-color: #f39c12; background: #fff1e2; }
 .ok { display: grid; }
 .ok svg { width: 22px; height: 22px; }
 .duzey summary button.sade, .kategori button.sade { min-width: 122px; }
+
+/* sitenin üstünde açılan pano: sekme ayarları gibi sağ üstte durur */
+html.pano { height: 100%; overflow: hidden; background: rgba(18, 32, 64, .28); }
+.pano body { position: fixed; top: 64px; right: 8px; width: min(600px, calc(100vw - 16px)); min-height: 0; max-height: calc(100vh - 80px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 18px; box-shadow: 0 18px 50px rgba(18, 32, 64, .35); }
+.pano main { padding: 16px; }
+.pano header { padding: 10px 16px; }
+.pano #cikis { display: none; }
+#kapat { flex: none; width: 48px; padding: 0; font-size: 26px; line-height: 1; }

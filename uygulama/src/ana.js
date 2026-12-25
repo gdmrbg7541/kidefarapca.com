@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, Tray, dialog, ipcMain, nativeImage, net, protocol, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, Tray, WebContentsView, dialog, ipcMain, nativeImage, net, protocol, safeStorage, session, shell } = require('electron');
 const { execFileSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -26,7 +26,7 @@ if (!app.requestSingleInstanceLock()) app.exit(0);
 
 const simge = () => nativeImage.createFromPath(Simge.resim(Simge.secili()));
 const GIZLI = process.argv.includes('--gizli');            // bilgisayar açılışında arka planda başlar
-let u, pencere, sitePencere, tepsi, kapaniyor = false, siteKullanici = null, girisModu = null;
+let u, pencere, pano = null, sitePencere, tepsi, kapaniyor = false, siteKullanici = null, girisModu = null;
 
 function makineKimligi() {
   try {
@@ -44,7 +44,11 @@ function sifreliDepo(yer) {
     yaz(k) { fs.writeFileSync(yer + '.tmp', safeStorage.encryptString(JSON.stringify(k))); fs.renameSync(yer + '.tmp', yer); }
   };
 }
-function gonder(tur, veri) { if (pencere && !pencere.isDestroyed()) pencere.webContents.send('haber', { tur, veri }); }
+/* uygulamanın kendi sayfası: ayrı pencerede (giriş, kilit, kurulum) ya da sitenin üstündeki panoda (indirmeler) */
+const sayfalar = () => [pencere, pano].filter((x) => x && !(x.isDestroyed && x.isDestroyed()) && !x.webContents.isDestroyed()).map((x) => x.webContents);
+function gonder(tur, veri) { for (const c of sayfalar()) c.send('haber', { tur, veri }); }
+const pencereGizle = () => { if (pencere && !pencere.isDestroyed()) pencere.hide(); };
+const ustPencere = () => (pano ? sitePencere : pencere);
 
 /* --- pencereler --- */
 function disari(url) { if (/^https?:/.test(url)) shell.openExternal(url); }
@@ -90,7 +94,30 @@ function siteAc() {
   return acilan;
 }
 /* Uygulamanın sayfası (indirmeler, sınıf paketleri, şifre) sitenin menüsünden açılır */
-ipcMain.on('uygulama-ac', (olay) => { if (siteden(olay)) anaPencere(); });
+ipcMain.on('uygulama-ac', (olay) => { if (siteden(olay)) panoAc(); });
+/* Ayrı pencere açılmaz, sekme ayarları gibi sitenin üstünde durur (Geylani, 26.12.2026: «indirilenlere basınca sekme açılmasın,
+   zaten orada indirme simgesi var, ayar düğmesi gibi yani»). Görünüm pencereyi kaplar, boş yerine basınca kapanır (arayuz.css › .pano). */
+function panoYay() { if (pano && sitePencere) { const { width, height } = sitePencere.getContentBounds(); pano.setBounds({ x: 0, y: 0, width, height }); } }
+function panoAc() {
+  if (!sitePencere || sitePencere.isDestroyed()) { anaPencere(); return; }
+  if (pano) { pano.webContents.focus(); return; }
+  pano = new WebContentsView({ webPreferences: { devTools: !app.isPackaged, preload: path.join(__dirname, 'onyukleme.js'), sandbox: true, spellcheck: false, transparent: true } });
+  const c = pano.webContents;
+  pano.setBackgroundColor('#00000000');
+  c.on('will-navigate', (e) => e.preventDefault());
+  c.setWindowOpenHandler(({ url }) => { disari(url); return { action: 'deny' }; });
+  c.on('input-event', () => u.kilit.hareket());
+  c.loadFile(path.join(__dirname, '..', 'arayuz', 'index.html'), { query: { pano: '1' } });
+  sitePencere.contentView.addChildView(pano);
+  sitePencere.on('resize', panoYay);
+  panoYay(); c.focus();
+}
+function panoKapat() {
+  if (!pano) return;
+  const p = pano; pano = null;
+  if (sitePencere && !sitePencere.isDestroyed()) { sitePencere.removeListener('resize', panoYay); sitePencere.contentView.removeChildView(p); sitePencere.webContents.focus(); }
+  if (!p.webContents.isDestroyed()) p.webContents.close();
+}
 /* Simge sitedeki profil ayarından seçilir (simge.js) */
 ipcMain.on('simge', (olay) => { olay.returnValue = Simge.secili(); });
 ipcMain.handle('simge-sec', (olay, ad) => {
@@ -125,6 +152,7 @@ function sitePenceresi() {
   });
   w.on('closed', () => {
     if (sitePencere !== w) return;
+    panoKapat();
     sitePencere = null;
     setTimeout(gizliceKur, 3000);
     if (girisModu) { girisModu = null; anaPencere(); }       // giriş yapmadan kapattı
@@ -180,6 +208,7 @@ ipcMain.on('site-cikti', (olay) => {
 function kilitUygula() {
   const r = u.kayit.rol;
   if (r && r.tur === 'sinif' && u.kayit.sifre && u.kilit.kilitli() && sitePencere && !sitePencere.isDestroyed() && sitePencere.isVisible() && siteKullanici) {
+    panoKapat();
     for (const w of BrowserWindow.getAllWindows()) if (w !== pencere && w.webContents.session === session.fromPartition('persist:site')) w.hide();
     anaPencere();
   }
@@ -210,11 +239,11 @@ const ISLER = {
   siteTam: async (acik) => u.siteTamKur(!!acik, await bosYer()),
   parcaKur: async (L, acik) => u.parcaKur(L, !!acik, await bosYer()),
   sinifIndir: async (s) => u.sinifIndir(s, await bosYer()),
-  async kilitAc(sifre) { u.kilit.dene(String(sifre)); await siteAc(); pencere.hide(); },
+  async kilitAc(sifre) { u.kilit.dene(String(sifre)); await siteAc(); pencereGizle(); },
   sifreKur: (sifre) => u.sifreKur(String(sifre)),
   siniflar: () => u.siniflar(),
   async sinifPaketi(s) {
-    const c = await dialog.showOpenDialog(pencere, { title: 'Flaş belleği seç', properties: ['openDirectory', 'createDirectory'] });
+    const c = await dialog.showOpenDialog(ustPencere(), { title: 'Flaş belleği seç', properties: ['openDirectory', 'createDirectory'] });
     if (c.canceled) return null;
     return u.sinifPaketi(s, c.filePaths[0], (yazi, p) => gonder('paket', { yazi, p }));
   },
@@ -224,26 +253,27 @@ const ISLER = {
     await siteYedekle();
     const L = fs.existsSync(YEDEK()) ? fs.readdirSync(YEDEK()).filter((a) => a.endsWith('.bin')).sort() : [];
     if (!L.length) throw new Error('Henüz yedek yok. Site bir kez açılınca oluşur.');
-    const ad = L[L.length - 1], c = await dialog.showSaveDialog(pencere, { title: 'Sınıfların yedeği', defaultPath: `Kidef sınıf yedeği ${ad.slice(5, 15)}.json` });
+    const ad = L[L.length - 1], c = await dialog.showSaveDialog(ustPencere(), { title: 'Sınıfların yedeği', defaultPath: `Kidef sınıf yedeği ${ad.slice(5, 15)}.json` });
     if (c.canceled) return null;
     fs.writeFileSync(c.filePath, safeStorage.decryptString(fs.readFileSync(path.join(YEDEK(), ad))));
     return c.filePath;
   },
   paketAra: () => Uygulama.paketAra(suruculer()),
   async paketSec() {
-    const c = await dialog.showOpenDialog(pencere, { title: 'Sınıf paketinin klasörünü seç', properties: ['openDirectory'] });
+    const c = await dialog.showOpenDialog(ustPencere(), { title: 'Sınıf paketinin klasörünü seç', properties: ['openDirectory'] });
     return c.canceled ? [] : Uygulama.paketAra([c.filePaths[0]]);
   },
   async paketKur(yer) {
     await u.paketKur(String(yer), (p) => gonder('paket', { yazi: 'Kuruluyor', p }));
     siteKapat();                                             // site bundan sonra yalnız bu sınıfı açar
-    if (u.siteGirisli()) { await siteAc(); pencere.hide(); }
+    if (u.siteGirisli()) { await siteAc(); pencereGizle(); }
   },
   guncelle: () => arkaPlan(),
+  panoKapat: () => panoKapat(),
   klasorAc: (yer) => shell.openPath(String(yer))
 };
 ipcMain.handle('kidef', async (olay, ad, ...veri) => {
-  if (!pencere || olay.sender !== pencere.webContents || !Object.hasOwn(ISLER, ad)) return { hata: 'Geçersiz istek' };
+  if (!sayfalar().includes(olay.sender) || !Object.hasOwn(ISLER, ad)) return { hata: 'Geçersiz istek' };
   try { return { sonuc: await ISLER[ad](...veri) }; } catch (e) { return { hata: e.message || String(e) }; }
 });
 function suruculer() {
@@ -257,6 +287,7 @@ function suruculer() {
 }
 
 function siteKapat() {
+  panoKapat();
   sitePencere = null; siteKullanici = null; girisModu = null;
   for (const w of BrowserWindow.getAllWindows()) if (w !== pencere) w.destroy();
 }
@@ -269,7 +300,8 @@ function indirmeYay() {
   const y = u.indirmeler.ozet(), g = yenilik(), s = JSON.stringify([y, g]);
   if (s === sonIndirme) return;
   sonIndirme = s;
-  for (const w of BrowserWindow.getAllWindows()) if (gostergeli(w.webContents.mainFrame)) w.webContents.send('indirme', y, g);
+  const C = new Set([...BrowserWindow.getAllWindows().map((w) => w.webContents), ...sayfalar()]);
+  for (const c of C) if (gostergeli(c.mainFrame)) c.send('indirme', y, g);
 }
 ipcMain.on('indirme-iste', (olay) => { if (gostergeli(olay.senderFrame)) olay.sender.send('indirme', u.indirmeler.ozet(), yenilik()); });
 ipcMain.on('surum-bas', (olay) => { if (gostergeli(olay.senderFrame)) surumBas(); });
