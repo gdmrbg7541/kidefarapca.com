@@ -162,7 +162,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     private static boolean kopruVar() { return WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER); }
     private String kopru() {
         try (InputStream g = getAssets().open("kopru.js")) {
-            JSONObject d = new JSONObject().put("temizle", u.kayit.getBoolean("temizle", false)).put("kisisel", u.kisiselCihaz());
+            JSONObject d = new JSONObject().put("temizle", u.kayit.getBoolean("temizle", false)).put("kisisel", u.kisiselCihaz()).put("simge", Simge.secili(this));
             return new String(Depo.hepsi(g), StandardCharsets.UTF_8).replace("__DURUM__", d.toString());
         } catch (IOException | JSONException e) { throw new IllegalStateException(e); }
     }
@@ -304,6 +304,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             case "vazgec": u.vazgec(m.getString("id")); break;
             case "sil": u.sil(idler(m)); break;
             case "kur": Surum.indirVeKur(u); break;
+            case "simge": u.kayit.edit().putString("simge", Simge.gecerli(m.getString("ad"))).apply(); betikYenile(); break;   // ana ekranda onStop'ta değişir
             case "oku": okuyucu.oku(m, sayfa); break;
             case "sus": okuyucu.sus(); break;
             case "kaydet": dosyalar.parca(m); break;
@@ -356,6 +357,10 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); u.saatIsle(); }
     @Override protected void onPause() { okuyucu.sus(); if (web != null) web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
+    @Override protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()) Simge.uygula(this);
+    }
     @Override protected void onDestroy() {
         u.dinleyiciler.remove(this);
         getSystemService(ConnectivityManager.class).unregisterNetworkCallback(agIzle);

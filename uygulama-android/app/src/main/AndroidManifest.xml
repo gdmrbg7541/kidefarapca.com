@@ -24,7 +24,7 @@
         android:name=".Kidef"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
-        android:icon="@mipmap/simge"
+        android:icon="@mipmap/simge_kapi"
         android:label="Kidef Arapça"
         android:largeHeap="true"
         android:theme="@style/Tema"
@@ -34,12 +34,56 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
             android:exported="true"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+        <!-- ana ekran simgesi seçilebilir (Simge.java): her simge ayrı açılış kaydı, yalnız biri açık -->
+        <activity-alias android:name=".Simge_kapi" android:targetActivity=".AnaEkran" android:icon="@mipmap/simge_kapi" android:enabled="true" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".Simge_usturlap" android:targetActivity=".AnaEkran" android:icon="@mipmap/simge_usturlap" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Simge_dad" android:targetActivity=".AnaEkran" android:icon="@mipmap/simge_dad" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Simge_sehir" android:targetActivity=".AnaEkran" android:icon="@mipmap/simge_sehir" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Simge_fanus" android:targetActivity=".AnaEkran" android:icon="@mipmap/simge_fanus" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Simge_deve" android:targetActivity=".AnaEkran" android:icon="@mipmap/simge_deve" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Simge_hudhud" android:targetActivity=".AnaEkran" android:icon="@mipmap/simge_hudhud" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Simge_hokka" android:targetActivity=".AnaEkran" android:icon="@mipmap/simge_hokka" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <service android:name=".IndirmeServisi" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".GuncellemeIsi" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".Surum$Sonuc" android:exported="false" />
