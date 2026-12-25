@@ -4206,7 +4206,6 @@ html:-webkit-full-screen:not(.ks-serit) #ll-root.logged-in #content .tabs{ top: 
 #ll-root .ll-isim-ekle { display: flex; gap: 10px; margin: 0 0 12px; }
 #ll-root .ll-isim-ekle input { flex: 1; min-width: 0; }
 #ll-root .ll-isim-ekle .btn-add { margin: 0; }
-#ll-root .ll-not-isim { width: 100%; min-width: 60px; box-sizing: border-box; }
 #ll-root th.ll-not-sil-bas, #ll-root td.ll-not-sil { width: 74px; text-align: center; }
 #ll-root td.ll-not-sil .big-action-btn { margin: 0 auto; }
 
@@ -4460,4 +4459,33 @@ html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }
 }
 @media (prefers-reduced-motion: reduce){
     #llOkulPopup .okul-gorsel.gecis, #llOkulPopup .okul-gorsel.gecis > .okul-sahne{ transition: none; }
+}
+
+/* ==========================================================================
+   AD TAM GÖRÜNSÜN (26.12.2026) — sınıf listelerinde uzun ad kesilmez, alt satıra iner
+   (hesap/listelerim.js → llAdAlani). Kopya (.ll-ad-ayna) ile kutu üst üste durur, yazı ölçüleri aynı olmalı.
+   ========================================================================== */
+#ll-root .ll-ad-satir{ display: flex; align-items: center; gap: 7px; }
+#ll-root .ll-ad-sar{ display: grid; flex: 1; min-width: 60px; }
+#ll-root .ll-ad-sar > .ll-ad-ayna,
+#ll-root .ll-ad-sar > textarea.student-name-input{
+    grid-area: 1 / 1; box-sizing: border-box; min-width: 0; width: 100%; margin: 0; padding: 8px;
+    border: 1px solid #ccc; border-radius: 4px;
+    font-family: inherit; font-size: 1.2rem !important; font-weight: 600; line-height: 1.3; letter-spacing: normal;
+    white-space: pre-wrap; overflow-wrap: break-word;
+}
+#ll-root .ll-ad-sar > .ll-ad-ayna{ visibility: hidden; min-height: calc(1.3em + 18px); }
+#ll-root .ll-ad-sar > textarea.student-name-input{ height: 100%; resize: none; overflow: hidden; color: inherit; }
+#ll-root .ll-ad-sar > textarea.student-name-input:focus{ border-bottom: 2px solid var(--accent); padding-bottom: 7px; }
+@media (max-width: 900px){
+    #ll-root .ll-ad-sar > .ll-ad-ayna,
+    #ll-root .ll-ad-sar > textarea.student-name-input{ font-size: 1rem !important; }
+    /* ad kendi satırında; rozet, taç ve artı/eksi tuşları altında */
+    #ll-root .ll-ad-satir{ flex-wrap: wrap; }
+    #ll-root .ll-ad-satir > .ll-ad-sar{ order: -1; flex: 1 0 100%; }
+    #ll-root #stuTable .ll-ad-satir{ width: clamp(150px, calc(100vw - 170px), 300px); }
+    #ll-root #hwTable td:first-child,
+    #ll-root #exTable td:first-child{ min-width: clamp(160px, 50vw, 300px); }
+    #ll-root #activityStatusTable td:first-child,
+    #ll-root #resTable td:first-child{ min-width: clamp(130px, 40vw, 300px); white-space: normal; overflow-wrap: break-word; }
 }
