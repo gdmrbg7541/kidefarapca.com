@@ -33,14 +33,7 @@
     ['sinifici-materyaller', 'Sınıfiçi Materyaller', '#C2255C'],
     ['degerler-egitimi', 'Değerler Eğitimi', '#2B8A3E', DEGER]
   ];
-  /* ders kitapları: ana sayfadaki DERS_BASKILARI ile aynı liste (yeni baskı eklenince buraya da bir satır) */
-  var KITAP = [
-    ['5-sinif-2026-2027', '5. sınıf', '2026-2027'], ['5-sinif-2025-2026', '5. sınıf', '2025-2026'], ['5-sinif-2024-2025', '5. sınıf', '2024-2025'],
-    ['6-sinif-2026-2027', '6. sınıf', '2026-2027'],
-    ['7-sinif-devlet-2026-2027', '7. sınıf', 'Devlet 2026-27'], ['7-sinif-2026-2027', '7. sınıf', 'Mektep 2025-26'], ['7-sinif-mektep-2024-2025', '7. sınıf', 'Mektep 2024-25'],
-    ['8-sinif-2026-2027', '8. sınıf', '2026-2027'], ['9-sinif-2026-2027', '9. sınıf', '2026-2027'],
-    ['10-sinif-2026-2027', '10. sınıf', 'Maarif 2026-27'], ['10-sinif-secmeli', '10. sınıf', 'Seçmeli']
-  ];
+  var KITAP = C.KITAP.filter(function (k) { return !k[3]; });                    /* sistem/sekme.js */
   var OYUN_RENK = { mor: '#5A50E0', yesil: '#16A085', sarf: '#334155', mavi: '#2E86DE', turunc: '#E8590C', camgob: '#0B7285', kirmiz: '#C92A2A' };
 
   /* ana sayfada kartı ya da başlığı olmayan yerler (aynı tarzda; Sınıflarım = bölüm başlığındaki okul, bayrağı dalgalanır) */
