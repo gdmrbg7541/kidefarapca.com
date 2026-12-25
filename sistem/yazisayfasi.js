@@ -224,7 +224,7 @@
    · Bir sayfanın sonuna gelince alttaki sayfa numarası yeşil «+ sayfa» düğmesine döner
      (sayfaSonunda); basınca o sayfadan hemen sonra yeni sayfa eklenir. Kaydırmak artık
      sayfa eklemez, kâğıdın sonunda durur (▼ eskisi gibi ekler).
-   · İki parmakla açınca %250'ye kadar yakınlaşır (UI.yak, yakinlas); iki parmakla aşağı
+   · İki parmakla açınca %500'e kadar yakınlaşır (26.12.2026'ya dek %250; Geylani: "500 çıkaralım") (UI.yak, yakinlas); iki parmakla aşağı
      yukarı, yakınken sağa sola gezilir. Dokunmatik yüzeyde ve Ctrl + tekerlekle de.
      Yakınlaşma kaydedilmez, tahtaya yansımaz.
    DEFTER v28 (24.12.2026, Geylani: "açılan defterin bi sınıfa mı genel defter mi olduğunu
@@ -294,7 +294,7 @@
        sayısı BLOK (bir ekran boyu, 625) başına sayılır, aynı aralıkla sayfanın
        sonuna kadar sürer. */
     var A4_BOY = 1414, BLOK = 625;
-    var YAK_EN_COK = 2.5;                      /* v27: iki parmakla en çok yakınlaşma */
+    var YAK_EN_COK = 5;                        /* v27: iki parmakla en çok yakınlaşma */
     var SAYFA_ARA = 12;                        /* yatay kipte yan yana sayfaların arasındaki gri boşluk (birim) */
     function sayfaYuk() { return (D && D.ph) || H; }
     /* KALEM RENKLERİ (23.10.2026, öğretmen: "defterde kalem renkleri şunlar
@@ -768,7 +768,7 @@
        · Kenar eğrisi seyrek ve sık noktanın yan yana geldiği yerde boğulmaz (dkTeget).
        · KAYIT: noktalar 1/8 birim (≈0,03 mm). Eski yarım birimlik kod yerinde durur, ardına
          'wk' (kalınlık, 0,03 birim adım, 2 harf) ve 'wh' (nokta başına bir harf: yarım
-         birimden artan) eklenir. Eski sürüm ikisini de atlar, defter orada da açılır; sayfa
+         birimden artan) eklenir; %200'den çok yakınken yazılanda 'wh' yerine 'wi' (1/32 birim). Eski sürüm ikisini de atlar, defter orada da açılır; sayfa
          özeti bunlarsız koddan (tabanKod). */
     var DK_SUZ = { touch: [2.5, 0.08, 10], pen: [6, 0.15, 20], mouse: [8, 0.2, 20] };     /* 1€: en düşük kesim (Hz) · hız katsayısı · hız süzgeci (Hz) */
     var DK_ADIM = { touch: 1.2 };                                     /* noktalar arası en az (ekranda px; öbürleri 0,5) */
@@ -854,13 +854,17 @@
     }
     /* v29: çizginin ek parçaları — 'wk' kalınlık, 'wh' noktaların yarım birimden artanı */
     function ince8(v) { return Math.round(v * 8) / 8; }
+    function ince32(v) { return Math.round(v * 32) / 32; }
     function ekKodla(c) {
         var s = '';
         if (c.w && !c.s) {
             var q = Math.max(1, Math.min(1023, Math.round(c.w / 0.03)));
             s += ' wk' + String.fromCharCode(95 + (q >> 5), 95 + (q & 31));
         }
-        if (c.h) {
+        if (c.h === 2) {                                              /* yakınlaşmışken yazılan: 1/32 birim */
+            s += ' wi';
+            for (var m = 0; m < c.p.length; m++) s += String.fromCharCode(95 + Math.round(c.p[m] * 32) - 16 * Math.round(c.p[m] * 2) + 8);
+        } else if (c.h) {
             s += ' wh';
             for (var i = 0; i + 1 < c.p.length; i += 2) {
                 var x = Math.round(c.p[i] * 8) - 4 * Math.round(c.p[i] * 2), y = Math.round(c.p[i + 1] * 8) - 4 * Math.round(c.p[i + 1] * 2);
@@ -869,13 +873,20 @@
         }
         return s;
     }
-    function ekCoz(c, t) {                                            /* t: 'wa…' · 'wk…' · 'wh…' */
+    function ekCoz(c, t) {                                            /* t: 'wa…' · 'wk…' · 'wh…' · 'wi…' */
         if (!c || c.s) return;
         var tur = t.charAt(1), i, q;
         if (tur === 'a') { genislikEkle(c, t); return; }
         if (tur === 'k') {
             q = ((t.charCodeAt(2) - 95) << 5) + (t.charCodeAt(3) - 95);
             if (t.length === 4 && q > 0 && q < 1024) c.w = Math.round(q * 3) / 100;
+            return;
+        }
+        if (tur === 'i') {
+            if (c.h || t.length - 2 !== c.p.length) return;
+            for (i = 2; i < t.length; i++) { q = t.charCodeAt(i) - 95; if (q < 0 || q > 15) return; }
+            for (i = 2; i < t.length; i++) c.p[i - 2] += (t.charCodeAt(i) - 103) / 32;
+            c.h = 2;
             return;
         }
         if (tur !== 'h' || c.h || t.length - 2 !== c.p.length / 2) return;
@@ -2747,10 +2758,10 @@
             /* DOĞAL KALEM: uç, titreme, nokta (dkBitir); sadeleşirken kalınlığı belirgin değişen
                noktalar da kalır; noktalar ve katsayılar kayıttaki adımlara oturur */
             dkBitir(cz, e);
-            var sk = dkSikla(c.p, c.b, 2.5 / (UI.cssOlcek || 1)), sd = dkSadelestir(sk.p, Math.max(0.1, Math.min(0.2, 0.1 / (UI.cssOlcek || 1))), sk.b);
-            c.p = sd.p.map(ince8);
+            var yakin = UI.yak > 2, sk = dkSikla(c.p, c.b, 2.5 / (UI.cssOlcek || 1)), sd = dkSadelestir(sk.p, Math.max(yakin ? 0.02 : 0.1, Math.min(0.2, 0.1 / (UI.cssOlcek || 1))), sk.b);
+            c.p = sd.p.map(yakin ? ince32 : ince8);
             c.b = sd.b.map(dkNicem);
-            c.h = 1;
+            c.h = yakin ? 2 : 1;
             dkHizOgren(cz.tur, cz.hizlar);
         } else {
             c.p = sadelestir(c.p, 0.32).map(function (v) { return Math.round(v * 2) / 2; });
@@ -3254,7 +3265,7 @@
         var a = KAL_MM[T.uc === 'h' ? 'h' : 'y'], v = kalMm(), o = (v - a[0]) / (a[1] - a[0]);
         UI.kutu.style.setProperty('--kl-renk', (RENKLER[T.renk] || RENKLER[0]).k);
         [].forEach.call(UI.ort.querySelectorAll('.ys-kl'), function (k) {
-            k.querySelector('.ys-kl-ust path').style.strokeWidth = (v * MM * (UI.cssOlcek || 1)).toFixed(2) + 'px';
+            k.querySelector('.ys-kl-ust path').style.strokeWidth = Math.min(26, v * MM * (UI.cssOlcek || 1)).toFixed(2) + 'px';
             k.querySelector('.ys-kl-deger').textContent = mmYaz(v, 2);
             var r = k.querySelector('.ys-kl-ray'), u = k.querySelectorAll('.ys-kl-uc span');
             r.style.setProperty('--kl-o', o.toFixed(4));
