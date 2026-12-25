@@ -233,8 +233,8 @@
   /* okul sayfasında yalnız o kurumun binası (çatısı sekmesinin renginde); no 0: hepsi */
   function kurumSuz(kap, id, no) {
     if (!id) return '';
-    var b = kap + ' .okul-bina', x = '"' + String(id).replace(/["\\\n<]/g, '\\$&') + '"';
-    return b + '[data-kurum]:not([data-kurum=' + x + ']){display:none!important}' + (no > 1 ? b + '[data-kurum=' + x + '] .okul-cati path:first-child{fill:' + kurumRenk(no) + '}' + b + '[data-kurum=' + x + '] .okul-sacak{background:' + kurumRenk(no) + '!important;filter:brightness(.8)}' : '');
+    var b = kap + ' .okul-bina', g = kap + ' .okul-gorsel', x = '"' + String(id).replace(/["\\\n<]/g, '\\$&') + '"';
+    return g + '[data-kurum]:not([data-kurum=' + x + ']){display:none!important}' + (no > 1 ? b + '[data-kurum=' + x + '] .okul-cati path:first-child{fill:' + kurumRenk(no) + '}' + b + '[data-kurum=' + x + '] .okul-sacak{background:' + kurumRenk(no) + '!important;filter:brightness(.8)}' : '');
   }
   /* OKUL AİLESİ (Geylani, 23.12.2026: "sınıflarımdan açılan bi sınıf sınıflarım sekmesinin sağında olsun … okul sekmesi ile
      açılan her sınıf bir bütünlük içinde olmalı ayrılmamalı"): sınıf sekmeleri hep okul sekmesinin hemen sağında durur ve onunla
@@ -454,12 +454,6 @@
     '.ks-gom.okul.sig{padding:8px 14px}',
     '.ks-gom.okul.sig #siniflarim h2.sn-bas{margin-bottom:8px;padding-top:4px;padding-bottom:4px;min-height:0}',
     '.ks-gom.okul.sig #siniflarim .sn-fig{width:40px;height:40px}',
-    '.ks-gom.okul.sig #siniflarim .okul-bina{max-width:min(var(--okul-en,1100px),100%)!important;margin-bottom:12px!important}',
-    '.ks-gom.okul.sig #siniflarim .okul-arsa{max-width:min(var(--okul-en,1100px),100%)!important;margin:0 auto!important}',
-    '.ks-gom.okul.sig #siniflarim .okul-kat{padding-top:6px!important;padding-bottom:6px!important}',
-    '.ks-gom.okul.sig #siniflarim .okul-kat-ad{flex-basis:22%!important}',
-    '.ks-gom.okul.sig #siniflarim .okul-tabela{padding-top:5px!important;padding-bottom:5px!important}',
-    '.ks-gom.okul.sig #siniflarim .okul-giris{padding-top:4px!important}',
     '.ks-gom.okul.sig #siniflarim>.kdih-ipucu{display:none}',
     '.ks-gom.okul.sig #siniflarim .okul-icerik{padding:8px 18px}',
     '.ks-gom.okul.sig #siniflarim .okul-panel{overflow:visible}',
@@ -1186,27 +1180,12 @@
     setTimeout(function () { DIZILIYOR = false; duzenUygula(); }, 0);
   }
   /* OKUL EKRANA SIĞAR (Geylani, 25.12.2026: "masaüstü yatayda okul sekmesi açıldığında okul sığsın sabit olsun dikey scroll olmasın"):
-     bina, taşmayacağı en büyük ölçüye küçülür. Sınıf eklenince, pencere boyu değişince yeniden ölçülür. Kitaplık rafı açıkken
-     ölçü değişmez, taşarsa kayar. Telefonda, dik ekranda ve ana sayfadaki bölümde eskisi gibi. */
-  var OKUL_YATAY = window.matchMedia('(min-width:901px) and (orientation:landscape)'), OKUL_KF = 0, OKUL_IZ = null, OKUL_EN_AZ = 0.4;
+     bina kutusuna sistem/okulgorsel.js'te sığdırılır; burada masaüstü yatayda çevresi daraltılır ve ölçü tazelenir. */
+  var OKUL_YATAY = window.matchMedia('(min-width:901px) and (orientation:landscape)'), OKUL_KF = 0, OKUL_IZ = null;
   function okulSigdir() {
-    var b = $('siniflarim'), o = b && b.querySelector('.sn-okul'), g = b && b.closest('.ks-gom.okul');
-    if (!o) return;
-    var olur = !!g && OKUL_YATAY.matches;
-    if (g) g.classList.toggle('sig', olur);
-    if (!olur) { o.style.zoom = ''; o.style.removeProperty('--okul-en'); return; }
-    if (o.querySelector('.okul-raf')) return;
-    /* bina genişledikçe sınıflar daha az kata dizilir: hangi genişlikte daha büyük kalıyorsa o seçilir */
-    var iyi = 0, iyiEn = 0;
-    [1100, 1500, 2000].forEach(function (en) {
-      o.style.setProperty('--okul-en', en + 'px');
-      for (var z = 1; z > iyi + 0.001 && z >= OKUL_EN_AZ - 0.001; z -= 0.03) {
-        o.style.zoom = z.toFixed(2);
-        if (g.scrollHeight <= g.clientHeight) { iyi = z; iyiEn = en; break; }
-      }
-    });
-    o.style.setProperty('--okul-en', (iyiEn || 2000) + 'px');
-    o.style.zoom = (iyi || OKUL_EN_AZ).toFixed(2);
+    var b = $('siniflarim'), g = b && b.closest('.ks-gom.okul');
+    if (g) g.classList.toggle('sig', OKUL_YATAY.matches);
+    if (window.KidefOkulGorsel) KidefOkulGorsel.olc();
   }
   function okulOlc() { cancelAnimationFrame(OKUL_KF); OKUL_KF = requestAnimationFrame(okulSigdir); }
   window.addEventListener('resize', okulOlc);
