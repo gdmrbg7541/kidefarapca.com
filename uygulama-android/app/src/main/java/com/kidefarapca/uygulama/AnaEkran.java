@@ -8,6 +8,9 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -98,10 +101,21 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
         cubuklar();
         web.loadUrl(Kidef.SITE + (u.kayit.contains("secim") || !kopruVar() ? "index.html" : "__uygulama/secim.html"));
         u.dinleyiciler.add(this);
-        arkaPlan();
+        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(agIzle);
     }
 
-    /** Açılışta: sitenin yeni sürümü arkada iner. İlk indirme kablosuz ağda kendiliğinden başlar. */
+    /** Açılışta ve ağ değişince (internet gelince, mobil veriden kablosuza geçince) arka plan işi yeniden denenir. */
+    private final ConnectivityManager.NetworkCallback agIzle = new ConnectivityManager.NetworkCallback() {
+        private int son;
+        @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities k) {
+            int d = 1 + (k.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ? 2 : 0) + (k.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ? 4 : 0);
+            if (d == son) return;
+            son = d;
+            u.ana.post(() -> { if (!isDestroyed()) arkaPlan(); });
+        }
+        @Override public void onLost(Network n) { son = 0; }
+    };
+    /** Sitenin yeni sürümü arkada iner. İlk indirme kablosuz ağda kendiliğinden başlar. */
     private void arkaPlan() {
         if (u.depo.liste(Paketler.CEKIRDEK) == null && u.istenen().isEmpty() && !u.kayit.contains("siteSorma") && u.sinirsizAg()) {
             u.kayit.edit().putBoolean("siteSorma", true).apply();               // durdurulursa bir daha kendiliğinden başlamaz
@@ -341,6 +355,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     @Override protected void onPause() { okuyucu.sus(); if (web != null) web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
     @Override protected void onDestroy() {
         u.dinleyiciler.remove(this);
+        getSystemService(ConnectivityManager.class).unregisterNetworkCallback(agIzle);
         okuyucu.kapat();
         for (WebView w : pencereler) w.destroy();
         if (web != null) { kok.removeAllViews(); web.destroy(); }

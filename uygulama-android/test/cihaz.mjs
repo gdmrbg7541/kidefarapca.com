@@ -56,6 +56,7 @@ const internet = async (v) => { kabuk(`svc wifi ${v ? 'enable' : 'disable'}; svc
 
 adb('install', '-r', '-g', apk);
 kabuk('settings put global window_animation_scale 0');
+if (+api > 31) { kabuk('svc wifi disable'); await bekle(4000); }       // ilk açılış mobil veriyle: site kendiliğinden inmemeli
 ac('--es deneme_rol admin');
 if (+api <= 31) {            // fabrika çıkışı WebView 83 ve 91: köprü yok, yalnız site açılır
   await adim('Eski WebView: site yine açılır', async () => { await baglan(); const v = await olana(`document.body && document.body.innerText.length > 500 && location.pathname`, 60); await bekle(3000); ekran('1-eski'); return [!!v && !v.includes('uygulama'), v || await js(`document.readyState + ' ' + location.href + ' ' + (document.body ? document.body.innerText.length : -1)`)]; });
@@ -72,10 +73,10 @@ await adim('Site uygulamada olduğunu bilir, tam ekran düğmesi yok, indirme d�
   const v = await olana(`document.getElementById('kidef-indirme') && JSON.stringify({ u: window.KIDEF_UYGULAMA, dug: getComputedStyle(document.querySelector('.ks-dug[data-ks=tam]')).display })`, 60);
   const o = JSON.parse(v); return [o.u.android && o.u.girisli === true && o.dug === 'none', v];
 });
-await adim('Site cihaza iner', async () => {
-  let d; const t = Date.now();
+await adim('Site mobil veride beklenir, kablosuz ağ gelince kendiliğinden iner', async () => {
+  let d = await js(DURUM); const mobil = d.paketler[0].istendi || d.paketler[0].hazir || d.suren; kabuk('svc wifi enable'); const t = Date.now();
   for (let i = 0; i < 300; i++) { d = await js(DURUM); if (d.paketler[0].hazir || d.hata) break; if (i === 6) ekran('3-site-iniyor'); await bekle(1000); }
-  return [d.paketler[0].hazir, `${Math.round((Date.now() - t) / 1000)} sn, ${Math.round(d.paketler[0].boyut / 1e6)} MB ${d.hata}`];
+  return [d.paketler[0].hazir && !mobil, `mobilde ${mobil ? 'indi' : 'bekledi'}, ${Math.round((Date.now() - t) / 1000)} sn, ${Math.round(d.paketler[0].boyut / 1e6)} MB ${d.hata}`];
 });
 await adim('İndirilenler site içinde sekme olarak açılır', async () => {
   await js(`(document.getElementById('login-modal') || { style: {} }).style.display = 'none', document.getElementById('kidef-indirme').click()`); await bekle(4000); ekran('4-indirilenler');
