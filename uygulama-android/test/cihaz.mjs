@@ -170,6 +170,13 @@ await adim('Uygulamanın yeni sürümü basmadan inmez; basınca iner ve kurulur
   sunucu.close(); sunucu.closeAllConnections();
   return [/Deneme notu[^]*indir \(\d+ MB\)/.test(yazi) && basmadan === 0 && inen === 1 && sonra !== once, `${yazi} | basmadan ${basmadan}, basınca ${inen} | ${once} -> ${sonra}`];
 });
+await adim('Deneme ziyareti Google Analytics\'te sayılmaz', async () => {
+  kapat(); ac('--es deneme_rol admin'); await baglan(); await olana(`document.readyState === 'complete'`, 60);
+  await js(`location.href = '/kitap/7-sinif-devlet-2026-2027/index.html'`); await bekle(3000); await baglan();
+  const v = await olana(`document.readyState === 'complete' && JSON.stringify({ etiket: !!document.querySelector('script[src*="googletagmanager"]'), calisti: !!window.google_tag_manager,
+    giden: performance.getEntriesByType('resource').filter(x => /google-analytics|analytics\\.google/.test(x.name)).length })`, 60), o = JSON.parse(v);
+  return [o.etiket && !o.calisti && !o.giden, v];
+});
 /* En sonda: yazılımla çizen sanal cihaz kitabı yan çevirirken bazen kendisi kapanıyor. */
 await adim('Yan çevirince kitap ekranı doldurur', async () => {
   kapat(); ac('--es deneme_rol admin'); await baglan(); await olana(`document.readyState === 'complete'`, 60);
