@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="simge_zemin">#0F2A43</color>
+    <color name="zemin">#F6F8FB</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/zemin</item>
+        <item name="android:colorAccent">#16707A</item>
+        <item name="android:statusBarColor">@color/zemin</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

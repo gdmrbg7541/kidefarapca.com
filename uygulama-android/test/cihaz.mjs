@@ -1,0 +1,152 @@
+/* Sanal cihazda uçtan uca deneme: APK kurulur, uygulama gerçek siteyle açılır, sayfaların içine tarayıcı hata ayıklama kapısından bakılır.
+   Kullanım: node cihaz.mjs <apk> <android sürümü> */
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+const [apk, api] = process.argv.slice(2), PAKET = 'com.kidefarapca.uygulama.deneme', ETKINLIK = `${PAKET}/com.kidefarapca.uygulama.AnaEkran`;
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64e6, timeout: 120000 });
+const kabuk = (s) => adb('shell', s);
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+fs.mkdirSync('ekranlar', { recursive: true });
+/* Ekran görüntüsü yalnız bakmak içindir: alınamazsa deneme sürer. */
+const ekran = (ad) => { try { fs.writeFileSync(`ekranlar/${api}-${ad}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6, timeout: 20000 })); } catch (e) { console.log('ekran görüntüsü alınamadı: ' + ad); } };
+let hata = 0;
+const ozet = [];            // GitHub adım başına en çok 10 bildirim gösterir; hepsi sonda tek bildirimde de yazılır
+function bitir() { if (ozet.length && /^DENENEMEDİ/.test(ozet.at(-1)) && !ozet.at(-1).includes('Yan çevirince')) hata++; console.log(`::notice title=Android ${api} özeti::${ozet.join('%0A')}`); process.exit(hata ? 1 : 0); }
+process.on('uncaughtException', (e) => { sonuc('Deneme yarıda kesildi', false, e.message); bitir(); });
+process.on('unhandledRejection', (e) => { sonuc('Deneme yarıda kesildi', false, e?.message); bitir(); });
+function sonuc(ad, tamam, ek = '') { if (!tamam) hata++; ozet.push(`${tamam ? '+' : 'OLMADI'} ${ad}`); console.log(`::${tamam ? 'notice' : 'error'} title=Android ${api}::${tamam ? 'TAMAM' : 'OLMADI'}: ${ad} ${String(ek).slice(0, 400).replace(/\n/g, ' | ')}`); }
+
+/* --- sayfanın içinde betik çalıştır --- */
+let soket = null, no = 0;
+const cevaplar = new Map();
+async function baglan(uygun = (u) => u.includes('kidefarapca.com')) {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const pid = kabuk(`pidof ${PAKET}`).trim();
+      adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
+      const L = await (await fetch('http://127.0.0.1:9222/json')).json(), h = L.find((x) => x.type === 'page' && uygun(x.url));
+      if (h) {
+        if (soket) soket.close();
+        soket = new WebSocket(h.webSocketDebuggerUrl.replace(/ws:\/\/[^/]*/, 'ws://127.0.0.1:9222'));
+        await new Promise((r, x) => { soket.onopen = r; soket.onerror = () => x(new Error('soket')); });
+        soket.onmessage = (e) => { const m = JSON.parse(e.data), f = cevaplar.get(m.id); if (f) { cevaplar.delete(m.id); f(m); } };
+        return h.url;
+      }
+    } catch (e) { /* uygulama açılıyor */ }
+    await bekle(1000);
+  }
+  throw new Error('Sayfaya bağlanılamadı');
+}
+async function js(kod, sure = 60000) {
+  const id = ++no;
+  const m = await Promise.race([new Promise((r) => { cevaplar.set(id, r); soket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: kod, awaitPromise: true, returnByValue: true, userGesture: true } })); }),
+    bekle(sure).then(() => { throw new Error('Betik yanıt vermedi: ' + kod.slice(0, 80)); })]);
+  if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description || 'betik hatası');
+  return m.result?.result?.value;
+}
+async function olana(kod, sn) { for (let i = 0; i < sn; i++) { try { const v = await js(kod, 10000); if (v) return v; } catch (e) { /* sayfa değişiyor */ } await bekle(1000); } return null; }
+const cihazVar = () => { try { return adb('get-state').trim() === 'device'; } catch (e) { return false; } };
+async function adim(ad, is) { try { const [t, ek] = await is(); sonuc(ad, t, ek); } catch (e) { if (!cihazVar()) { console.log(`::warning title=Android ${api}::DENENEMEDİ: ${ad} (sanal cihaz kendisi kapandı)`); ozet.push('DENENEMEDİ ' + ad); return bitir(); } sonuc(ad, false, e.message); try { ekran('hata-' + ad.replace(/[^a-z]+/gi, '-').slice(0, 30)); } catch (x) { } } }
+const DURUM = `new Promise(r => KidefAndroid.dinle(o => o.t === 'durum' && r(o)))`;
+const ac = (...ek) => kabuk(`am start -W -n ${ETKINLIK} ${ek.join(' ')}`);
+const kapat = () => kabuk(`am force-stop ${PAKET}`);
+const internet = async (v) => { kabuk(`svc wifi ${v ? 'enable' : 'disable'}; svc data ${v ? 'enable' : 'disable'}`); await bekle(v ? 8000 : 3000); };
+
+adb('install', '-r', '-g', apk);
+kabuk('settings put global window_animation_scale 0');
+ac('--es deneme_rol admin');
+if (+api <= 31) {            // fabrika çıkışı WebView 83 ve 91: köprü yok, yalnız site açılır
+  await adim('Eski WebView: site yine açılır', async () => { await baglan(); const v = await olana(`document.body && document.body.innerText.length > 500 && location.pathname`, 60); await bekle(3000); ekran('1-eski'); return [!!v && !v.includes('uygulama'), v]; });
+  await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
+  bitir();
+}
+await adim('İlk açılışta öğretmen mi öğrenci mi sorulur', async () => { const u = await baglan(); await bekle(1500); ekran('1-secim'); return [u.endsWith('/__uygulama/secim.html') && await js(`document.querySelectorAll('button').length === 3`), u]; });
+await adim('Öğretmen seçilince sitenin giriş penceresi açılır', async () => {
+  await js(`document.querySelector('[data-rol=ogretmen]').click()`); await bekle(3000); await baglan();
+  const v = await olana(`(() => { const p = document.getElementById('login-modal'); return p && getComputedStyle(p).display !== 'none' && (document.querySelector('.active-role') || {}).id; })()`, 60);
+  await bekle(1500); ekran('2-giris'); return [v === 'btn-teacher', v];
+});
+await adim('Site uygulamada olduğunu bilir, tam ekran düğmesi yok, indirme düğmesi var', async () => {
+  const v = await olana(`document.getElementById('kidef-indirme') && JSON.stringify({ u: window.KIDEF_UYGULAMA, dug: getComputedStyle(document.querySelector('.ks-dug[data-ks=tam]')).display })`, 60);
+  const o = JSON.parse(v); return [o.u.android && o.u.girisli === true && o.dug === 'none', v];
+});
+await adim('Site cihaza iner', async () => {
+  let d; const t = Date.now();
+  for (let i = 0; i < 300; i++) { d = await js(DURUM); if (d.paketler[0].hazir || d.hata) break; if (i === 6) ekran('3-site-iniyor'); await bekle(1000); }
+  return [d.paketler[0].hazir, `${Math.round((Date.now() - t) / 1000)} sn, ${Math.round(d.paketler[0].boyut / 1e6)} MB ${d.hata}`];
+});
+await adim('İndirilenler site içinde sekme olarak açılır', async () => {
+  await js(`(document.getElementById('login-modal') || { style: {} }).style.display = 'none', document.getElementById('kidef-indirme').click()`); await bekle(4000); ekran('4-indirilenler');
+  const v = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f ? f.contentDocument.querySelectorAll('.satir[data-paket]').length : 0; })()`); return [v === 8, v + ' satır'];
+});
+await adim('Kitap iner (Arapça 7), yüzde ve hız görünür', async () => {
+  await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); f.contentDocument.querySelector('[data-paket="7"] button').click(); })()`);
+  let d, gorulen = ''; const t = Date.now();
+  for (let i = 0; i < 400; i++) {
+    d = await js(DURUM);
+    if (d.suren === '7' && d.toplam && d.hiz && !/saniyede/.test(gorulen)) {   /* sayfa durumu yarım saniye geriden izler */ gorulen = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f.contentDocument.querySelector('[data-paket="7"] small').textContent; })()`); if (/saniyede/.test(gorulen)) ekran('5-iniyor'); }
+    if (d.paketler.find((p) => p.id === '7').hazir || d.hata) break; await bekle(500);
+  }
+  return [d.paketler.find((p) => p.id === '7').hazir && /saniyede/.test(gorulen), `${Math.round((Date.now() - t) / 1000)} sn; ${gorulen} ${d.hata}`];
+});
+await adim('Ses dosyasında aralık isteği doğru yeri verir', async () => {
+  const v = await js(`(async () => {
+    const t = await (await fetch('/kitap/7-sinif-devlet-2026-2027/veri.js')).text();
+    const u = '/hastane.mp3', H = new Uint8Array(await (await fetch(u)).arrayBuffer());
+    const y = await fetch(u, { headers: { Range: 'bytes=5000-5999' } }), P = new Uint8Array(await y.arrayBuffer());
+    let ayni = P.length > 0; for (let i = 0; i < Math.min(P.length, 1000); i++) if (P[i] !== H[5000 + i]) ayni = false;
+    const s = new Audio(u); await new Promise((r, x) => { s.onloadedmetadata = r; s.onerror = () => x(new Error('ses açılmadı')); });
+    s.currentTime = s.duration * 0.7; await new Promise((r) => { s.onseeked = r; });
+    return JSON.stringify({ kod: y.status, uzun: P.length, ayni, sure: s.duration, yer: s.currentTime / s.duration, veri: t.length > 1000 });
+  })()`); const o = JSON.parse(v); return [o.ayni && o.kod === 206 && o.uzun === 1000 && Math.abs(o.yer - 0.7) < 0.02 && o.veri, v];
+});
+await adim('Sayfanın ürettiği dosya İndirilenler klasörüne iner', async () => {
+  await js(`(() => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([new Uint8Array(900000).fill(65)])); a.href = u; a.download = 'deneme çıktı.pdf'; document.body.append(a); a.click(); URL.revokeObjectURL(u); a.remove(); })()`);
+  await bekle(4000); const v = kabuk('ls -l /sdcard/Download/'); return [/ 900000 .*deneme/.test(v), v];
+});
+await adim('Yazdırma penceresi açılır', async () => {
+  await js(`window.print()`); await bekle(6000); ekran('6-yazdir'); const v = kabuk('dumpsys activity activities | grep -i "ResumedActivity"'); kabuk('input keyevent 4'); await bekle(1500); return [/print/i.test(v), v];
+});
+await adim('Sesli okuma işlevi siteye verilir', async () => [await js(`typeof speechSynthesis.speak === 'function' && speechSynthesis.getVoices().length > 0`)]);
+
+await adim('Menüdeki «İndirmeler ve uygulama» düğmesi görünür ve çalışır', async () => {
+  const v = await js(`(() => { const d = document.getElementById('tab-uygulama'); return d.style.display + ' ' + typeof window.KIDEF_UYGULAMA.uygulamaAc + ' ' + navigator.onLine; })()`); return [v === 'inline-flex function true', v];
+});
+await internet(false); kapat(); ac();
+await adim('İnternetsiz: site açılır', async () => {
+  await baglan(); const v = await olana(`document.querySelector('.ks-cubuk:not([hidden])') && document.body.innerText.length > 500 && !document.querySelector('#acilis:not([hidden])') && document.title`, 60) || await js(`document.title + ' ' + document.body.innerText.length`);
+  await bekle(4000); ekran('7-internetsiz-site'); return [!!v && !/uygulama/.test(await js('location.pathname')), v];
+});
+await adim('İnternetsiz: site «İnternet yok» göstergesini çıkarır', async () => { const v = await olana(`(document.getElementById('kcdDurum') || {}).textContent`, 15); return [v === 'İnternet yok' && await js('navigator.onLine') === false, v]; });
+await adim('İnternetsiz: kitap açılır', async () => {
+  await js(`location.href = '/kitap/7-sinif-devlet-2026-2027/index.html'`); await bekle(3000); await baglan();
+  const v = await olana(`(() => { const R = [...document.images].filter(x => /materyal|sayfa/.test(x.currentSrc || x.src)), T = R.filter(x => x.complete && x.naturalWidth > 100); return T.length ? T.length + '/' + R.length + ' sayfa resmi, yazı tipi ' + document.fonts.size : ''; })()`, 40);
+  await bekle(2500); ekran('8-internetsiz-kitap'); return [!!v, v || await js('document.title + document.body.innerText.slice(0,200)')];
+});
+
+kapat(); await internet(true);
+const TERCIH = `/data/data/${PAKET}/shared_prefs/kayit.xml`;
+await adim('Bir ay dolunca giriş silinir, kitap kapanır', async () => {
+  ac(); await baglan(); await olana(`document.readyState === 'complete'`, 60);
+  await js(`localStorage.setItem('firebase:authUser:deneme:[DEFAULT]', '{}')`); await bekle(2000); kapat();
+  const x = kabuk(`run-as ${PAKET} cat ${TERCIH}`), eski = Date.now() - 31 * 864e5;
+  if (!/name="giris"/.test(x)) throw new Error('giriş kaydı yok: ' + x);
+  fs.writeFileSync('kayit.xml', x.replace(/(name="giris" value=")\d+/, `$1${eski}`)); adb('push', 'kayit.xml', '/data/local/tmp/kayit.xml'); kabuk(`chmod 644 /data/local/tmp/kayit.xml; run-as ${PAKET} cp /data/local/tmp/kayit.xml ${TERCIH}`);
+  ac(); await baglan(); await bekle(6000);
+  const v = await js(`(async () => { const d = await ${DURUM}; return JSON.stringify({ kalan: localStorage.getItem('firebase:authUser:deneme:[DEFAULT]'), girisli: d.girisli, izin: d.paketler[2].izin }); })()`), o = JSON.parse(v);
+  return [o.kalan === null && !o.girisli && !o.izin, v];
+});
+await adim('Öğretmen hesabında kitap indirme kapalı, site açık', async () => {
+  kapat(); ac('--es deneme_rol teacher'); await baglan(); await olana(`document.readyState === 'complete'`, 60);
+  const d = await js(`(async () => { KidefAndroid.yolla({ t: 'indir', id: '5' }); await new Promise(r => setTimeout(r, 1500)); return ${DURUM}; })()`); return [!d.paketler[1].istendi && !d.paketler[1].izin && d.paketler[0].izin, JSON.stringify(d.paketler[1])];
+});
+await adim('Geri tuşu uygulamayı kapatmaz', async () => { kabuk('input keyevent 4; input keyevent 4; input keyevent 4'); await bekle(1500); return [!!kabuk(`pidof ${PAKET}`).trim()]; });
+await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
+/* En sonda: yazılımla çizen sanal cihaz kitabı yan çevirirken bazen kendisi kapanıyor. */
+await adim('Yan çevirince kitap ekranı doldurur', async () => {
+  kapat(); ac('--es deneme_rol admin'); await baglan(); await olana(`document.readyState === 'complete'`, 60);
+  await js(`location.href = '/kitap/7-sinif-devlet-2026-2027/index.html'`); await bekle(8000);
+  kabuk('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await bekle(5000); await baglan(); ekran('9-yan');
+  return [await js('innerWidth > innerHeight'), await js('innerWidth + "x" + innerHeight')];
+});
+bitir();

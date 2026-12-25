@@ -1,0 +1,174 @@
+package com.kidefarapca.uygulama;
+
+import static org.junit.Assert.*;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** İndirme deposu, GitHub'ı taklit eden yerel bir sunucuyla. */
+public class DepoTest {
+    @Rule public TemporaryFolder klasor = new TemporaryFolder();
+    private ServerSocket s;
+    private final Map<String, Map<String, String>> depolar = new HashMap<>();     // depo → yol → içerik
+    private final Map<String, Integer> surum = new HashMap<>();
+    private final AtomicInteger inenDosya = new AtomicInteger();
+    private volatile String bozuk = "";
+    private Depo d;
+
+    private static final Depo.Izle SESSIZ = new Depo.Izle() {
+        @Override public void ilerledi(long i, long t) { }
+        @Override public boolean iptalMi() { return false; }
+    };
+    private static String ozet(String v) {
+        return Depo.onalti(Depo.sha1().digest(("blob " + v.getBytes(StandardCharsets.UTF_8).length + "\0" + v).getBytes(StandardCharsets.UTF_8)));
+    }
+    private String commit(String depo) { return String.format("%040x", surum.get(depo) + depo.hashCode() * 1000L & 0xffffffffffL); }
+    private void koy(String depo, String yol, String v) { depolar.computeIfAbsent(depo, k -> new TreeMap<>()).put(yol, v); surum.merge(depo, 1, Integer::sum); }
+
+    @Before public void kur() throws IOException {
+        s = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        Thread t = new Thread(() -> {
+            while (!s.isClosed()) try { Socket x = s.accept(); new Thread(() -> yanitla(x)).start(); } catch (IOException e) { return; }
+        });
+        t.setDaemon(true); t.start();
+        koy("kidefarapca.com", "index.html", "ana");
+        koy("kidefarapca.com", "sistem/bos.js", "");
+        koy("kidefarapca.com", "hesap/ş arka.js", "ş");
+        koy("kidefarapca.com", "firestore.rules", "gizli");
+        koy("kidefarapca.com", "uygulama-android/x.html", "x");
+        koy("kidefarapca.com", "kitap/kapaklar/5.webp", "kapak");
+        koy("kidefarapca.com", "kitap/5-sinif-2026-2027/index.html", "kitap5");
+        koy("kidefarapca.com", "kitapetkinlikleri/5/e1/index.html", "etkinlik5");
+        koy("kidefarapca.com", "kitap/6-sinif-2026-2027/index.html", "kitap6");
+        koy("kidefarapca-materyal-8", "5-sinif-2026-2027/s1.webp", "sayfa1");
+        koy("kidefarapca-materyal-8", "8-sinif-2026-2027/s1.webp", "sekiz");
+        d = yeni();
+    }
+    /** İstek başına bir bağlantı. */
+    private void yanitla(Socket x) {
+        try (Socket k = x; BufferedReader g = new BufferedReader(new InputStreamReader(k.getInputStream(), StandardCharsets.UTF_8)); OutputStream c = k.getOutputStream()) {
+            String[] p = Depo.yolCoz(g.readLine().split(" ")[1]).split("/", 5);       // /tür/depo/sürüm/yol
+            for (String l; (l = g.readLine()) != null && !l.isEmpty(); ) { }
+            String v = null;
+            Map<String, String> D = depolar.get(p[2]);
+            if (p[1].equals("surum")) v = "001e# service\n" + commit(p[2]) + " refs/heads/main\n";
+            else if (p[1].equals("agac")) {
+                JSONArray L = new JSONArray();
+                for (Map.Entry<String, String> e : D.entrySet()) L.put(new JSONObject().put("type", "blob").put("path", e.getKey()).put("sha", ozet(e.getValue())).put("size", e.getValue().getBytes(StandardCharsets.UTF_8).length));
+                v = new JSONObject().put("tree", L).toString();
+            } else if (p[1].equals("ham")) { v = D.get(p[4]); inenDosya.incrementAndGet(); if (p[4].equals(bozuk)) v = "yarım"; }
+            byte[] b = v == null ? new byte[0] : v.getBytes(StandardCharsets.UTF_8);
+            c.write(("HTTP/1.1 " + (v == null ? "404 Yok" : "200 OK") + "\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            c.write(b);
+        } catch (IOException | org.json.JSONException e) { throw new IllegalStateException(e); }
+    }
+    private Depo yeni() {
+        Depo y = new Depo(new File(klasor.getRoot(), "depo"));
+        String a = "http://127.0.0.1:" + s.getLocalPort();
+        y.surumAdresi = a + "/surum/%s"; y.agacAdresi = a + "/agac/%s/%s"; y.dosyaAdresleri = new String[] { a + "/ham/%s/%s/%s" }; y.bekle = 1;
+        return y;
+    }
+    @After public void kapat() throws IOException { s.close(); }
+    private String oku(String yol) throws IOException { File f = d.bul(yol); return f == null ? null : new String(Depo.oku(f), StandardCharsets.UTF_8); }
+
+    @Test public void siteVeKitapAyriIner() throws IOException {
+        assertEquals(Collections.singletonList("site"), d.esitle(Collections.singleton("site"), SESSIZ));
+        assertEquals("ana", oku("/"));
+        assertEquals("", oku("/sistem/bos.js"));
+        assertEquals("ş", oku("/hesap/ş arka.js"));
+        assertEquals("kapak", oku("/kitap/kapaklar/5.webp"));
+        assertNull(oku("/firestore.rules"));
+        assertNull(oku("/uygulama-android/x.html"));
+        assertNull(oku("/kitap/5-sinif-2026-2027/index.html"));
+        d.esitle(Collections.singleton("5"), SESSIZ);
+        assertEquals("kitap5", oku("/kitap/5-sinif-2026-2027/"));
+        assertEquals("etkinlik5", oku("/kitapetkinlikleri/5/e1/index.html"));
+        assertEquals("sayfa1", oku("/kidefarapca-materyal-8/5-sinif-2026-2027/s1.webp"));
+        assertNull(oku("/kidefarapca-materyal-8/8-sinif-2026-2027/s1.webp"));
+        assertNull(oku("/kitap/6-sinif-2026-2027/index.html"));
+    }
+    @Test public void yalnizDegisenIner() throws IOException {
+        d.esitle(Arrays.asList("site", "5"), SESSIZ);
+        inenDosya.set(0);
+        assertTrue(d.esitle(Arrays.asList("site", "5"), SESSIZ).isEmpty());
+        assertEquals(0, inenDosya.get());
+        koy("kidefarapca.com", "kitap/5-sinif-2026-2027/index.html", "kitap5 yeni");
+        assertEquals(Collections.singletonList("5"), d.esitle(Arrays.asList("site", "5"), SESSIZ));
+        assertEquals(1, inenDosya.get());
+        assertEquals("kitap5 yeni", oku("/kitap/5-sinif-2026-2027/index.html"));
+        d = yeni();                                                  // uygulama kapanıp açıldı
+        d.temizle();
+        assertEquals("kitap5 yeni", oku("/kitap/5-sinif-2026-2027/index.html"));
+        assertTrue(d.esitle(Arrays.asList("site", "5"), SESSIZ).isEmpty());
+    }
+    @Test public void yarimInenAcikKitabiBozmaz() throws IOException {
+        d.esitle(Collections.singleton("5"), SESSIZ);
+        koy("kidefarapca.com", "kitap/5-sinif-2026-2027/index.html", "kitap5 yeni");
+        koy("kidefarapca.com", "kitapetkinlikleri/5/e1/index.html", "etkinlik5 yeni");
+        bozuk = "kitapetkinlikleri/5/e1/index.html";
+        try { d.esitle(Collections.singleton("5"), SESSIZ); fail(); } catch (IOException e) { assertTrue(e.getMessage().contains("bozuk")); }
+        assertEquals("kitap5", oku("/kitap/5-sinif-2026-2027/index.html"));
+        assertEquals("etkinlik5", oku("/kitapetkinlikleri/5/e1/index.html"));
+        bozuk = "";
+        d.esitle(Collections.singleton("5"), SESSIZ);
+        assertEquals("etkinlik5 yeni", oku("/kitapetkinlikleri/5/e1/index.html"));
+    }
+    @Test public void iptalVeSilme() throws IOException {
+        try { d.esitle(Collections.singleton("5"), new Depo.Izle() { @Override public void ilerledi(long i, long t) { } @Override public boolean iptalMi() { return true; } }); fail(); } catch (Depo.Iptal e) { /* beklenen */ }
+        assertNull(d.liste("5"));
+        d.esitle(Arrays.asList("site", "5"), SESSIZ);
+        d.sil("5"); d.temizle();
+        assertNull(oku("/kitap/5-sinif-2026-2027/index.html"));
+        assertEquals("ana", oku("/index.html"));
+        assertNull(yeni().liste("5"));
+    }
+    @Test public void ilerlemeToplamaUlasir() throws IOException {
+        long[] son = new long[2];
+        d.esitle(Collections.singleton("5"), new Depo.Izle() { @Override public synchronized void ilerledi(long i, long t) { son[0] = Math.max(son[0], i); son[1] = t; } @Override public boolean iptalMi() { return false; } });
+        assertEquals(son[1], son[0]);
+        assertEquals(d.liste("5").boyut, son[1]);
+    }
+    @Test public void araliklar() {
+        assertArrayEquals(new long[] { 10, 99 }, Aralik.coz("bytes=10-", 100));
+        assertArrayEquals(new long[] { 90, 99 }, Aralik.coz("bytes=-10", 100));
+        assertArrayEquals(new long[] { 0, 99 }, Aralik.coz("bytes=0-500", 100));
+        for (String x : new String[] { null, "", "bytes=-", "bytes=100-", "bytes=1-2,5-6" }) assertNull(x, Aralik.coz(x, 100));
+    }
+    @Test public void aylikGirisVeHak() {
+        long g = 1_000_000_000_000L, gun = 864L * 100_000;
+        assertFalse(Hak.sureDoldu(g, g + 29 * gun, 0));
+        assertTrue(Hak.sureDoldu(g, g + 30 * gun, 0));
+        assertTrue("saat geri alınsa da", Hak.sureDoldu(g, g, g + 30 * gun));
+        assertFalse("giriş yok", Hak.sureDoldu(0, g, 0));
+        assertEquals(1, Hak.kalanGun(g, g + 29 * gun, 0));
+        assertTrue(Hak.indirebilir("admin"));
+        assertFalse(Hak.indirebilir("teacher"));
+        assertFalse(Hak.indirebilir(""));
+    }
+    @Test public void kitapYollariHakIster() {
+        for (String y : new String[] { "/kitap/5-sinif-2026-2027/index.html", "/kitapetkinlikleri/5/a.js", "/kidefarapca-materyal-8/x" }) assertTrue(y, Paketler.kitapMi(y));
+        for (String y : new String[] { "/index.html", "/kitap/kapaklar/5.webp", "/kitap/izle.html" }) assertFalse(y, Paketler.kitapMi(y));
+    }
+    @Test public void adresKodlama() { assertEquals("a%20b/%C5%9F.js", Depo.kodla("a b/ş.js")); assertEquals("a+b ş", Depo.yolCoz("a+b%20%C5%9F")); }
+}
