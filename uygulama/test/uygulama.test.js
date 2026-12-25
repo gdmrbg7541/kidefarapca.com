@@ -318,3 +318,17 @@ test('kendiliğinden inen güncelleme iptal edilemez, istenen indirme edilir', a
   const arka = L.yap('site', 'Site', true, sur); await null; L.iptal('site'); await arka;
   const elle = L.yap('site', 'Site', false, sur); await null; assert.equal(L.ozet()[0].arka, false); L.iptal('site'); await assert.rejects(elle);
 });
+
+test('simge: sekiz seçeneğin dosyaları uygulamada ve sitede var, Pardus kaydında yalnız simge değişir', () => {
+  const Module = require('module'), yukle = Module._load;
+  Module._load = function (ad, ...x) { return ad === 'electron' ? { app: { getPath: () => os.tmpdir(), isPackaged: false }, shell: {} } : yukle.call(this, ad, ...x); };
+  let S;
+  try { S = require('../src/simge'); } finally { Module._load = yukle; }
+  assert.equal(S.SIMGELER.length, 8);
+  for (const ad of S.SIMGELER) {
+    assert.equal(fs.readFileSync(S.resim(ad)).toString('latin1', 1, 4), 'PNG');
+    assert.equal(fs.readFileSync(S.resim(ad).replace('.png', '.ico')).readUInt16LE(2), 1);
+  }
+  assert.throws(() => S.sec('../x'));
+  assert.equal(S.masaustuKaydi('[Desktop Entry]\nIcon=kidef-arapca\nExec=/opt/x %U\n', '/a/$&.png'), '[Desktop Entry]\nIcon=/a/$&.png\nExec=/opt/x %U\n');
+});

@@ -23,11 +23,14 @@ function guvenli(kok, yol) {
   if (tam !== kok && !tam.startsWith(kok + path.sep)) throw new Error('Geçersiz dosya yolu: ' + yol);
   return tam;
 }
+/* Biri düşerse sıra durur ama süren öbür işler beklenir: iptalden sonra silinen klasörü geç kalan iş yeniden açmasın */
 async function sirala(isler, ayni, yap) {
   const kuyruk = isler.slice();
-  await Promise.all(Array.from({ length: Math.min(ayni, kuyruk.length) }, async () => {
-    while (kuyruk.length) await yap(kuyruk.shift());
+  const L = await Promise.allSettled(Array.from({ length: Math.min(ayni, kuyruk.length) }, async () => {
+    try { while (kuyruk.length) await yap(kuyruk.shift()); } catch (e) { kuyruk.length = 0; throw e; }
   }));
+  const dusen = L.find((x) => x.status === 'rejected');
+  if (dusen) throw dusen.reason;
 }
 async function tasi(a, b) {
   await fsp.mkdir(path.dirname(b), { recursive: true });
@@ -170,6 +173,7 @@ class Kitaplik {
   async _dosyaIndir(depo, surum, d, hedef, sinyal) {
     const yol = d.yol.split('/').map(encodeURIComponent).join('/');
     await fsp.mkdir(path.dirname(hedef), { recursive: true });
+    sinyal.throwIfAborted();                             // klasör açılırken iptal edilmiş olabilir
     let hata;
     for (const url of [`https://raw.githubusercontent.com/${SAHIP}/${depo}/${surum}/${yol}`, `https://${SAHIP}.github.io/${depo}/${yol}`]) {
       try {
