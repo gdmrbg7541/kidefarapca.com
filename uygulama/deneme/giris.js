@@ -41,13 +41,14 @@ function cek(ad) {
       await giris.waitForFunction(() => window.KIDEF_UYGULAMA && window.KIDEF_UYGULAMA.girisli && window.firebase && firebase.auth && firebase.apps.length && firebase.auth().currentUser && !document.getElementById('acilis'), null, { timeout: 60000 });
       console.log(`${tur}. giriş tamam`); await dur(3000); cek('site');
       if (tur === 4) break;
+      if (await giris.evaluate(() => { const c = document.getElementById('kdCekmece'); return !!c && c.contains(document.getElementById('logout-btn')); })) { await bas(giris, '#kdMenuTus'); await dur(900); }   // dar ekranda yan menüde
       await bas(giris, '#logout-btn'); await dur(800); cek('cikis');
       const dugme = tur === 2 ? '.cih-tus.cih-hepsi' : '.cih-tus:not(.cih-hepsi)';
       await bas(giris, dugme);
     }
     console.log('SONUÇ: tamam'); process.exit(0);
   } catch (e) {
-    cek('hata'); console.log('SONUÇ: HATA', e.message.slice(0, 400));
+    cek('hata'); if (win) console.log(ps(`Add-Type -AssemblyName System.Drawing; $f=Get-ChildItem '${path.resolve(RESIM)}\\*hata.png' | Select-Object -Last 1; $i=[System.Drawing.Image]::FromFile($f.FullName); $k=New-Object System.Drawing.Bitmap $i,([int]($i.Width/2)),([int]($i.Height/2)); $m=New-Object IO.MemoryStream; $k.Save($m,[System.Drawing.Imaging.ImageFormat]::Jpeg); 'RESIM:'+[Convert]::ToBase64String($m.ToArray())`)); console.log('SONUÇ: HATA', e.message.slice(0, 400));
     for (const p of a.windows()) if (!p.isClosed()) console.log(p.url(), JSON.stringify(await p.evaluate(() => document.body.innerText.slice(0, 300)).catch(() => '')));
     process.exit(1);
   }
