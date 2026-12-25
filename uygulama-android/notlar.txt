@@ -1,2 +1,2 @@
-Yeni uygulama simgesi: Harf Kapısı
-Sekiz simgeden birini profilinden seç
+Sitedeki değişiklikler uygulama açıkken kendiliğinden geliyor
+Giriş kutusu açılış canlandırmasını beklemeden açılıyor

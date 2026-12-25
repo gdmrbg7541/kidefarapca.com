@@ -34,6 +34,8 @@ public class DepoTest {
     private final Map<String, Integer> surum = new HashMap<>();
     private final AtomicInteger inenDosya = new AtomicInteger(), inenAgac = new AtomicInteger();
     private volatile String bozuk = "";
+    private volatile boolean liste, listeEski;
+    private static final String LISTE = "abcdef0123456789abcdef0123456789abcdef01";
     private Depo d;
 
     private static final Depo.Izle SESSIZ = new Depo.Izle() {
@@ -73,12 +75,12 @@ public class DepoTest {
             for (String l; (l = g.readLine()) != null && !l.isEmpty(); ) { }
             String v = null;
             Map<String, String> D = depolar.get(p[2]);
-            if (p[1].equals("surum")) v = "001e# service\n" + commit(p[2]) + " refs/heads/main\n";
-            else if (p[1].equals("agac")) {
-                inenAgac.incrementAndGet();
+            if (p[1].equals("surum")) v = "001e# service\n" + commit(p[2]) + " refs/heads/main\n" + (liste ? "0067" + LISTE + " refs/kidef/liste/" + commit(p[2]) + "\n" : "");
+            else if (p[1].equals("agac") || p[1].equals("ham") && p[3].equals(LISTE)) {
+                if (p[1].equals("agac")) inenAgac.incrementAndGet();
                 JSONArray L = new JSONArray();
                 for (Map.Entry<String, String> e : D.entrySet()) L.put(new JSONObject().put("type", "blob").put("path", e.getKey()).put("sha", ozet(e.getValue())).put("size", e.getValue().getBytes(StandardCharsets.UTF_8).length));
-                v = new JSONObject().put("tree", L).toString();
+                v = new JSONObject().put("commit", listeEski ? "eski" : commit(p[2])).put("tree", L).toString();
             } else if (p[1].equals("ham")) { v = D.get(p[4]); inenDosya.incrementAndGet(); if (p[4].equals(bozuk)) v = "yarım"; }
             byte[] b = v == null ? new byte[0] : v.getBytes(StandardCharsets.UTF_8);
             c.write(("HTTP/1.1 " + (v == null ? "404 Yok" : "200 OK") + "\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
@@ -123,6 +125,19 @@ public class DepoTest {
         d.temizle();
         assertEquals("kitap5 yeni", oku("/kitap/5-sinif-2026-2027/index.html"));
         assertTrue(d.esitle(Arrays.asList("site", "k5"), SESSIZ).isEmpty());
+    }
+    @Test public void hazirListeVarsaApiyeSorulmaz() throws IOException {
+        liste = true;
+        d.esitle(Arrays.asList("site", "k5"), SESSIZ);
+        koy("kidefarapca.com", "index.html", "ana yeni");
+        assertEquals(Collections.singletonList("site"), d.esitle(Arrays.asList("site", "k5"), SESSIZ));
+        assertEquals("ana yeni", oku("/"));
+        assertEquals(0, inenAgac.get());
+        listeEski = true;                                            // başka sürümün listesi kullanılmaz, API'ye dönülür
+        koy("kidefarapca.com", "index.html", "ana son");
+        d.esitle(Collections.singleton("site"), SESSIZ);
+        assertEquals("ana son", oku("/"));
+        assertEquals(1, inenAgac.get());
     }
     @Test public void yarimInenAcikKitabiBozmaz() throws IOException {
         d.esitle(Collections.singleton("k5"), SESSIZ);

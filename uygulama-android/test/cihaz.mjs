@@ -55,7 +55,7 @@ const kapat = () => kabuk(`am force-stop ${PAKET}`);
 const internet = async (v) => { kabuk(`svc wifi ${v ? 'enable' : 'disable'}; svc data ${v ? 'enable' : 'disable'}`); await bekle(v ? 8000 : 3000); };
 
 adb('install', '-r', '-g', apk);
-kabuk('settings put global window_animation_scale 0');
+kabuk('settings put global window_animation_scale 0; settings put global hide_error_dialogs 1');      // sanal cihazın ana ekranı donunca açılan «yanıt vermiyor» penceresi tuşları yutuyordu
 if (+api > 31) await internet(false);          // ilk açılış internetsiz: bağlantı gelince kendiliğinden açılmalı
 ac('--es deneme_rol admin');
 if (+api > 31) { await bekle(4000); await internet(true); }
@@ -121,6 +121,12 @@ await adim('Sesli okuma işlevi siteye verilir', async () => [await js(`typeof s
 await adim('Menüdeki «İndirmeler ve uygulama» düğmesi görünür ve çalışır', async () => {
   const v = await js(`(() => { const d = document.getElementById('tab-uygulama'); return d.style.display + ' ' + typeof window.KIDEF_UYGULAMA.uygulamaAc + ' ' + navigator.onLine; })()`); return [v === 'inline-flex function true', v];
 });
+await adim('Açıkken depolar aralıklı denetlenir, arkadayken durur', async () => {
+  const say = () => (adb('logcat', '-d', '-s', 'Kidef').match(/Denetlendi/g) || []).length;
+  kapat(); ac('--es deneme_rol admin --el deneme_ara 3000'); await baglan(); await bekle(6000); const a = say(); await bekle(20000); const b = say();
+  kabuk('input keyevent 3'); await bekle(8000); const c = say(); await bekle(10000); const d = say();
+  return [b - a >= 2 && d === c, `açık ${a} -> ${b}, arkada ${c} -> ${d}; ${(await (async () => { ac(); await baglan(); return js(DURUM); })()).hata}`];
+});
 await internet(false); kapat(); ac();
 await adim('İnternetsiz: site açılır', async () => {
   await baglan(); const v = await olana(`document.querySelector('.ks-cubuk:not([hidden])') && document.body.innerText.length > 500 && !document.querySelector('#acilis:not([hidden])') && document.title`, 60) || await js(`document.title + ' ' + document.body.innerText.length`);
@@ -157,6 +163,7 @@ await adim('Seçilen simge ana ekrana geçer, uygulama yine açılır', async ()
   return [/Simge_kapi$/.test(once) && /Simge_dad$/.test(sonra) && !!kabuk(`pidof ${PAKET}`).trim(), `${once} > ${sonra}`];
 });
 await adim('Geri tuşu uygulamayı kapatmaz', async () => { kabuk('input keyevent 4; input keyevent 4; input keyevent 4'); await bekle(1500); return [!!kabuk(`pidof ${PAKET}`).trim()]; });
+await adim('Uygulama donmadı', async () => { const v = adb('logcat', '-d', '-b', 'events', '-s', 'am_anr'); return [!v.includes(PAKET), v.slice(-600)]; });
 await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
 await adim('Uygulamanın yeni sürümü basmadan inmez; basınca iner ve kurulur', async () => {
   const D = fs.readFileSync(apk), sha256 = createHash('sha256').update(D).digest('hex'); let inen = 0;
