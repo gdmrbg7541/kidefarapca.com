@@ -1936,8 +1936,7 @@ window.llSinifSeviyeNo = llSinifSeviyeNo;
 
 /* Seviye kur: metin bir rakam (5) ya da yazılan ad ("5-A", "Hazırlık").
    Tanınan numarada seviye «N. sınıf» adıyla kurulur; aynı kurumda o numaralı
-   seviye varsa ona eklenir. Şube yazıldıysa «5A» sınıfı da açılır. Okul
-   penceresinde şube harfleri satırı açık gelir (_llHizliLid). */
+   seviye varsa ona eklenir. Şube yazıldıysa «5A» sınıfı da açılır. */
 function llSeviyeKur(kId, metin) {
     if (typeof data === 'undefined' || !data) return null;
     if (!data.levels) data.levels = {};
@@ -1968,7 +1967,6 @@ function llSeviyeKur(kId, metin) {
         Object.keys(lvl.classes).forEach(function (c) { if (!cId && sade(lvl.classes[c].name) === sade(cad)) cId = c; });
         if (!cId) { cId = 'C' + Date.now(); lvl.classes[cId] = { name: cad, students: [] }; }
     }
-    if (t.no) window._llHizliLid = lId;
     try { save(); } catch (e) { }
     return { lId: lId, cId: cId, no: t.no, sube: t.sube, yeni: yeni };
 }
@@ -2426,7 +2424,7 @@ function addLevel(oncedenKurum) {
         if (!k) {
             k = document.createElement('div');
             k.id = 'llArsivModal';
-            k.setAttribute('style', 'display:none; position:fixed; inset:0; z-index:10070; background:rgba(0,0,0,.55);' +
+            k.setAttribute('style', 'display:none; position:fixed; inset:0; z-index:10090; background:rgba(0,0,0,.55);' +
                 'backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:16px;');
             k.innerHTML = '<div style="background:#fff; width:100%; max-width:620px; max-height:84vh; border-radius:16px;' +
                 'overflow:hidden; display:flex; flex-direction:column;">' +
@@ -3926,70 +3924,19 @@ function behKacis(s) {
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-// 1. Ayar Penceresini Açan Ana Fonksiyon
-/* odak: 'hw' | 'ex' | 'kura' | 'beh' — sekmedeki ayar düğmesinden gelince
-   ilgili kart öne çıkar (bk. llAyarAc). Boş bırakılırsa pencere normal açılır. */
-/* cId (25.12.2026): pencere bir şubeden açıldıysa o sınıfın ayarları en üstte, seviye ayarları altında. */
-function openLvlConfig(lId, odak, cId) {
-    curLId = lId;
+/* NOT AYARLARI TEK YERDE (25.12.2026): ödev, sınav, kura ve davranış kartları hem ayar penceresinde (openLvlConfig) hem
+   okulun akordiyonunda (sistem/okulayar.js) aynı üç işlevle kurulur; ikisi aynı anda sayfada bulunmaz (id'ler ortak). */
+function lvlHazirla(lId) {
     const lvl = data.levels[lId];
-    if (!lvl) return;
-    const sinif = (cId && lvl.classes && lvl.classes[cId]) || null;
-    window._lvlSinif = sinif ? cId : null;
-    lvlBekle(lId, window._lvlSinif);
-
-    llGovdeyeAl('lvlModal');   /* profilden acilinca da gorunsun (gizli bolumden cikar) */
-    const modal = document.getElementById('lvlModal');
-    if (!modal) return;
-
-    // 1. Veri Yapısı Kontrolü (Eğer yoksa varsayılanları ata)
+    // Veri yapısı kontrolü (eğer yoksa varsayılanları ata)
     if (!lvl.config) lvl.config = {};
     if (!lvl.config.hw) lvl.config.hw = [{n: '1. Ödev', w: 25}, {n: '2. Ödev', w: 25}, {n: '3. Ödev', w: 25}, {n: '4. Ödev', w: 25}];
     if (!lvl.config.ex) lvl.config.ex = [{n: 'Dinleme', w: 25}, {n: 'Konuşma', w: 25}, {n: 'Yazılı', w: 50}];
     if (!lvl.config.kura) lvl.config.kura = [{n: 'Konuşma'}, {n: 'Yazma'}, {n: 'Okuma'}, {n: 'Vezin'}, {n: 'Sözlük'}, {n: 'Tercüme'}];
-    const beh = behAyar(lId);
-
-    // Pencere artık ekranın %80'ini kaplıyor: başlık + kaydırılan gövde + alt bar
-    modal.style.display = 'flex';
-
-    // Modal içeriğini her açılışta sıfırdan ve düzenli bir yapıyla kuralım
-    modal.innerHTML = `
-        <div class="lvl-bas">
-            <div>
-                <h3>${llIcon('ayar')} ${sinif ? 'Sınıf ve Seviye Ayarları' : 'Seviye Ayarları'}</h3>
-                <div class="lvl-ad" id="lvlBasAd">${behKacis((sinif ? sinif.name + ' · ' : '') + (lvl.name || ''))}</div>
-            </div>
-            <button class="lvl-kapat" onclick="lvlKapat()" title="Kapat">&times;</button>
-        </div>
-
-        <div class="lvl-govde">
-            ${sinif ? `
-            <div class="lvl-kart lvl-kimlik" id="lvlKartSinif">
-                <h4>${llIcon('sinif')} Sınıf: <span id="lvlSinifBas">${behKacis(sinif.name)}</span></h4>
-                <div class="lvl-ad-satir">
-                    <label for="lvlSinifAd">Sınıfın adı</label>
-                    <input type="text" id="lvlSinifAd" value="${behKacis(sinif.name)}" autocomplete="off"
-                        onkeydown="if(event.key==='Enter'){event.preventDefault();lvlSinifAdKaydet();}">
-                    <button type="button" class="lvl-islem" onclick="lvlSinifAdKaydet()">${llIcon('kalem')} Adı Değiştir</button>
-                </div>
-                <div class="lvl-islemler">
-                    <button type="button" class="lvl-islem" onclick="sinifArsivle('${lId}','${cId}')">${llIcon('klasor')} Arşivle</button>
-                    <button type="button" class="lvl-islem sil" onclick="deleteClass('${lId}','${cId}')">${llIcon('cop')} Sınıfı Sil</button>
-                </div>
-            </div>
-            <div class="lvl-ayrac"><span>Seviye ayarları: ${behKacis(lvl.name || '')}</span></div>` : ''}
-            <div class="lvl-kart lvl-kimlik" id="lvlKartSeviye">
-                <div class="lvl-ad-satir">
-                    <label for="lvlSeviyeAd">Seviyenin adı</label>
-                    <input type="text" id="lvlSeviyeAd" value="${behKacis(lvl.name || '')}" autocomplete="off">
-                    <button type="button" class="lvl-islem sil" onclick="deleteLevel('${lId}')">${llIcon('cop')} Seviyeyi Sil</button>
-                </div>
-            </div>
-            <div class="lvl-bilgi">
-                <div style="font-weight: bold; margin-bottom: 3px;">${llIcon('duyuru')} Kapsam Bilgilendirmesi:</div>
-                Bu seviyede yapacağınız isim ve ağırlık (%) değişiklikleri, bu seviyeye bağlı <strong>tüm sınıflarda</strong> otomatik olarak güncellenir. Değişiklikler Ödev, Sınav ve Kura sekmelerinin tamamını etkiler.
-            </div>
-
+    return behAyar(lId);
+}
+function lvlIzgara(beh) {
+    return `
             <div class="lvl-izgara">
                 <div class="lvl-kart" id="lvlKartHw">
                     <h4>${llIcon('kitap')} Ödevler (Ağırlık %)</h4>
@@ -4060,16 +4007,9 @@ function openLvlConfig(lId, odak, cId) {
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <div class="lvl-alt">
-            <span class="lvl-not">* Tüm sınıflar ve sekmeler güncellenecektir.</span>
-            <button class="lvl-iptal" onclick="lvlKapat()">İptal</button>
-            <button class="lvl-kaydet" onclick="saveLvlConfig()">Değişiklikleri Kaydet</button>
-        </div>
-    `;
-
+            </div>`;
+}
+function lvlDoldur(lvl, beh) {
     // 2. Ödevleri yükle
     lvl.config.hw.forEach(item => addConfigRowWithData('hw', item.n, item.w));
     llHwToplamGuncelle();   // ağırlık toplamı göstergesini kur (tek ödev → otomatik 100)
@@ -4085,6 +4025,78 @@ function openLvlConfig(lId, odak, cId) {
     // 5. Davranış sebep başlıklarını yükle
     beh.arti.forEach(t => behSebepSatiri('arti', t));
     beh.eksi.forEach(t => behSebepSatiri('eksi', t));
+}
+
+// 1. Ayar Penceresini Açan Ana Fonksiyon
+/* odak: 'hw' | 'ex' | 'kura' | 'beh' — sekmedeki ayar düğmesinden gelince
+   ilgili kart öne çıkar (bk. llAyarAc). Boş bırakılırsa pencere normal açılır. */
+/* cId (25.12.2026): pencere bir şubeden açıldıysa o sınıfın ayarları en üstte, seviye ayarları altında. */
+function openLvlConfig(lId, odak, cId) {
+    curLId = lId;
+    const lvl = data.levels[lId];
+    if (!lvl) return;
+    const sinif = (cId && lvl.classes && lvl.classes[cId]) || null;
+    window._lvlSinif = sinif ? cId : null;
+    lvlBekle(lId, window._lvlSinif);
+
+    llGovdeyeAl('lvlModal');   /* profilden acilinca da gorunsun (gizli bolumden cikar) */
+    const modal = document.getElementById('lvlModal');
+    if (!modal) return;
+
+    const beh = lvlHazirla(lId);
+
+    // Pencere artık ekranın %80'ini kaplıyor: başlık + kaydırılan gövde + alt bar
+    modal.style.display = 'flex';
+
+    // Modal içeriğini her açılışta sıfırdan ve düzenli bir yapıyla kuralım
+    modal.innerHTML = `
+        <div class="lvl-bas">
+            <div>
+                <h3>${llIcon('ayar')} ${sinif ? 'Sınıf ve Seviye Ayarları' : 'Seviye Ayarları'}</h3>
+                <div class="lvl-ad" id="lvlBasAd">${behKacis((sinif ? sinif.name + ' · ' : '') + (lvl.name || ''))}</div>
+            </div>
+            <button class="lvl-kapat" onclick="lvlKapat()" title="Kapat">&times;</button>
+        </div>
+
+        <div class="lvl-govde">
+            ${sinif ? `
+            <div class="lvl-kart lvl-kimlik" id="lvlKartSinif">
+                <h4>${llIcon('sinif')} Sınıf: <span id="lvlSinifBas">${behKacis(sinif.name)}</span></h4>
+                <div class="lvl-ad-satir">
+                    <label for="lvlSinifAd">Sınıfın adı</label>
+                    <input type="text" id="lvlSinifAd" value="${behKacis(sinif.name)}" autocomplete="off"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();lvlSinifAdKaydet();}">
+                    <button type="button" class="lvl-islem" onclick="lvlSinifAdKaydet()">${llIcon('kalem')} Adı Değiştir</button>
+                </div>
+                <div class="lvl-islemler">
+                    <button type="button" class="lvl-islem" onclick="sinifArsivle('${lId}','${cId}')">${llIcon('klasor')} Arşivle</button>
+                    <button type="button" class="lvl-islem sil" onclick="deleteClass('${lId}','${cId}')">${llIcon('cop')} Sınıfı Sil</button>
+                </div>
+            </div>
+            <div class="lvl-ayrac"><span>Seviye ayarları: ${behKacis(lvl.name || '')}</span></div>` : ''}
+            <div class="lvl-kart lvl-kimlik" id="lvlKartSeviye">
+                <div class="lvl-ad-satir">
+                    <label for="lvlSeviyeAd">Seviyenin adı</label>
+                    <input type="text" id="lvlSeviyeAd" value="${behKacis(lvl.name || '')}" autocomplete="off">
+                    <button type="button" class="lvl-islem sil" onclick="deleteLevel('${lId}')">${llIcon('cop')} Seviyeyi Sil</button>
+                </div>
+            </div>
+            <div class="lvl-bilgi">
+                <div style="font-weight: bold; margin-bottom: 3px;">${llIcon('duyuru')} Kapsam Bilgilendirmesi:</div>
+                Bu seviyede yapacağınız isim ve ağırlık (%) değişiklikleri, bu seviyeye bağlı <strong>tüm sınıflarda</strong> otomatik olarak güncellenir. Değişiklikler Ödev, Sınav ve Kura sekmelerinin tamamını etkiler.
+            </div>
+
+            ${lvlIzgara(beh)}
+        </div>
+
+        <div class="lvl-alt">
+            <span class="lvl-not">* Tüm sınıflar ve sekmeler güncellenecektir.</span>
+            <button class="lvl-iptal" onclick="lvlKapat()">İptal</button>
+            <button class="lvl-kaydet" onclick="saveLvlConfig()">Değişiklikleri Kaydet</button>
+        </div>
+    `;
+
+    lvlDoldur(lvl, beh);
 
     // 6. Sekmeden gelindiyse ilgili kartı öne çıkar
     if (odak) llAyarOdak(odak);
@@ -4127,7 +4139,6 @@ function lvlBekle(lId, cId) {
         const lvl = data.levels && data.levels[lId];
         if (lvl && (!cId || (lvl.classes && lvl.classes[cId]))) return;
         clearInterval(window._lvlBekci);
-        window._lvlDegisti = true;
         lvlKapat();
     }, 200);
 }
@@ -4147,11 +4158,10 @@ function lvlSinifAdKaydet() {
         save();
         const m = document.getElementById('lvlModal');
         if (m && m.style.display !== 'none') {
-            window._lvlDegisti = true;               /* bina pencere kapanınca yeniden çizilir */
             const bas = document.getElementById('lvlSinifBas'), ust = document.getElementById('lvlBasAd');
             if (bas) bas.textContent = ad;
             if (ust) ust.textContent = ad + ' · ' + (data.levels[lId].name || '');
-        } else if (document.getElementById('llOkulPopup')) { try { llOkulPopupAc(); } catch (e) { } }
+        }
     });
 }
 window.lvlSinifAdKaydet = lvlSinifAdKaydet;
@@ -4309,8 +4319,9 @@ function llHwToplamGuncelle() {
 window.llHwToplamGuncelle = llHwToplamGuncelle;
 
 // 4. Kaydetme Fonksiyonu
+/* true: kaydedildi · false: ağırlıklar geçersiz, uyarı gösterildi */
 function saveLvlConfig() {
-    if (!curLId || !data.levels[curLId]) return;
+    if (!curLId || !data.levels[curLId]) return false;
 
     // 1. Ödevleri topla
     let newHw = [];
@@ -4336,7 +4347,7 @@ function saveLvlConfig() {
                 ? ('Ödev ağırlıklarının toplamı tam 100 olmalı — ne fazla ne az.\n\nŞu anki toplam: ' + hwTop + '. Lütfen ağırlıkları 100 olacak şekilde düzeltin.')
                 : ('Her ödevin bir ağırlığı olmalı; ağırlığı 0 olan ödev var.\n\nYeni bir ödev eklediyseniz ağırlıkları 100 olacak şekilde yeniden dağıtın.');
             llBilgi(mesaj, '⚠️ Ödev ağırlığı geçersiz');
-            return;
+            return false;
         }
     }
 
@@ -4385,7 +4396,7 @@ function saveLvlConfig() {
     // Seviyenin adı (25.12.2026): boş bırakılırsa eskisi kalır
     const adKutu = document.getElementById('lvlSeviyeAd');
     const yeniAd = adKutu ? adKutu.value.trim() : '';
-    if (yeniAd && yeniAd !== data.levels[curLId].name) { data.levels[curLId].name = yeniAd; window._lvlDegisti = true; }
+    if (yeniAd) data.levels[curLId].name = yeniAd;
 
     save();
 
@@ -4405,6 +4416,7 @@ function saveLvlConfig() {
     
     alert("Tüm ayarlar (Ödev, Sınav, Kura ve Davranış Puanı) kaydedildi!");
     lvlSinifAdKaydet();      /* sınıfın adı da değiştirildiyse şifre sorup onu da kaydeder */
+    return true;
 }
 
 function renderConfRows(t, items) {
@@ -5238,10 +5250,9 @@ function llOkulPopupAc() {
             var aktif = (typeof curLId !== 'undefined' && lId === curLId && typeof curCId !== 'undefined' && cId === curCId);
             /* SINIFA GİRME EFEKTİ (05.10.2026): kapı artık bir YUVA içinde —
                yuva, kapı açılırken arkasında yanan ışığı taşıyor. */
-            /* DİŞLİ VE TABELA (25.12.2026) — Geylani: "8a yazan yerde küçük bi artı olsun tıklanınca yeni şube
-               eklenebilsin ... tüm sınıf seviye ayarlarını kapının üstündeki ayar svg sine taşıyalım". Kapı her zaman
-               sınıfı açar; kapıdaki dişli ve tabeladaki ad ayar penceresini açar (önce sınıf, altında seviye
-               ayarları: openLvlConfig); tabelanın köşesindeki + yeni şube ekler. Eski ⋯ menüleri kalktı. */
+            /* YALNIZ KAPI (25.12.2026) — Geylani: "okulun köşesinde sadece bi tane ayar svg si olsun ... okul svg
+               sinden sadece sınıflara girmek için kullanalım". Kapıda, tabelada ve kat adında düğme yok; ekleme, ad,
+               arşiv, silme ve not ayarları köşedeki dişlide (sistem/okulayar.js). */
             /* DETAYLI KAPI (26.10.2026) — öğretmen: "sınıf kapılarını çok daha detaylı
                ve profesyonel yapalım": kasa (.okul-cerceve) + kanat; kanatta cam, ad
                plakası, kol, tekme sacı — çizim hesap/listelerim.css'te. Kanat tıklanınca
@@ -5252,16 +5263,8 @@ function llOkulPopupAc() {
                kasanın üstündeki duvarda bir tabelada: kanadın tepesine ve giydirmenin başlığına değmez, kapı açılırken
                dönmez. Kanattaki eski plaka (.okul-kapi-ad) gizli durur — başka biçim ve betikler onu bulsun diye
                silinmedi; tabela ekran okuyucudan saklı, kapının adı aria-label'da. */
-            var _ad = behKacis(lvl.classes[cId].name);
-            kapilar += '<span class="okul-kapi-yuva tabelali"><span class="okul-kapi-tabela' + (aktif ? ' aktif' : '') + '">' +
-                '<span class="okul-tabela-ad" role="button" tabindex="0" title="' + _ad + ' ayarları" aria-label="' + _ad + ' ayarları"' +
-                ' onclick="llOkulSinifAyar(this,\'' + lId + '\',\'' + cId + '\')"' +
-                ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">' + _ad + '</span>' +
-                '<button type="button" class="okul-tabela-arti" title="Bu seviyeye yeni şube ekle" aria-label="Bu seviyeye yeni şube ekle"' +
-                ' onclick="event.stopPropagation(); llOkulSubeEkle(\'' + lId + '\')">' +
-                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor"' +
-                ' stroke-width="4" stroke-linecap="round"/></svg></button></span>' +
-                '<span class="okul-cerceve' + (aktif ? ' aktif' : '') + '">' +
+            kapilar += '<span class="okul-kapi-yuva tabelali"><span class="okul-kapi-tabela' + (aktif ? ' aktif' : '') + '" aria-hidden="true">' +
+                behKacis(lvl.classes[cId].name) + '</span><span class="okul-cerceve' + (aktif ? ' aktif' : '') + '">' +
                 '<button type="button" class="okul-kapi' + (aktif ? ' aktif' : '') + '"' +
                 ' data-kapi="' + lId + '/' + cId + '"' +
                 ' title="' + behKacis(lvl.classes[cId].name) + ' sınıfını aç" aria-label="' + behKacis(lvl.classes[cId].name) + ' sınıfını aç"' +
@@ -5269,64 +5272,9 @@ function llOkulPopupAc() {
                 '<i class="okul-kapi-cam" aria-hidden="true"></i>' +
                 '<span class="okul-kapi-ad">' + behKacis(lvl.classes[cId].name) + '</span>' +
                 '<i class="okul-kapi-sac" aria-hidden="true"></i></button></span>' +
-                '<button type="button" class="okul-nokta" title="' + _ad + ' ayarları (altında seviye ayarları)"' +
-                ' aria-label="' + _ad + ' ayarları"' +
-                ' onclick="event.stopPropagation(); llOkulSinifAyar(this,\'' + lId + '\',\'' + cId + '\')">' +
-                llIcon('disli') + '</button></span>';
+                '</span>';
         });
-        /* Boş seviyede "sınıf yok" yazısı: aşağıdaki "+" her zaman
-           eklendiği için bu satır "+"tan ÖNCE olmak zorunda. */
         if (!kapilar) kapilar = '<span class="okul-bos">sınıf yok</span>';
-        /* SINIF EKLE (05.10.2026) — öğretmen: "okul svg'sine basınca sınıf
-           kurum ekleme gibi işlemler yapılabilsin". Sınıf ağacı profilden
-           kalkınca oradaki "+" da gitmişti; aynı kapı buraya kondu.
-           SINIF EKLE = KESİK ÇİZGİLİ DAİRE (26.10.2026) — öğretmen: "+sınıf eklemek
-           için kapı görünümünde bi dikdörtgen olmasın, tüm sınıf kapıları aynı olsun".
-           Kapı yalnız sınıfın; «+» artık kapı (kasa + mavi kanat) değil, "Seviye
-           ekle"deki gibi kesik çizgili daire. okul-ekle sınıfı kalıyor: salt okunur
-           Sınıfım görünümü (sistem/siniflarim.js) onu gizliyor. */
-        /* + YALNIZ GEREKTİĞİNDE (02.12.2026) — yönetici: "bir seviyenin sağında sınıf oluşturulduktan sonra örneğin
-           yeni oluşturuluyorsa hariç, satırlarda + sürekli durmasın". + yalnız sınıfı olmayan seviyede ve şube
-           eklenirken (_llHizliLid: yeni kurulan seviye ya da tabeladaki +) durur. */
-        if (!cIds.length || window._llHizliLid === lId)
-        kapilar += '<span class="okul-kapi-yuva ekle"><button type="button" class="okul-ekle okul-sinif-arti"' +
-            ' title="Bu seviyeye sınıf ekle" aria-label="Bu seviyeye sınıf ekle"' +
-            ' onclick="llOkulSinifEkle(\'' + lId + '\')">' +
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5v11M6.5 12h11" fill="none"' +
-            ' stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></span>';
-        /* HIZLI ŞUBE (06.10.2026): yeni kurulan seviyenin satırında harfler
-           açık durur — 5A, 5B, 5C tek tıkla. Zaten açılmış şube çıkmaz. */
-        if (window._llHizliLid === lId) {
-            var _rk = llSeviyeNo(lvl.name);
-            _rk = _rk ? String(_rk) : '';
-            var _olan = {};
-            Object.keys(lvl.classes || {}).forEach(function (c) {
-                /* 02.12.2026: «7-A» varken «7A» harfi çıkmasın (tabeladaki + ile var olan seviyede de açılıyor) */
-                _olan[String(lvl.classes[c].name || '').replace(/[\s\-\/.]/g, '').toUpperCase()] = 1;
-            });
-            var _h = '';
-            'ABCDEF'.split('').forEach(function (harf) {
-                if (_olan[(_rk + harf).toUpperCase()]) return;
-                _h += '<button type="button" class="okul-kapi okul-sube"' +
-                    ' title="' + _rk + harf + ' sınıfını aç"' +
-                    ' onclick="llHizliSinif(\'' + lId + '\',\'' + harf + '\')">' +
-                    _rk + harf + '</button>';
-            });
-            kapilar += '<span class="okul-sube-sira">' + _h +
-                '<button type="button" class="okul-sube-bitti" title="Şube eklemeyi bitir"' +
-                ' onclick="llHizliBitir()">Bitti</button></span>';
-        }
-        /* SEVIYE AYARLARI: bu pencere eskiden yalniz sinif secmeye yariyordu;
-           ayarlara ulasmak icin profildeki okul haritasina gitmek gerekiyordu.
-           Artik her seviyenin isminin yaninda dislisi var — hem sinif adi
-           rozetinden hem sekme cubugundaki OKUL tusundan ayni yere ulasilir.
-           Pencere once kapanir ki ayar penceresi ustte kalsin. */
-        /* Seviyenin adı, silinmesi ve bütün ayarları bu dişlide (25.12.2026: adın yanındaki ⋯ kalktı). */
-        var ayarTus = '<span class="okul-kat-tus">' +
-            '<button type="button" class="okul-mtus okul-ayar-tus"' +
-            ' title="Seviye ayarları — ad, ağırlık, kura ve davranış başlıkları (seviyedeki tüm sınıflara işler)"' +
-            ' onclick="llOkulSeviyeAyar(\'' + lId + '\')">' + llIcon('disli') +
-            '<span>Ayarlar</span></button></span>';
         /* animasyonlu SINIF ikonu SADECE kat (seviye) basliginda; kapilarda ikon yok */
         /* SÜRÜKLENEBİLİR KAT (05.10.2026 — öğretmen: "seviyeleri sürükleyerek
            dikey yer değiştirilebilir yap"). data-lid sürükleme kodunun
@@ -5339,7 +5287,6 @@ function llOkulPopupAc() {
             '<circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>' +
             llIcon('sinif') + '<span class="okul-kat-yazi">' + behKacis(lvl.name) + '</span>' +
             '</span>' +
-            ayarTus +
             '<span class="okul-kapilar">' + kapilar + '</span></div>';
     };
     var binaYap = function (kId, ad, uyeler, genelMi) {
@@ -5372,7 +5319,7 @@ function llOkulPopupAc() {
             if (!_n) _ids.some(function (c) { _n = llSeviyeNo((_cs[c] || {}).name); return !!_n; });
             if (_n) _dolu[_n] = 1;
         });
-        var _bosVar = [5, 6, 7, 8, 9, 10].some(function (n) { return !_dolu[n]; });
+
         /* OKUL KİTAPLIĞI (26.10.2026) — öğretmen: "imam hatip kategorisini
            kaldırıyoruz, okul svg si ile birleştiriyoruz, öğretmen sınıf eklemişse
            yukarda duran hazır sınıf rakamlarına tıklayınca o sınıfların materyalleri
@@ -5408,25 +5355,7 @@ function llOkulPopupAc() {
             '<rect x="6" y="14.2" width="7" height="1.5" rx=".75" fill="#16A085"/>' +
             '<rect x="6" y="17.4" width="4.6" height="1.5" rx=".75" fill="#EE5253"/></svg>' +
             '<span>Öğretmen Dökümanları</span></button>' +
-            /* "BAŞKA" ARTIK TEK DAİRE (07.10.2026) — öğretmen: "5-10 arası
-               dışında seviye eklemek için başka ekle kısmı altta bi satır
-               olmasın, sadece en sağda bi çizgili dairenin içinde + olsun".
-               Alttaki geniş kesik çizgili şerit kalktı; satırın en sağında,
-               rakamlarla aynı boyda kesik çizgili bir daire içinde + var.
-               İşi aynı: istenen adla seviye açmak (11, 12, Hazırlık...). */
-            '<button type="button" class="okul-seviye-arti"' +
-            ' title="Başka bir seviye adı yaz (11, 12, Hazırlık...)"' +
-            ' aria-label="Başka bir seviye ekle" onclick="llOkulSeviyeEkle(\'' +
-            _kHedef + '\')">' +
-            '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-            '<path d="M12 6.5v11M6.5 12h11" fill="none" stroke="currentColor"' +
-            ' stroke-width="2.6" stroke-linecap="round"/></svg>' +
-            '</button>' +
-            /* İPUCU (21.10.2026): öğretmenler rakamın seviye kurduğunu anlamayıp + 'ya basıyordu */
-            /* KAPIDAN MATERYAL (02.11.2026): materyaller yalnız şube kapısından */
-            '<span class="okul-hizli-ipucu">Materyaller sınıfın içinde: <b>şube kapısını</b> aç. ' +
-            (_bosVar ? 'Soluk rakamlarda henüz sınıfın yok — rakama dokun, <b>+ Sınıf ekle</b>. ' : '') +
-            'Başka bir seviye için <b>+</b></span></div>';
+            '<span class="okul-hizli-ipucu">Materyaller sınıfın içinde: <b>şube kapısını</b> aç.</span></div>';
         /* EKLEME SATIRI HER ZAMAN EN ÜSTTE (07.10.2026) — öğretmen önce
            "seviye ekle yukarda, henüz seviye yok aşağıda olsun", ardından
            "giriş yaptıktan sonra da seviye ekle en üstte olsun" dedi.
@@ -5436,25 +5365,13 @@ function llOkulPopupAc() {
            kalıyor. */
         katlar = _ekleSatiri + katlar +
             (_katBos ? ('<div class="okul-kat okul-kat-bos"><span class="okul-bos">' +
-                        'Bu kurumda henüz seviye yok</span></div>') : '');
+                        'Bu kurumda henüz seviye yok. Eklemek için köşedeki dişliye bas.</span></div>') : '');
         var pencere = '<svg class="okul-pencere" viewBox="0 0 20 16" aria-hidden="true" focusable="false">' +
             '<rect x="0.6" y="0.6" width="18.8" height="14.8" rx="2" fill="#CFE7F5" stroke="#8FB8D4" stroke-width="1.2"/>' +
             '<path d="M10 1.2v13.6M1.2 8h17.6" stroke="#8FB8D4" stroke-width="1.1"/></svg>';
-        /* KURUM İŞLEMLERİ (05.10.2026) — öğretmen: "okul svg sine basınca
-           kurumu silme de olsun, tüm işlemleri tek okul svg sinden
-           yapabilmeliyiz". Bu üçü yalnız profildeki eski ağaçta vardı;
-           ağaç kaldırılınca ulaşılamaz olmuşlardı. "Genel" gerçek bir
-           kurum değil, onda çıkmaz. */
-        /* EMOJİ YOK (05.10.2026 — öğretmen: "kurumda hiç emoji olmasın svg
-           olsun her şey"): sitenin kendi simge takımı kullanılıyor. */
-        var kurumTus = genelMi ? '' : ('<span class="okul-kurum-tus">' +
-            '<button type="button" class="okul-ktus" title="Kurum adını değiştir"' +
-            ' onclick="llOkulKurumIslem(\'ad\',\'' + kId + '\')">' + llIcon('kalem') + '</button>' +
-            '<button type="button" class="okul-ktus" title="Tüm okulu arşivle"' +
-            ' onclick="llOkulKurumIslem(\'arsiv\',\'' + kId + '\')">' + llIcon('klasor') + '</button>' +
-            '<button type="button" class="okul-ktus sil" title="Kurumu sil (seviyeler Genel\'e taşınır)"' +
-            ' onclick="llOkulKurumIslem(\'sil\',\'' + kId + '\')">' + llIcon('cop') + '</button>' +
-            '</span>');
+        /* TEK AYAR DİŞLİSİ (25.12.2026): binanın köşesinde; bu kurum açık gelen akordiyon pencere (sistem/okulayar.js) */
+        var ayarTus = '<button type="button" class="okul-kose-ayar" title="Okul ayarları: seviye ve sınıf ekle, düzenle"' +
+            ' aria-label="Okul ayarları" onclick="KidefOkulAyar.ac(\'' + (genelMi ? 'GENEL' : kId) + '\')">' + llIcon('disli') + '</button>';
         return '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
             '<svg class="okul-bayrak" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
                 '<line x1="12" y1="2.4" x2="12" y2="11" stroke="#7f8c8d" stroke-width="1.6"/>' +
@@ -5467,7 +5384,7 @@ function llOkulPopupAc() {
                 '<path d="M2 9.4L12 4.6l10 4.8-10 4.8z" fill="#F1C40F"/>' +
                 '<path d="M6.4 12.4v3.4c0 1.5 2.6 2.8 5.6 2.8s5.6-1.3 5.6-2.8v-3.4L12 15.2z" fill="#F7DC6F"/>' +
                 '<path d="M20.6 10.2v4.6" stroke="#F1C40F" stroke-width="1.3" stroke-linecap="round"/></svg>' +
-                '<span>' + behKacis(ad) + '</span>' + kurumTus + '</div>' +
+                '<span>' + behKacis(ad) + '</span>' + ayarTus + '</div>' +
             '<div class="okul-govde">' + katlar + '</div>' +
             '<div class="okul-giris">' + pencere +
                 '<svg class="okul-kapi-svg" viewBox="0 0 40 32" aria-hidden="true" focusable="false">' +
@@ -5485,27 +5402,15 @@ function llOkulPopupAc() {
     if (gruplar['']) ic += binaYap('GENEL', 'Genel', gruplar[''], true);
     /* HIC KURUM YOKSA: bos bir cumle yerine dogrudan kurulum daveti.
        Ogretmen ilk girisinde bu pencereden isini kurabilsin. */
-    /* "+ KURUM EKLE" BİNALARIN ALTINDA (05.10.2026) — öğretmen: "kurum ekle
-       yazısı eğer bi kurum varsa o kurumun altında olsun ve dışında olsun".
-       Eskiden başlık çubuğundaki küçük tuştu; artık son binanın ALTINDA,
-       hiçbir binanın İÇİNDE olmayan kendi satırında — boş arsa gibi.
-       SIRA ÖNEMLİ: bu satır aşağıdaki boş-durum davetinden ÖNCE olmalı.
-       Sonra olursa, davet `ic`i doldurduğu için hiç kurum yokken de
-       eklenir ve ekranda iki "+ Kurum Ekle" çıkar. */
-    if (ic) ic += '<div class="okul-arsa">' +
-        '<button type="button" class="okul-arsa-tus" title="Yeni kurum ekle"' +
-        ' onclick="llOkulKurumEkle()">+ Kurum Ekle</button></div>';
     if (!ic) ic = '<div class="okul-bosluk">' +
         '<p>Henüz kurum eklenmemiş.</p>' +
-        '<button type="button" class="okul-ekle-buyuk" onclick="llOkulKurumEkle()">' +
+        '<button type="button" class="okul-ekle-buyuk" onclick="KidefOkulAyar.ac()">' +
         '+ Kurum Ekle</button>' +
         '<small>Kurumu ekledikten sonra içine seviye ve sınıf açabilirsin.</small></div>';
     var k = document.createElement('div');
     k.id = 'llOkulPopup';
     k.innerHTML = '<div class="okul-panel">' +
         '<div class="okul-baslik"><strong>Kurumlar &amp; Sınıflar</strong>' +
-        /* Başlıkta artık yalnız kapatma var: "+ Kurum Ekle" binaların
-           altındaki arsa satırına taşındı (05.10.2026). */
         '<span class="okul-baslik-tus">' +
         '<button type="button" class="okul-kapat" title="Kapat" onclick="llOkulPopupKapat()">&times;</button>' +
         '</span></div>' +
@@ -5899,83 +5804,6 @@ function llOkulSinifSec(lId, cId) {
     } catch (e) { }
     setTimeout(function () { try { selectClass(lId, cId); } catch (e) { console.warn('sınıf açılamadı:', e && e.message); } }, 0);
 }
-/* Pencereden yeni kurum ekle; eklendikten sonra pencere yeniden cizilir ki
-   yeni kurum aninda gorunsun (bos durumdan cikis da boyle olur). */
-function llOkulKurumEkle() {
-    try { addKurum(); } catch (e) { console.warn('kurum eklenemedi:', e && e.message); return; }
-    llOkulPopupKapat();
-    setTimeout(function () { try { llOkulPopupAc(); } catch (e) { } }, 0);
-}
-
-/* Okul penceresinden seviye ayarlarini ac: once pencere kapanir, sonra
-   ayar penceresi acilir (ikisi ust uste binmesin). */
-function llOkulSeviyeAyar(lId, odak, cId) {
-    /* SEVİYE AYARI YERİNDE (02.12.2026) — yönetici: "bi seviye ayarına basınca arkada sınıf listesi açılan bi yer
-       açılıyor, direkt anasayfada açılsın, yani sınıf açıldığında zaten seviye ayarları kontrol edilebiliyor ama seviye
-       ayarlarına sınıf açmadan bakılmak istendiğinde anasayfa üzerinde açılsın" · "seviye ayarlarını sınıf açmadan
-       bakınca o seviyedeki bi sınıf açılıyordu, ayrıca bu ayarlardan sonra geri dönünce kurum kayboluyor, akordiyon
-       sistemden açılmıyor".
-       Eskiden okul penceresi kapatılıp Listelerim'e geçiliyordu: arkada o seviyenin sınıfı açılıyordu; anasayfadaki
-       Sınıflarım'ın İÇİNDEKİ okul da (#llOkulPopup, .sn-okul-ici) kapatmayla silindiği için anasayfaya dönünce kurum
-       yoktu, akordiyon boş açılıyordu. Artık sınıf listesi açık değilse görünüm DEĞİŞMEZ: ayar penceresi
-       openLvlConfig → llGovdeyeAl ile «görünmez taşıyıcı» kipinde sayfanın üstünde açılır (profildeki gibi).
-         · anasayfadaki okul yerinde kalır; ayrı sekmedeki okul penceresi ayar açıkken gizlenir, kapanınca geri gelir;
-         · pencere açıkken başka seviyenin sınıfı seçili sayılmaz (kaydedince o sınıfın notları çizilmesin); pencere
-           kapanınca önceki seçim (curLId / curCId) geri gelir — hiçbir sınıf açılmaz.
-       Sınıf listesi açıkken (Listelerim) eskisi gibi: okul penceresi kapanır, ayar listenin üstünde açılır. */
-    var listede = false;
-    try { listede = typeof appState !== 'undefined' && appState.currentView === 'listelerim-section'; } catch (e) { }
-    var p = document.getElementById('llOkulPopup');
-    if (listede) { llOkulPopupKapat(); p = null; }
-    var icerde = !!(p && p.closest && p.closest('#siniflarim'));
-    if (p && !icerde) p.style.display = 'none';
-    var eskiL = curLId, eskiC = curCId;
-    var icerik = document.getElementById('content'), eskiGor = icerik ? icerik.style.display : '';
-    try {
-        var lv = (data && data.levels) ? data.levels[lId] : null;
-        if (eskiC && !(lv && lv.classes && lv.classes[eskiC])) curCId = null;
-        openLvlConfig(lId, odak, cId);
-    } catch (e) { console.warn('seviye ayarları açılamadı:', e && e.message); }
-    var m = document.getElementById('lvlModal');
-    var bekci = setInterval(function () {
-        if (m && m.style.display && m.style.display !== 'none') return;
-        clearInterval(bekci);
-        if (curLId === lId) { curLId = eskiL; curCId = eskiC; }
-        /* başka seviye silindiyse açık sınıfın içeriği gizli kalmasın (deleteLevel) */
-        if (icerik && eskiL !== lId) icerik.style.display = eskiGor;
-        if (p && !icerde && document.body.contains(p)) p.style.display = '';
-        /* ad değişti / sınıf silindi / arşivlendi: bina yeniden çizilir */
-        if (window._lvlDegisti) { window._lvlDegisti = false; try { llOkulPopupAc(); } catch (e) { } }
-    }, 300);
-}
-/* Kapıdaki dişli ve tabeladaki ad (25.12.2026). Çıkış sonrası salt görünümde ad yalnız yazıdır. */
-function llOkulSinifAyar(el, lId, cId) {
-    if (el && el.closest && el.closest('.sn-salt')) return;
-    llOkulSeviyeAyar(lId, null, cId);
-}
-window.llOkulSinifAyar = llOkulSinifAyar;
-/* PENCEREDEN EKLEME (05.10.2026) — öğretmen: "okul svg'sine basınca
-   sınıf kurum ekleme gibi işlemler yapılabilsin".
-   addClass/addLevel soru penceresiyle çalışıyor; iş bitince pencereyi
-   yeniden çiziyoruz ki eklenen hemen görünsün. Vazgeçilirse de yeniden
-   çizmek zararsız. */
-function llOkulSinifEkle(lId) {
-    try { if (typeof addClass === 'function') addClass(lId); } catch (e) { }
-    setTimeout(function () { try { llOkulPopupAc(); } catch (e) { } }, 0);
-}
-/* KURUM İŞLEMLERİ KÖPRÜSÜ (05.10.2026): üçü de parola/onay penceresiyle
-   çalışıyor; iş bittikten sonra okul penceresi yeniden çizilir ki sonuç
-   hemen görünsün. Vazgeçilirse yeniden çizmek zararsız. */
-function llOkulKurumIslem(ne, kId) {
-    try {
-        if (ne === 'ad' && typeof kurumAdDegistir === 'function') kurumAdDegistir(kId);
-        else if (ne === 'arsiv' && typeof kurumArsivle === 'function') kurumArsivle(kId);
-        else if (ne === 'sil' && typeof kurumSil === 'function') kurumSil(kId);
-    } catch (e) { console.warn('kurum işlemi:', e && e.message); }
-    setTimeout(function () { try { llOkulPopupAc(); } catch (e) { } }, 0);
-}
-window.llOkulKurumIslem = llOkulKurumIslem;
-
 /* İmam Hatip kategorisindeki rakamın aynısı: dönen kesik halka, yeşil
    disk, beyaz rakam. (index.html → .ih-num .ihn-cizgi/.ihn-disk/.ihn-rakam) */
 /* HER SINIFIN KENDİ RAKAMI (07.10.2026) — öğretmen: "bütün sınıfların
@@ -6032,71 +5860,9 @@ function llIhRakam(n) {
 }
 window.llIhRakam = llIhRakam;
 
-/* Rakama basıldı: seviye SORMADAN kurulur, sonra şube harfleri açılır. */
-function llHizliSeviye(kId, n) {
-    /* aynı kurumda o numaralı seviye varsa ona (şube satırı açılır), yoksa yeni */
-    try { llSeviyeKur(kId, n); } catch (e) { console.warn('hızlı seviye:', e && e.message); }
-    setTimeout(function () { try { llOkulPopupAc(); } catch (e) { } }, 0);
-}
-window.llHizliSeviye = llHizliSeviye;
-
-/* Harfe basıldı: sınıf anında açılır, satır açık kalır. */
-function llHizliSinif(lId, harf) {
-    try {
-        var lvl = data.levels[lId];
-        if (!lvl) return;
-        var _n = llSeviyeNo(lvl.name);
-        var ad = (_n ? String(_n) : '') + harf;
-        if (!lvl.classes) lvl.classes = {};
-        var zaten = Object.keys(lvl.classes).some(function (c) {
-            return String(lvl.classes[c].name || '').replace(/[\s\-\/.]/g, '').toUpperCase() === ad.toUpperCase();   /* 02.12.2026: «7-A» = «7A» */
-        });
-        if (!zaten) {
-            lvl.classes['C' + Date.now()] = { name: ad, students: [] };
-            window._llHizliLid = lId;      /* satır açık kalsın */
-            save();
-        }
-    } catch (e) { console.warn('hızlı sınıf:', e && e.message); }
-    setTimeout(function () { try { llOkulPopupAc(); } catch (e) { } }, 0);
-}
-window.llHizliSinif = llHizliSinif;
-
-/* Seviye satırında düzenleme kipini aç/kapat. Aynı anda tek seviye. */
-function llKatDuzen(lId) {
-    window._llDuzenLid = (window._llDuzenLid === lId) ? null : lId;
-    try { llOkulPopupAc(); } catch (e) { }
-}
-window.llKatDuzen = llKatDuzen;
-
-function llHizliBitir() {
-    window._llHizliLid = null;
-    try { llOkulPopupAc(); } catch (e) { }
-}
-window.llHizliBitir = llHizliBitir;
-
-/* ŞUBE EKLE (02.12.2026; 25.12.2026'dan beri kapı tabelasındaki +). Adında sayı olan seviyede şube harfleri satırı
-   açılır (5C, 5D…, + ve «Bitti» — yeni kurulan seviyedeki gibi); sayısız seviyede doğrudan sınıf adı sorulur. */
-function llOkulSubeEkle(lId) {
-    var lvl = (typeof data !== 'undefined' && data && data.levels) ? data.levels[lId] : null;
-    if (!lvl) return;
-    if (llSeviyeNo(lvl.name)) { window._llHizliLid = lId; try { llOkulPopupAc(); } catch (e) { } return; }
-    llOkulSinifEkle(lId);
-}
-window.llOkulSubeEkle = llOkulSubeEkle;
-
-function llOkulSeviyeEkle(kId) {
-    /* «+»: seviye ekle penceresi; iş bitince okul penceresi tazelenir */
-    try { llSeviyeEkleAc(kId || 'GENEL', function () { setTimeout(function () { try { llOkulPopupAc(); } catch (e) { } }, 0); }); }
-    catch (e) { try { if (typeof addLevel === 'function') addLevel(kId); } catch (x) { } }
-}
-window.llOkulSinifEkle = llOkulSinifEkle;
-window.llOkulSeviyeEkle = llOkulSeviyeEkle;
-
 window.llOkulPopupAc = llOkulPopupAc;
 window.llOkulPopupKapat = llOkulPopupKapat;
 window.llOkulSinifSec = llOkulSinifSec;
-window.llOkulSeviyeAyar = llOkulSeviyeAyar;
-window.llOkulKurumEkle = llOkulKurumEkle;
 
 /* ======================================================================
    OGRETMEN PROFILI — ogrenci profiliyle AYNI akordiyon sistemi, yalniz

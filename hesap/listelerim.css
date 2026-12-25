@@ -837,14 +837,18 @@
 #lvlModal .lvl-alt button{ padding: 11px 22px; border: none; border-radius: 9px; cursor: pointer; font-weight: bold; font-size: 0.95rem; }
 #lvlModal .lvl-iptal{ background: #eceff3; color: #4a5560; }
 #lvlModal .lvl-kaydet{ background: var(--success); color: #fff; }
-#lvlModal input[type="text"], #lvlModal input[type="number"]{
+#lvlModal input[type="text"], #lvlModal input[type="number"],
+#llOkulAyar input[type="text"], #llOkulAyar input[type="number"]{
     padding: 8px 10px; border: 1px solid #dfe4ea; border-radius: 8px; font-family: inherit; font-size: 0.95rem;
 }
-#lvlModal .btn-add{ background: var(--success); color: #fff; border: none; padding: 9px; border-radius: 8px; cursor: pointer; }
+#lvlModal .btn-add,
+#llOkulAyar .btn-add{ background: var(--success); color: #fff; border: none; padding: 9px; border-radius: 8px; cursor: pointer; }
 
 /* ---------- DAVRANIŞ PUANI (artı / eksi) BÖLÜMÜ ---------- */
-#lvlModal .beh-ust{ display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-#lvlModal .beh-ust .beh-tanim{ font-size: 0.85rem; color: #7f8c8d; max-width: 640px; line-height: 1.45; }
+#lvlModal .beh-ust,
+#llOkulAyar .beh-ust{ display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+#lvlModal .beh-ust .beh-tanim,
+#llOkulAyar .beh-ust .beh-tanim{ font-size: 0.85rem; color: #7f8c8d; max-width: 640px; line-height: 1.45; }
 
 /* Aç/kapa anahtari */
 .beh-anahtar{ display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; white-space: nowrap; }
@@ -863,11 +867,15 @@
 .beh-anahtar input:checked ~ .beh-durum{ color: var(--success, #27ae60); }
 
 /* Pasifken icerik sonuk ve tiklanamaz olur */
-#lvlModal .beh-icerik{ margin-top: 16px; transition: opacity 0.25s; }
-#lvlModal .beh-icerik.pasif{ opacity: 0.4; pointer-events: none; filter: grayscale(0.6); }
+#lvlModal .beh-icerik,
+#llOkulAyar .beh-icerik{ margin-top: 16px; transition: opacity 0.25s; }
+#lvlModal .beh-icerik.pasif,
+#llOkulAyar .beh-icerik.pasif{ opacity: 0.4; pointer-events: none; filter: grayscale(0.6); }
 
-#lvlModal .beh-satir{ display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
-#lvlModal .beh-satir > label{ font-weight: bold; color: #2c3e50; font-size: 0.95rem; }
+#lvlModal .beh-satir,
+#llOkulAyar .beh-satir{ display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+#lvlModal .beh-satir > label,
+#llOkulAyar .beh-satir > label{ font-weight: bold; color: #2c3e50; font-size: 0.95rem; }
 .beh-adim{ display: inline-flex; gap: 8px; }
 .beh-adim button{
     width: 46px; height: 42px; border-radius: 10px; border: 2px solid #dfe4ea;
@@ -876,23 +884,35 @@
 }
 .beh-adim button:hover{ border-color: var(--accent, #F39C12); }
 .beh-adim button.secili{ background: var(--accent, #F39C12); border-color: var(--accent, #F39C12); color: #fff; }
-#lvlModal .beh-ornek{ font-size: 0.85rem; color: #7f8c8d; }
+#lvlModal .beh-ornek,
+#llOkulAyar .beh-ornek{ font-size: 0.85rem; color: #7f8c8d; }
 
 /* Sebep basliklari duzenleyicisi */
-#lvlModal .beh-sebep-kolon{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-#lvlModal .beh-kutu{ border: 1px solid #eef1f5; border-radius: 12px; padding: 12px 14px; background: #fbfcfe; }
-#lvlModal .beh-kutu h5{ margin: 0 0 10px; font-size: 0.95rem; font-family: 'Marhey', sans-serif; }
-#lvlModal .beh-kutu.arti h5{ color: #27ae60; }
-#lvlModal .beh-kutu.eksi h5{ color: #e74c3c; }
-#lvlModal .beh-liste{ display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
-#lvlModal .beh-liste .beh-sat{ display: flex; gap: 6px; align-items: center; }
-#lvlModal .beh-liste .beh-sat input{ flex: 1; min-width: 0; }
-#lvlModal .beh-liste .beh-sat button{
+#lvlModal .beh-sebep-kolon,
+#llOkulAyar .beh-sebep-kolon{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+#lvlModal .beh-kutu,
+#llOkulAyar .beh-kutu{ border: 1px solid #eef1f5; border-radius: 12px; padding: 12px 14px; background: #fbfcfe; }
+#lvlModal .beh-kutu h5,
+#llOkulAyar .beh-kutu h5{ margin: 0 0 10px; font-size: 0.95rem; font-family: 'Marhey', sans-serif; }
+#lvlModal .beh-kutu.arti h5,
+#llOkulAyar .beh-kutu.arti h5{ color: #27ae60; }
+#lvlModal .beh-kutu.eksi h5,
+#llOkulAyar .beh-kutu.eksi h5{ color: #e74c3c; }
+#lvlModal .beh-liste,
+#llOkulAyar .beh-liste{ display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+#lvlModal .beh-liste .beh-sat,
+#llOkulAyar .beh-liste .beh-sat{ display: flex; gap: 6px; align-items: center; }
+#lvlModal .beh-liste .beh-sat input,
+#llOkulAyar .beh-liste .beh-sat input{ flex: 1; min-width: 0; }
+#lvlModal .beh-liste .beh-sat button,
+#llOkulAyar .beh-liste .beh-sat button{
     background: #fdecea; color: #e74c3c; border: none; border-radius: 8px;
     padding: 7px 10px; cursor: pointer; font-size: 0.9rem; flex-shrink: 0;
 }
-#lvlModal .beh-ekle{ margin-top: 10px; width: 100%; border: 2px dashed #cfd6de; background: #fff; color: #7f8c8d; padding: 8px; border-radius: 9px; cursor: pointer; font-weight: bold; }
-#lvlModal .beh-ekle:hover{ border-color: var(--accent, #F39C12); color: var(--accent, #F39C12); }
+#lvlModal .beh-ekle,
+#llOkulAyar .beh-ekle{ margin-top: 10px; width: 100%; border: 2px dashed #cfd6de; background: #fff; color: #7f8c8d; padding: 8px; border-radius: 9px; cursor: pointer; font-weight: bold; }
+#lvlModal .beh-ekle:hover,
+#llOkulAyar .beh-ekle:hover{ border-color: var(--accent, #F39C12); color: var(--accent, #F39C12); }
 
 @media (max-width: 900px){
     #lvlModal{ width: 94vw !important; height: 90vh !important; }
@@ -1219,31 +1239,39 @@
    ========================================================================== */
 
 /* --- 1) Seviye Ayarları: davranışın ortalamaya etkisi --- */
-#lvlModal .beh-ort-satir{
+#lvlModal .beh-ort-satir,
+#llOkulAyar .beh-ort-satir{
     align-items: flex-start;
     padding: 14px 16px;
     background: #fdf6ec;
     border: 1px solid #f5d9a8;
     border-radius: 12px;
 }
-#lvlModal .beh-anahtar{
+#lvlModal .beh-anahtar,
+#llOkulAyar .beh-anahtar{
     display: flex; align-items: center; gap: 10px;
     font-weight: bold; color: #2c3e50; font-size: 0.98rem; cursor: pointer;
 }
-#lvlModal .beh-anahtar input[type="checkbox"]{
+#lvlModal .beh-anahtar input[type="checkbox"],
+#llOkulAyar .beh-anahtar input[type="checkbox"]{
     width: 20px; height: 20px; accent-color: #D84315; cursor: pointer; flex: none;
 }
-#lvlModal .beh-kat-kutu{
+#lvlModal .beh-kat-kutu,
+#llOkulAyar .beh-kat-kutu{
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     transition: opacity 0.25s;
 }
-#lvlModal .beh-kat-kutu.pasif{ opacity: 0.35; pointer-events: none; filter: grayscale(0.7); }
-#lvlModal .beh-kat-kutu label{ font-weight: bold; color: #2c3e50; font-size: 0.92rem; }
-#lvlModal .beh-kat-kutu input[type="number"]{
+#lvlModal .beh-kat-kutu.pasif,
+#llOkulAyar .beh-kat-kutu.pasif{ opacity: 0.35; pointer-events: none; filter: grayscale(0.7); }
+#lvlModal .beh-kat-kutu label,
+#llOkulAyar .beh-kat-kutu label{ font-weight: bold; color: #2c3e50; font-size: 0.92rem; }
+#lvlModal .beh-kat-kutu input[type="number"],
+#llOkulAyar .beh-kat-kutu input[type="number"]{
     width: 86px; padding: 8px 10px; font-size: 1rem; font-weight: bold;
     text-align: center; border: 2px solid #e0e0e0; border-radius: 8px; color: #D84315;
 }
-#lvlModal .beh-kat-kutu input[type="number"]:focus{ border-color: #F39C12; outline: none; }
+#lvlModal .beh-kat-kutu input[type="number"]:focus,
+#llOkulAyar .beh-kat-kutu input[type="number"]:focus{ border-color: #F39C12; outline: none; }
 
 /* --- 2) Notlar / Sonuçlar tablosundaki "Davranışlı ORT" hücresi --- */
 #ll-root .beh-ort-hucre{ white-space: nowrap; }
@@ -4566,49 +4594,28 @@ html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }
 }
 
 /* ==========================================================================
-   TABELADA + VE KAPIDA DİŞLİ (25.12.2026)
-   Geylani: "şube kapılarının üst kısmında 8a yazan yerde küçük bi artı olsun, tıklanınca yeni şube eklenebilsin" ·
-   "tüm sınıf seviye ayarlarını kapının üstündeki ayar svg sine taşıyalım".
-     TABELA: ad (.okul-tabela-ad) sınıfın ayarlarını açar; sağ üst köşedeki yeşil + şube harflerini açar. Kısaltma (…)
-       artık adın kendisinde, tabela taşmayı kesmez (yoksa köşedeki + kesilirdi).
-     DİŞLİ: kapının köşesindeki yuvarlak düğme ⋯ yerine dişli taşır.
-     PENCERE: #lvlModal'da önce sınıf kartı (şubeden açıldıysa), altında seviye ayarları.
+   OKULUN KÖŞESİNDE TEK DİŞLİ (25.12.2026) — Geylani: "okulun köşesinde sadece bi tane ayar svg si olsun". Pencerenin
+   kendisi ve biçimi: sistem/okulayar.js. Sınıfı olmayan rakam çizimde görünmez (yalnız ekleme işine yarıyordu);
+   «?ihsinif=N» bağlantısıyla açılan rafı durur.
    ========================================================================== */
-#llOkulPopup .okul-kapi-yuva.tabelali > .okul-kapi-tabela{ position: relative; overflow: visible; text-overflow: clip; }
-#llOkulPopup .okul-tabela-ad{ display: block; position: relative; cursor: pointer; border-radius: 3px; }
-#llOkulPopup .okul-tabela-ad{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#llOkulPopup .okul-tabela-ad:hover{ color: #B9551A; }
-#llOkulPopup .okul-kapi-tabela.aktif .okul-tabela-ad:hover{ color: #FFF0DC; }
-#llOkulPopup .okul-tabela-ad:focus-visible{ outline: 2px solid #16A085; outline-offset: 2px; }
-#siniflarim.sn-salt #llOkulPopup .okul-tabela-ad{ cursor: default; pointer-events: none; }
-#llOkulPopup .okul-tabela-arti{
-    position: absolute; z-index: 3; right: -9px; top: -10px; width: 20px; height: 20px; padding: 0; margin: 0;
-    display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-    border: 1.5px solid #fff; border-radius: 50%; background: #16A085; color: #fff; cursor: pointer;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: background .15s, transform .12s;
+#llOkulPopup .okul-kose-ayar{
+    margin-inline-start: auto; flex: 0 0 auto; width: 40px; height: 40px; padding: 0; box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    border: 0; border-radius: 50%; background: rgba(255, 255, 255, .94); box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+    transition: transform .12s, background .15s;
 }
-#llOkulPopup .okul-tabela-arti::after{ content: ""; position: absolute; inset: -6px; border-radius: 50%; }
-#llOkulPopup .okul-tabela-arti svg{ width: 11px; height: 11px; display: block; }
-#llOkulPopup .okul-tabela-arti:hover{ background: #0E7C66; transform: scale(1.12); }
-#llOkulPopup .okul-tabela-arti:focus-visible{ outline: 2px solid #E67E22; outline-offset: 2px; }
-#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta .lli{ width: 17px; height: 17px; }
-#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta .li-disli{ transform-box: fill-box; transform-origin: 50% 50%; }
-#llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta:hover .li-disli{ animation: llAyarDon 1.6s linear infinite; }
-@media (min-width: 900px){
-    #llOkulPopup .okul-tabela-arti{ width: 24px; height: 24px; right: -11px; top: -12px; }
-    #llOkulPopup .okul-tabela-arti svg{ width: 13px; height: 13px; }
-    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta .lli{ width: 19px; height: 19px; }
-}
-@media (max-width: 600px){
-    #llOkulPopup .okul-tabela-arti{ width: 16px; height: 16px; right: -7px; top: -8px; border-width: 1px; }
-    #llOkulPopup .okul-tabela-arti svg{ width: 9px; height: 9px; }
-    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta .lli{ width: 14px; height: 14px; }
-}
+#llOkulPopup .okul-kose-ayar .lli{ width: 25px; height: 25px; display: block; }
+#llOkulPopup .okul-kose-ayar .li-disli{ transform-box: fill-box; transform-origin: 50% 50%; }
+#llOkulPopup .okul-kose-ayar:hover{ background: #fff; transform: scale(1.08); }
+#llOkulPopup .okul-kose-ayar:hover .li-disli{ animation: llAyarDon 1.6s linear infinite; }
+#llOkulPopup .okul-kose-ayar:focus-visible{ outline: 3px solid #F1C40F; outline-offset: 2px; }
+#llOkulPopup .okul-raf-tus.bos:not(.acik){ display: none; }
 @media (prefers-reduced-motion: reduce){
-    #llOkulPopup .okul-tabela-arti{ transition: none; }
-    #llOkulPopup .okul-kapi-yuva:not(.ekle) > .okul-nokta:hover .li-disli{ animation: none; }
+    #llOkulPopup .okul-kose-ayar{ transition: none; }
+    #llOkulPopup .okul-kose-ayar:hover .li-disli{ animation: none; }
 }
 
+/* Sınıfın içinden açılan ayar penceresi: önce sınıf kartı, altında seviye ayarları (25.12.2026) */
 #lvlModal .lvl-kimlik{ margin-bottom: 18px; }
 #lvlModal #lvlKartSinif{ border: 2px solid #A7E8CF; background: #F6FDFA; }
 #lvlModal #lvlKartSinif h4{ color: #0E7C66; border-bottom-color: #16A085; }

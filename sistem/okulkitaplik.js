@@ -144,8 +144,8 @@
     }
     /* BÜTÜN RAKAMLAR (26.10.2026): sınıfı olmayan seviyenin (soluk rakam) rafında
        «+ N. sınıf ekle», sınıfı olanın rafında «+ Şube ekle». İkisi de
-       listelerim.js → llHizliSeviye: seviye yoksa kurulur, varsa ona eklenir; şube
-       harfleri (5A, 5B…) o seviyenin satırında açık gelir. */
+       listelerim.js → llSeviyeKur: seviye yoksa kurulur, varsa ona eklenir; şube
+       harfleri (5A, 5B…) okul ayarlarında (sistem/okulayar.js) o seviyede açık gelir. */
     function ekleTusu(row, n) {
         var t = tusu(row, n), bos = !!(t && t.classList.contains('bos'));
         var k = String(row.getAttribute('data-kurum') || 'GENEL').replace(/['"\\<>&]/g, '');
@@ -260,27 +260,13 @@
     }
     /* Pencere kapanmadan önce (listelerim.js → llOkulPopupKapat). */
     function sakla() { kapat(true); }
-    /* Rafın plakasındaki «+ sınıf ekle / + şube ekle»: raf kapanır, seviye kurulur
-       (ya da var olana eklenir), pencere yeniden çizilir; şube harfleri açık satır
-       ekrana getirilip kısa bir süre vurgulanır. */
+    /* Rafın plakasındaki «+ sınıf ekle / + şube ekle» */
     function sinifEkle(kurum, n) {
         n = parseInt(n, 10) || 0;
         if (!n) return;
         kapat(false);
-        try { window._llHizliLid = null; } catch (e) { }
-        try { if (typeof llHizliSeviye === 'function') llHizliSeviye(kurum, n); else return; } catch (e) { return; }
-        var dene = 0;
-        (function bak() {
-            var lid = window._llHizliLid;
-            var r = lid ? document.querySelector('#llOkulPopup .okul-kat[data-lid="' + lid + '"]') : null;
-            if (r && r.querySelector('.okul-sube-sira')) {
-                try { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
-                r.classList.add('kd-vurgu');
-                setTimeout(function () { r.classList.remove('kd-vurgu'); }, 1800);
-                return;
-            }
-            if (++dene < 25) setTimeout(bak, 100);
-        })();
+        /* 25.12.2026: ekleme okulun ayar akordiyonunda (sistem/okulayar.js); seviye kurulur, şubeleri orada seçilir */
+        try { var s = llSeviyeKur(kurum, n); if (s) KidefOkulAyar.ac(kurum, s.lId); } catch (e) { }
     }
 
     /* ------------------------------------------------------- KAPIDAN MATERYAL */
