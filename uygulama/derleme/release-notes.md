@@ -1,3 +1,5 @@
+- Bazı bilgisayarlarda uygulamanın boş açılması, giriş yapılamaması ve indirme seçeneklerinin görünmemesi düzeltildi.
+- Sitedeki ve kitaplardaki değişiklikler en geç 10 dakikada kendiliğinden algılanır.
 - Çıkıştan sonra yeniden giriş hızlandı: giriş kutusu açılış canlandırmasını beklemeden gelir; giriş tamamlanamazsa nedeni yazılır.
 - İndirme ekranı ilk açılışta soru sormaz, doğrudan ne indirebileceğini gösterir.
 - İndirmeler ayrı pencerede değil, ayarlar gibi sitenin üstünde açılır.

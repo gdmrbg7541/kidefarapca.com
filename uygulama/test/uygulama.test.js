@@ -61,7 +61,9 @@ class Sunucu {
       this.cihazlar[id] = { ...this.cihazlar[id], ...o };
       return J({});
     }
-    if (url.includes('/info/refs')) return new Response(`003f${this.surum} refs/heads/main\n`);
+    if (url.includes('/info/refs')) return new Response(`003f${this.surum} refs/heads/main\n` + (this.liste ? `004f${'c'.repeat(40)} refs/kidef/liste/${this.surum}\n` : ''));
+    if (url.endsWith(`/${'c'.repeat(40)}/agac.json`)) return J(this.liste);
+    if (url.includes('/git/trees/')) this.apiSay = (this.apiSay || 0) + 1;
     if (url.includes('/git/trees/')) return J({ tree: Object.entries(this.dosyalar).map(([p, v]) => ({ type: 'blob', path: p, sha: ozet(Buffer.from(v)), size: Buffer.byteLength(v) })) });
     if ((m = url.match(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/\w+\/(.+)$/))) return new Response(this.dosyalar[decodeURIComponent(m[1])]);
     if (url.includes('codeload')) {
@@ -76,8 +78,8 @@ class Sunucu {
     if (url.startsWith(A.SURUM_ADRESI)) return new Response('kurulum', { headers: { 'content-length': '7', etag: 'e1' } });
     throw new Error('beklenmeyen istek ' + url);
   }
-  bilgisayar(ad) {
-    const k = klasor(); let sakli = null;
+  bilgisayar(ad, kayit) {
+    const k = klasor(); let sakli = kayit ? JSON.stringify(kayit) : null;
     return new Uygulama({ getir: this.getir, kitaplik: new Kitaplik(path.join(k, 'kitaplar'), this.getir), makine: ad, bilgisayarAdi: ad, isletim: 'pardus',
       saat: () => this.saat, kurulumKlasoru: path.join(k, 'kurulum'), depo: { oku: () => sakli && JSON.parse(sakli), yaz: (x) => { sakli = JSON.stringify(x); } } });
   }
@@ -369,4 +371,26 @@ test('çıkıştan önce başlayan denetim, sonra yapılan yeni girişi kapatmaz
   await u.gir('y-ali');
   birak(); await denetim;
   assert.equal(u.girisli(), true);
+});
+
+test('hazır dosya listesi varsa API kullanılmaz; liste başka sürümünse API’ye dönülür', async () => {
+  const s = new Sunucu(), k = s.bilgisayar('ev').kitaplik, depo = 'meb5.sinif';
+  s.liste = { commit: s.surum, tree: Object.entries(s.dosyalar).map(([p, v]) => ({ type: 'blob', path: p, sha: ozet(Buffer.from(v)), size: Buffer.byteLength(v) })) };
+  assert.ok(await k.esitle(depo) > 0);
+  assert.equal(s.apiSay || 0, 0);
+  s.dosyalar['index.html'] = 'iki';                        // liste eski sürümde kaldı
+  assert.equal(await k.esitle(depo), 1);
+  assert.equal(s.apiSay, 1);
+});
+
+/* 26.12.2026: ilk sürümlerin kaydında siteBiten null'a çevriliyor, ekran boş kalıyor, giriş yapılamıyordu */
+test('ilk sürümlerden kalan kayıtla ekran açılır, çıkıştan sonra da', async () => {
+  const s = new Sunucu(), u = s.bilgisayar('ev');
+  await u.gir('y-ali'); await u.anaYap();
+  const v = s.bilgisayar('ev', { ...u.kayit, siteIstek: { tam: false, siniflar: [] }, siteBiten: { tam: false, siniflar: [] } });
+  assert.equal(v.kayit.siteBiten, null);
+  assert.equal(v.ozet().parcalar.siniflar.length, 6);
+  await v.siteEsitle(true);
+  v.kayit.siteBiten = null; v.cikis();
+  assert.equal(v.ozet().durum, 'girisYok');
 });
