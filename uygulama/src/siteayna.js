@@ -5,14 +5,15 @@
    GitHub'daki asıldan gelir ve özetiyle doğrulanır; site penceresi önce bu kopyaya bakar. */
 const { SITE_DEPO, MATERYAL_DEPOLARI, SAHIP } = require('./ayar');
 const { dosyaYaniti } = require('./kitapsun');
-const { parca, kume, depolar } = require('./parcalar');
+const { arayuz, parca, kume, depolar } = require('./parcalar');
 
 /* Sitede yayınlanmayan ya da yönlendirilen dosyalar (vercel.json › redirects) hiç alınmaz. */
 const YAYINDA = (yol) => !/^(functions|uygulama|\.github)\/|^_stg|^listelerim\.html$|\.(txt|md|rules|xsd)$/i.test(yol);
 /* istek: parcalar.js › kume → indirilecek depolar ve her birinden seçilecek dosyalar */
-function siteSecimi(istek) {
-  const K = kume(istek), ad = ['cekirdek', ...K].join('+');
-  return [SITE_DEPO, ...depolar(K)].map((depo) => ({ depo, ad, sec: (yol) => {
+/* yuklu: tamamı inmiş bölümler; bunların ağır dosyalarındaki yenilik hemen inmez, öğretmene sorulur */
+function siteSecimi(istek, yuklu = new Set()) {
+  const K = kume(istek), ad = ['cekirdek2', ...K].join('+');
+  return [SITE_DEPO, ...depolar(K)].map((depo) => ({ depo, ad, ertele: (yol) => yuklu.has(parca(depo, yol)) && !arayuz(yol), sec: (yol) => {
     if (depo === SITE_DEPO && !YAYINDA(yol)) return false;
     const p = parca(depo, yol);
     return p ? K.has(p) : depo === SITE_DEPO || !!istek.tam;

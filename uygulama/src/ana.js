@@ -81,7 +81,7 @@ let acilan = null;
 function siteAc() {
   if (sitePencere && !sitePencere.isDestroyed()) { sitePencere.show(); sitePencere.focus(); return Promise.resolve(); }
   if (!acilan) acilan = (async () => {
-    await siteKullaniciAl();
+    await siteKullaniciAl(true);
     if (!u.siteGirisli()) { anaPencere(); return; }          // bu arada oturum kapandı ya da kilitlendi
     sitePenceresi();
     siteYenile();
@@ -92,9 +92,11 @@ function siteAc() {
 ipcMain.on('uygulama-ac', (olay) => { if (siteden(olay)) anaPencere(); });
 /* Yeni kurulan bilgisayarda flaş takılıysa kurulum sayfası kendiliğinden gelsin */
 async function paketVarsaAc() { if (u.durum() === 'rolYok' && (await Uygulama.paketAra(suruculer())).length) anaPencere(); }
-async function siteKullaniciAl() {
+/* hizli: oturum siteye daha önce aktarıldıysa internet beklenmez, Sınıflarım hemen açılır (Geylani, 26.12.2026); hesabı arkaPlan denetler. */
+async function siteKullaniciAl(hizli) {
   siteKullanici = null;
   if (!u.siteGirisli()) return;
+  if (hizli && u.siteOturumlu()) { siteKullanici = { surer: true, giris: String(u.kayit.giris) }; return; }
   try {
     const oturum = (async () => { if (!u.hesap.jeton) await u.tazele(); return u.hesap.siteOturumu(); })();
     const kullanici = await Promise.race([oturum, new Promise((_, r) => setTimeout(() => r(new Error('süre')), 10e3))]);   // zayıf ağda açılış beklemesin
@@ -133,6 +135,14 @@ ipcMain.on('site-oturum', (olay) => {
   if (girisModu) { olay.returnValue = { girisModu }; return; }
   const tur = u.kayit.rol ? u.kayit.rol.tur : 'site';
   olay.returnValue = u.siteGirisli() && siteKullanici ? { tur, ...siteKullanici } : { tur };
+});
+ipcMain.on('site-oturumlu', (olay, giris) => { if (siteden(olay) && giris === String(u.kayit.giris)) u.siteOturumYaz(giris); });
+ipcMain.on('site-oturumsuz', async (olay) => {
+  if (!siteden(olay) || !u.siteOturumlu()) return;
+  const w = sitePencere;
+  u.siteOturumYaz('');
+  await siteKullaniciAl();
+  if (w && !w.isDestroyed()) w.loadURL(A.SITE + u.siteYolu());
 });
 ipcMain.on('site-girdi', async (olay, yenileme) => {
   if (!siteden(olay) || !girisModu || typeof yenileme !== 'string') return;
@@ -244,15 +254,17 @@ function siteKapat() {
 
 /* --- indirme göstergesi: uygulama ve site pencerelerinde (indirmegosterge.js) --- */
 let sonIndirme = '[]';
+const yenilik = () => { const icerik = u.yenilikler(); return surumHal || icerik.length ? { surum: surumHal, icerik } : null; };
 const gostergeli = (c) => { const url = c && c.url; return !!url && (url.startsWith('file:') || url.startsWith(A.SITE)); };
 function indirmeYay() {
-  const y = u.indirmeler.ozet(), s = JSON.stringify([y, surumHal]);
+  const y = u.indirmeler.ozet(), g = yenilik(), s = JSON.stringify([y, g]);
   if (s === sonIndirme) return;
   sonIndirme = s;
-  for (const w of BrowserWindow.getAllWindows()) if (gostergeli(w.webContents.mainFrame)) w.webContents.send('indirme', y, surumHal);
+  for (const w of BrowserWindow.getAllWindows()) if (gostergeli(w.webContents.mainFrame)) w.webContents.send('indirme', y, g);
 }
-ipcMain.on('indirme-iste', (olay) => { if (gostergeli(olay.senderFrame)) olay.sender.send('indirme', u.indirmeler.ozet(), surumHal); });
+ipcMain.on('indirme-iste', (olay) => { if (gostergeli(olay.senderFrame)) olay.sender.send('indirme', u.indirmeler.ozet(), yenilik()); });
 ipcMain.on('surum-bas', (olay) => { if (gostergeli(olay.senderFrame)) surumBas(); });
+ipcMain.on('yenilik-bas', (olay) => { if (gostergeli(olay.senderFrame)) u.yenilikIndir().catch((e) => { if (e.kod !== 'iptal') console.warn('Yenilikler:', e.message); }).finally(() => { indirmeYay(); gonder('ozet'); }); });
 ipcMain.on('indirme-iptal', (olay, no) => { if (gostergeli(olay.senderFrame)) { u.indirmeler.iptal(no); indirmeYay(); } });
 
 /* --- arka plan --- */
@@ -263,7 +275,9 @@ function arkaPlan() {
   if (!suren) suren = (async () => {
     try {
       u.saatIsle();
+      const rol = u.kayit.rol && u.kayit.rol.id;
       await u.tazele();
+      if (siteKullanici && (!u.girisli() || rol !== (u.kayit.rol && u.kayit.rol.id))) { siteKapat(); anaPencere(); }   // hesap kapandı ya da bilgisayarın kaydı kaldırıldı
       const L = await u.guncelle();
       if (L.length) gonder('guncellendi', L);
     } catch (e) { console.warn('Arka plan güncellemesi:', e.message); } finally { suren = null; gonder('ozet'); }
@@ -304,7 +318,7 @@ function kendiniGuncelle() {
     autoUpdater.on('update-available', (b) => {
       if (surumHal && surumHal.surum === b.version && surumHal.durum !== 'hata') return;
       const dosya = b.files.find((f) => f.url.endsWith(process.platform === 'win32' ? '.exe' : '.AppImage'));
-      surumHal = { durum: 'var', surum: b.version, boyut: (dosya && dosya.size) || 0 }; indirmeYay();
+      surumHal = { durum: 'var', surum: b.version, boyut: (dosya && dosya.size) || 0, notlar: String(b.releaseNotes || '').replace(/<[^>]*>/g, '').split('\n').map((x) => x.replace(/^[-*\s]+/, '').trim()).filter(Boolean) }; indirmeYay();
     });
     autoUpdater.on('download-progress', (b) => { surumHal = { ...surumHal, durum: 'iniyor', p: Math.floor(b.percent) }; });
     autoUpdater.on('update-downloaded', () => { surumHal = { ...surumHal, durum: 'hazir' }; indirmeYay(); gizliceKur(); });   // pencere kapalıysa hemen, yoksa düğmeyle ya da kapanınca

@@ -111,32 +111,45 @@ function kitapSatiri(k) {
 }
 const boy = (mb) => (mb >= 1000 ? (mb / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' GB' : mb + ' MB');
 const acikDuzey = new Set();
+/* Sitedeki kategori başlıkları gibi: solda küçük simge, sağda indirme tuşu (Geylani, 26.12.2026) */
+const SIMGE = {
+  k: ['#e3f4fd', '<path fill="#1f6fb2" d="M4 10c8-3 15-2 20 2v26c-5-4-12-5-20-2z"/><path fill="#3a94dd" d="M44 10c-8-3-15-2-20 2v26c5-4 12-5 20-2z"/><path stroke="#fff" stroke-width="2" stroke-linecap="round" d="M9 17c4-1 7-1 10 1M9 24c4-1 7-1 10 1M39 17c-4-1-7-1-10 1M39 24c-4-1-7-1-10 1"/>'],
+  m: ['#fdeaf6', '<rect x="4" y="9" width="40" height="30" rx="6" fill="#8e44ad"/><path fill="#fff" d="m20 17 12 7-12 7z"/>'],
+  e: ['#fff6dc', '<rect x="8" y="5" width="32" height="38" rx="5" fill="#f39c12"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" d="m14 16 3 3 5-6M14 31l3 3 5-6M28 17h7M28 32h7"/>'],
+  b: ['#eaf6e6', '<path fill="#16a085" d="M10 4h19l10 10v30H10z"/><path fill="#a6e0d3" d="M29 4l10 10H29z"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M17 22h15M17 29h15M17 36h9"/>'],
+  kidef: ['#fff3d6', '<rect x="9" y="4" width="30" height="40" rx="5" fill="#c97f10"/><rect x="14" y="4" width="25" height="35" rx="4" fill="#f0a820"/><path fill="#fff" d="M20 11h13v8H20z"/><path fill="#e53935" d="M29 37h5v9l-2.5-2-2.5 2z"/>'],
+  sunum: ['#fdeee2', '<rect x="5" y="7" width="38" height="25" rx="4" fill="#e67e22"/><path fill="#fff" d="M12 24h5v4h-5zM20 19h5v9h-5zM28 14h5v14h-5z"/><path stroke="#7a4a1c" stroke-width="3" stroke-linecap="round" d="M24 32v5M15 43l9-6 9 6"/>'],
+  metin: ['#f0ebff', '<rect x="6" y="6" width="36" height="28" rx="5" fill="#7c3aed"/><path fill="#7c3aed" d="M14 32v11l11-10z"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M13 15h22M19 21h16M24 27h11"/>'],
+  dosya: ['#e4f6f3', '<path fill="#0f7f69" d="M4 12c0-2 1-4 4-4h10l5 5h17c2 0 4 2 4 4v20c0 2-2 4-4 4H8c-2 0-4-2-4-4z"/><path fill="#5cc9b3" d="M4 20h40v17c0 2-2 4-4 4H8c-2 0-4-2-4-4z"/>']
+};
+const cizim = (kutu, ic, sinif, renk) => { const s = el('span', { class: sinif, 'aria-hidden': 'true' }); if (renk) s.style.background = renk; s.innerHTML = `<svg viewBox="${kutu}" fill="none">${ic}</svg>`; return s; };
+const simge = (p) => cizim('0 0 48 48', SIMGE[p][1], 'simge', SIMGE[p][0]);
+const INDIR = '<path stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 3.500v11.500M7 10.500l5 5 5-5M4.5 20.500h15"/>';
 /* L: bir ya da birkaç bölüm (parcalar.js) */
 function parcaDugmesi(L, yazi) {
   const eksik = L.filter((x) => !x.hal), mb = eksik.reduce((a, x) => a + x.mb, 0);
-  if (eksik.length) return el('button', { class: 'sade', 'aria-label': `${yazi} indir, ${boy(mb)}`, onclick: () => arkada(() => cagir('parcaKur', eksik.map((x) => x.p), true)) }, L.length > 1 && eksik.length === L.length ? `Hepsini indir (${boy(mb)})` : L.length > 1 ? `Kalanı indir (${boy(mb)})` : `İndir (${boy(mb)})`);
+  const bas = (is) => (o) => { o.preventDefault(); arkada(is); };           // başlığın içindeyken bölüm açılıp kapanmasın
+  if (eksik.length) return el('button', { class: 'indir', 'aria-label': `${yazi} indir, ${boy(mb)}`, title: 'İndir', onclick: bas(() => cagir('parcaKur', eksik.map((x) => x.p), true)) }, cizim('0 0 24 24', INDIR, 'ok'), boy(mb));
   if (L.some((x) => x.hal === 'iner')) return null;
-  return el('button', { class: 'sade', 'aria-label': `${yazi} sil`, onclick: () => arkada(() => cagir('parcaKur', L.map((x) => x.p), false)) }, L.length > 1 ? 'Hepsini sil' : 'Sil');
+  return el('button', { class: 'sade', 'aria-label': `${yazi} sil`, onclick: bas(() => cagir('parcaKur', L.map((x) => x.p), false)) }, 'Sil');
 }
-const parcaHali = (x) => (x.hal === 'yuklu' ? 'Yüklü, güncel kalır' : x.hal === 'iner' ? 'İndiriliyor. Bilgi yukarıda.' : 'İndirilmedi');
+const parcaHali = (x) => (x.hal === 'yuklu' ? 'Yüklü' : x.hal === 'iner' ? 'İndiriliyor. Bilgi yukarıda.' : 'İndirilmedi');
 function parcaSatiri(x, ek) {
-  return el('div', { class: 'satir' }, el('div', {}, el('b', {}, x.ad), el('small', {}, parcaHali(x))), parcaDugmesi([x], (ek || '') + x.ad));
+  return el('div', { class: ek ? 'satir' : 'satir kategori' }, simge(SIMGE[x.p] ? x.p : x.p[0]), el('div', {}, el('b', {}, x.ad), el('small', {}, parcaHali(x))), parcaDugmesi([x], (ek || '') + x.ad));
 }
 function duzeyKutusu({ no, L }) {
   const n = L.filter((x) => x.hal === 'yuklu').length, iner = L.some((x) => x.hal === 'iner'), kitap = ozet.kitaplar.find((k) => k.no === no && k.hazir);
   const d = el('details', { class: 'duzey', open: acikDuzey.has(no), ontoggle: () => { if (d.open) acikDuzey.add(no); else acikDuzey.delete(no); } },
-    el('summary', {}, el('span', { class: 'no n' + no }, String(no)), el('span', {}, el('b', {}, `${no}. sınıf`), el('small', {}, iner ? 'İndiriliyor' : n === L.length ? 'Hepsi yüklü' : n ? `${n} / ${L.length} bölüm yüklü` : `İndirilmedi (${boy(L.reduce((a, x) => a + x.mb, 0))})`))),
-    el('div', { class: 'duzeyUst' }, parcaDugmesi(L, `${no}. sınıf`)),
+    el('summary', {}, el('span', { class: 'no n' + no }, String(no)), el('span', { class: 'yazi' }, el('b', {}, `${no}. sınıf`), el('small', {}, iner ? 'İndiriliyor' : n === L.length ? 'Hepsi yüklü' : n ? `${n} / ${L.length} bölüm yüklü` : L.map((x) => x.ad).join(' · '))), parcaDugmesi(L, `${no}. sınıf`)),
     ...L.map((x) => parcaSatiri(x, `${no}. sınıf `)),
     kitap ? el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Ayrı kitap kopyası'), el('small', {}, 'Buraya yazılanlar siteyle eşitlenmez.')), el('button', { class: 'sade', onclick: () => cagir('kitapAc', no).catch((e) => mesaj(e.message)) }, 'Aç')) : null);
   return d;
 }
 function ana() {
   const P = ozet.parcalar;
-  return [el('h1', {}, 'Ne indirmek istiyorsun?'), el('p', {}, 'İndirdiğin bölümler internetsiz ve hızlı açılır. Kitapları ve etkinlikleri her zamanki gibi siteden aç.'),
+  return [el('h1', {}, 'Ne indirmek istiyorsun?'), el('p', {}, 'Sınıf bilgilerin ve listelerin, oyunlar ve alan becerileri uygulamayla birlikte iner. Buradan seçtiklerin de internetsiz ve hızlı açılır.'),
     el('h2', {}, 'Sınıflarım'), ...P.siniflar.map(duzeyKutusu),
     el('h2', {}, 'Öbür kategoriler'), ...P.genel.map((x) => parcaSatiri(x)),
-    el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Oyunlar, sözlük, dilbilgisi, muhadese'), el('small', {}, ozet.siteZaman ? 'Yüklü, güncel kalır' : 'İnternet varken kendiliğinden iner.'))),
     el('h2', {}, 'Hepsi birden'), siteSatiri(),
     el('h2', {}, 'Sınıf tahtası'), el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Bir sınıfa özel uygulama'), el('small', {}, 'Flaşla tahtaya taşınır, yalnız orada ve yalnız o sınıf için çalışır.')),
       el('button', { onclick: () => { sayfa = 'siniflar'; scrollTo(0, 0); yap('Sınıfların getiriliyor', async () => { }); } }, 'Sınıf seç')),
