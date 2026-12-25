@@ -965,12 +965,13 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          anasayfadaki bina Esc ile kaybolmaz. Deneme: _kaynak/yedekler/betikler/kurum-ayri-sekme/dene_sekme.py -->
 </head>
 <body>
-    <!-- AÇILIŞ EKRANI (23.12.2026; adım adım kurulan kapı 25.12.2026): direkler örülür, çocuk العربية harflerini tek tek kemere atar (kilit taşı ر en son),
-         kapı takılır ve «أَهْلًا» diye açılır. Öğretmen: "site yüklenince değil animasyon bitince açılsın, yüklenmemişse ikinci kere oynasın, kasmasın".
-         Tur bitince sayfa hazırsa (betikler okundu, kilit kararı çıktı) site açılır, değilse baştan oynar. Site içi sekmede ve sınıf/okul sekmesinde
-         turun bitmesi beklenmez. 12 sn'yi geçerse «Yeniden dene» görünür; betik takılırsa 25. saniyede kendiliğinden kalkar.
-         KASMASIN: her parça ayrı küçük <svg>, yalnız transform ve opacity oynar (ekran kartı çizer, sayfa betikleri çalışırken de akar); buraya
-         başka özellik oynatan hareket ekleme. Yazılar çizimdir, yazı tipi beklenmez.
+    <!-- AÇILIŞ EKRANI (23.12.2026; önce çizgi, sonra animasyon 25.12.2026). Öğretmen: "ilk başta sadece çizgi çıksın sonra animasyon başlasın çünkü
+         animasyon zayıf cihazlarda kasabilir"; "site animasyon bitince açılsın".
+         1) ÇİZGİ: sayfa yüklenirken yalnız bu görünür, okunan betik sayısına göre dolar; çizim bu sırada hiç hazırlanmaz (display:none).
+         2) ANİMASYON: sayfa hazır olup (betikler okundu, kilit kararı çıktı) işlemci sakinleşince bir kez oynar: direkler örülür, çocuk العربية
+            harflerini tek tek kemere atar (kilit taşı ر en son), kapı takılır, «أَهْلًا» diye açılır; bitince site açılır.
+         Site içi sekmede, sınıf/okul sekmesinde ve «hareketi azalt» ayarında yalnız çizgi vardır. 12 sn'yi geçerse «Yeniden dene» görünür;
+         betik takılırsa 25. saniyede kendiliğinden kalkar. Çizimde yalnız transform ve opacity oynar; başka özellik oynatan hareket ekleme.
          KidefAcilis.tut(ad, kurum): sınıf/okul sekmesi (sistem/sinifbag.js) listesi hazır olana kadar ekranı tutar; birak() bırakır. -->
     <div id="acilis" role="status" aria-label="kidefarapca.com açılıyor">
       <style>
@@ -979,15 +980,17 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
           --u:calc(min(80vw,400px,64vh)/320);will-change:opacity;transition:opacity .45s ease,visibility 0s .45s}
         html.kilit-bekle #acilis,html.kilit-bekle #acilis *{visibility:visible!important}
         #acilis.ac-bitti,html.kilit-bekle #acilis.ac-bitti{opacity:0;pointer-events:none}
-        #acilis .ac-sahne{position:relative;width:calc(var(--u)*320);height:calc(var(--u)*270);will-change:transform,opacity;transition:transform .45s ease-in,opacity .2s ease;transform-origin:50% 62%}
+        #acilis .ac-sahne{display:none;position:relative;width:calc(var(--u)*320);height:calc(var(--u)*270);opacity:0;will-change:transform,opacity;transition:transform .45s ease-in,opacity .25s ease;transform-origin:50% 62%}
+        #acilis .ac-ad{display:none;width:min(56vw,250px);height:auto;opacity:0;transition:opacity .25s ease}
+        #acilis.ac-kur .ac-sahne,#acilis.ac-kur .ac-ad{display:block}
+        #acilis.ac-oyna .ac-sahne,#acilis.ac-oyna .ac-ad{opacity:1}
         #acilis.ac-bitti .ac-sahne{transform:scale(1.7)}
-        #acilis.ac-bastan .ac-sahne{opacity:0}
-        #acilis .ac-sahne svg{position:absolute;overflow:visible;will-change:transform,opacity;animation:4600ms linear both}
-        #acilis .ac-ad{width:min(56vw,250px);height:auto}
-        #acilis .ac-cubuk{width:min(44vw,190px);height:7px;border-radius:4px;background:#F6E3C1;overflow:hidden}
-        #acilis .ac-cubuk i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#FFC107,#F39C12,#EF5350);will-change:transform;animation:acCubuk 4600ms linear both}
-        #acilis .ac-yer{min-height:1.5em;font-size:1.25rem;color:#16A085}
-        @keyframes acCubuk{0%{transform:translateX(-100%)}95%,100%{transform:none}}
+        #acilis .ac-sahne svg{position:absolute;overflow:visible;will-change:transform,opacity;animation:3800ms linear both paused}
+        #acilis.ac-oyna .ac-sahne svg{animation-play-state:running}
+        #acilis .ac-cubuk{position:absolute;top:50%;left:50%;width:min(60vw,260px);height:8px;margin:-4px 0 0;transform:translateX(-50%);border-radius:4px;background:#F6E3C1;overflow:hidden;transition:opacity .2s ease}
+        #acilis .ac-cubuk i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#FFC107,#F39C12,#EF5350);will-change:transform;transform:translateX(-96%);transition:transform .5s ease-out}
+        #acilis.ac-kur .ac-cubuk,#acilis.ac-kur p{opacity:0;visibility:hidden;animation:none}
+        #acilis .ac-yer{position:absolute;top:calc(50% + 20px);left:0;right:0;font-size:1.25rem;color:#16A085}
         @keyframes acI{0%{transform:translate(0px,0px);opacity:0}55.7%{transform:translate(0px,0px);opacity:0}58.7%{transform:translate(0px,0px);opacity:1}100%{transform:translate(0px,0px);opacity:1}}
         @keyframes acW{0%{transform:translate(0px,calc(var(--u)*6)) scale(0.5);opacity:0;animation-timing-function:cubic-bezier(.2,.7,.3,1)}68%{transform:translate(0px,calc(var(--u)*6)) scale(0.5);opacity:0;animation-timing-function:cubic-bezier(.2,.7,.3,1)}72.4%{transform:translate(0px,0px) scale(1.12);opacity:1}75%{transform:translate(0px,0px) scale(1);opacity:1}100%{transform:translate(0px,0px) scale(1);opacity:1}}
         @keyframes acKl{0%{transform:translate(0px,0px) scale(0.05,1);opacity:0;animation-timing-function:cubic-bezier(.2,.7,.3,1)}53.9%{transform:translate(0px,0px) scale(0.05,1);opacity:0;animation-timing-function:cubic-bezier(.2,.7,.3,1)}54.8%{transform:translate(0px,0px) scale(0.13,1);opacity:1;animation-timing-function:cubic-bezier(.2,.7,.3,1)}59.6%{transform:translate(0px,0px) scale(1);opacity:1}64.3%{transform:translate(0px,0px) scale(1);opacity:1;animation-timing-function:ease-in-out}71.7%{transform:translate(0px,0px) scale(0.13,1);opacity:1}100%{transform:translate(0px,0px) scale(0.13,1);opacity:1}}
@@ -1013,7 +1016,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         html.kilit-bekle #acilis p,html.kilit-bekle #acilis p *{visibility:inherit!important}
         #acilis button{font:inherit;margin-top:8px;padding:12px 22px;border:0;border-radius:12px;background:#D84315;color:#fff;cursor:pointer}
         @keyframes acGor{to{opacity:1;visibility:visible}}
-        @media (prefers-reduced-motion:reduce){#acilis .ac-sahne svg,#acilis .ac-cubuk i{animation-duration:1ms!important}}
+        @media (prefers-reduced-motion:reduce){#acilis .ac-sahne,#acilis .ac-cubuk i{transition:none}}
       </style>
       <div class="ac-sahne" aria-hidden="true">
         <svg viewBox="20 240 280 24" style="left:6.2%;top:88.9%;width:87.5%;height:8.9%"><ellipse cx="160" cy="252" rx="140" ry="9" fill="#F6E3C1"/></svg>
@@ -1046,8 +1049,10 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     </div>
     <script>
     (function () {
-      var a = document.getElementById('acilis'), H = document.documentElement, bas = Date.now(), tutulan = false, kisa = false, bitti = false, hazirBas = 0, z;
+      var a = document.getElementById('acilis'), H = document.documentElement, cizgi = a.querySelector('.ac-cubuk i'), BETIK = 123;      /* sayfadaki yaklaşık betik sayısı (yalnız çizginin dolması için) */
+      var bas = Date.now(), son = bas, sakin = 0, oran = 0, tutulan = false, kisa = false, hazirBas = 0, oynaBas = 0, z;
       try { kisa = window.parent !== window && !window.parent.__kidefKabuk; } catch (e) { }      /* site içi sekme; tam ekranda yenileme (kabuk) sayılmaz */
+      try { if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) kisa = true; } catch (e) { }
       function kaldir() {
         if (!a) return;
         clearInterval(z);
@@ -1058,32 +1063,29 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       function hazir() {
         return document.readyState !== 'loading' && !tutulan && !H.classList.contains('kilit-bekle') && !document.querySelector('link[data-ac][media=print]');
       }
+      function doldur(o) { if (o > oran) { oran = o; cizgi.style.transform = 'translateX(' + (o * 100 - 100).toFixed(1) + '%)'; } }
+      function oyna() {
+        oynaBas = Date.now();
+        a.classList.add('ac-kur');                                                                 /* parçalar önce görünmeden hazırlanır */
+        setTimeout(function () { if (a) a.classList.add('ac-oyna'); }, 180);
+      }
       function bak() {
-        if (hazir()) hazirBas = hazirBas || Date.now(); else hazirBas = 0;
-        /* son koşul emniyet: tarayıcı «hareket bitti» demezse site kapalı kalmasın */
-        if (hazirBas && (kisa || bitti || Date.now() - hazirBas > 7000) || Date.now() - bas > 25000) kaldir();
+        var t = Date.now(), gecikme = t - son - 80;
+        son = t;
+        if (t - bas > 25000 && !oynaBas) return kaldir();
+        if (oynaBas) { if (t - oynaBas > 6500) kaldir(); return; }                                  /* emniyet: «hareket bitti» gelmezse */
+        doldur(Math.min(.94, .04 + .9 * document.scripts.length / BETIK));
+        if (!hazir()) { hazirBas = sakin = 0; return; }
+        if (!hazirBas) { hazirBas = t; doldur(1); }
+        if (kisa) return kaldir();
+        sakin = gecikme < 40 ? sakin + 1 : 0;
+        if (sakin >= 4 || t - hazirBas > 2500) oyna();
       }
-      function bastan() {                                                                         /* sayfa henüz hazır değil: bir tur daha */
-        var x = a;
-        if (!x.getAnimations) return;                                                              /* eski tarayıcı: açık kapıda bekler */
-        x.classList.add('ac-bastan');
-        setTimeout(function () {
-          if (x !== a) return;
-          bitti = false;
-          x.getAnimations({ subtree: true }).forEach(function (h) { if (/^ac(?!Gor)/.test(h.animationName || '')) { h.currentTime = 0; h.play(); } });
-          x.classList.remove('ac-bastan');
-        }, 220);
-      }
-      a.addEventListener('animationend', function (e) {
-        if (e.animationName !== 'acCubuk' || !a) return;
-        bitti = true;
-        if (hazir()) kaldir();
-        else if (!window.matchMedia('(prefers-reduced-motion:reduce)').matches) setTimeout(function () { if (a) hazir() ? kaldir() : bastan(); }, 350);
-      });
+      a.addEventListener('animationend', function (e) { if (e.animationName === 'acC') kaldir(); });      /* çocuğun hareketi turun sonuna kadar sürer */
       z = setInterval(bak, 80);
       window.KidefAcilis = {
         tut: function (ad, kurum) {
-          if (!a) return false;
+          if (!a || oynaBas) return false;
           tutulan = kisa = true;
           a.querySelector('.ac-yer').textContent = [ad, kurum].filter(Boolean).join(' · ');
           return true;
