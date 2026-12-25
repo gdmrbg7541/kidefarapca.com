@@ -29,15 +29,15 @@ final class Paketler {
         String tamAd() { return no == 0 ? ad : no + ". sınıf: " + ad; }
     }
 
-    /* yaklaşık boyutlar (MB): uygulama/src/boyut.json */
+    /* yaklaşık indirme boyutları (MB, 25.12.2026). Aynı içerik bir kez indiği için bilgisayardakinden (uygulama/src/boyut.json) küçüktür. */
     private static final Map<String, Integer> BOYUT = new HashMap<>();
     static final Map<String, Paket> HEPSI;
     static {
-        String[] b = ("k5 506 m5 1 e5 1 b5 51 k6 301 m6 1 e6 1 b6 48 k7 517 m7 77 e7 33 b7 65 k8 122 m8 843 e8 1 b8 47 k9 216 m9 742 e9 27 b9 39 "
-            + "k10 144 m10 1011 e10 1 b10 30 temel 44 kidef 298 metin 6 sunum 241 dosya 45").split(" ");
+        String[] b = ("k5 445 m5 1 e5 1 b5 50 k6 300 m6 1 e6 1 b6 48 k7 379 m7 77 e7 28 b7 65 k8 122 m8 548 e8 1 b8 47 k9 149 m9 678 e9 23 b9 39 "
+            + "k10 142 m10 857 e10 1 b10 30 temel 18 kidef 296 metin 5 sunum 240 dosya 43").split(" ");
         for (int i = 0; i < b.length; i += 2) BOYUT.put(b[i], Integer.parseInt(b[i + 1]));
         Map<String, Paket> m = new LinkedHashMap<>();
-        ekle(m, new Paket(CEKIRDEK, 0, "Site", 80, SITE));
+        ekle(m, new Paket(CEKIRDEK, 0, "Site", 69, SITE));
         String[] tur = { "k", "Kitap", "m", "Ses, video ve karekodlar", "e", "Etkinlikler", "b", "Belgeler" };
         int[] depo = { 8, 7, 7, 8, 9, 10 };         // 5-10. sınıf dosyalarının materyal deposu
         for (int n = 5; n <= 10; n++) {

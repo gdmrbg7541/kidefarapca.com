@@ -45,6 +45,13 @@ class Depo {
         final Map<String, String> surumler = new HashMap<>();       // depo → sürüm
         final Map<String, Dosya> dosyalar = new HashMap<>();        // sitedeki yol → dosya
         long zaman, boyut;
+        /** Aynı içerik cihazda bir kez durur. */
+        void boyutla() {
+            Map<String, Long> m = new HashMap<>();
+            for (Dosya d : dosyalar.values()) m.put(d.ozet, d.boyut);
+            boyut = 0;
+            for (long b : m.values()) boyut += b;
+        }
     }
     interface Izle {
         void ilerledi(long inen, long toplam);
@@ -84,9 +91,10 @@ class Depo {
             if (p == null || p.equals(Paketler.CEKIRDEK)) continue;
             Liste l = yeni.get(p);
             if (l == null) { yeni.put(p, l = new Liste()); l.zaman = eski.zaman; }
-            l.dosyalar.put(d.getKey(), d.getValue()); l.boyut += d.getValue().boyut;
+            l.dosyalar.put(d.getKey(), d.getValue());
         }
         for (Map.Entry<String, Liste> e : yeni.entrySet()) if (!listeler.containsKey(e.getKey())) {
+            e.getValue().boyutla();
             yaz(listeDosyasi(e.getKey()), sar(e.getValue()).getBytes(StandardCharsets.UTF_8));
             listeler.put(e.getKey(), e.getValue());
         }
@@ -132,9 +140,10 @@ class Depo {
                 if (!agaclar.containsKey(depo)) agaclar.put(depo, agac(depo, son.get(depo)));
                 l.surumler.put(depo, son.get(depo));
                 for (Map.Entry<String, Dosya> d : agaclar.get(depo).entrySet()) {
-                    if (p.icerir(depo, d.getKey())) { l.dosyalar.put(Paketler.siteYolu(depo, d.getKey()), d.getValue()); l.boyut += d.getValue().boyut; }
+                    if (p.icerir(depo, d.getKey())) l.dosyalar.put(Paketler.siteYolu(depo, d.getKey()), d.getValue());
                 }
             }
+            l.boyutla();
             if (l.dosyalar.isEmpty()) throw new IOException("Dosya listesi boş geldi: " + p.tamAd());
             yeni.put(id, l);
         }
@@ -348,8 +357,9 @@ class Depo {
         for (Iterator<String> i = d.keys(); i.hasNext(); ) {
             String k = i.next(), x = d.getString(k); int b = x.indexOf(' ');
             Dosya y = new Dosya(x.substring(0, b), Long.parseLong(x.substring(b + 1)));
-            l.dosyalar.put(k, y); l.boyut += y.boyut;
+            l.dosyalar.put(k, y);
         }
+        l.boyutla();
         return l;
     }
 }

@@ -150,6 +150,9 @@ public class DepoTest {
         d.esitle(Collections.singleton("k5"), new Depo.Izle() { @Override public synchronized void ilerledi(long i, long t) { son[0] = Math.max(son[0], i); son[1] = t; } @Override public boolean iptalMi() { return false; } });
         assertEquals(son[1], son[0]);
         assertEquals(d.liste("k5").boyut, son[1]);
+        koy("kidefarapca-materyal-8", "5-sinif-2026-2027/s1 kopya.webp", "sayfa1");
+        d.esitle(Collections.singleton("k5"), SESSIZ);
+        assertEquals("aynı içerik bir kez sayılır", son[1], d.liste("k5").boyut);
     }
     @Test public void araliklar() {
         assertArrayEquals(new long[] { 10, 99 }, Aralik.coz("bytes=10-", 100));

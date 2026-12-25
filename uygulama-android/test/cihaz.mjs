@@ -58,7 +58,7 @@ adb('install', '-r', '-g', apk);
 kabuk('settings put global window_animation_scale 0');
 ac('--es deneme_rol admin');
 if (+api <= 31) {            // fabrika çıkışı WebView 83 ve 91: köprü yok, yalnız site açılır
-  await adim('Eski WebView: site yine açılır', async () => { await baglan(); const v = await olana(`document.body && document.body.innerText.length > 500 && location.pathname`, 60); await bekle(3000); ekran('1-eski'); return [!!v && !v.includes('uygulama'), v]; });
+  await adim('Eski WebView: site yine açılır', async () => { await baglan(); const v = await olana(`document.body && document.body.innerText.length > 500 && location.pathname`, 60); await bekle(3000); ekran('1-eski'); return [!!v && !v.includes('uygulama'), v || await js(`document.readyState + ' ' + location.href + ' ' + (document.body ? document.body.innerText.length : -1)`)]; });
   await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
   bitir();
 }
@@ -90,7 +90,7 @@ await adim('7. sınıfın kitabı tek başına iner, düğmede boyut, inerken y�
     if (d.suren === 'k7' && d.toplam && d.hiz && !/saniyede/.test(gorulen)) {   /* sayfa durumu yarım saniye geriden izler */ gorulen = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f.contentDocument.querySelector('[data-paket="k7"] small').textContent; })()`); if (/saniyede/.test(gorulen)) ekran('5-iniyor'); }
     if (d.paketler.find((p) => p.id === 'k7').hazir || d.hata) break; await bekle(500);
   }
-  return [d.paketler.find((p) => p.id === 'k7').hazir && !d.paketler.some((p) => p.id !== 'k7' && p.no && p.hazir) && /saniyede/.test(gorulen) && dugme === 'İndir (517 MB)', `${dugme}; ${Math.round((Date.now() - t) / 1000)} sn; ${gorulen} ${d.hata}`];
+  return [d.paketler.find((p) => p.id === 'k7').hazir && !d.paketler.some((p) => p.id !== 'k7' && p.no && p.hazir) && /saniyede/.test(gorulen) && dugme === 'İndir (379 MB)', `${dugme}; ${Math.round((Date.now() - t) / 1000)} sn; ${gorulen} ${d.hata}`];
 });
 await adim('Ses dosyasında aralık isteği doğru yeri verir', async () => {
   const v = await js(`(async () => {
