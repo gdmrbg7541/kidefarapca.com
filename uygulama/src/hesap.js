@@ -7,15 +7,6 @@ const FS = 'https://firestore.googleapis.com/v1/';
 class HesapHatasi extends Error {
   constructor(mesaj, kod) { super(mesaj); this.kod = kod; }
 }
-const YAZI = {
-  INVALID_LOGIN_CREDENTIALS: 'E-posta ya da şifre yanlış.',
-  INVALID_PASSWORD: 'E-posta ya da şifre yanlış.',
-  EMAIL_NOT_FOUND: 'E-posta ya da şifre yanlış.',
-  INVALID_EMAIL: 'E-posta adresi geçersiz.',
-  MISSING_PASSWORD: 'Şifreni yaz.',
-  USER_DISABLED: 'Bu hesap kapatılmış.',
-  TOO_MANY_ATTEMPTS_TRY_LATER: 'Çok fazla deneme oldu. Biraz sonra yeniden dene.'
-};
 /* Oturumun gerçekten geçersiz olduğunu gösteren kodlar; ağ hatası bunlardan değildir. */
 const GECERSIZ = ['TOKEN_EXPIRED', 'USER_DISABLED', 'USER_NOT_FOUND', 'INVALID_REFRESH_TOKEN'];
 
@@ -53,23 +44,11 @@ class Hesap {
     if (y.ok) return g;
     const h = (Array.isArray(g) ? g[0] : g) || {}, ham = String((h.error && (h.error.message || h.error.status)) || y.status);
     const kod = ham.split(' ')[0];
-    throw new HesapHatasi(YAZI[kod] || (y.status === 403 ? 'Bu işlem için izin yok.' : 'Sunucu isteği kabul etmedi (' + ham.slice(0, 80) + ').'),
+    throw new HesapHatasi(y.status === 403 ? 'Bu işlem için izin yok.' : 'Sunucu isteği kabul etmedi (' + ham.slice(0, 80) + ').',
       GECERSIZ.includes(kod) ? 'gecersiz' : y.status === 404 ? 'yok' : y.status === 403 ? 'izin' : kod);
   }
   _json(url, govde, baslik) {
     return this._iste(url, { method: 'POST', headers: { 'content-type': 'application/json', ...baslik }, body: JSON.stringify(govde) });
-  }
-  _kimlik(uc, govde) {
-    return this._json(`https://identitytoolkit.googleapis.com/v1/accounts:${uc}?key=${FIREBASE.anahtar}`, { ...govde, returnSecureToken: true });
-  }
-
-  async sifreyle(eposta, sifre) {
-    const g = await this._kimlik('signInWithPassword', { email: eposta, password: sifre });
-    return this.yenile(g.refreshToken);
-  }
-  async jetonla(ozel) {
-    const g = await this._kimlik('signInWithCustomToken', { token: ozel });
-    return this.yenile(g.refreshToken);
   }
   /* → { uid, yenileme } */
   async yenile(yenileme) {
@@ -106,17 +85,12 @@ class Hesap {
     catch (e) { if (e.kod === 'yok') return null; throw e; }
   }
 
-  /* --- karekodla giriş (sitedeki «Karekodla Giriş» ile aynı sunucu işlevleri) --- */
-  async _islev(ad, veri) { return (await this._json(FIREBASE.islev + ad, { data: veri || {} })).result; }
-  karekodBaslat() { return this._islev('qrOturumBaslat'); }
-  karekodSor(oturumId, gizli) { return this._islev('qrOturumSor', { oturumId, gizli }); }
-
-  /* --- öğretmen --- */
-  async ogretmen(uid) {
+  /* Sitedeki kaydı. ogretmen: onaylı öğretmen ya da yönetici; öbürleri uygulamada yalnız siteyi kullanır. Kayıt yoksa null. */
+  async kisi(uid) {
     const b = await this.oku('kullanicilar/' + uid);
-    if (!b || !['teacher', 'admin'].includes(b.role)) throw new HesapHatasi('Uygulama öğretmen hesapları içindir.', 'rol');
-    if (b.role !== 'admin' && b.ogretmenOnay && b.ogretmenOnay !== 'onayli') throw new HesapHatasi('Öğretmen hesabın henüz onaylanmamış.', 'rol');
-    return { ad: String(b.name || b.ad || ''), yonetici: b.role === 'admin', userData: b.userData || '' };
+    if (!b) return null;
+    const ogretmen = b.role === 'admin' || (b.role === 'teacher' && (!b.ogretmenOnay || b.ogretmenOnay === 'onayli'));
+    return { ad: String(b.name || b.ad || ''), yonetici: b.role === 'admin', ogretmen, userData: b.userData || '' };
   }
   /* Uygulama hakkının bittiği an (ms); hak yoksa 0. */
   async hakBit(uid) {

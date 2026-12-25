@@ -36,7 +36,7 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
     ciz();
   }
   function satir(x) {
-    const s = { kok: el('div', 'is'), ad: el('span', '', `Arapça ${x.no}`), p: el('span'), cubuk: el('progress'), bilgi: el('small'), hiz: el('small'), iptal: el('button', 'iptal', 'İndirmeyi iptal et') };
+    const s = { kok: el('div', 'is'), ad: el('span', '', x.ad), p: el('span'), cubuk: el('progress'), bilgi: el('small'), hiz: el('small'), iptal: el('button', 'iptal', 'İndirmeyi iptal et') };
     const ust = el('div', 'ust'); ust.append(s.ad, s.p); s.cubuk.max = 1; s.iptal.type = 'button';
     s.iptal.addEventListener('click', () => { s.iptal.disabled = true; ipcRenderer.send('indirme-iptal', x.no); });
     s.kok.append(ust, s.cubuk, s.bilgi, s.hiz, s.iptal);

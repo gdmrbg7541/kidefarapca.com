@@ -10,6 +10,7 @@ const { kurumlar } = require('./siniflar');
 const lisans = require('./lisans');
 const { sifreOzeti, Kilit } = require('./kilit');
 const { Indirmeler } = require('./indirmeler');
+const { siteSecimi } = require('./siteayna');
 const A = require('./ayar');
 
 const PAKET = 'kidef-paket.json', ICERIK = 'kidef-icerik.zip';
@@ -22,7 +23,6 @@ class Uygulama {
     this.hesap = this.hesap || new Hesap(this.getir);
     this.kayit = this.depo.oku() || {};
     if (!this.kayit.rastgele) { this.kayit.rastgele = crypto.randomUUID(); this.depo.yaz(this.kayit); }
-    this.ogretmen = null;
     this.mesaj = '';
     this.indirmeler = new Indirmeler(this.saat, () => this.haber());
     this.kilit = new Kilit({ oku: () => this.kayit, yaz: (d) => this._yaz(d), saat: this.saat });
@@ -39,29 +39,24 @@ class Uygulama {
   }
   cikis(mesaj) {
     this.kayit = lisans.cikis(this.kayit);
-    this.hesap.unut(); this.ogretmen = null; this.mesaj = mesaj || '';
+    this.hesap.unut(); this.mesaj = mesaj || '';
     this.depo.yaz(this.kayit); this.haber();
   }
 
-  /* --- giriş --- */
-  async sifreyleGir(eposta, sifre) { return this._girildi(await this.hesap.sifreyle(eposta.trim(), sifre)); }
-  async karekodSor(q) {
-    const s = await this.hesap.karekodSor(q.oturumId, q.gizli);
-    if (s.durum === 'onayli' && s.jeton) await this._girildi(await this.hesap.jetonla(s.jeton));
-    return s.durum;
-  }
-  async _girildi(o) {
+  /* --- giriş: sitenin kendi giriş penceresinde yapılır, uygulama oturumu oradan alır --- */
+  async gir(yenileme, bekle) { return this._girildi(await this.hesap.yenile(yenileme), bekle); }
+  /* bekle(n): yeni kayıtta site belgesi yazılana kadar bekletir; false dönerse beklenmez. */
+  async _girildi(o, bekle = async () => false) {
     try {
       if (this.kayit.sahip && this.kayit.sahip !== o.uid) {
         throw new HesapHatasi('Bu uygulama başka bir öğretmenin hesabına kurulmuş. Kuran öğretmenin hesabıyla gir.', 'sahip');
       }
-      this.ogretmen = await this.hesap.ogretmen(o.uid);
-      const hakBit = await this.hesap.hakBit(o.uid);
+      let k = await this.hesap.kisi(o.uid);
+      for (let n = 0; !k && await bekle(n); n++) k = await this.hesap.kisi(o.uid);
       this.mesaj = '';
-      const t = this.saat();
-      this._yaz({ uid: o.uid, yenileme: o.yenileme, giris: t, sonGorulen: t, hakBit, ad: this.ogretmen.ad });
-      await this._rolDenetle();
-      await this._sifreAl();
+      const t = this.saat(), ogretmen = !!(k && k.ogretmen), hakBit = ogretmen ? await this.hesap.hakBit(o.uid) : 0;
+      this._yaz({ uid: o.uid, yenileme: o.yenileme, giris: t, sonGorulen: t, hakBit, ad: k ? k.ad : '', kisi: ogretmen ? 'ogretmen' : 'site' });
+      if (ogretmen) { await this._rolDenetle(); await this._sifreAl(); }
     } catch (e) { if (!this.kayit.uid) this.hesap.unut(); throw e; }
   }
 
@@ -70,12 +65,11 @@ class Uygulama {
     if (!this.kayit.uid) return;
     try {
       if (!this.hesap.jeton) this._yaz({ yenileme: (await this.hesap.yenile(this.kayit.yenileme)).yenileme });
-      this.ogretmen = await this.hesap.ogretmen(this.kayit.uid);
-      this._yaz({ hakBit: await this.hesap.hakBit(this.kayit.uid), ad: this.ogretmen.ad });
-      await this._rolDenetle();
-      await this._sifreAl();
+      const k = await this.hesap.kisi(this.kayit.uid), ogretmen = !!(k && k.ogretmen);
+      this._yaz({ hakBit: ogretmen ? await this.hesap.hakBit(this.kayit.uid) : 0, ad: k ? k.ad : '', kisi: ogretmen ? 'ogretmen' : 'site' });
+      if (ogretmen) { await this._rolDenetle(); await this._sifreAl(); }
     } catch (e) {
-      if (e.kod === 'gecersiz' || e.kod === 'rol') this.cikis('Oturum kapandı. Yeniden giriş yap.');
+      if (e.kod === 'gecersiz') this.cikis('Oturum kapandı. Yeniden giriş yap.');
       else if (e.kod !== 'ag') throw e;
     }
   }
@@ -109,10 +103,11 @@ class Uygulama {
       await this._rolDenetle();
     } catch (e) { if (e.kod !== 'ag') throw e; }
   }
-  /* Site penceresi tek girişle açılsın mı? Ana bilgisayarda evet; sınıfta yalnız şifre konmuş ve kilit açıksa. */
+  /* Site penceresi tek girişle açılsın mı? Sınıf şifresi konmuşsa sınıf bilgisayarında kilit açık olmalı. */
+  girisli() { return !['girisYok', 'sureDoldu'].includes(this.durum()); }
   siteGirisli() {
-    if (!this.acikMi()) return false;
-    return this.kayit.rol.tur === 'ana' || (!!this.kayit.sifre && !this.kilit.kilitli());
+    const r = this.kayit.rol;
+    return this.girisli() && (!r || r.tur !== 'sinif' || (this.acikMi() && (!this.kayit.sifre || !this.kilit.kilitli())));
   }
   siteYolu() {
     const m = this.kayit.rol && this.kayit.rol.tur === 'sinif' && this.siteGirisli() ? this.kayit.rol.id.split('__') : null;
@@ -151,7 +146,7 @@ class Uygulama {
   async _kitapEsitle(no, gizli, ilerle) {
     const depo = A.SINIFLAR[no];
     try {
-      return await this.indirmeler.yap(no, gizli, async (bildir, sinyal) => {
+      return await this.indirmeler.yap(no, 'Arapça ' + no, gizli, async (bildir, sinyal) => {
         const n = await this.kitaplik.esitle(depo, (p, b) => { bildir(p, b); if (ilerle) ilerle(p); }, sinyal);
         if (n || !gizli) { bildir(1, { asama: 'Yazı tipleri alınıyor' }); await this.kitaplik.yanlariIndir(depo); }
         return n;
@@ -170,50 +165,112 @@ class Uygulama {
     return L;
   }
 
+  /* --- sitenin bilgisayardaki kopyası (siteayna.js). siteIstek: istenen içerik; siteBiten: tamamı inmiş son istek --- */
+  get siteIstek() { return { tam: false, siniflar: [], ...this.kayit.siteIstek }; }
+  async siteEsitle(gizli) {
+    if (gizli && this.siteErtele > this.saat()) return 0;
+    const istek = this.siteIstek, L = siteSecimi(istek);
+    try {
+      const n = await this.indirmeler.yap('site', istek.tam ? 'Sitenin tamamı' : 'Site', gizli, async (bildir, sinyal) => {
+        let n = 0;
+        for (const [i, x] of L.entries()) {
+          const ek = L.length > 1 ? ` (${i + 1}/${L.length})` : '';
+          n += await this.kitaplik.esitle(x.depo, (p, b) => bildir(p, { ...b, ek }), sinyal, x.sec && x);
+        }
+        return n;
+      });
+      if (JSON.stringify(this.kayit.siteBiten) !== JSON.stringify(istek)) this._yaz({ siteBiten: istek });
+      return n;
+    } catch (e) {
+      if (e.name !== 'AbortError') throw e;
+      this.siteErtele = this.saat() + 6 * 3600e3;          // iptal edilen indirme hemen yeniden başlamasın
+      await this._siteIste(this.kayit.siteBiten || {});
+      throw new HesapHatasi('Site indirmesi iptal edildi.', 'iptal');
+    }
+  }
+  /* Yeni isteği yaz, artık gerekmeyen materyal depolarını sil. */
+  async _siteIste(degisen) {
+    this._yaz({ siteIstek: { ...this.siteIstek, ...degisen } });
+    const kalan = siteSecimi(this.siteIstek).map((x) => x.depo);
+    for (const d of A.MATERYAL_DEPOLARI) if (!kalan.includes(d) && this.kitaplik.hazir(d)) await this.kitaplik.sil(d);
+  }
+  async _siteGetir(degisen) {
+    const suren = this.indirmeler.L.find((x) => x.no === 'site');
+    if (suren) await suren.soz.catch((e) => { if (e.kod === 'iptal' || e.name === 'AbortError') throw new HesapHatasi('Site indirmesi iptal edildi.', 'iptal'); });
+    this.siteErtele = 0;
+    await this._siteIste(degisen);
+    return this.siteEsitle(false);
+  }
+  _yerSart(bosYer, gerek) {
+    if (bosYer < gerek) throw new HesapHatasi(`Diskte yer yetmiyor. ${Math.round(gerek / 1e9)} GB boş yer gerekir, şu an ${(bosYer / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} GB var.`);
+  }
+  /* «Her şey yüklü olsun» — bosYer: diskteki boş yer (bayt) */
+  async siteTamKur(acik, bosYer) {
+    this._anaSart();
+    if (acik) { this._hakSart(); this._yerSart(bosYer, A.TAM_YER); }
+    return this._siteGetir({ tam: acik });
+  }
+
   /* --- sınıflar --- */
   async siniflar() {
     this._anaSart();
-    this.ogretmen = await this.hesap.ogretmen(this.kayit.uid);
+    const k = await this.hesap.kisi(this.kayit.uid);
     const C = new Map((await this.hesap.cihazlar(this.kayit.uid)).map((c) => [c.id, c]));
-    return kurumlar(this.ogretmen.userData).map((k) => ({ ...k, siniflar: k.siniflar.map((s) => {
+    return kurumlar((k && k.userData) || '').map((k) => ({ ...k, siniflar: k.siniflar.map((s) => {
       const c = C.get(this._sinifId(s));
-      return { ...s, hal: !c ? 'bos' : c.cihaz ? 'kurulu' : 'hazir', cihazAd: (c && c.cihazAd) || '' };
+      return { ...s, hazir: this.sinifHazir(s.no), hal: !c ? 'bos' : c.cihaz ? 'kurulu' : 'hazir', cihazAd: (c && c.cihazAd) || '' };
     }) }));
   }
   _sinifId(s) { return `${this.kayit.uid}__${s.lId}__${s.cId}`; }
 
-  /* Flaşa sınıf paketi: kitap + paket bilgisi + kurulum dosyaları. isletimler: ['windows','pardus'] */
-  async sinifPaketi({ lId, cId, isletimler }, hedefKlasor, ilerle) {
+  async _sinifBul({ lId, cId }) {
     this._anaSart(); this._hakSart();
-    if (this.deneme) throw new HesapHatasi('Sınıf paketi deneme sürümünde kapalı. Site yayınlanınca açılacak.', 'deneme');
-    const adim = (yazi, p) => ilerle && ilerle(yazi, p);
     const kurum = (await this.siniflar()).find((k) => k.siniflar.some((s) => s.lId === lId && s.cId === cId));
     const s = kurum && kurum.siniflar.find((x) => x.lId === lId && x.cId === cId);
     if (!s) throw new HesapHatasi('Sınıf bulunamadı. Listeyi yenile.');
-    if (!s.no) throw new HesapHatasi('Bu sınıf düzeyi için kitap yok.');
+    if (!s.no) throw new HesapHatasi('Bu sınıf düzeyi için içerik yok.');
     if (s.hal === 'kurulu') throw new HesapHatasi(`${s.ad} için uygulama «${s.cihazAd}» bilgisayarına kurulmuş. Değiştirmek için yöneticiye yaz.`, 'dolu');
-
-    const depo = A.SINIFLAR[s.no];
-    await this.kitapIndir(s.no, (p) => adim('Kitap indiriliyor', p));
+    return { s, kurum };
+  }
+  /* O düzeyin sitesi ve kitabı bu bilgisayarda, uygulamanın içinde hazır mı? */
+  sinifHazir(no) {
+    const b = this.kayit.siteBiten || {};
+    return !!no && this.kitaplik.hazir(A.SINIFLAR[no]) && (!!b.tam || (b.siniflar || []).includes(no));
+  }
+  /* Sınıf için indir: sitenin tamamı (o düzeyin kitap, etkinlik ve materyalleriyle) uygulamanın içine iner. */
+  async sinifIndir(kim, bosYer) {
+    const { s } = await this._sinifBul(kim), { siniflar } = this.siteIstek;
+    if (!this.sinifHazir(s.no)) this._yerSart(bosYer, A.SINIF_YER);
+    await this._siteGetir({ siniflar: siniflar.includes(s.no) ? siniflar : [...siniflar, s.no] });
+    await this.kitapIndir(s.no);
+    return s;
+  }
+  /* İnen içeriği flaşa yaz: o sınıfa özel uygulama + kurulum dosyaları. isletimler: ['windows','pardus'] */
+  async sinifPaketi({ lId, cId, isletimler }, hedefKlasor, ilerle) {
+    const { s, kurum } = await this._sinifBul({ lId, cId });
+    if (!this.sinifHazir(s.no)) throw new HesapHatasi('Önce bu sınıf için indir.');
+    const adim = (yazi, p) => ilerle && ilerle(yazi, p);
     const kurulumlar = [];
     for (const i of isletimler) for (const ad of A.KURULUM[i]) kurulumlar.push(await this._kurulumAl(ad, (p) => adim('Kurulum dosyası indiriliyor', p)));
 
     const id = this._sinifId(s), yer = path.join(hedefKlasor, dosyaAdi(`Kidef ${s.ad} ${kurum.ad}`));
     await fsp.mkdir(yer, { recursive: true });
-    await this.kitaplik.paketYaz(depo, path.join(yer, ICERIK), (p) => adim('Paket yazılıyor', p));
+    await this.kitaplik.paketYaz(this._bolumler(s.no), path.join(yer, ICERIK), (p) => adim('Paket yazılıyor', p));
     for (const k of kurulumlar) await fsp.copyFile(k, path.join(yer, path.basename(k)));
-    await fsp.writeFile(path.join(yer, PAKET), JSON.stringify({ surum: 1, id, uid: this.kayit.uid, lId, cId, no: s.no, ad: s.ad, kurum: kurum.ad }));
+    await fsp.writeFile(path.join(yer, PAKET), JSON.stringify({ surum: 1, id, uid: this.kayit.uid, lId, cId, no: s.no, ad: s.ad, kurum: kurum.ad, ...(this.deneme && { deneme: { sifre: this.kayit.sifre } }) }));
     await fsp.writeFile(path.join(yer, 'OKU.txt'), [
       `${s.ad} (${kurum.ad}) için Kidef Arapça`, '',
-      '1. Bu klasörü flaş bellekte bırakıp sınıf bilgisayarına tak.',
+      '1. Bu klasörü flaş belleğe kopyala, flaşı sınıf bilgisayarına tak.',
       '2. Windows: kidef-arapca-win.exe dosyasını aç.',
       '   Pardus: kidef-arapca-linux.deb dosyasını aç. Yönetici şifresi yoksa kidef-arapca-linux.AppImage kullan.',
-      '3. Uygulama açılınca site hesabınla giriş yap; bu paketi kendisi bulur.', ''].join('\r\n'));
+      '3. Uygulama açılınca site hesabınla giriş yap; bu paketi kendisi bulur.',
+      '4. Bundan sonra uygulama yalnız bu sınıfı açar. Flaş geri alınabilir.', ''].join('\r\n'));
     if (s.hal === 'bos') {
       await this.hesap.cihazAc(id, { uid: this.kayit.uid, tur: 'sinif', lId, cId, ad: s.ad, kurum: kurum.ad, no: s.no, cihaz: '' });
     }
     return yer;
   }
+  _bolumler(no) { return [{ depo: A.SINIFLAR[no] }, ...siteSecimi({ siniflar: [no] })]; }
   async _kurulumAl(ad, ilerle) {
     await fsp.mkdir(this.kurulumKlasoru, { recursive: true });
     const yer = path.join(this.kurulumKlasoru, ad);
@@ -256,12 +313,15 @@ class Uygulama {
     const p = await Uygulama.paketOku(yer);
     if (!p) throw new HesapHatasi('Burada sınıf paketi bulunamadı.');
     if (p.uid !== this.kayit.uid) throw new HesapHatasi('Bu paket başka bir öğretmen için hazırlanmış.', 'sahip');
+    if (this.deneme) this.hesap.paketTanit(p);
     const c = await this.hesap.cihaz(p.id);
     if (!c) throw new HesapHatasi('Bu paketin kaydı kaldırılmış. Ana bilgisayardan yeniden hazırla.');
     if (c.cihaz && c.cihaz !== this.cihaz) throw new HesapHatasi(`Bu paket «${c.cihazAd}» bilgisayarına kurulmuş.`, 'dolu');
-    await this.kitaplik.paketKur(A.SINIFLAR[p.no], path.join(yer, ICERIK), ilerle);
+    await this.kitaplik.paketKur(this._bolumler(p.no).map((x) => x.depo), path.join(yer, ICERIK), ilerle);
     if (!c.cihaz) await this.hesap.cihazBagla(p.id, this.cihaz, this.bilgisayarAdi, this.isletim);
-    this._yaz({ rol: { tur: 'sinif', id: p.id, no: p.no, ad: p.ad, kurum: p.kurum }, sahip: this.kayit.uid });
+    if (this.deneme) await this.hesap.paketBagla(p, path.join(yer, PAKET), this.cihaz, this.bilgisayarAdi);
+    const site = { tam: false, siniflar: [p.no] };
+    this._yaz({ rol: { tur: 'sinif', id: p.id, no: p.no, ad: p.ad, kurum: p.kurum }, sahip: this.kayit.uid, siteIstek: site, siteBiten: site });
     this.mesaj = '';
   }
 
@@ -270,7 +330,8 @@ class Uygulama {
     const k = this.kayit, d = this.durum();
     return {
       sifreVar: !!k.sifre, kilitli: !!(k.rol && k.rol.tur === 'sinif' && k.sifre && this.kilit.kilitli()),
-      durum: d, mesaj: this.mesaj, ad: k.ad || '', rol: k.rol || null, bilgisayar: this.bilgisayarAdi,
+      durum: d, mesaj: this.mesaj, ad: k.ad || '', rol: k.rol || null, siteTam: this.siteIstek.tam, siteIner: this.indirmeler.ozet().some((i) => i.no === 'site'),
+      siteZaman: (this.kitaplik.kayit(A.SITE_DEPO) || {}).zaman || 0, bilgisayar: this.bilgisayarAdi,
       kalanGun: lisans.kalanGun(k, this.saat()),
       kitaplar: this.kitaplar().map((no) => {
         const x = this.kitaplik.kayit(A.SINIFLAR[no]);

@@ -12,6 +12,12 @@ module.exports = {
   },
   /* Her sınıfın kendi kendine yeten (çevrimdışı çalışan) kitabı ayrı depodadır. */
   SINIFLAR: { 5: 'meb5.sinif', 6: 'meb6.sinif', 7: 'meb7.sinif', 8: 'meb8.sinif', 9: 'meb9.sinif', 10: 'meb10.sinif' },
+  /* Sitenin kendisi ve kidefarapca.com altından açılan materyal depoları (vercel.json › rewrites). */
+  SITE_DEPO: 'kidefarapca.com',
+  MATERYAL_DEPOLARI: ['kidefarapca-materyal-7', 'kidefarapca-materyal-8', 'kidefarapca-materyal-9', 'kidefarapca-materyal-10', 'kidefarapca-materyal-kidef'],
+  SITE_YOKLAMA: 10 * 60e3,               // sitede yeni sürüm var mı
+  SINIF_YER: 4e9,                        // bir sınıfın içeriği için gereken boş yer
+  TAM_YER: 8e9,                          // «her şey yüklü» için gereken boş yer (içerik yaklaşık 5,5 GB, açılırken bir de zip)
   SURUM_ADRESI: `https://github.com/${SAHIP}/kidefarapca.com/releases/download/uygulama/`,
   KURULUM: {
     windows: ['kidef-arapca-win.exe'],

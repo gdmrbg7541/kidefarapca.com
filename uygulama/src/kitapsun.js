@@ -15,14 +15,18 @@ function kitapSun(uygulama, istek) {
   const m = decodeURIComponent(new URL(istek.url).pathname).match(/^\/(\d+)\/(.*)$/);
   if (!m || !uygulama.kitaplar().includes(Number(m[1]))) return yanit(404, 'Bulunamadı');
   if (!uygulama.acikMi()) return yanit(403, '<h2 style="font-family:sans-serif;text-align:center;margin-top:20vh">Kitabı açmak için uygulamada giriş yap.</h2>');
-  let yer, b;
+  let yer;
   try {
     yer = uygulama.kitaplik.dosya(SINIFLAR[m[1]], m[2] || 'index.html');
-    b = fs.statSync(yer);
-    if (b.isDirectory()) { yer = path.join(yer, 'index.html'); b = fs.statSync(yer); }
+    if (fs.statSync(yer).isDirectory()) yer = path.join(yer, 'index.html');
   } catch (e) { return yanit(404, 'Bulunamadı'); }
-
-  const baslik = { 'content-type': TUR[path.extname(yer).slice(1).toLowerCase()] || 'application/octet-stream', 'accept-ranges': 'bytes', 'cache-control': 'no-cache' };
+  return dosyaYaniti(yer, istek) || yanit(404, 'Bulunamadı');
+}
+/* Diskteki dosya; yoksa null */
+function dosyaYaniti(yer, istek, ek) {
+  let b;
+  try { b = fs.statSync(yer); } catch (e) { return null; }
+  const baslik = { 'content-type': TUR[path.extname(yer).slice(1).toLowerCase()] || 'application/octet-stream', 'accept-ranges': 'bytes', 'cache-control': 'no-cache', ...ek };
   let bas = 0, son = b.size - 1, kod = 200;
   const r = /^bytes=(\d*)-(\d*)$/.exec(istek.headers.get('range') || '');
   if (r && (r[1] || r[2])) {
@@ -35,4 +39,4 @@ function kitapSun(uygulama, istek) {
   return new Response(govde, { status: kod, headers: baslik });
 }
 
-module.exports = { kitapSun };
+module.exports = { kitapSun, dosyaYaniti };

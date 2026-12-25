@@ -5,11 +5,11 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const QR = require('qrcode');
 const { Uygulama } = require('./uygulama');
 const { Kitaplik } = require('./kitaplik');
 const { kitapSun } = require('./kitapsun');
 const { SiteOnbellek, yedekle } = require('./siteonbellek');
+const { siteAynasi } = require('./siteayna');
 const A = require('./ayar');
 const DENEME = !!require('../package.json').kidefDeneme;     // bkz. deneme.js
 
@@ -20,7 +20,7 @@ if (!app.requestSingleInstanceLock()) app.exit(0);
 
 const SIMGE = path.join(__dirname, '..', 'arayuz', 'simge.png');
 const GIZLI = process.argv.includes('--gizli');            // bilgisayar açılışında arka planda başlar
-let u, pencere, sitePencere, tepsi, kapaniyor = false, qr = null, siteKullanici = null;
+let u, pencere, sitePencere, tepsi, kapaniyor = false, siteKullanici = null, girisModu = null;
 
 function makineKimligi() {
   try {
@@ -51,9 +51,9 @@ function anaPencere() {
   pencere.webContents.setWindowOpenHandler(({ url }) => { disari(url); return { action: 'deny' }; });
   pencere.on('close', (e) => { if (!kapaniyor && tepsi) { e.preventDefault(); pencere.hide(); } });
 }
-function icerikPenceresi(url, bolme, iceride, onyukleme) {
+function icerikPenceresi(url, bolme, iceride, onyukleme, ek) {
   const ayar = { partition: bolme, sandbox: true, spellcheck: false, nodeIntegrationInSubFrames: true,   // ön yüklemeler çerçevelerde de çalışsın
-    ...(onyukleme && { preload: path.join(__dirname, onyukleme) }) };
+    ...(ek && { additionalArguments: ek }), ...(onyukleme && { preload: path.join(__dirname, onyukleme) }) };
   const w = new BrowserWindow({ width: 1280, height: 800, icon: SIMGE, show: false, webPreferences: ayar });
   const kur = (c) => {
     if (onyukleme) c.on('input-event', () => u.kilit.hareket());
@@ -74,28 +74,71 @@ const siteIci = (y) => { try { return y === 'about:blank' || /(^|\.)(kidefarapca
 /* --- site: uygulamadaki girişle açılır; sınıfta şifrenin arkasındadır --- */
 async function siteAc() {
   if (sitePencere && !sitePencere.isDestroyed()) { sitePencere.show(); sitePencere.focus(); return; }
+  await siteKullaniciAl();
+  sitePenceresi();
+  siteYenile();
+}
+async function siteKullaniciAl() {
   siteKullanici = null;
-  if (u.siteGirisli()) {
-    try {
-      if (!u.hesap.jeton) await u.tazele();
-      siteKullanici = { kullanici: await u.hesap.siteOturumu(), giris: String(u.kayit.giris) };
-    } catch (e) {                                           // internet yok: sitede saklı oturum geçerli
-      siteKullanici = { surer: true };
-    }
-  }
-  sitePencere = icerikPenceresi(A.SITE + u.siteYolu(), 'persist:site', siteIci, 'siteonyukleme.js');
-  sitePencere.on('close', (e) => {
+  if (!u.siteGirisli()) return;
+  try {
+    if (!u.hesap.jeton) await u.tazele();
+    siteKullanici = { kullanici: await u.hesap.siteOturumu(), giris: String(u.kayit.giris) };
+  } catch (e) { siteKullanici = { surer: true }; }          // internet yok: sitede saklı oturum geçerli
+}
+/* sınıf bilgisayarında site yalnız o sınıfı açar (sinifsinir.js) */
+function sinifEki() {
+  const r = u.kayit.rol;
+  return r && r.tur === 'sinif' ? ['--kidef-sinif=' + encodeURIComponent(JSON.stringify(r.id.split('__').slice(1)))] : undefined;
+}
+function sitePenceresi() {
+  const w = sitePencere = icerikPenceresi(A.SITE + u.siteYolu(), 'persist:site', siteIci, 'siteonyukleme.js', sinifEki());
+  w.on('close', (e) => {
     e.preventDefault();
-    const w = sitePencere;
     Promise.race([siteYedekle(), new Promise((r) => setTimeout(r, 2000))]).finally(() => w.destroy());
   });
-  sitePencere.on('closed', () => { sitePencere = null; if (u.kayit.rol && u.kayit.rol.tur === 'sinif') u.kilit.kilitle(); });
+  w.on('closed', () => {
+    if (sitePencere !== w) return;
+    sitePencere = null;
+    if (girisModu) { girisModu = null; anaPencere(); }       // giriş yapmadan kapattı
+    if (u.kayit.rol && u.kayit.rol.tur === 'sinif') u.kilit.kilitle();
+  });
 }
+/* Giriş sitenin kendi giriş penceresidir (Geylani: «giriş sayfası sitedekiyle aynı olsun»). kim: ogretmen | ogrenci */
+function girisAc(kim) {
+  siteKapat();
+  girisModu = kim === 'ogrenci' ? 'ogrenci' : 'ogretmen';
+  sitePenceresi();
+  if (pencere && !pencere.isDestroyed()) pencere.hide();
+}
+const siteden = (olay) => { const c = olay.senderFrame; return !!c && !c.parent && new URL(c.url || A.SITE).origin === new URL(A.SITE).origin; };
 ipcMain.on('site-oturum', (olay) => {
-  const c = olay.senderFrame;
-  if (!c || new URL(c.url || A.SITE).origin !== new URL(A.SITE).origin || !u.kayit.rol) { olay.returnValue = null; return; }
-  const tur = u.kayit.rol.tur, izin = u.siteGirisli();
-  olay.returnValue = izin && siteKullanici ? { tur, ...siteKullanici } : { tur };
+  if (!siteden(olay)) { olay.returnValue = null; return; }
+  if (girisModu) { olay.returnValue = { girisModu }; return; }
+  const tur = u.kayit.rol ? u.kayit.rol.tur : 'site';
+  olay.returnValue = u.siteGirisli() && siteKullanici ? { tur, ...siteKullanici } : { tur };
+});
+ipcMain.on('site-girdi', async (olay, yenileme) => {
+  if (!siteden(olay) || !girisModu || typeof yenileme !== 'string') return;
+  const w = sitePencere, kim = girisModu, bekle = async (n) => { await new Promise((r) => setTimeout(r, 3000)); return n < 40 && !w.isDestroyed(); };
+  try {
+    await u.gir(yenileme, bekle);
+    if (w.isDestroyed()) { u.cikis(); return; }
+    girisModu = null;
+    if (u.durum() === 'site' || kim === 'ogrenci') {         // öğrenci: site aynı pencerede sürer
+      await siteKullaniciAl();
+      w.loadURL(A.SITE);
+    } else { siteKapat(); anaPencere(); }
+  } catch (e) {
+    girisModu = null; siteKapat(); u.mesaj = e.message; anaPencere(); gonder('ozet');
+  }
+});
+/* Sitedeki çıkış düğmesi uygulamadan da çıkarır. Sınıf bilgisayarında kitap açık kalır, yalnız site kilitlenir. */
+ipcMain.on('site-cikti', (olay) => {
+  if (!siteden(olay) || !siteKullanici || !u.siteGirisli()) return;
+  siteKapat();
+  if (u.kayit.rol && u.kayit.rol.tur === 'sinif') u.kilit.kilitle(); else u.cikis('Çıkış yapıldı.');
+  anaPencere();
 });
 /* Kilitlenince site gizlenir; içindeki yarım iş durur, şifreyle kaldığı yerden sürer. */
 function kilitUygula() {
@@ -116,15 +159,10 @@ async function siteYedekle() {
 }
 
 /* --- arayüzün çağırdığı işler --- */
+const bosYer = async () => { const { bavail, bsize } = await fs.promises.statfs(app.getPath('userData')); return bavail * bsize; };
 const ISLER = {
-  ozet: () => ({ ...u.ozet(), surum: app.getVersion() }),
-  gir: (eposta, sifre) => u.sifreyleGir(String(eposta), String(sifre)),
-  async karekod() {
-    const q = await u.hesap.karekodBaslat();
-    qr = q;
-    return { resim: await QR.toDataURL(`${A.SITE}index.html?qr=${encodeURIComponent(q.oturumId)}`, { width: 260, margin: 1 }), dogrulama: q.dogrulama, omurSn: q.omurSn };
-  },
-  karekodSor: () => (qr ? u.karekodSor(qr) : 'yok'),
+  ozet: () => ({ ...u.ozet(), surum: app.getVersion(), yeniSurum }),
+  girisAc,
   cikis: () => { siteKapat(); u.cikis(); },
   anaYap: () => u.anaYap(),
   kitapIndir: (no) => u.kitapIndir(Number(no)),
@@ -133,11 +171,13 @@ const ISLER = {
     icerikPenceresi(`kidef://kitap/${Number(no)}/index.html`, 'persist:kitap', kitapIci);
   },
   siteAc,
+  siteTam: async (acik) => u.siteTamKur(!!acik, await bosYer()),
+  sinifIndir: async (s) => u.sinifIndir(s, await bosYer()),
   async kilitAc(sifre) { u.kilit.dene(String(sifre)); await siteAc(); },
   sifreKur: (sifre) => u.sifreKur(String(sifre)),
   siniflar: () => u.siniflar(),
   async sinifPaketi(s) {
-    const c = await dialog.showOpenDialog(pencere, { title: 'Paketin yazılacağı flaş belleği seç', properties: ['openDirectory', 'createDirectory'] });
+    const c = await dialog.showOpenDialog(pencere, { title: 'Flaş belleği seç', properties: ['openDirectory', 'createDirectory'] });
     if (c.canceled) return null;
     return u.sinifPaketi(s, c.filePaths[0], (yazi, p) => gonder('paket', { yazi, p }));
   },
@@ -148,6 +188,7 @@ const ISLER = {
   },
   paketKur: (yer) => u.paketKur(String(yer), (p) => gonder('paket', { yazi: 'Kitap kuruluyor', p })),
   guncelle: () => arkaPlan(),
+  yeniden() { kapaniyor = true; siteKapat(); guncelleyici.quitAndInstall(true, true); },
   klasorAc: (yer) => shell.openPath(String(yer))
 };
 ipcMain.handle('kidef', async (olay, ad, ...veri) => {
@@ -165,8 +206,8 @@ function suruculer() {
 }
 
 function siteKapat() {
+  sitePencere = null; siteKullanici = null; girisModu = null;
   for (const w of BrowserWindow.getAllWindows()) if (w !== pencere) w.destroy();
-  sitePencere = null; siteKullanici = null;
 }
 
 /* --- indirme göstergesi: uygulama ve site pencerelerinde (indirmegosterge.js) --- */
@@ -179,9 +220,11 @@ function indirmeYay() {
   for (const w of BrowserWindow.getAllWindows()) if (gostergeli(w.webContents.mainFrame)) w.webContents.send('indirme', y);
 }
 ipcMain.on('indirme-iste', (olay) => { if (gostergeli(olay.senderFrame)) olay.sender.send('indirme', u.indirmeler.ozet()); });
-ipcMain.on('indirme-iptal', (olay, no) => { if (gostergeli(olay.senderFrame)) { u.indirmeler.iptal(Number(no)); indirmeYay(); } });
+ipcMain.on('indirme-iptal', (olay, no) => { if (gostergeli(olay.senderFrame)) { u.indirmeler.iptal(no); indirmeYay(); } });
 
 /* --- arka plan --- */
+/* Site kopyası: açılışta, site açılınca ve 10 dakikada bir. Yeni sürüm yoksa tek küçük istek. */
+function siteYenile() { u.siteEsitle(true).catch((e) => { if (e.kod !== 'iptal') console.warn('Site kopyası:', e.message); }); }
 let suren = null;
 function arkaPlan() {
   if (!suren) suren = (async () => {
@@ -202,13 +245,26 @@ function acilistaBasla() {
   fs.writeFileSync(path.join(yer, 'kidef-arapca.desktop'),
     `[Desktop Entry]\nType=Application\nName=Kidef Arapça\nExec="${process.env.APPIMAGE || process.execPath}" --gizli\nX-GNOME-Autostart-enabled=true\n`);
 }
+let guncelleyici = null, yeniSurum = '';
 function kendiniGuncelle() {
   if (!app.isPackaged || (process.platform === 'linux' && !process.env.APPIMAGE)) return;   // .deb yönetici şifresi ister
   const { autoUpdater } = require('electron-updater');
-  autoUpdater.checkForUpdatesAndNotify().catch((e) => console.warn('Uygulama güncellemesi:', e.message));
+  if (!guncelleyici) {
+    guncelleyici = autoUpdater;
+    autoUpdater.on('update-downloaded', (b) => {              // kapanınca kurulur; pencere açık değilse hemen
+      yeniSurum = b.version; gonder('ozet');
+      if (!BrowserWindow.getAllWindows().some((w) => w.isVisible()) && !u.indirmeler.L.length) ISLER.yeniden();
+    });
+  }
+  autoUpdater.checkForUpdates().catch((e) => console.warn('Uygulama güncellemesi:', e.message));
 }
 
-app.on('second-instance', anaPencere);
+/* Öğrencide uygulama doğrudan sitedir; öğretmende önce uygulamanın sayfası gelir. */
+function ac() {
+  const r = u.kayit.rol, sinif = r && r.tur === 'sinif' && u.siteGirisli();
+  if (u.durum() === 'site' || sinif) siteAc(); else if (girisModu && sitePencere) sitePencere.show(); else anaPencere();
+}
+app.on('second-instance', ac);
 app.on('window-all-closed', () => { if (!tepsi) app.quit(); });
 app.on('before-quit', () => { kapaniyor = true; });
 app.whenReady().then(() => {
@@ -231,24 +287,22 @@ app.whenReady().then(() => {
   const site = session.fromPartition('persist:site');
   const onYukle = (oturum, ...dosyalar) => dosyalar.forEach((d) => oturum.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, d) }));
   onYukle(session.defaultSession, 'indirmegosterge.js');
-  onYukle(site, 'tamekransiz.js', 'indirmegosterge.js');
+  onYukle(site, 'sinifsinir.js', 'tamekransiz.js', 'indirmegosterge.js');
   onYukle(kitap, 'tamekransiz.js');
   const onbellek = new SiteOnbellek(path.join(veri, 'site'), (istek) => site.fetch(istek, { bypassCustomProtocolHandlers: true }));
-  /* Deneme: sitedeki oturum kuralı uygulamayı henüz tanımıyor; o tek dosya uygulamanın içinden verilir. */
-  site.protocol.handle('https', (istek) => (DENEME && istek.url.split('?')[0] === A.SITE + 'hesap/oturumguvenlik.js'
-    ? new Response(fs.readFileSync(path.join(__dirname, 'deneme-oturumguvenlik.js')), { headers: { 'content-type': 'text/javascript; charset=utf-8' } })
-    : onbellek.ver(istek)));
+  site.protocol.handle('https', (istek) => siteAynasi(u.kitaplik, istek) || onbellek.ver(istek));
   Menu.setApplicationMenu(null);
   try {
     tepsi = new Tray(nativeImage.createFromPath(SIMGE).resize({ width: 22, height: 22 }));
     tepsi.setToolTip('Kidef Arapça');
-    tepsi.setContextMenu(Menu.buildFromTemplate([{ label: 'Kidef Arapça’yı aç', click: anaPencere }, { label: 'Kapat', click: () => app.quit() }]));
-    tepsi.on('click', anaPencere);
+    tepsi.setContextMenu(Menu.buildFromTemplate([{ label: 'Kidef Arapça’yı aç', click: ac }, { label: 'Kapat', click: () => app.quit() }]));
+    tepsi.on('click', ac);
   } catch (e) { tepsi = null; }
-  if (!GIZLI || !tepsi) anaPencere();
+  if (!GIZLI || !tepsi) ac();
   acilistaBasla();
-  arkaPlan(); kendiniGuncelle();
-  setInterval(() => { u.saatIsle(); siteYedekle(); if (!u.acikMi() && siteKullanici) siteKapat(); }, 15 * 60e3);
+  arkaPlan(); siteYenile(); kendiniGuncelle();
+  setInterval(siteYenile, A.SITE_YOKLAMA);
+  setInterval(() => { u.saatIsle(); siteYedekle(); if (!u.girisli() && siteKullanici) { siteKapat(); anaPencere(); } }, 15 * 60e3);
   setInterval(indirmeYay, 700);
   setInterval(() => { if (u.kilit.bostaMi()) u.kilit.kilitle(); }, 15e3);
   setInterval(() => { if (BrowserWindow.getAllWindows().some((w) => w.isVisible())) u.kilitYokla().catch((e) => console.warn('Kilit:', e.message)); }, A.KILIT_YOKLAMA);

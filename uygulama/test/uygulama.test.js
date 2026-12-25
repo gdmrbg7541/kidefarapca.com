@@ -14,6 +14,7 @@ const A = require('../src/ayar');
 const { DenemeHesap } = require('../src/deneme');
 const { Hesap } = require('../src/hesap');
 const { Indirmeler } = require('../src/indirmeler');
+const { siteAynasi } = require('../src/siteayna');
 
 const GUN = 864e5;
 const klasor = () => fs.mkdtempSync(path.join(os.tmpdir(), 'kidef-'));
@@ -45,10 +46,6 @@ class Sunucu {
     const J = (g, k = 200) => new Response(JSON.stringify(g), { status: k });
     const yok = () => J({ error: { message: 'NOT_FOUND' } }, 404);
     const kim = ((s.headers || {}).authorization || '').replace('Bearer j-', '');
-    if (url.includes('signInWithPassword')) {
-      const g = JSON.parse(s.body);
-      return g.password === 'dogru' ? J({ refreshToken: 'y-' + g.email }) : J({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } }, 400);
-    }
     if (url.includes('securetoken')) { const u = new URLSearchParams(s.body).get('refresh_token').slice(2); return J({ id_token: 'j-' + u, refresh_token: 'y-' + u, user_id: u, expires_in: '3600' }); }
     let m;
     if ((m = url.match(/kullanicilar\/(\w+)$/))) return kim === m[1] ? J(this._belge(m[1], this.kisiler[m[1]])) : J({ error: { status: 'PERMISSION_DENIED' } }, 403);
@@ -84,7 +81,7 @@ class Sunucu {
     return new Uygulama({ getir: this.getir, kitaplik: new Kitaplik(path.join(k, 'kitaplar'), this.getir), makine: ad, bilgisayarAdi: ad, isletim: 'pardus',
       saat: () => this.saat, kurulumKlasoru: path.join(k, 'kurulum'), depo: { oku: () => sakli && JSON.parse(sakli), yaz: (x) => { sakli = JSON.stringify(x); } } });
   }
-  async ana(kisi = 'ali', ad = 'ev') { const u = this.bilgisayar(ad); await u.sifreyleGir(kisi, 'dogru'); await u.anaYap(); return u; }
+  async ana(kisi = 'ali', ad = 'ev') { const u = this.bilgisayar(ad); await u.gir('y-' + kisi); await u.anaYap(); return u; }
 }
 const PAKET = { lId: 'L1', cId: 'a', isletimler: ['windows', 'pardus'] };
 
@@ -92,27 +89,44 @@ test('seviye adı sitedeki gibi tanınır', () => {
   for (const [ad, no] of [['5. Sınıflar', 5], ['5-A', 5], ['Yedinci sınıflar', 7], ['VII. Sınıf', 7], ['2026-2027 6. sınıf', 6], ['On birinci', 11], ['Hazırlık', 0]]) assert.equal(seviyeNo(ad), no, ad);
 });
 
-test('yanlış şifre, onaysız öğretmen ve öğrenci giremez', async () => {
+test('öğrenci ve onaysız öğretmen yalnız siteyi kullanır; onaylanınca öğretmen açılır', async () => {
   const s = new Sunucu(), u = s.bilgisayar('ev');
-  await assert.rejects(u.sifreyleGir('ali', 'yanlis'), /yanlış/);
-  s.kisiler.ali.ogretmenOnay = 'bekliyor';
-  await assert.rejects(u.sifreyleGir('ali', 'dogru'), /onaylanmamış/);
   s.kisiler.ali.role = 'student';
-  await assert.rejects(u.sifreyleGir('ali', 'dogru'), /öğretmen hesapları/);
-  assert.equal(u.durum(), 'girisYok');
+  await u.gir('y-ali');
+  assert.equal(u.durum(), 'site'); assert.equal(u.siteGirisli(), true);
+  await assert.rejects(u.anaYap(), /hakkın açık değil/); await assert.rejects(u.kitapIndir(5), /ana bilgisayar/);
+  s.saat += 31 * GUN; u.saatIsle(); assert.equal(u.durum(), 'girisYok');
+  s.kisiler.ali = { ...s._kisi(), ogretmenOnay: 'bekliyor' };
+  await u.gir('y-ali'); assert.equal(u.durum(), 'site');
+  s.kisiler.ali.ogretmenOnay = 'onayli'; s.hak.ali = s.saat + GUN; await u.tazele(); assert.equal(u.durum(), 'rolYok');
+});
+
+test('site kopyası: çekirdek kendiliğinden, «her şey» istenirse; iptal ve kapatma', async () => {
+  const s = new Sunucu(), u = await s.ana(), al = (yol, o) => siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + yol, o));
+  s.dosyalar = { 'index.html': 'ana', 'sistem/a.js': 'x', 'kitap/ses.mp3': '0123456789', 'functions/gizli.js': 'x', 'firestore.rules': 'x' };
+  await u.siteEsitle(true);
+  assert.equal(await al('?a=1').text(), 'ana'); assert.equal(al('kitap/ses.mp3'), null); assert.equal(al('functions/gizli.js'), null); assert.equal(al('../kayit.bin'), null);
+  assert.equal(al('index.html', { method: 'POST' }), null);
+  s.dosyalar['index.html'] = 'ana2'; await u.siteEsitle(true); assert.equal(await al('').text(), 'ana2');
+  await assert.rejects(u.siteTamKur(true, 1e9), /yer yetmiyor/); assert.equal(u.ozet().siteTam, false);
+  await u.siteTamKur(true, 1e11);
+  const ses = al('kitap/ses.mp3', { headers: { range: 'bytes=2-4' } }); assert.equal(ses.status, 206); assert.equal(await ses.text(), '234');
+  assert.equal(await al('kidefarapca-materyal-9/sistem/a.js').text(), 'x'); assert.equal(al('functions/gizli.js'), null);
+  await u.siteTamKur(false, 0);
+  assert.equal(al('kitap/ses.mp3'), null); assert.equal(al('kidefarapca-materyal-9/sistem/a.js'), null); assert.equal(await al('').text(), 'ana2');
 });
 
 test('destek yoksa ana bilgisayar kurulamaz', async () => {
   const s = new Sunucu(), u = s.bilgisayar('ev');
   delete s.hak.ali;
-  await u.sifreyleGir('ali', 'dogru');
+  await u.gir('y-ali');
   assert.equal(u.durum(), 'hakYok');
   await assert.rejects(u.anaYap(), /hakkın açık değil/);
 });
 
 test('tek ana bilgisayar hakkı vardır', async () => {
   const s = new Sunucu(); await s.ana();
-  const b = s.bilgisayar('okul'); await b.sifreyleGir('ali', 'dogru');
+  const b = s.bilgisayar('okul'); await b.gir('y-ali');
   await assert.rejects(b.anaYap(), /«ev» için kullanılmış/);
 });
 
@@ -125,9 +139,9 @@ test('bir ay sonra çıkış olur, kitap kapanır, yeniden girince sürer; saat 
   s.saat += 21 * GUN; u.saatIsle();
   assert.equal(u.durum(), 'girisYok'); assert.equal(al(), 403); assert.equal(u.kayit.yenileme, undefined);
   s.ag = true;
-  await assert.rejects(u.sifreyleGir('veli', 'dogru'), /başka bir öğretmenin/);
+  await assert.rejects(u.gir('y-veli'), /başka bir öğretmenin/);
   assert.equal(u.durum(), 'girisYok');
-  await u.sifreyleGir('ali', 'dogru'); assert.equal(al(), 200);
+  await u.gir('y-ali'); assert.equal(al(), 200);
 });
 
 test('güncellemede yalnız değişen dosya iner, silinen kalkar', async () => {
@@ -151,14 +165,15 @@ test('ilk büyük indirme tek zip ile yapılır', async () => {
 test('sınıf paketi: iki kurum, tek bilgisayar, yalnız o öğretmen ve o sınıf', async () => {
   const s = new Sunucu(), u = await s.ana(), flas = klasor();
   assert.deepEqual((await u.siniflar()).map((k) => [k.ad, k.siniflar.map((x) => x.no)]), [['Ortaokul', [5, 5]], ['Lise', [9]]]);
-  await u.sinifPaketi(PAKET, flas);
+  await assert.rejects(u.sinifPaketi(PAKET, flas), /Önce bu sınıf için indir/); await assert.rejects(u.sinifIndir(PAKET, 1e9), /yer yetmiyor/);
+  await u.sinifIndir(PAKET, 1e11); await u.sinifPaketi(PAKET, flas);
   const [p] = await Uygulama.paketAra([flas]);
   assert.equal(p.ad, '5-A'); assert.equal(fs.readdirSync(p.yer).length, 6);
 
-  const v = s.bilgisayar('v'); await v.sifreyleGir('veli', 'dogru');
+  const v = s.bilgisayar('v'); await v.gir('y-veli');
   await assert.rejects(v.paketKur(p.yer), /başka bir öğretmen/);
 
-  const t = s.bilgisayar('tahta'); await t.sifreyleGir('ali', 'dogru'); await t.paketKur(p.yer);
+  const t = s.bilgisayar('tahta'); await t.gir('y-ali'); await t.paketKur(p.yer);
   assert.equal(t.durum(), 'acik'); assert.deepEqual(t.kitaplar(), [5]);
   assert.equal(kitapSun(t, new Request('kidef://kitap/9/index.html')).status, 404);
   assert.equal(await kitapSun(t, new Request('kidef://kitap/5/index.html')).text(), 'bir');
@@ -167,7 +182,7 @@ test('sınıf paketi: iki kurum, tek bilgisayar, yalnız o öğretmen ve o sın�
   await assert.rejects(t.sinifPaketi(PAKET, flas), /yalnız ana bilgisayardan/);
   s.dosyalar['index.html'] = 'iki'; assert.deepEqual(await t.guncelle(), [5]);
 
-  const t2 = s.bilgisayar('tahta2'); await t2.sifreyleGir('ali', 'dogru');
+  const t2 = s.bilgisayar('tahta2'); await t2.gir('y-ali');
   await assert.rejects(t2.paketKur(p.yer), /«tahta» bilgisayarına kurulmuş/);
   await assert.rejects(u.sinifPaketi(PAKET, flas), /«tahta» bilgisayarına kurulmuş/);
 });
@@ -175,7 +190,7 @@ test('sınıf paketi: iki kurum, tek bilgisayar, yalnız o öğretmen ve o sın�
 test('yönetici cihaz kaydını kaldırınca o bilgisayar kapanır, hak boşalır', async () => {
   const s = new Sunucu(), u = await s.ana(); delete s.cihazlar.ali__ana;
   await u.tazele(); assert.equal(u.durum(), 'rolYok');
-  const b = s.bilgisayar('yeni'); await b.sifreyleGir('ali', 'dogru'); await b.anaYap(); assert.equal(b.durum(), 'acik');
+  const b = s.bilgisayar('yeni'); await b.gir('y-ali'); await b.anaYap(); assert.equal(b.durum(), 'acik');
 });
 
 test('ses için parça isteği ve klasör dışına çıkma', async () => {
@@ -187,9 +202,9 @@ test('ses için parça isteği ve klasör dışına çıkma', async () => {
 });
 
 test('sınıf kilidi: şifre, boşta kilitlenme, siteden kilitle / aç, yanlış deneme sınırı', async () => {
-  const s = new Sunucu(), u = await s.ana(), flas = klasor(), yer = await u.sinifPaketi(PAKET, flas);
-  const t = s.bilgisayar('tahta'); await t.sifreyleGir('ali', 'dogru'); await t.paketKur(yer);
-  assert.equal(u.siteGirisli(), true); assert.equal(t.siteGirisli(), false, 'şifre yoksa sınıfta tek giriş yok');
+  const s = new Sunucu(), u = await s.ana(), flas = klasor(); await u.sinifIndir(PAKET, 1e11); const yer = await u.sinifPaketi(PAKET, flas);
+  const t = s.bilgisayar('tahta'); await t.gir('y-ali'); await t.paketKur(yer);
+  assert.equal(u.siteGirisli(), true); assert.equal(t.siteGirisli(), true, 'şifre isteğe bağlı');
   await assert.rejects(u.sifreKur('12a4'), /rakam/);
   await u.sifreKur('4821'); assert.ok(!JSON.stringify(s.ayar).includes('4821'));
   await t.tazele(); assert.equal(t.ozet().kilitli, true);
@@ -238,12 +253,17 @@ test('internetsiz değişiklik buluttakiyle birleşir (sitedeki llBirlestir)', (
 test('deneme sürümü: kurallar yayınlanmadan çalışır, kayıtlar bilgisayarda durur; gerçek sürüme geçince yeniden kurulur', async () => {
   const s = new Sunucu(), kapali = async (url, o) => (/uygulama(Hak|Cihaz|Ayar)/.test(url + ((o && o.body) || '')) ? new Response('{"error":{"status":"PERMISSION_DENIED"}}', { status: 403 }) : s.getir(url, o));
   let sakli = null; const depo = { oku: () => sakli && JSON.parse(sakli), yaz: (x) => { sakli = JSON.stringify(x); } };
+  s.kisiler.ali.role = 'admin';
   const u = s.bilgisayar('ev'); u.deneme = true; u.hesap = new DenemeHesap(kapali, depo);
-  await assert.rejects(u.sifreyleGir('ali', 'yanlis'), /yanlış/);
-  await u.sifreyleGir('ali', 'dogru'); await u.anaYap(); await u.sifreKur('4821'); await u.kitapIndir(5);
+  await u.gir('y-ali'); await u.anaYap(); await u.sifreKur('4821'); await u.kitapIndir(5);
   u.hesap = new DenemeHesap(kapali, depo); await u.tazele();
   assert.equal(u.durum(), 'acik'); assert.equal(u.ozet().sifreVar, true);
-  await assert.rejects(u.sinifPaketi(PAKET, klasor()), /deneme sürümünde kapalı/);
+  await u.sinifIndir(PAKET, 1e11); const yer = await u.sinifPaketi(PAKET, klasor());
+  const tahta = (ad) => { let k = null; const t = s.bilgisayar(ad); t.deneme = true; t.hesap = new DenemeHesap(kapali, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
+  const t1 = tahta('t1'); await t1.gir('y-ali'); await t1.paketKur(yer); await t1.tazele();
+  assert.equal(t1.durum(), 'acik'); assert.equal(t1.siteGirisli(), false); t1.kilit.dene('4821'); assert.equal(t1.siteGirisli(), true);
+  const t2 = tahta('t2'); await t2.gir('y-ali'); await assert.rejects(t2.paketKur(yer), /«t1» bilgisayarına kurulmuş/);
+  const t3 = tahta('t3'); await t3.gir('y-veli'); assert.equal(t3.durum(), 'site', 'yönetici olmayana yalnız site');
   assert.deepEqual(s.cihazlar, {});
   u.deneme = false; u.hesap = new Hesap(s.getir); await u.tazele();
   assert.equal(u.durum(), 'rolYok'); await u.anaYap();
@@ -266,7 +286,7 @@ test('indirme: hız ve kalan süre, iptal yarım dosyayı siler, sıradaki süre
   u.kitaplik.getir = asil; await u.kitapIndir(5); assert.equal(u.kitaplik.hazir('meb5.sinif'), true);
 
   let t = 0; const I = new Indirmeler(() => t, () => { });
-  await I.yap(7, true, async (bildir) => {
+  await I.yap(7, 'Arapça 7', true, async (bildir) => {
     assert.deepEqual(I.ozet(), []);
     for (; t <= 4000; t += 1000) bildir(t / 10000, { inen: t * 1000, toplam: 10e6 });
     t = 4000; const x = I.ozet()[0];

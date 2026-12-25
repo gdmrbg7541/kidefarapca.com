@@ -3,30 +3,31 @@
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; background: #f6f8fb; color: #122040; font: 18px/1.5 Arakom, system-ui, sans-serif; }
 button, input { font: inherit; }
-button { min-height: 48px; padding: 8px 20px; border: 0; border-radius: 12px; background: #16707a; color: #fff; cursor: pointer; }
-button:hover { background: #115a62; }
+button { min-height: 48px; padding: 8px 24px; border: 0; border-radius: 24px; background: #0f7f69; color: #fff; cursor: pointer; }
+button:hover { background: #0b6654; }
 button:focus-visible, input:focus-visible { outline: 3px solid #e3a02a; outline-offset: 2px; }
 button:disabled { opacity: .5; cursor: default; }
 button.sade { background: #e6ecf2; color: #122040; }
 button.sade:hover { background: #d8e1ea; }
-header { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #dfe6ee; }
+#ust { position: sticky; top: 0; z-index: 5; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: linear-gradient(135deg, #ffc107 0%, #f39c12 45%, #ef5350 100%); border-bottom: 2px solid #e53935; color: #122040; }
 header img { width: 44px; height: 44px; border-radius: 10px; }
 header .ad { flex: 1; min-width: 0; }
 header b { display: block; font-size: 21px; line-height: 1.2; }
 small { color: #54627a; font-size: 15px; }
-#mesaj { margin: 16px 24px 0; padding: 12px 16px; border-radius: 12px; background: #fff2d6; color: #5c3d00; }
+header small { color: #122040; }
+header button.sade { background: rgba(255, 255, 255, .88); }
+header button.sade:hover { background: #fff; }
+#mesaj { margin: 12px 24px 0; padding: 12px 16px; border-radius: 12px; background: #fff2d6; color: #5c3d00; box-shadow: 0 4px 14px rgba(18, 32, 64, .12); }
 main { max-width: 1040px; margin: 0 auto; padding: 24px; }
-h1 { margin: 0 0 4px; font-size: 27px; font-weight: normal; }
-h2 { margin: 28px 0 10px; font-size: 21px; font-weight: normal; }
+h1 { margin: 0 0 4px; font-size: 30px; font-weight: normal; color: #0f7f69; }
+h2 { margin: 28px 0 10px; font-size: 22px; font-weight: normal; color: #0f7f69; }
 p { margin: 0 0 16px; }
 .iki { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
 .kart { padding: 22px; border: 1px solid #dfe6ee; border-radius: 16px; background: #fff; }
 .kart form { display: grid; gap: 12px; }
 label { display: grid; gap: 4px; }
 input[type=email], input[type=password] { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid #b9c5d3; border-radius: 12px; }
-.karekod { text-align: center; }
-.karekod img { width: 220px; height: 220px; }
-.kod { font-size: 28px; letter-spacing: 6px; }
 .satir { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; padding: 12px 16px; border: 1px solid #dfe6ee; border-radius: 14px; background: #fff; }
 .satir > div { flex: 1; min-width: 0; }
 .satir b, .satir small { display: block; font-weight: normal; }
@@ -34,10 +35,19 @@ input[type=email], input[type=password] { width: 100%; min-height: 48px; padding
 .n5 { background: #16a085; } .n6 { background: #c87f0a; } .n7 { background: #2980b9; } .n8 { background: #6d4c41; } .n9 { background: #8e44ad; } .n10 { background: #c0392b; } .n0 { background: #7b8799; }
 .secenek { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 8px; }
 .secenek label { display: flex; align-items: center; gap: 10px; min-height: 48px; }
-.secenek input { width: 24px; height: 24px; accent-color: #16707a; }
-progress { width: 100%; height: 12px; accent-color: #16707a; }
+.secenek input { width: 24px; height: 24px; accent-color: #16a085; }
+progress { width: 100%; height: 12px; accent-color: #16a085; }
 #is { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(18, 32, 64, .45); }
 #is .kutu { width: min(440px, 90vw); padding: 26px; border-radius: 16px; background: #fff; }
 #is b { display: block; margin-bottom: 14px; font-weight: normal; }
 .kart h2 { margin-top: 0; }
 .satir input[type=password] { width: 130px; }
+main { padding-bottom: 40px; }
+.orta { margin-top: 28px; text-align: center; }
+.dar { max-width: 720px; margin: 28px auto; }
+button.kisi { display: grid; justify-items: center; gap: 8px; padding: 30px 24px; border: 1px solid #ead9cc; border-radius: 18px; background: linear-gradient(#fff, #fff6ee); color: #122040; }
+button.kisi:hover { border-color: #f39c12; background: #fff1e2; }
+.kisi img { width: 96px; height: 96px; }
+.kisi b { font-size: 25px; font-weight: normal; }
+.satir .tik { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.tik input { width: 24px; height: 24px; accent-color: #16a085; }
