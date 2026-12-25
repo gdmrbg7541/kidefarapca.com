@@ -44,7 +44,14 @@ class Depo {
     static final class Liste {
         final Map<String, String> surumler = new HashMap<>();       // depo → sürüm
         final Map<String, Dosya> dosyalar = new HashMap<>();        // sitedeki yol → dosya
-        long zaman, boyut;
+        long zaman, boyut, bekleyen;                                // bekleyen: yenisi çıkmış, daha inmemiş ses, resim ve belgeler (bayt)
+        /** Aynı içerik cihazda bir kez durur. */
+        void boyutla() {
+            Map<String, Long> m = new HashMap<>();
+            for (Dosya d : dosyalar.values()) m.put(d.ozet, d.boyut);
+            boyut = 0;
+            for (long b : m.values()) boyut += b;
+        }
     }
     interface Izle {
         void ilerledi(long inen, long toplam);
@@ -69,17 +76,41 @@ class Depo {
         for (String id : Paketler.HEPSI.keySet()) {
             try { listeler.put(id, coz(new String(oku(listeDosyasi(id)), StandardCharsets.UTF_8))); } catch (Exception e) { /* indirilmemiş */ }
         }
+        for (int n = 5; n <= 10; n++) try { eskiyiBol(String.valueOf(n)); } catch (IOException | JSONException e) { /* eski kitap yok */ }
+    }
+
+    /** 0.1.0'da sınıf tek paketti: inmiş dosyalar yeni bölümlere dağıtılır, eksikleri ilk güncellemede iner. */
+    private void eskiyiBol(String id) throws IOException, JSONException {
+        File f = listeDosyasi(id);
+        if (!f.exists()) return;
+        Map<String, Liste> yeni = new HashMap<>();
+        Liste eski = coz(new String(oku(f), StandardCharsets.UTF_8));
+        for (Map.Entry<String, Dosya> d : eski.dosyalar.entrySet()) {
+            String[] y = Paketler.depoYolu(d.getKey());
+            String p = Paketler.paketi(y[0], y[1]);
+            if (p == null || p.equals(Paketler.CEKIRDEK)) continue;
+            Liste l = yeni.get(p);
+            if (l == null) { yeni.put(p, l = new Liste()); l.zaman = eski.zaman; }
+            l.dosyalar.put(d.getKey(), d.getValue());
+        }
+        for (Map.Entry<String, Liste> e : yeni.entrySet()) if (!listeler.containsKey(e.getKey())) {
+            e.getValue().boyutla();
+            yaz(listeDosyasi(e.getKey()), sar(e.getValue()).getBytes(StandardCharsets.UTF_8));
+            listeler.put(e.getKey(), e.getValue());
+        }
+        f.delete();
     }
 
     /* ---------------- okuma ---------------- */
     synchronized Liste liste(String id) { return listeler.get(id); }
     synchronized Set<String> hazirlar() { return new HashSet<>(listeler.keySet()); }
 
-    /** Sitedeki yolun (/kitap/…/index.html) bu cihazdaki dosyası; yoksa null. */
-    synchronized File bul(String yol) {
+    /** Sitedeki yolun (/kitap/…/index.html) bu cihazdaki dosyası; yoksa null. hepsi: site dışındaki bölümlere de bakılsın mı? */
+    synchronized File bul(String yol, boolean hepsi) {
         if (yol.endsWith("/")) yol += "index.html";
-        for (Liste l : listeler.values()) {
-            Dosya d = l.dosyalar.get(yol);
+        for (Map.Entry<String, Liste> e : listeler.entrySet()) {
+            if (!hepsi && !e.getKey().equals(Paketler.CEKIRDEK)) continue;
+            Dosya d = e.getValue().dosyalar.get(yol);
             if (d != null) { File f = blob(d.ozet); return f.length() == d.boyut ? f : null; }
         }
         return null;
@@ -89,29 +120,34 @@ class Depo {
 
     /* ---------------- indirme ---------------- */
     /** Paketleri son sürüme getirir (indirilmemişse indirir). → listesi değişen paketler */
-    List<String> esitle(Collection<String> paketler, Izle izle) throws IOException {
+    List<String> esitle(Collection<String> paketler, Izle izle) throws IOException { return esitle(paketler, false, izle); }
+    /** yalnizArayuz: inmiş bölümlerin sayfa ve betikleri yenilenir; ses, resim ve belgelerin eskisi kalır, yenisinin boyutu «bekleyen» olur. */
+    List<String> esitle(Collection<String> paketler, boolean yalnizArayuz, Izle izle) throws IOException {
         Map<String, String> son = new HashMap<>();
         Map<String, Map<String, Dosya>> agaclar = new HashMap<>();
         Map<String, Liste> yeni = new LinkedHashMap<>();
         for (String id : paketler) {
             Paketler.Paket p = Paketler.HEPSI.get(id);
             Liste eski = liste(id);
-            boolean ayni = eski != null;
+            boolean ayni = eski != null && Paketler.TANIM.equals(eski.surumler.get("tanim")) && (yalnizArayuz || eski.bekleyen == 0);
             for (String depo : p.depolar()) {
                 if (!son.containsKey(depo)) son.put(depo, sonSurum(depo));
                 ayni &= son.get(depo).equals(eski == null ? null : eski.surumler.get(depo));
             }
             if (ayni) continue;
             Liste l = new Liste();
+            l.surumler.put("tanim", Paketler.TANIM);
             for (String depo : p.depolar()) {
                 if (izle.iptalMi()) throw new Iptal();
                 if (!agaclar.containsKey(depo)) agaclar.put(depo, agac(depo, son.get(depo)));
                 l.surumler.put(depo, son.get(depo));
                 for (Map.Entry<String, Dosya> d : agaclar.get(depo).entrySet()) {
-                    if (p.icerir(depo, d.getKey())) { l.dosyalar.put(Paketler.siteYolu(depo, d.getKey()), d.getValue()); l.boyut += d.getValue().boyut; }
+                    if (p.icerir(depo, d.getKey())) l.dosyalar.put(Paketler.siteYolu(depo, d.getKey()), d.getValue());
                 }
             }
-            if (l.dosyalar.isEmpty()) throw new IOException("Dosya listesi boş geldi: " + p.ad);
+            if (yalnizArayuz && eski != null && !id.equals(Paketler.CEKIRDEK)) beklet(eski, l);
+            l.boyutla();
+            if (l.dosyalar.isEmpty()) throw new IOException("Dosya listesi boş geldi: " + p.tamAd());
             yeni.put(id, l);
         }
 
@@ -123,9 +159,8 @@ class Depo {
             for (Map.Entry<String, Dosya> d : e.getValue().dosyalar.entrySet()) {
                 Dosya x = d.getValue();
                 if (eksik.containsKey(x.ozet) || blob(x.ozet).length() == x.boyut && blob(x.ozet).exists()) continue;
-                String yol = d.getKey().substring(1), depo = Paketler.SITE;
-                if (yol.startsWith("kidefarapca-materyal-")) { int b = yol.indexOf('/'); depo = yol.substring(0, b); yol = yol.substring(b + 1); }
-                eksik.put(x.ozet, new String[] { depo, son.get(depo), yol });
+                String[] y = Paketler.depoYolu(d.getKey());
+                eksik.put(x.ozet, new String[] { y[0], son.get(y[0]), y[1] });
                 toplam += x.boyut;
             }
         }
@@ -144,6 +179,17 @@ class Depo {
             if (!ayniIcerik) degisen.add(e.getKey());
         }
         return degisen;
+    }
+    private void beklet(Liste eski, Liste yeni) {
+        Map<String, Long> bekleyen = new HashMap<>();
+        for (Iterator<Map.Entry<String, Dosya>> i = yeni.dosyalar.entrySet().iterator(); i.hasNext(); ) {
+            Map.Entry<String, Dosya> d = i.next();
+            Dosya y = d.getValue(), x = eski.dosyalar.get(d.getKey());
+            if (Paketler.arayuzMu(d.getKey()) || blob(y.ozet).exists() && blob(y.ozet).length() == y.boyut) continue;
+            bekleyen.put(y.ozet, y.boyut);
+            if (x == null || blob(x.ozet).length() != x.boyut) i.remove(); else d.setValue(x);
+        }
+        for (long b : bekleyen.values()) yeni.bekleyen += b;
     }
     private static Map<String, String> ozetler(Liste l) {
         Map<String, String> m = new HashMap<>();
@@ -219,7 +265,20 @@ class Depo {
         if (!m.find()) throw new IOException("Sürüm bilgisi okunamadı: " + depo);
         return m.group(1);
     }
+    /** Deponun dosya listesi. GitHub saatte 60 istek verdiği için saklanır: aynı sürümün bölümleri tek istekle iner. */
     private Map<String, Dosya> agac(String depo, String surum) throws IOException {
+        File sakli = new File(kok, "agac/" + depo + ".json");
+        try {
+            Liste l = coz(new String(oku(sakli), StandardCharsets.UTF_8));
+            if (surum.equals(l.surumler.get(depo))) return l.dosyalar;
+        } catch (IOException | JSONException | RuntimeException e) { /* saklanmamış */ }
+        Liste l = new Liste();
+        l.surumler.put(depo, surum);
+        l.dosyalar.putAll(agacIndir(depo, surum));
+        yaz(sakli, sar(l).getBytes(StandardCharsets.UTF_8));
+        return l.dosyalar;
+    }
+    private Map<String, Dosya> agacIndir(String depo, String surum) throws IOException {
         try {
             JSONObject o = new JSONObject(new String(getir(String.format(agacAdresi, depo, surum)), StandardCharsets.UTF_8));
             if (o.optBoolean("truncated")) throw new IOException("Dosya listesi eksik geldi: " + depo);
@@ -301,19 +360,20 @@ class Depo {
         try {
             JSONObject d = new JSONObject();
             for (Map.Entry<String, Dosya> e : l.dosyalar.entrySet()) d.put(e.getKey(), e.getValue().ozet + " " + e.getValue().boyut);
-            return new JSONObject().put("surumler", new JSONObject(l.surumler)).put("zaman", l.zaman).put("dosyalar", d).toString();
+            return new JSONObject().put("surumler", new JSONObject(l.surumler)).put("zaman", l.zaman).put("bekleyen", l.bekleyen).put("dosyalar", d).toString();
         } catch (JSONException e) { throw new IOException(e); }
     }
     private static Liste coz(String s) throws JSONException {
         JSONObject o = new JSONObject(s), v = o.getJSONObject("surumler"), d = o.getJSONObject("dosyalar");
         Liste l = new Liste();
-        l.zaman = o.getLong("zaman");
+        l.zaman = o.getLong("zaman"); l.bekleyen = o.optLong("bekleyen");
         for (Iterator<String> i = v.keys(); i.hasNext(); ) { String k = i.next(); l.surumler.put(k, v.getString(k)); }
         for (Iterator<String> i = d.keys(); i.hasNext(); ) {
             String k = i.next(), x = d.getString(k); int b = x.indexOf(' ');
             Dosya y = new Dosya(x.substring(0, b), Long.parseLong(x.substring(b + 1)));
-            l.dosyalar.put(k, y); l.boyut += y.boyut;
+            l.dosyalar.put(k, y);
         }
+        l.boyutla();
         return l;
     }
 }

@@ -12,5 +12,9 @@
 <p>Bu sayfa cihazına indirilmemiş. Bağlantıyı açıp yeniden dene.</p>
 <button type="button" onclick="location.replace('/index.html')">Yeniden dene</button>
 </main>
+<script>
+/* Bağlantı gelince kendiliğinden açılır. */
+setInterval(function () { fetch('/robots.txt?' + Date.now(), { cache: 'no-store' }).then(function () { location.replace('/index.html'); }, function () { }); }, 3000);
+</script>
 </body>
 </html>

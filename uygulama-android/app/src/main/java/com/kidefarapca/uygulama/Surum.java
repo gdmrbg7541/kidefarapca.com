@@ -8,6 +8,7 @@ import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.util.Log;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -20,37 +21,56 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
-/** Uygulamanın kendini güncellemesi: yeni APK arkada iner. Bir kez elle onaylandıktan sonra (Android 12+) sormadan kurulur. */
+/** Uygulamanın yeni sürümü: varlığı arkada öğrenilir, APK yalnız düğmeye basılınca iner (boyutu düğmede yazar), sonra Android kurulum penceresi açılır. */
 final class Surum {
-    private static final String ADRES = "https://kidefarapca.com/indir/android/";
-    static volatile String hazirAd = "";
+    static final String ADRES = "https://kidefarapca.com/indir/android/";
+    static volatile String adres = BuildConfig.DEBUG ? "" : ADRES;          // deneme derlemesi kendini güncellemez; sınama kendi adresini verir
+    static volatile String yeniAd = "";
+    static volatile long yeniBoyut;
+    static volatile List<String> notlar = Collections.emptyList();
+    static volatile boolean iniyor;
+    private static String ozet = "";
     private static File hazir;
 
-    /** surum.json: { kod, ad, sha256 } */
+    /** surum.json: { kod, ad, sha256, boyut, notlar } */
     static synchronized void denetle(Kidef u) {
-        if (BuildConfig.DEBUG || !hazirAd.isEmpty()) return;
+        if (adres.isEmpty()) return;
         try {
-            JSONObject o = new JSONObject(new String(Depo.getir(ADRES + "surum.json"), StandardCharsets.UTF_8));
-            File f = new File(u.getCacheDir(), "yeni.apk");
-            if (o.getInt("kod") <= BuildConfig.VERSION_CODE) { f.delete(); return; }
-            String ozet = o.getString("sha256");
-            if (!f.exists() || !ozet.equals(sha256(f))) {
-                HttpURLConnection c = Depo.ac(ADRES + "kidef-arapca.apk");
-                if (c.getResponseCode() != 200) { Depo.bosalt(c); return; }
-                try (InputStream g = c.getInputStream(); OutputStream y = new FileOutputStream(f)) { kopyala(g, y); }
-                if (!ozet.equals(sha256(f))) { f.delete(); return; }
-            }
-            hazir = f; hazirAd = o.getString("ad");
+            JSONObject o = new JSONObject(new String(Depo.getir(adres + "surum.json"), StandardCharsets.UTF_8));
+            if (o.getInt("kod") <= BuildConfig.VERSION_CODE) { new File(u.getCacheDir(), "yeni.apk").delete(); return; }
+            ozet = o.getString("sha256"); yeniBoyut = o.getLong("boyut"); yeniAd = o.getString("ad");
+            List<String> L = new ArrayList<>();
+            JSONArray n = o.optJSONArray("notlar");
+            for (int i = 0; n != null && i < n.length(); i++) L.add(n.getString(i));
+            notlar = L;
             u.haber();
         } catch (IOException | JSONException e) { Log.w(Kidef.TAG, "Sürüm: " + e.getMessage()); }
     }
-    /** Android sormadan kurabilir mi? Yalnız uygulamayı daha önce kendisi güncellediyse. */
-    static boolean sessizKurulur(Context c) {
-        if (hazirAd.isEmpty() || Build.VERSION.SDK_INT < 31) return false;
-        try { return c.getPackageName().equals(c.getPackageManager().getInstallSourceInfo(c.getPackageName()).getInstallingPackageName()); } catch (Exception e) { return false; }
+    static void indirVeKur(Kidef u) {
+        synchronized (Surum.class) { if (iniyor || yeniAd.isEmpty()) return; iniyor = true; }
+        u.hata = "";
+        u.haber();
+        u.ag.execute(() -> {
+            try { indir(u); kur(u); }
+            catch (IOException e) { u.hata = "Yeni sürüm inmedi. Bağlantıyı denetleyip yeniden dene."; Log.w(Kidef.TAG, "Sürüm", e); }
+            finally { iniyor = false; u.haber(); }
+        });
     }
-    static synchronized void kur(Context c) {
+    private static synchronized void indir(Kidef u) throws IOException {
+        File f = new File(u.getCacheDir(), "yeni.apk");
+        if (!f.exists() || !ozet.equals(sha256(f))) {
+            HttpURLConnection c = Depo.ac(adres + "kidef-arapca.apk");
+            if (c.getResponseCode() != 200) { Depo.bosalt(c); throw new IOException("Yanıt " + c.getResponseCode()); }
+            try (InputStream g = c.getInputStream(); OutputStream y = new FileOutputStream(f)) { kopyala(g, y); }
+            if (!ozet.equals(sha256(f))) { f.delete(); throw new IOException("Dosya bozuk indi"); }
+        }
+        hazir = f;
+    }
+    private static synchronized void kur(Context c) {
         if (hazir == null) return;
         PackageInstaller k = c.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);

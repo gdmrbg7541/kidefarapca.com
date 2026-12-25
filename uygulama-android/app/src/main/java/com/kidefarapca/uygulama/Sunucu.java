@@ -54,7 +54,7 @@ final class Sunucu {
         if (f == null) return null;
         try { return dosyaYaniti(f, yol.endsWith("/") ? "text/html" : tur(yol), aralik(i.getRequestHeaders())); } catch (IOException e) { return null; }
     }
-    File dosya(String yol) { return Paketler.kitapMi(yol) && !u.kitapAcik() ? null : u.depo.bul(yol); }
+    File dosya(String yol) { return u.depo.bul(yol, u.kitapAcik()); }
 
     private static String aralik(Map<String, String> b) {
         for (Map.Entry<String, String> e : b.entrySet()) if (e.getKey().equalsIgnoreCase("range")) return e.getValue();

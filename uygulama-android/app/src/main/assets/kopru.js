@@ -123,7 +123,7 @@
     Object.defineProperty(window, 'speechSynthesis', { value: S });
   }
 
-  /* --- sekme çubuğunda indirme göstergesi: ayarların solunda; basınca «İndirilenler» sekmesi --- */
+  /* --- sekme çubuğunda indirme göstergesi: ayarların solunda; basınca indirme sayfası ayar menüsü gibi yerinde açılır (Geylani, 25.12.2026) --- */
   if (!UST || location.pathname.indexOf('/__uygulama/') === 0) return;
   var OK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
   var dug = null, son = null;
@@ -132,7 +132,7 @@
     if (!m || !son) return;
     if (!dug || !dug.isConnected) {
       dug = document.createElement('button');
-      dug.type = 'button'; dug.className = 'ks-dug'; dug.id = 'kidef-indirme';
+      dug.type = 'button'; dug.className = 'ks-dug'; dug.id = 'kidef-indirme'; dug.setAttribute('aria-haspopup', 'dialog'); dug.setAttribute('aria-expanded', 'false');
       dug.addEventListener('click', function (e) { e.stopPropagation(); indirilenler(); });
       m.parentNode.insertBefore(dug, m);
     }
@@ -140,23 +140,107 @@
     if (dug.__ic !== ic) dug.innerHTML = dug.__ic = ic;
     dug.title = son.suren ? 'İndiriliyor ' + y : 'İndirilenler'; dug.setAttribute('aria-label', dug.title);
   }
+  var pano = null;
+  function panoKapat() { if (!pano) return; pano.remove(); pano = null; if (dug) dug.setAttribute('aria-expanded', 'false'); }
   function indirilenler() {
-    var a = '/__uygulama/indirilenler.html';
-    if (window.KidefSekme) window.KidefSekme.ac(a); else location.href = a;
+    if (pano) { panoKapat(); return; }
+    var k = dug && dug.isConnected ? dug.getBoundingClientRect() : { bottom: 0, right: innerWidth }, ust = Math.round(k.bottom + 8), f = document.createElement('iframe');
+    pano = document.createElement('div');
+    pano.id = 'kidef-indirme-pano'; pano.setAttribute('role', 'dialog'); pano.setAttribute('aria-label', 'İndirmeler');
+    pano.style.cssText = 'position:fixed;z-index:2147483000;box-sizing:border-box;top:' + ust + 'px;right:' + Math.round(Math.max(8, Math.min(innerWidth - k.right, innerWidth - 448))) + 'px;width:min(440px,calc(100vw - 16px));height:min(760px,calc(100vh - ' + (ust + 8) + 'px));overflow:hidden;border:1px solid #dfe6ee;border-radius:16px;background:#f6f8fb;display:flex;flex-direction:column;box-shadow:0 12px 36px rgba(18,32,64,.35)';
+    f.src = '/__uygulama/indirilenler.html'; f.title = 'İndirmeler'; f.style.cssText = 'flex:1;min-height:0;width:100%;border:0';
+    pano.innerHTML = '<div style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 18px;background:linear-gradient(135deg,#ffc107,#f39c12 45%,#ef5350);color:#122040;font:21px/1.2 Arakom,system-ui,sans-serif">İndirmeler<button type="button" aria-label="Kapat" style="width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.88);color:#122040;font:26px/1 Arakom,system-ui,sans-serif">×</button></div>';
+    pano.querySelector('button').addEventListener('click', panoKapat);
+    pano.appendChild(f); document.body.appendChild(pano);
+    if (dug) dug.setAttribute('aria-expanded', 'true');
   }
+  /* dışına basınca, sekme değişince ya da geri tuşuyla kapanır */
+  document.addEventListener('pointerdown', function (e) { if (pano && !pano.contains(e.target) && !(dug && dug.contains(e.target))) panoKapat(); }, true);
+  window.addEventListener('blur', function () { setTimeout(function () { var o = document.activeElement; if (pano && o && o.tagName === 'IFRAME' && !pano.contains(o)) panoKapat(); }, 0); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pano) { panoKapat(); if (dug) dug.focus(); } });
+  window.__kidefGeri = function () {
+    if (pencere) { pencere.shadowRoot.querySelector('dialog').close(); return true; }
+    if (pano) { panoKapat(); return true; }
+    return false;
+  };
   function yeniSite() {
     if (document.getElementById('kidef-yeni') || !document.body) return;
     var k = document.createElement('div');
     k.id = 'kidef-yeni'; k.setAttribute('role', 'status');
-    k.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:12px;max-width:92vw;padding:10px 12px 10px 18px;border-radius:14px;background:#122040;color:#fff;font:17px/1.35 Arakom,system-ui,sans-serif';
-    k.innerHTML = '<span>Sitenin yeni sürümü indi.</span><button type="button" style="min-height:44px;padding:6px 16px;border:0;border-radius:10px;background:#fff;color:#122040;font:inherit">Yenile</button>';
+    k.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:max-content;max-width:92vw;padding:10px 12px 10px 18px;border-radius:14px;background:#122040;color:#fff;font:17px/1.35 Arakom,system-ui,sans-serif';
+    k.innerHTML = '<span>Sitenin yeni sürümü indi.</span><button type="button" style="flex:none;min-height:44px;padding:6px 16px;border:0;border-radius:10px;background:#fff;color:#122040;font:inherit">Yenile</button>';
     k.lastChild.addEventListener('click', function () { location.reload(); });
     document.body.appendChild(k);
     setTimeout(function () { k.remove(); }, 12000);
   }
+
+  /* --- güncelleme vurgusu (Geylani, 25.12.2026: «güncelleme olduğunda vurgu olsun, tıklandığında detay görünsün ve indirilebilsin,
+     overlay şeklinde»): sekme çubuğunda kırmızı düğme, basınca pencere. Bilgisayar uygulamasıyla eş (uygulama/src/indirmegosterge.js). --- */
+  var STIL = '.vurgu{display:flex;align-items:center;min-height:36px;margin:0 6px;padding:0 10px;border:0;border-radius:10px;background:#c62828;color:#fff;font:15px/1.2 Arakom,system-ui,sans-serif;white-space:nowrap;animation:vur 1.6s ease-in-out infinite}' +
+    '@keyframes vur{50%{box-shadow:0 0 0 4px rgba(255,255,255,.75)}}@media (prefers-reduced-motion:reduce){.vurgu{animation:none;box-shadow:0 0 0 3px rgba(255,255,255,.75)}}' +
+    '@media (max-width:599px){.genis{display:none}}' +
+    'button:focus-visible{outline:3px solid #e3a02a;outline-offset:2px}' +
+    'dialog{box-sizing:border-box;width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;overflow:auto;border:0;border-radius:18px;background:#fff;color:#122040;font:17px/1.45 Arakom,system-ui,sans-serif;box-shadow:0 18px 50px rgba(18,32,64,.35)}' +
+    'dialog::backdrop{background:rgba(18,32,64,.5)}header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 20px;background:linear-gradient(135deg,#ffc107,#f39c12 45%,#ef5350)}' +
+    'h2,h3{margin:0;font-weight:normal}h2{font-size:23px}h3{font-size:20px;color:#0f7f69}section{padding:16px 20px;border-bottom:1px solid #dfe6ee}ul{margin:8px 0 0;padding-left:22px}' +
+    '.carpi{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.88);color:#122040;font-size:26px;line-height:1}' +
+    '.indir{width:100%;min-height:48px;margin:12px 0 0;border:0;border-radius:24px;background:#0f7f69;color:#fff;font:inherit}.indir:disabled{opacity:.6}small{display:block;padding:14px 20px;color:#54627a;font-size:15px}';
+  var vurgu = null, pencere = null, sonPencere = '';
+  function el(ad, sinif, yazi) { var e = document.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; }
+  function golge(e) { var g = e.attachShadow({ mode: 'open' }), s = el('style', '', STIL); g.appendChild(s); return g; }
+  function mb(b) { return Math.max(1, Math.round(b / 1e6)) + ' MB'; }
+  function yenileri() { return son.paketler.filter(function (p) { return p.hazir && p.yeni; }); }
+  function guncelleme() {
+    var Y = yenileri(), m = document.querySelector('.ks-dug[data-ks="menu"]'), once = dug && dug.isConnected ? dug : m;
+    if (!Y.length && !son.yeniSurum) { if (vurgu) vurgu.remove(); if (pencere) pencere.shadowRoot.querySelector('dialog').close(); return; }
+    if (!once) return;
+    if (!vurgu) {
+      vurgu = el('span'); vurgu.id = 'kidef-guncelleme'; vurgu.style.cssText = 'flex:none;align-self:center';
+      var d = el('button', 'vurgu'); d.type = 'button'; d.setAttribute('aria-haspopup', 'dialog');
+      d.append(el('span', '', 'Güncelleme'), el('span', 'genis'));
+      d.addEventListener('click', function (e) { e.stopPropagation(); pencereAc(); });
+      golge(vurgu).appendChild(d);
+    }
+    if (vurgu.nextSibling !== once) once.parentNode.insertBefore(vurgu, once);
+    var boyut = Y.reduce(function (a, p) { return a + p.yeni; }, son.yeniSurum ? son.yeniBoyut : 0);
+    vurgu.shadowRoot.querySelector('.genis').textContent = '\u00a0var (' + mb(boyut) + ')';
+    vurgu.shadowRoot.querySelector('button').setAttribute('aria-label', 'Güncelleme var, ' + mb(boyut) + '. Ayrıntıları gör');
+    if (pencere) pencereCiz();
+  }
+  function bolum(baslik, satirlar, dugme, kapali, is) {
+    var b = el('section'), u = el('ul'), t = el('button', 'indir', dugme);
+    satirlar.forEach(function (x) { u.appendChild(el('li', '', x)); });
+    t.type = 'button'; t.disabled = kapali; t.addEventListener('click', is);
+    b.appendChild(el('h3', '', baslik)); if (satirlar.length) b.appendChild(u); b.appendChild(t);
+    return b;
+  }
+  function pencereAc() {
+    if (pencere) return;
+    pencere = el('div'); pencere.id = 'kidef-yenilik'; sonPencere = '';
+    var d = el('dialog'); d.setAttribute('aria-label', 'Güncelleme var');
+    golge(pencere).appendChild(d); document.body.appendChild(pencere);
+    d.addEventListener('close', function () { pencere.remove(); pencere = null; });
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    pencereCiz(); d.showModal();
+  }
+  function pencereCiz() {
+    var Y = yenileri(), iner = Y.some(function (p) { return p.istendi || son.suren === p.id; }), toplam = Y.reduce(function (a, p) { return a + p.yeni; }, 0);
+    var yazi = iner ? (son.toplam ? 'İniyor %' + Math.floor(100 * son.inen / son.toplam) : 'İniyor') : 'Hepsini indir (' + mb(toplam) + ')';
+    var c = JSON.stringify([son.yeniSurum, son.yeniIniyor, son.hata, yazi, Y.map(function (p) { return [p.id, p.yeni]; })]);
+    if (c === sonPencere) return;
+    sonPencere = c;
+    var d = pencere.shadowRoot.querySelector('dialog'), ust = el('header'), k = el('button', 'carpi', '×'), P = [ust];
+    k.type = 'button'; k.setAttribute('aria-label', 'Kapat'); k.addEventListener('click', function () { d.close(); });
+    ust.append(el('h2', '', 'Güncelleme var'), k);
+    if (son.hata) P.push(el('small', '', son.hata));
+    if (son.yeniSurum) P.push(bolum('Uygulamanın yeni sürümü', son.yeniNotlar, son.yeniIniyor ? 'İniyor' : 'Yeni sürümü indir (' + mb(son.yeniBoyut) + ')', son.yeniIniyor, function () { yolla({ t: 'kur' }); }));
+    if (Y.length) P.push(bolum('İndirdiğin bölümlerin yenisi', Y.map(function (p) { return (p.no ? p.no + '. sınıf: ' : '') + p.ad + ', ' + mb(p.yeni); }), yazi, iner, function () { yolla({ t: 'indir', ids: yenileri().map(function (p) { return p.id; }) }); }));
+    P.push(el('small', '', 'Sınıfların, oyunlar ve sitenin arayüzü kendiliğinden güncellenir.'));
+    d.replaceChildren.apply(d, P);
+  }
   function baslat() {
-    window.KidefAndroid.dinle(function (o) { if (o.t === 'durum') { son = o; ciz(); } else if (o.t === 'yeniSite') yeniSite(); });
-    var n = 0, z = setInterval(function () { ciz(); if ((dug && dug.isConnected) || ++n > 60) clearInterval(z); }, 500);
+    window.KidefAndroid.dinle(function (o) { if (o.t === 'durum') { son = o; ciz(); guncelleme(); } else if (o.t === 'yeniSite') yeniSite(); });
+    var n = 0, z = setInterval(function () { ciz(); if (son) guncelleme(); if ((dug && dug.isConnected) || ++n > 60) clearInterval(z); }, 500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', baslat); else baslat();
 })();

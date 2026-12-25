@@ -24,6 +24,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -126,9 +127,12 @@ public class Kidef extends Application {
     Set<String> istenen() { return new LinkedHashSet<>(kayit.getStringSet("istenen", Collections.emptySet())); }
     private void istenenYaz(Set<String> s) { kayit.edit().putStringSet("istenen", new HashSet<>(s)).apply(); }
 
-    void indir(String id) {
-        if (!Paketler.HEPSI.containsKey(id) || (!id.equals(Paketler.CEKIRDEK) && !kitapAcik())) return;
-        Set<String> s = istenen(); s.add(id); istenenYaz(s);
+    void indir(Collection<String> ids) {
+        Set<String> s = istenen();
+        boolean yeni = false;
+        for (String id : ids) if (Paketler.HEPSI.containsKey(id) && (id.equals(Paketler.CEKIRDEK) || kitapAcik())) { s.add(id); yeni = true; }
+        if (!yeni) return;
+        istenenYaz(s);
         hata = ""; iptal = false;
         haber();
         Intent i = new Intent(this, IndirmeServisi.class);
@@ -136,14 +140,14 @@ public class Kidef extends Application {
     }
     void iptalEt() { iptal = true; istenenYaz(Collections.emptySet()); haber(); }
     void vazgec(String id) { Set<String> s = istenen(); s.remove(id); istenenYaz(s); haber(); }
-    void sil(String id) {
-        Set<String> s = istenen(); s.remove(id); istenenYaz(s);
-        depo.sil(id);
+    void sil(Collection<String> ids) {
+        Set<String> s = istenen(); s.removeAll(ids); istenenYaz(s);
+        for (String id : ids) if (Paketler.HEPSI.containsKey(id) && !id.equals(Paketler.CEKIRDEK)) depo.sil(id);
         haber();
         ag.execute(() -> { synchronized (this) { if (calisiyor) return; } depo.temizle(); });      // sürüyorsa sonraki açılışta temizlenir
     }
 
-    /** İstenenleri indirir, indirilmişleri günceller. Aynı anda tek iş sürer; sürüyorsa hemen döner. */
+    /** İstenenleri indirir, indirilmişleri günceller (inmiş bölümlerin yalnız arayüzünü; ses, resim ve belgenin yenisi basınca iner). Aynı anda tek iş sürer; sürüyorsa hemen döner. */
     void esitle() {
         synchronized (this) { if (calisiyor) return; calisiyor = true; }
         iptal = false; hata = "";
@@ -162,13 +166,14 @@ public class Kidef extends Application {
         }
     }
     private String siradaki(Set<String> denenen) {
-        for (String id : istenen()) if (!denenen.contains(id) && (id.equals(Paketler.CEKIRDEK) || kitapAcik())) return id;
+        Set<String> s = istenen();
+        for (String id : Paketler.HEPSI.keySet()) if (s.contains(id) && !denenen.contains(id) && (id.equals(Paketler.CEKIRDEK) || kitapAcik())) return id;
         return null;
     }
     private void isle(String ad, Set<String> paketler) throws IOException {
         suren = ad; inen = toplam = hiz = 0; olcumZ = 0;
         haber();
-        List<String> L = depo.esitle(paketler, new Depo.Izle() {
+        List<String> L = depo.esitle(paketler, ad.equals("guncelleme"), new Depo.Izle() {
             @Override public void ilerledi(long i, long t) { ilerle(i, t); }
             @Override public boolean iptalMi() { return iptal; }
         });
@@ -207,13 +212,13 @@ public class Kidef extends Application {
             Set<String> ist = istenen();
             for (Paketler.Paket p : Paketler.HEPSI.values()) {
                 Depo.Liste l = depo.liste(p.id);
-                P.put(new JSONObject().put("id", p.id).put("no", p.no).put("ad", p.ad).put("aciklama", p.aciklama)
-                    .put("hazir", l != null).put("zaman", l == null ? 0 : l.zaman).put("boyut", l == null ? 0 : l.boyut)
+                P.put(new JSONObject().put("id", p.id).put("no", p.no).put("ad", p.ad).put("mb", p.mb)
+                    .put("hazir", l != null).put("zaman", l == null ? 0 : l.zaman).put("boyut", l == null ? 0 : l.boyut).put("yeni", l == null ? 0 : l.bekleyen)
                     .put("istendi", ist.contains(p.id)).put("izin", p.id.equals(Paketler.CEKIRDEK) || kitapAcik()));
             }
             return new JSONObject().put("t", "durum").put("paketler", P).put("suren", suren).put("inen", inen).put("toplam", toplam).put("hiz", hiz)
                 .put("hata", hata).put("girisli", kayit.contains("uid")).put("rol", kayit.getString("rol", "")).put("surum", BuildConfig.VERSION_NAME)
-                .put("yeniSurum", Surum.hazirAd)
+                .put("yeniSurum", Surum.yeniAd).put("yeniBoyut", Surum.yeniBoyut).put("yeniIniyor", Surum.iniyor).put("yeniNotlar", new JSONArray(Surum.notlar))
                 .put("kalanGun", Hak.kalanGun(kayit.getLong("giris", 0), System.currentTimeMillis(), kayit.getLong("sonGorulen", 0)));
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }

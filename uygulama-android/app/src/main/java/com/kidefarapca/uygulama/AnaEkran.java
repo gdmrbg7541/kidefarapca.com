@@ -8,6 +8,9 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -89,6 +92,8 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             WebView.setWebContentsDebuggingEnabled(true);
             String rol = getIntent().getStringExtra("deneme_rol");             // yalnız deneme derlemesinde: hesapsız sınama
             if (rol != null) u.kayit.edit().putString("uid", "deneme").putString("rol", rol).putLong("giris", System.currentTimeMillis()).commit();
+            String surum = getIntent().getStringExtra("deneme_surum");
+            if (surum != null) Surum.adres = surum;
         }
         u.saatIsle();
         web = yeniWeb();
@@ -96,15 +101,24 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
         cubuklar();
         web.loadUrl(Kidef.SITE + (u.kayit.contains("secim") || !kopruVar() ? "index.html" : "__uygulama/secim.html"));
         u.dinleyiciler.add(this);
-        arkaPlan();
+        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(agIzle);
     }
 
-    /** Açılışta: sitenin yeni sürümü arkada iner. İlk indirme kablosuz ağda kendiliğinden başlar. */
+    /** Açılışta ve ağ değişince (internet gelince, mobil veriden kablosuza geçince) arka plan işi yeniden denenir. */
+    private final ConnectivityManager.NetworkCallback agIzle = new ConnectivityManager.NetworkCallback() {
+        private int son;
+        @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities k) {
+            int d = 1 + (k.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ? 2 : 0) + (k.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ? 4 : 0);
+            if (d == son) return;
+            son = d;
+            u.ana.post(() -> { if (!isDestroyed()) arkaPlan(); });
+        }
+        @Override public void onLost(Network n) { son = 0; }
+    };
+    /** Site uygulamayla birlikte, sorulmadan iner (Geylani, 25.12.2026); yarım kalan bölümler kablosuz ağda sürer. */
     private void arkaPlan() {
-        if (u.depo.liste(Paketler.CEKIRDEK) == null && u.istenen().isEmpty() && !u.kayit.contains("siteSorma") && u.sinirsizAg()) {
-            u.kayit.edit().putBoolean("siteSorma", true).apply();               // durdurulursa bir daha kendiliğinden başlamaz
-            u.indir(Paketler.CEKIRDEK);
-        } else if (!u.istenen().isEmpty() && u.sinirsizAg()) u.indir(u.istenen().iterator().next());
+        if (u.depo.liste(Paketler.CEKIRDEK) == null) u.indir(Collections.singleton(Paketler.CEKIRDEK));
+        else if (!u.istenen().isEmpty() && u.sinirsizAg()) u.indir(u.istenen());
         else u.ag.execute(u::esitle);
         u.ag.execute(() -> Surum.denetle(u));
     }
@@ -284,18 +298,23 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
                     u.kayit.edit().putBoolean("bildirimSoruldu", true).apply();
                     requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, BILDIRIM);
                 }
-                u.indir(m.getString("id"));
+                u.indir(idler(m));
                 break;
             case "durdur": u.iptalEt(); break;
             case "vazgec": u.vazgec(m.getString("id")); break;
-            case "sil": u.sil(m.getString("id")); break;
-            case "kur": Surum.kur(this); break;
+            case "sil": u.sil(idler(m)); break;
+            case "kur": Surum.indirVeKur(u); break;
             case "oku": okuyucu.oku(m, sayfa); break;
             case "sus": okuyucu.sus(); break;
             case "kaydet": dosyalar.parca(m); break;
             case "yazdir": dosyalar.yazdir(m.getString("html"), m.getString("adres"), m.optString("ad"), sunucu, kok); break;
             default: Log.w(Kidef.TAG, "Bilinmeyen ileti");
         }
+    }
+    private static List<String> idler(JSONObject m) throws JSONException {
+        List<String> L = new ArrayList<>();
+        for (int i = 0; i < m.getJSONArray("ids").length(); i++) L.add(m.getJSONArray("ids").getString(i));
+        return L;
     }
     @Override public void durumDegisti() {
         String s = u.durum().toString();
@@ -325,6 +344,11 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
         if (tamEkran != null) { tamEkranKapat(); return; }
+        if (pencereler.isEmpty() && web != null) {            // önce açık indirme menüsü ya da güncelleme penceresi kapanır (kopru.js)
+            web.evaluateJavascript("!!(window.__kidefGeri && __kidefGeri())", s -> { if (!"true".equals(s)) geri(); });
+        } else geri();
+    }
+    private void geri() {
         WebView w = pencereler.isEmpty() ? web : pencereler.peek();
         if (w != null && w.canGoBack()) w.goBack();
         else if (w != web) pencereKapat(w);
@@ -332,12 +356,9 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); u.saatIsle(); }
     @Override protected void onPause() { okuyucu.sus(); if (web != null) web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
-    @Override protected void onStop() {
-        super.onStop();
-        if (!isChangingConfigurations() && dosyaBekleyen == null && izinBekleyen == null && !u.calisiyorMu() && Surum.sessizKurulur(this)) Surum.kur(this);
-    }
     @Override protected void onDestroy() {
         u.dinleyiciler.remove(this);
+        getSystemService(ConnectivityManager.class).unregisterNetworkCallback(agIzle);
         okuyucu.kapat();
         for (WebView w : pencereler) w.destroy();
         if (web != null) { kok.removeAllViews(); web.destroy(); }
