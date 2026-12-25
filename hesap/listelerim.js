@@ -1460,7 +1460,7 @@ function llSaltGeriAl() {
    Tarayıcıda hiçbir şey değişmez.
    ====================================================================== */
 var LL_BEKLEYEN = 'kidefBekleyen', LL_ASIL = 'kidefBulutAsil';
-function llUygulamaMi() { try { return !!window.KIDEF_UYGULAMA; } catch (e) { return false; } }
+function llUygulamaMi() { try { return !!(window.KIDEF_UYGULAMA || window.top.KIDEF_UYGULAMA); } catch (e) { return false; } }
 function llBirlestir(asil, yerel, bulut) {
     function es(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
     function nesne(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
@@ -1506,6 +1506,85 @@ function llEsitlendi(uid, metin) {
         localStorage.setItem(LL_ASIL, JSON.stringify({ u: uid, v: metin }));
         if (localStorage.getItem('schoolData') === metin) localStorage.removeItem(LL_BEKLEYEN);
     } catch (e) { }
+}
+
+/* İNTERNET GELİNCE EŞİTLE (25.12.2026) — öğretmen: "veriler internet bağlanınca siteyle eşitlenmeli". Uygulamada kayıt tek bir
+   Firestore işlemiyle (transaction) yapılır: buluttaki son hâl okunur, birleştirilir, yazılır; telefonda yapılan değişiklik
+   ezilmez. İnternet yoksa işlem hata verir, değişiklik bekler; internet gelince, sayfaya dönünce ve 5 dakikada bir yeniden
+   denenir. Aynı anda tek çerçeve çalışır (navigator.locks). Durumu sistem/cevrimdisi.js gösterir (kidef-esitleme olayı). */
+var _llEsitTekrar = false, _llEsitSuren = null, _llEsitRed = '';
+function llEsitDurum(d) {
+    try { localStorage.setItem('kidefEsitDurum', JSON.stringify({ d: d, t: Date.now() })); } catch (e) { }
+    try { window.dispatchEvent(new CustomEvent('kidef-esitleme', { detail: d })); } catch (e) { }
+}
+function llYaziliyor() {
+    var a = document.activeElement;
+    return !!(a && (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable));
+}
+/* birleşen listeyi bu çerçevede göster; öğretmen yazıyorsa bitirmesini bekle */
+function llVeriGeldi(metin) {
+    if (localStorage.getItem('schoolData') !== metin || JSON.stringify(data) === metin) return;
+    if (llYaziliyor()) { setTimeout(function () { llVeriGeldi(metin); }, 3000); return; }
+    data = JSON.parse(metin);
+    try { renderSidebar(); } catch (e) { }
+    try { if (curLId && curCId && data.levels[curLId] && data.levels[curLId].classes[curCId]) renderStudents(); } catch (e) { }
+    try { if (window.KidefSiniflarim) window.KidefSiniflarim.ciz(); } catch (e) { }
+}
+function llEsitIsi(uid) {
+    var ref = db.collection('kullanicilar').doc(uid), giden = localStorage.getItem('schoolData'), sahip = null, yerel = null, asil = null;
+    try { sahip = JSON.parse(localStorage.getItem('kidefSiniflarimSahip') || 'null'); yerel = JSON.parse(giden || 'null'); } catch (e) { }
+    try { var _a = JSON.parse(localStorage.getItem(LL_ASIL) || 'null'); if (_a && _a.u === uid) asil = JSON.parse(_a.v); } catch (e) { }
+    if (!sahip || sahip.u !== uid || !yerel || llDemoMu(yerel) || !llSinifSayisi(yerel)) return Promise.resolve();
+    var bekliyor = localStorage.getItem(LL_BEKLEYEN) === uid, sonuc = '';
+    return db.runTransaction(function (t) {
+        return t.get(ref).then(function (doc) {
+            var ham = (doc.exists && doc.data().userData) || '', bulut = null;
+            try { bulut = JSON.parse(ham || 'null'); } catch (e) { }
+            var gercek = !!bulut && llSinifSayisi(bulut) > 0 && !llDemoMu(bulut);
+            var yeni = !gercek ? yerel : bekliyor ? llBirlestir(asil, yerel, bulut) : bulut;
+            sonuc = JSON.stringify(yeni);
+            if (sonuc === ham || (!bekliyor && gercek)) return;
+            if (gercek) try { localStorage.setItem('schoolData_yedek', JSON.stringify({ t: Date.now(), uid: uid, veri: bulut })); } catch (e) { }
+            t.set(ref, { userData: sonuc, lastUpdate: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        });
+    }).then(function () {
+        var simdi = localStorage.getItem('schoolData');
+        try { localStorage.setItem(LL_ASIL, JSON.stringify({ u: uid, v: sonuc })); } catch (e) { }
+        if (simdi === giden) {
+            localStorage.setItem('schoolData', sonuc);
+            localStorage.removeItem(LL_BEKLEYEN);
+        } else {                                              /* bu arada yeni değişiklik yapıldı: üstüne konur, yeniden gönderilir */
+            localStorage.setItem('schoolData', JSON.stringify(llBirlestir(yerel, JSON.parse(simdi), JSON.parse(sonuc))));
+            _llEsitTekrar = true;
+        }
+        _llEsitRed = '';
+        llVeriGeldi(localStorage.getItem('schoolData'));
+        llEsitDurum(_llEsitTekrar ? 'suruyor' : 'tamam');
+    });
+}
+function llEsitle() {
+    var u = null;
+    try { u = llUygulamaMi() && firebase.auth().currentUser; } catch (e) { }
+    if (!u || u.isAnonymous || !(window._llBulutGeldi === u.uid || window._llBulutHata === u.uid)) return;
+    if (_llEsitSuren) { _llEsitTekrar = true; return; }
+    var bekleyen = localStorage.getItem(LL_BEKLEYEN) === u.uid;
+    if (!navigator.onLine) { if (bekleyen) llEsitDurum('bekliyor'); return; }
+    if (bekleyen && _llEsitRed === localStorage.getItem('schoolData')) return;       /* sunucu bu kaydı kabul etmedi: yeni değişikliğe dek deneme */
+    _llEsitTekrar = false;
+    var is = function () { return llEsitIsi(u.uid); };
+    _llEsitSuren = (navigator.locks ? navigator.locks.request('kidefEsitle', is) : is()).catch(function (e) {
+        if (e && e.code === 'permission-denied') _llEsitRed = localStorage.getItem('schoolData');
+        console.warn('Eşitleme bekliyor:', e && (e.code || e.message));
+        if (localStorage.getItem(LL_BEKLEYEN)) llEsitDurum(e && e.code === 'permission-denied' ? 'red' : 'bekliyor');
+        _llEsitTekrar = false;
+    }).then(function () { _llEsitSuren = null; if (_llEsitTekrar) llEsitle(); });
+}
+if (llUygulamaMi()) {
+    window.addEventListener('online', function () { setTimeout(llEsitle, 1500); });
+    window.addEventListener('focus', llEsitle);
+    window.addEventListener('storage', function (e) { if (e.key === 'schoolData' && e.newValue) llVeriGeldi(e.newValue); });
+    setInterval(function () { if (localStorage.getItem(LL_BEKLEYEN)) llEsitle(); }, 60e3);
+    setInterval(function () { if (!document.hidden) llEsitle(); }, 5 * 60e3);
 }
 
 // save() fonksiyonunu şu şekilde güncelleyin
@@ -1558,6 +1637,7 @@ function save() {
             } catch (e) { }
             return;
         }
+        if (llUygulamaMi()) { llEsitle(); return; }          /* 25.12.2026: birleştirerek yazar, internetsizken bekletir */
         const _giden = JSON.stringify(data);
         db.collection("kullanicilar").doc(user.uid).set({
             userData: _giden,

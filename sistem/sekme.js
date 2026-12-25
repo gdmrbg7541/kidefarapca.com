@@ -1668,6 +1668,7 @@
     sekmeMi: function (w) { return !!pencereninSekmesi(w); },
     baglan: baglan, ac: function (u) { var a = siteAdresi(u); return a ? ac(a) : null; }, sec: sec, kapat: kapat, sinifAc: sinifAc, sonSinifAc: sonSinifAc,
     menu: function () { if (CB) CB.menu(); },
+    kitapSinifi: function (w) { var t = pencereninSekmesi(w); return t ? kitapBag(t) : ''; },      /* kitabın kalemi: hangi sınıfın kitabı */
     etkinAdres: function () { return ETKIN === 'ana' ? '' : bul(ETKIN).u; },
     liste: function () { return SK.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== ANA && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p || '', snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, bag: t.bag, krn: t.krn }; }); },
     etkin: function () { return ETKIN; }

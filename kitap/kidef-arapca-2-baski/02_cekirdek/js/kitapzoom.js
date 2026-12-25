@@ -1162,6 +1162,16 @@
       return ad;
     }
     var KK_KITAP = ayar.kalemAnahtari || kkKitapAdi();
+    /* SINIFIN KİTABI (26.12.2026): sınıftan açılan kitabın yazısı o sınıfındır, 5-A'da yazılan 5-B'de çıkmaz. Yalnız deponun adı
+       ayrılır; tahtaya yansıtma ve öbür ayarlar KK_KITAP ile sürer. Yazılar öğretmenin hesabıyla eşitlenir: sistem/kitapesit.js. */
+    var KK_SINIF = (function () {
+      if (window.KITAP_MEB) return '';
+      try { var p = new URLSearchParams(location.search), l = p.get('okl'), c = p.get('okc'); if (l && c) return l + '|' + c; } catch (e) { }
+      try { var S = window.parent !== window && window.parent.KidefSekme; return (S && S.kitapSinifi && S.kitapSinifi(window)) || ''; } catch (e) { return ''; }
+    })();
+    var KK_DEPOAD = KK_KITAP + (KK_SINIF ? '@' + KK_SINIF : '');
+    var KK_AYRILDI = Date.UTC(2026, 11, 26);              /* bundan eski ortak yazılar sınıfın kitabına da gelir */
+    function kkSahip() { try { return (JSON.parse(localStorage.getItem('kidefSiniflarimSahip') || 'null') || {}).u || ''; } catch (e) { return ''; } }
 
     var KK = {
       acik: false, arac: 'k', sonArac: 'k', renk: 1, kal: 'o', mm: 0.88, fmm: 4.62,   /* mm: kalem · fmm: fosforlu kalınlığı */
@@ -1308,7 +1318,7 @@
       kkIdb.catch(function () { });
       return kkIdb;
     }
-    function kkLsAnahtar() { return 'kitapKalem|' + KK_KITAP; }
+    function kkLsAnahtar() { return 'kitapKalem|' + KK_DEPOAD; }
     function kkLsOku() { try { return JSON.parse(localStorage.getItem(kkLsAnahtar()) || '{}') || {}; } catch (e) { return {}; } }
     function kkLsYaz() {
       var o = {};
@@ -1318,11 +1328,11 @@
     }
     function kkOku() {
       var ls = kkLsOku();                                   /* eskiden (IndexedDB yokken) yazılanlar */
-      return kkIdbAc().then(function (db) {
+      function oku(ad) { return kkIdbAc().then(function (db) {
         return new Promise(function (ok, red) {
           var L = {};
           try {
-            var q = db.transaction(KK_DEPO, 'readonly').objectStore(KK_DEPO).index('kitap').openCursor(IDBKeyRange.only(KK_KITAP));
+            var q = db.transaction(KK_DEPO, 'readonly').objectStore(KK_DEPO).index('kitap').openCursor(IDBKeyRange.only(ad));
             q.onsuccess = function () {
               var c = q.result;
               if (c) { var v = c.value || {}; L[v.s] = { t: +v.t || 0, c: v.c || '' }; c.continue(); }
@@ -1330,6 +1340,13 @@
             };
             q.onerror = function () { red(q.error); };
           } catch (e) { red(e); }
+        });
+      }); }
+      return oku(KK_DEPOAD).then(function (L) {
+        if (!KK_SINIF) return L;
+        return oku(KK_KITAP).then(function (O) {
+          for (var s in O) if (!L[s] && O[s].c && O[s].t < KK_AYRILDI) { L[s] = O[s]; kkKaydet(s); }
+          return L;
         });
       }).then(function (L) {
         KK.depo = 'idb';
@@ -1349,8 +1366,11 @@
         var tx = db.transaction(KK_DEPO, 'readwrite'), st = tx.objectStore(KK_DEPO);
         L.forEach(function (s) {
           var r = KK.M[s];
-          if (r) st.put({ id: KK_KITAP + '|' + s, kitap: KK_KITAP, s: +s, t: r.t, c: r.c || '' });
+          if (r) st.put({ id: KK_DEPOAD + '|' + s, kitap: KK_DEPOAD, s: +s, t: r.t, c: r.c || '', u: kkSahip() });
         });
+        tx.oncomplete = function () {                       /* eşitleyiciye haber (storage olayı) */
+          if (!window.KITAP_MEB) try { localStorage.setItem('kidefKitapYazi', JSON.stringify({ k: KK_DEPOAD, t: Date.now() })); } catch (e) { }
+        };
         tx.onerror = function () { KK.depo = 'ls'; kkLsYaz(); };
       }, function () { KK.depo = 'ls'; kkLsYaz(); });
     }
@@ -3691,6 +3711,20 @@
       kkYayilimGonder();
       /* açılışta en son yazılan yere yönlendirme yok (27.10.2026) */
     });
+    /* başka cihazda yazılan sayfa (sistem/kitapesit.js): burada bu arada yazıldıysa alınmaz, sonra birleştirilir */
+    window.__kkEsit = {
+      ad: KK_DEPOAD,
+      ver: function (s, t, rec) {
+        var o = KK.M[s];
+        if (!KK.hazir || KK.depo !== 'idb' || kkYazBek[s] || (o ? o.t : 0) !== t) return false;
+        var eski = {};                                      /* aynı çizgi aynı nesne kalır: geri al onu bulur */
+        kkCizgiler(o).forEach(function (c) { eski[kkKodla(c)] = c; });
+        KK.M[s] = { t: rec.t, c: rec.c, L: kkSayfaCoz(rec.c).map(function (c) { return eski[kkKodla(c)] || c; }) };
+        kkKaydet(s); kkSayfaCiz(+s, true); kkYayilimGonder();
+        return true;
+      }
+    };
+    if (!window.KITAP_MEB) try { localStorage.setItem('kidefKitapYazi', JSON.stringify({ k: KK_DEPOAD, t: Date.now(), ac: 1 })); } catch (e) { }
     var kkDis = {
       acik: function () { return KK.acik; }, ac: kkAc, kapat: kkKapat,
       kitap: KK_KITAP, hazir: function () { return KK.hazir; }, depo: function () { return KK.depo; },
