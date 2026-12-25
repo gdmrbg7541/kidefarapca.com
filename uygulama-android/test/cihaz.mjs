@@ -83,7 +83,7 @@ await adim('İndirme düğmesi sekme açmaz, menü yerinde açılır; geri tuşu
   const oncekiSekme = await js(`document.querySelectorAll('.ks-sekme').length`);
   await js(`(document.getElementById('login-modal') || { style: {} }).style.display = 'none', document.getElementById('kidef-indirme').click()`); await bekle(4000); ekran('4-indirilenler');
   const v = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f ? f.contentDocument.querySelectorAll('.satir[data-paket]').length : 0; })()`); const sekme = await js(`document.querySelectorAll('.ks-sekme').length`);
-  kabuk('input keyevent 4'); await bekle(1500); const kapandi = await js(`!document.getElementById('kidef-indirme-pano')`);
+  kabuk('input keyevent 4'); const kapandi = !!await olana(`!document.getElementById('kidef-indirme-pano')`, 10);      // yavaş sanal cihazda tuş geç işlenir
   await js(`document.getElementById('kidef-indirme').click()`); await bekle(3000);
   return [v === 22 && kapandi && sekme === oncekiSekme, `${v} satır, geri tuşu ${kapandi}, sekme ${oncekiSekme} -> ${sekme}`];
 });
@@ -176,6 +176,13 @@ await adim('Uygulamanın yeni sürümü basmadan inmez; basınca iner ve kurulur
   }
   sunucu.close(); sunucu.closeAllConnections();
   return [/Deneme notu[^]*indir \(\d+ MB\)/.test(yazi) && basmadan === 0 && inen === 1 && sonra !== once, `${yazi} | basmadan ${basmadan}, basınca ${inen} | ${once} -> ${sonra}`];
+});
+/* Kitap girişsiz açılınca ana sayfaya dönebildiği için kitabın kendisine değil, kitabın istediği ölçüm betiğine bakılır. */
+await adim('Deneme ziyareti Google Analytics\'te sayılmaz', async () => {
+  kapat(); ac('--es deneme_rol admin'); await baglan(); await olana(`document.readyState === 'complete'`, 60);
+  const v = await js(`new Promise((r) => { const s = document.createElement('script'), u = 'https://www.googletagmanager.com/gtag/js?id=G-FV9JD15KLW';
+    s.onload = async () => r(JSON.stringify({ uzun: (await (await fetch(u)).text()).length, calisti: !!window.google_tag_manager })); s.onerror = () => r('{"uzun":-1}'); s.src = u; document.head.append(s); })`);
+  const o = JSON.parse(v); return [o.uzun === 0 && o.calisti === false, v];
 });
 /* En sonda: yazılımla çizen sanal cihaz kitabı yan çevirirken bazen kendisi kapanıyor. */
 await adim('Yan çevirince kitap ekranı doldurur', async () => {
