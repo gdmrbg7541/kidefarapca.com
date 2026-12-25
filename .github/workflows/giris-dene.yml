@@ -1,0 +1,22 @@
+# Windows'ta giriş, çıkış ve yeniden giriş: gerçek fare ve klavyeyle, sahte hesapla (uygulama/deneme).
+name: Giriş denemesi
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['uygulama/src/**', 'uygulama/arayuz/**', 'uygulama/deneme/**', 'uygulama/package*.json', '.github/workflows/giris-dene.yml']
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "uygulama\nhesap\nsistem" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm i --no-save playwright-core@1.56.1 firebase@8.10.1 && node deneme/giris.js ../resim
+        working-directory: uygulama
+        shell: bash
+        timeout-minutes: 15
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: resim, path: resim }

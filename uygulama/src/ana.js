@@ -181,8 +181,10 @@ ipcMain.on('site-oturumsuz', async (olay) => {
   await siteKullaniciAl();
   if (w && !w.isDestroyed()) w.loadURL(A.SITE + u.siteYolu());
 });
+let giriliyor = null;                                       // aynı giriş iki kez işlenmesin
 ipcMain.on('site-girdi', async (olay, yenileme) => {
-  if (!siteden(olay) || !girisModu || typeof yenileme !== 'string') return;
+  if (!siteden(olay) || !girisModu || typeof yenileme !== 'string' || giriliyor === sitePencere) return;
+  giriliyor = sitePencere;
   const w = sitePencere, kim = girisModu, bekle = async (n) => { await new Promise((r) => setTimeout(r, 3000)); return n < 40 && !w.isDestroyed(); };
   try {
     await u.gir(yenileme, bekle);
@@ -194,8 +196,9 @@ ipcMain.on('site-girdi', async (olay, yenileme) => {
       if (kim !== 'ogrenci') await paketVarsaAc();
     } else { siteKapat(); anaPencere(); }
   } catch (e) {
-    girisModu = null; siteKapat(); u.mesaj = e.message; anaPencere(); gonder('ozet');
-  }
+    if (w !== sitePencere) return;                         // bu pencere kapandı, yeni bir giriş açılmış olabilir
+    siteKapat(); u.mesaj = 'Giriş tamamlanamadı. ' + e.message; anaPencere(); gonder('ozet');
+  } finally { if (giriliyor === w) giriliyor = null; }
 });
 /* Sitedeki çıkış düğmesi uygulamadan da çıkarır. Sınıf bilgisayarında kitap açık kalır, yalnız site kilitlenir. */
 ipcMain.on('site-cikti', (olay) => {
@@ -236,8 +239,8 @@ const ISLER = {
     if (!u.acikMi()) throw new Error('Önce giriş yap.');
     icerikPenceresi(`kidef://kitap/${Number(no)}/index.html`, 'persist:kitap', kitapIci);
   },
-  siteTam: async (acik) => u.siteTamKur(!!acik, await bosYer()),
-  parcaKur: async (L, acik) => u.parcaKur(L, !!acik, await bosYer()),
+  siteTam: async (acik) => (await u.anaOl(), u.siteTamKur(!!acik, await bosYer())),
+  parcaKur: async (L, acik) => (await u.anaOl(), u.parcaKur(L, !!acik, await bosYer())),
   sinifIndir: async (s) => u.sinifIndir(s, await bosYer()),
   async kilitAc(sifre) { u.kilit.dene(String(sifre)); await siteAc(); pencereGizle(); },
   sifreKur: (sifre) => u.sifreKur(String(sifre)),

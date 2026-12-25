@@ -347,3 +347,26 @@ test('simge: sekiz seçeneğin dosyaları uygulamada ve sitede var, Pardus kayd�
   assert.throws(() => S.sec('../x'));
   assert.equal(S.masaustuKaydi('[Desktop Entry]\nIcon=kidef-arapca\nExec=/opt/x %U\n', '/a/$&.png'), '[Desktop Entry]\nIcon=/a/$&.png\nExec=/opt/x %U\n');
 });
+
+test('indirme ekranı bilgisayar seçilmeden de bölümleri gösterir, ilk indirme ana bilgisayar yapar', async () => {
+  const s = new Sunucu(), u = s.bilgisayar('ev');
+  await u.gir('y-ali');
+  assert.equal(u.durum(), 'rolYok'); assert.equal(u.ozet().parcalar.siniflar.length, 6);
+  await u.anaOl(); assert.equal(u.kayit.rol.tur, 'ana'); await u.anaOl();
+});
+
+test('çıkıştan önce başlayan denetim, sonra yapılan yeni girişi kapatmaz', async () => {
+  const s = new Sunucu(), u = s.bilgisayar('ev');
+  await u.gir('y-ali');
+  const asil = u.hesap.kisi.bind(u.hesap);
+  let birak;
+  u.hesap.kisi = () => new Promise((_, r) => { birak = () => r(Object.assign(new Error('eski'), { kod: 'gecersiz' })); });
+  const denetim = u.tazele();
+  await new Promise((r) => setImmediate(r));
+  u.hesap.kisi = asil;
+  u.cikis('Çıkış yapıldı.');
+  u.saat = ((e) => () => e() + 5000)(u.saat);
+  await u.gir('y-ali');
+  birak(); await denetim;
+  assert.equal(u.girisli(), true);
+});
