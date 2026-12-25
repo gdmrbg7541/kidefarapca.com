@@ -1055,6 +1055,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       var bas = Date.now(), son = bas, sakin = 0, oran = 0, tutulan = false, kisa = false, hazirBas = 0, oynaBas = 0, z;
       try { kisa = window.parent !== window && !window.parent.__kidefKabuk; } catch (e) { }      /* site içi sekme; tam ekranda yenileme (kabuk) sayılmaz */
       try { if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) kisa = true; } catch (e) { }
+      if (/[?&]giris=/.test(location.search)) kisa = true;                                             /* girişe gelen animasyonu beklemez (26.12.2026) */
       function kaldir() {
         if (!a) return;
         clearInterval(z);

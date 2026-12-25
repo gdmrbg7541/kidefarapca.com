@@ -25,11 +25,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
 
 /**
  * İndirilmiş site ve kitap dosyaları. Dosyalar içerik özetleriyle (Git'in özeti) saklanır, her paketin bir listesi vardır:
@@ -261,11 +263,16 @@ class Depo {
 
     /** Son sürümün kimliği; GitHub API'sinin saatlik sınırına takılmayan yoldan. */
     String sonSurum(String depo) throws IOException {
-        Matcher m = Pattern.compile("([0-9a-f]{40}) refs/heads/main").matcher(new String(getir(String.format(surumAdresi, depo)), StandardCharsets.UTF_8));
+        String s = new String(getir(String.format(surumAdresi, depo)), StandardCharsets.UTF_8);
+        Matcher m = Pattern.compile("([0-9a-f]{40}) refs/heads/main").matcher(s);
         if (!m.find()) throw new IOException("Sürüm bilgisi okunamadı: " + depo);
+        Matcher l = Pattern.compile("([0-9a-f]{40}) refs/kidef/liste/" + m.group(1)).matcher(s);
+        if (l.find()) hazirListe.put(m.group(1), l.group(1));
         return m.group(1);
     }
-    /** Deponun dosya listesi. GitHub saatte 60 istek verdiği için saklanır: aynı sürümün bölümleri tek istekle iner. */
+    /** Deponun iş akışının (.github/workflows/dosya-listesi.yml) koyduğu hazır listeler: main'in kimliği → listenin kimliği. */
+    private final Map<String, String> hazirListe = new ConcurrentHashMap<>();
+    /** Deponun dosya listesi. GitHub API'si saatte 60 istek verdiği için önce hazır listeye bakılır, inen liste saklanır: aynı sürümün bölümleri tek istekle iner. */
     private Map<String, Dosya> agac(String depo, String surum) throws IOException {
         File sakli = new File(kok, "agac/" + depo + ".json");
         try {
@@ -279,17 +286,24 @@ class Depo {
         return l.dosyalar;
     }
     private Map<String, Dosya> agacIndir(String depo, String surum) throws IOException {
+        String hazir = hazirListe.get(surum);
+        if (hazir != null) try {
+            JSONObject o = new JSONObject(new String(getir(String.format(dosyaAdresleri[0], depo, hazir, "agac.json")), StandardCharsets.UTF_8));
+            if (surum.equals(o.getString("commit"))) return agacCoz(depo, o);
+        } catch (IOException | JSONException e) { /* liste az önce yenilenmiş olabilir: API'ye sorulur */ }
         try {
-            JSONObject o = new JSONObject(new String(getir(String.format(agacAdresi, depo, surum)), StandardCharsets.UTF_8));
-            if (o.optBoolean("truncated")) throw new IOException("Dosya listesi eksik geldi: " + depo);
-            JSONArray L = o.getJSONArray("tree");
-            Map<String, Dosya> m = new HashMap<>();
-            for (int i = 0; i < L.length(); i++) {
-                JSONObject d = L.getJSONObject(i);
-                if ("blob".equals(d.getString("type"))) m.put(d.getString("path"), new Dosya(d.getString("sha"), d.getLong("size")));
-            }
-            return m;
+            return agacCoz(depo, new JSONObject(new String(getir(String.format(agacAdresi, depo, surum)), StandardCharsets.UTF_8)));
         } catch (JSONException e) { throw new IOException("Dosya listesi okunamadı: " + depo, e); }
+    }
+    private static Map<String, Dosya> agacCoz(String depo, JSONObject o) throws IOException, JSONException {
+        if (o.optBoolean("truncated")) throw new IOException("Dosya listesi eksik geldi: " + depo);
+        JSONArray L = o.getJSONArray("tree");
+        Map<String, Dosya> m = new HashMap<>();
+        for (int i = 0; i < L.length(); i++) {
+            JSONObject d = L.getJSONObject(i);
+            if ("blob".equals(d.getString("type"))) m.put(d.getString("path"), new Dosya(d.getString("sha"), d.getLong("size")));
+        }
+        return m;
     }
 
     /* ---------------- silme ---------------- */
@@ -327,12 +341,13 @@ class Depo {
     static void bosalt(HttpURLConnection c) { try (InputStream e = c.getErrorStream()) { if (e != null) while (e.read(new byte[4096]) > 0) { } } catch (IOException x) { /* bağlantı kapandı */ } }
     static byte[] getir(String adres) throws IOException {
         HttpURLConnection c = ac(adres);
+        c.setRequestProperty("Accept-Encoding", "gzip");                 // dosya listesi 2,5 MB yerine 0,6 MB iner
         int kod = c.getResponseCode();
         if (kod != 200) {
             bosalt(c);
             throw new IOException(kod == 403 || kod == 429 ? "Sunucu şu an çok yoğun. Biraz sonra yeniden dene." : "Sunucuya ulaşılamadı (" + kod + ").");
         }
-        try (InputStream g = c.getInputStream()) { return hepsi(g); }
+        try (InputStream h = c.getInputStream(); InputStream g = "gzip".equalsIgnoreCase(c.getContentEncoding()) ? new GZIPInputStream(h) : h) { return hepsi(g); }
     }
     static byte[] hepsi(InputStream g) throws IOException {
         ByteArrayOutputStream b = new ByteArrayOutputStream();

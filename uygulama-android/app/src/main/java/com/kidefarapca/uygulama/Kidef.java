@@ -148,15 +148,18 @@ public class Kidef extends Application {
     }
 
     /** İstenenleri indirir, indirilmişleri günceller (inmiş bölümlerin yalnız arayüzünü; ses, resim ve belgenin yenisi basınca iner). Aynı anda tek iş sürer; sürüyorsa hemen döner. */
-    void esitle() {
+    void esitle() { esitle(true); }
+    /** istenenler: yarım kalan bölümler de insin mi? (mobil veride kendiliğinden sürmez) */
+    void esitle(boolean istenenler) {
         synchronized (this) { if (calisiyor) return; calisiyor = true; }
         iptal = false; hata = "";
         Set<String> denenen = new HashSet<>();
         try {
-            for (String id; (id = siradaki(denenen)) != null; ) { denenen.add(id); isle(id, Collections.singleton(id)); }
+            for (String id; istenenler && (id = siradaki(denenen)) != null; ) { denenen.add(id); isle(id, Collections.singleton(id)); }
             Set<String> var = depo.hazirlar();
             if (!kitapAcik()) var.retainAll(Collections.singleton(Paketler.CEKIRDEK));
             if (!iptal && !var.isEmpty()) isle("guncelleme", var);
+            Log.i(TAG, "Denetlendi");
         } catch (Depo.Iptal e) { /* kullanıcı durdurdu; inen dosyalar durur, yeniden istenince kaldığı yerden sürer */ }
         catch (IOException e) { hata = e.getMessage() == null || !internetVar() ? "İnternete ulaşılamadı. Bağlantı gelince yeniden dene." : e.getMessage(); Log.w(TAG, "Eşitleme", e); }
         finally {
