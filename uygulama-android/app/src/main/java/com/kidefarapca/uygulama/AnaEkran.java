@@ -227,13 +227,15 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             kok.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             cubuklar();
         }
-        @Override public void onHideCustomView() {
-            if (tamEkran == null) return;
-            kok.removeView(tamEkran); tamEkran = null;
-            tamEkranBitti.onCustomViewHidden(); tamEkranBitti = null;
-            cubuklar();
-        }
+        @Override public void onHideCustomView() { tamEkranKapat(); }
         @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
+    }
+
+    private void tamEkranKapat() {
+        if (tamEkran == null) return;
+        kok.removeView(tamEkran); tamEkran = null;
+        tamEkranBitti.onCustomViewHidden(); tamEkranBitti = null;
+        cubuklar();
     }
 
     /** Yalnız sitenin istediği ve Android'in izin verdiği kaynaklar (kamera, mikrofon) açılır. */
@@ -319,7 +321,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (tamEkran != null) { ((Kabuk) web.getWebChromeClient()).onHideCustomView(); return; }
+        if (tamEkran != null) { tamEkranKapat(); return; }
         WebView w = pencereler.isEmpty() ? web : pencereler.peek();
         if (w != null && w.canGoBack()) w.goBack();
         else if (w != web) pencereKapat(w);
