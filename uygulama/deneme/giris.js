@@ -12,12 +12,12 @@ function cek(ad) {
   if (win) ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save('${path.resolve(RESIM, `${String(++no).padStart(2, '0')}-${ad}.png`)}')`);
 }
 (async () => {
-  const a = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', path.join(__dirname, 'sahte.js')], env: { ...process.env, VERI } });
+  const a = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--lang=tr', path.join(__dirname, 'sahte.js')], env: { ...process.env, VERI } });
   const pencere = async (on) => { for (let i = 0; i < 150; i++) { const p = a.windows().find((x) => !x.isClosed() && x.url().startsWith(on)); if (p) return p; await dur(200); } throw new Error('pencere yok: ' + on); };
   /* öğe görünür ve üstü açık olana kadar bekler */
   const hazir = (p, s) => p.waitForFunction((q) => { const e = document.querySelector(q); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }, s, { timeout: 40000 });
   async function bas(p, s) {
-    await hazir(p, s); await dur(400);
+    await p.waitForSelector(s, { state: 'visible', timeout: 40000 }); await p.evaluate((q) => document.querySelector(q).scrollIntoView({ block: 'center' }), s); await dur(400); await hazir(p, s);
     if (!win) return p.click(s);
     const r = await p.evaluate((q) => { const b = document.querySelector(q).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, s);
     const w = await a.browserWindow(p);
