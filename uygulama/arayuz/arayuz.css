@@ -56,9 +56,16 @@ button.kisi:hover { border-color: #f39c12; background: #fff1e2; }
 .duzey { margin-bottom: 10px; border: 1px solid #dfe6ee; border-radius: 14px; background: #fff; }
 .duzey summary { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 12px 16px; cursor: pointer; border-radius: 14px; list-style: none; }
 .duzey summary:focus-visible { outline: 3px solid #e3a02a; outline-offset: 2px; }
-.duzey summary > span:last-child { flex: 1; }
+.duzey summary > .yazi { flex: 1; min-width: 0; }
 .duzey summary b, .duzey summary small { display: block; font-weight: normal; }
 .duzey summary::after { content: ''; width: 10px; height: 10px; margin-right: 6px; border: solid #16707a; border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .duzey[open] summary::after { transform: rotate(-135deg); }
 .duzey .satir { margin: 0; border-width: 1px 0 0; border-radius: 0; background: none; }
-.duzeyUst { display: flex; justify-content: flex-end; padding: 0 16px 12px; }
+.simge { flex: 0 0 48px; display: grid; place-items: center; height: 48px; border-radius: 12px; }
+.simge svg { width: 32px; height: 32px; }
+.kategori { box-shadow: 0 2px 8px rgba(18, 32, 64, .06); }
+.kategori b, .duzey summary b { color: #0f7f69; font-size: 21px; line-height: 1.3; }
+.indir { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 122px; padding: 8px 16px; white-space: nowrap; }
+.ok { display: grid; }
+.ok svg { width: 22px; height: 22px; }
+.duzey summary button.sade, .kategori button.sade { min-width: 122px; }

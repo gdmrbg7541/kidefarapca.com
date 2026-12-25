@@ -1,0 +1,4 @@
+- Sınıflarım, internet beklemeden hemen açılır.
+- İndirme sayfası kategorilere ayrıldı: her birinin yanında simgesi, boyutu ve indirme tuşu var.
+- Oyunlar ve alan becerileri uygulamayla birlikte iner.
+- Güncelleme olunca bu pencere açılabilir; ağır dosyalar sen basmadan inmez.

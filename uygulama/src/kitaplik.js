@@ -110,7 +110,8 @@ class Kitaplik {
   }
 
   /* Aynı depo için ikinci çağrı süren işi bekler. ilerle(oran, {inen, toplam, asama}); sinyal: iptal; secim: { ad, sec(yol) } deponun
-     yalnız bir bölümü isteniyorsa. → değişen dosya sayısı */
+     yalnız bir bölümü isteniyorsa; secim.ertele(yol): şimdi indirme, eskisi kalsın, kayıttaki «bekleyen» listesine yaz.
+     → değişen dosya sayısı */
   esitle(depo, ilerle, sinyal, secim) {
     if (!this.suren.has(depo)) {
       this.suren.set(depo, this._esitle(depo, ilerle || (() => { }), sinyal || new AbortController().signal, secim).finally(() => this.suren.delete(depo)));
@@ -129,9 +130,11 @@ class Kitaplik {
     const eski = this.kayit(depo) || { dosyalar: {} };
     const surum = await this.sonSurum(depo);
     const secimAd = secim ? secim.ad : undefined;
-    if (surum === eski.surum && eski.secim === secimAd) return 0;
-    const hepsi = await this._agac(depo, surum), agac = secim ? hepsi.filter((d) => secim.sec(d.yol)) : hepsi, yeni = this._yer(depo) + '.yeni';
-    const gerek = agac.filter((d) => eski.dosyalar[d.yol] !== d.ozet);
+    const ertele = (secim && secim.ertele) || (() => false);
+    if (surum === eski.surum && eski.secim === secimAd && Object.keys(eski.bekleyen || {}).every(ertele)) return 0;
+    const hepsi = await this._agac(depo, surum), agac = secim && secim.sec ? hepsi.filter((d) => secim.sec(d.yol)) : hepsi, yeni = this._yer(depo) + '.yeni';
+    const degisen = agac.filter((d) => eski.dosyalar[d.yol] !== d.ozet), gerek = degisen.filter((d) => !ertele(d.yol));
+    const bekleyen = Object.fromEntries(degisen.filter((d) => ertele(d.yol)).map((d) => [d.yol, d.boyut]));
     const tam = async (d) => { try { return (await gitOzeti(guvenli(yeni, d.yol))) === d.ozet; } catch (e) { return false; } };
 
     const boyut = (L) => L.reduce((a, d) => a + d.boyut, 0), toplam = boyut(gerek);
@@ -162,11 +165,11 @@ class Kitaplik {
     sinyal.throwIfAborted();
     /* tamam: yerine koy (buradan sonra iptal yok, kitap yarım kalmasın) */
     const yer = this._yer(depo), dosyalar = {};
-    for (const d of agac) dosyalar[d.yol] = d.ozet;
+    for (const d of agac) if (!(d.yol in bekleyen)) dosyalar[d.yol] = d.ozet; else if (d.yol in eski.dosyalar) dosyalar[d.yol] = eski.dosyalar[d.yol];
     for (const d of gerek) await tasi(guvenli(yeni, d.yol), guvenli(yer, d.yol));
     for (const yol of Object.keys(eski.dosyalar)) if (!(yol in dosyalar)) await fsp.rm(guvenli(yer, yol), { force: true });
     await fsp.rm(yeni, { recursive: true, force: true });
-    await this._kaydet(depo, { surum, secim: secimAd, zaman: Date.now(), dosyalar });
+    await this._kaydet(depo, { surum, secim: secimAd, zaman: Date.now(), dosyalar, bekleyen });
     ilerle(1);
     return gerek.length;
   }

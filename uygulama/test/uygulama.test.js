@@ -118,17 +118,20 @@ test('site kopyası: çekirdek kendiliğinden, «her şey» istenirse; iptal ve 
 
 test('indirme menüsü: her bölüm ayrı iner ve ayrı silinir', async () => {
   const s = new Sunucu(), u = await s.ana(), var_ = (yol) => !!siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + yol));
-  const Y = { k5: 'kitap/5-sinif-2026-2027/a.mp3', b5: 'dosyalar/bep/arapca-5-sinif-bep.pdf', e7: 'kitapetkinlikleri/7/unite_1/a.html', m10: 'kitapetkinlikleri/10/karekod/a.html', b10: 'dosyalar/10-sinif/a.pdf', dosya: 'dosyalar/zumre/a.pdf', temel: 'alfabe/ses/a.wav' };
-  s.dosyalar = { 'index.html': 'ana', '5-sinif-2026-2027/zemin/1.jpg': 'z', '8-sinif-2026-2027/zemin/1.jpg': 'z', ...Object.fromEntries(Object.values(Y).map((y) => [y, y])) };
+  const Y = { k5: 'kitap/5-sinif-2026-2027/a.mp3', b5: 'dosyalar/bep/arapca-5-sinif-bep.pdf', e7: 'kitapetkinlikleri/7/unite_1/a.html', m10: 'kitapetkinlikleri/10/karekod/a.html', b10: 'dosyalar/10-sinif/a.pdf', dosya: 'dosyalar/zumre/a.pdf', metin: 'kitap/metinlerle-arapca/a.html' };
+  const birlikte = ['alfabe/ses/a.wav', 'oyunlar/a.js'];                 // menüde görünmez, uygulamayla iner
+  s.dosyalar = { 'index.html': 'ana', ...Object.fromEntries(birlikte.map((y) => [y, y])), '5-sinif-2026-2027/zemin/1.jpg': 'z', '8-sinif-2026-2027/zemin/1.jpg': 'z', ...Object.fromEntries(Object.values(Y).map((y) => [y, y])) };
   await u.siteEsitle(true); for (const y of Object.values(Y)) assert.equal(var_(y), false, y);
-  await Promise.all([u.parcaKur(['k5'], true, 1e11), u.parcaKur(['b10', 'temel'], true, 1e11)]);
+  for (const y of birlikte) assert.equal(var_(y), true, y);
+  await Promise.all([u.parcaKur(['k5'], true, 1e11), u.parcaKur(['b10', 'metin'], true, 1e11)]);
   const hal = () => Object.entries(Y).filter(([, y]) => var_(y)).map(([p]) => p);
-  assert.deepEqual(hal(), ['k5', 'b10', 'temel']);
+  assert.deepEqual(hal(), ['k5', 'b10', 'metin']);
   assert.equal(var_('kidefarapca-materyal-8/5-sinif-2026-2027/zemin/1.jpg'), true, '5. sınıfın sayfa resimleri'); assert.equal(var_('kidefarapca-materyal-8/8-sinif-2026-2027/zemin/1.jpg'), false);
   const yuklu = () => { const o = u.ozet().parcalar; return [...o.siniflar.flatMap((x) => x.L), ...o.genel].filter((x) => x.hal === 'yuklu').map((x) => x.p); };
-  assert.deepEqual(yuklu(), ['k5', 'b10', 'temel']);
-  await u.parcaKur(['k5'], false); assert.deepEqual(hal(), ['b10', 'temel']); assert.equal(var_('kidefarapca-materyal-8/5-sinif-2026-2027/zemin/1.jpg'), false);
+  assert.deepEqual(yuklu(), ['k5', 'b10', 'metin']);
+  await u.parcaKur(['k5'], false); assert.deepEqual(hal(), ['b10', 'metin']); assert.equal(var_('kidefarapca-materyal-8/5-sinif-2026-2027/zemin/1.jpg'), false);
   await u.siteTamKur(true, 1e11); assert.equal(hal().length, 7); await u.parcaKur(['e7'], false); assert.equal(hal().includes('e7'), false); assert.equal(hal().length, 6); assert.equal(u.ozet().siteTam, false);
+  for (const y of birlikte) assert.equal(var_(y), true, y);
   await assert.rejects(u.parcaKur(['k5'], true, 1e6), /yer yetmiyor/); await assert.rejects(u.parcaKur(['x'], true, 1e11), /bulunamadı/);
 });
 
@@ -317,6 +320,18 @@ test('kendiliğinden inen güncelleme iptal edilemez, istenen indirme edilir', a
   const L = new Indirmeler(Date.now, () => { }), sur = (_, sinyal) => new Promise((ok, red) => { sinyal.addEventListener('abort', () => red(sinyal.reason)); setTimeout(ok, 30); });
   const arka = L.yap('site', 'Site', true, sur); await null; L.iptal('site'); await arka;
   const elle = L.yap('site', 'Site', false, sur); await null; assert.equal(L.ozet()[0].arka, false); L.iptal('site'); await assert.rejects(elle);
+});
+
+test('yenilik: arayüz kendiliğinden iner, inmiş bölümün ağır dosyası sorulur', async () => {
+  const s = new Sunucu(), u = await s.ana(), oku = async (yol) => (await siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + yol)).text());
+  const ses = 'kitap/5-sinif-2026-2027/a.mp3', sayfa = 'kitap/5-sinif-2026-2027/index.html';
+  s.dosyalar = { 'index.html': 'ana', [ses]: 'ses', [sayfa]: 'sayfa' };
+  await u.parcaKur(['k5'], true, 1e11); assert.deepEqual(u.yenilikler(), []);
+  s.dosyalar = { 'index.html': 'ana2', [ses]: 'yeni ses', [sayfa]: 'sayfa2' }; await u.siteEsitle(true);
+  assert.equal(await oku(''), 'ana2'); assert.equal(await oku(sayfa), 'sayfa2'); assert.equal(await oku(ses), 'ses');
+  assert.deepEqual(u.yenilikler(), [{ ad: '5. sınıf kitap', boyut: 16 }]);       // sahte sunucu aynı dosyayı iki depoda verir
+  const once = s.istekler.length; await u.siteEsitle(true); assert.equal(s.istekler.slice(once).some((x) => x.includes('raw.')), false);
+  await u.yenilikIndir(); assert.equal(await oku(ses), 'yeni ses'); assert.deepEqual(u.yenilikler(), []);
 });
 
 test('simge: sekiz seçeneğin dosyaları uygulamada ve sitede var, Pardus kaydında yalnız simge değişir', () => {

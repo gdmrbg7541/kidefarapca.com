@@ -13,13 +13,16 @@ if (location.origin === 'https://kidefarapca.com' && window === window.top) {   
     localStorage.removeItem('kidefUygulamaOturum');
   };
   try {
-    if (o && o.surer) { /* internet yok: saklı oturum sürer */ }
+    if (o && o.surer) {                                             // saklı oturum sürer; yoksa uygulamadan istenir
+      if (o.giris && localStorage.getItem('kidefUygulamaOturum') !== o.giris) ipcRenderer.send('site-oturumsuz');
+    }
     else if (o && o.kullanici) {
       if (localStorage.getItem('kidefUygulamaOturum') !== o.giris) {
         sil();
         localStorage.setItem(`${EK}${o.kullanici.apiKey}:[DEFAULT]`, JSON.stringify(o.kullanici));
         localStorage.setItem('kidefUygulamaOturum', o.giris);
       }
+      ipcRenderer.send('site-oturumlu', o.giris);
     } else if (localStorage.getItem('kidefUygulamaOturum')) sil();  // uygulamadan çıkıldı ya da sınıf kilitli
   } catch (e) { console.warn('Uygulama oturumu aktarılamadı:', e.message); }
 

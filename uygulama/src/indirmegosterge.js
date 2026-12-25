@@ -10,7 +10,19 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
     button { font: inherit; border: 0; cursor: pointer; }
     button:focus-visible { outline: 3px solid #e3a02a; outline-offset: 2px; }
     .dugme { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: #16707a; color: #fff; white-space: nowrap; }
-    .yeni { background: #122040; } .yeni:disabled { cursor: default; font-variant-numeric: tabular-nums; }
+    .yeni { background: #122040; } .yeni { font-variant-numeric: tabular-nums; }
+    .vurgu { background: #c62828; animation: vur 1.6s ease-in-out infinite; }
+    @keyframes vur { 50% { box-shadow: 0 0 0 5px rgba(255,255,255,.75); } }
+    @media (prefers-reduced-motion: reduce) { .vurgu { animation: none; box-shadow: 0 0 0 3px rgba(255,255,255,.75); } }
+    .yenilik { width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-sizing: border-box; padding: 0; overflow: auto; border: 0; border-radius: 18px; background: #fff; color: #122040; font: 17px/1.45 Arakom, system-ui, sans-serif; box-shadow: 0 18px 50px rgba(18,32,64,.35); }
+    .yenilik::backdrop { background: rgba(18,32,64,.5); }
+    .yenilik header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 20px; background: linear-gradient(135deg, #ffc107, #f39c12 45%, #ef5350); }
+    .yenilik h2, .yenilik h3 { margin: 0; font-weight: normal; } .yenilik h2 { font-size: 23px; } .yenilik h3 { font-size: 20px; color: #0f7f69; }
+    .carpi { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.88); color: #122040; font-size: 26px; line-height: 1; }
+    .yenilik section { padding: 16px 20px; border-bottom: 1px solid #dfe6ee; }
+    .yenilik ul { margin: 8px 0 0; padding-left: 22px; }
+    .indir { width: 100%; min-height: 48px; margin: 12px 0 0; border-radius: 24px; background: #0f7f69; color: #fff; } .indir:disabled { opacity: .6; cursor: default; }
+    .indir + small { margin-top: 8px; } .dip { padding: 14px 20px; }
     .halka { width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(#fff calc(var(--p) * 1%), rgba(255,255,255,.35) 0); -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px); mask: radial-gradient(circle, transparent 5px, #000 6px); }
     .pano { position: fixed; z-index: 2147483647; width: min(340px, calc(100vw - 16px)); box-sizing: border-box; padding: 16px; border: 1px solid #dfe6ee; border-radius: 14px; background: #fff; color: #122040; box-shadow: 0 10px 30px rgba(18,32,64,.25); }
     .is + .is { margin-top: 14px; padding-top: 14px; border-top: 1px solid #dfe6ee; }
@@ -67,12 +79,14 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
       s.hiz.textContent = x.asama !== 'İndiriliyor' ? '' : x.hiz > 0 ? `Hız: ${mb(x.hiz)}/sn, ${sure(x.kalanSn)}` : 'Hız ölçülüyor';
     }
   }
-  /* uygulamanın yeni sürümü: boyutu yazar, basınca iner */
+  /* Yenilik düğmesi (Geylani, 26.12.2026: «güncelleme olduğunda vurgu olsun, tıklandığında detay görünsün ve indirilebilsin,
+     overlay şeklinde olabilir»). S: { surum: uygulamanın yeni sürümü | null, icerik: [{ ad, boyut }] } */
+  const toplam = (I) => I.reduce((a, x) => a + x.boyut, 0);
   function surumCiz() {
-    if (!S) { if (surumYer) surumYer.remove(); return; }
+    if (!S) { if (surumYer) surumYer.remove(); pencereKapat(); return; }
     if (!surumYer) {
-      surumYer = el('span'); surumYer.id = 'kidefSurum'; surumDugme = el('button', 'dugme yeni'); surumDugme.type = 'button';
-      surumDugme.addEventListener('click', () => ipcRenderer.send('surum-bas'));
+      surumYer = el('span'); surumYer.id = 'kidefSurum'; surumDugme = el('button', 'dugme yeni'); surumDugme.type = 'button'; surumDugme.setAttribute('aria-haspopup', 'dialog');
+      surumDugme.addEventListener('click', pencereAc);
       golge(surumYer).append(surumDugme);
     }
     const capa = yer && yer.isConnected ? yer : document.querySelector('.ks-dug[data-ks="menu"]') || document.getElementById('cikis');
@@ -80,10 +94,47 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
       surumYer.style.cssText = capa && capa.parentNode !== document.body ? 'flex:none;align-self:center;margin:0 6px' : 'position:fixed;top:56px;right:8px;z-index:2147483646';
       if (capa) capa.before(surumYer); else document.body.append(surumYer);
     }
-    const boy = S.boyut ? ` (${mb(S.boyut)})` : '';
-    surumDugme.textContent = S.durum === 'iniyor' ? `Yeni sürüm iniyor %${S.p}` : S.durum === 'hazir' ? 'Yeni sürümü kur' : S.durum === 'hata' ? `İnmedi, yeniden dene${boy}` : `Yeni sürümü indir${boy}`;
-    surumDugme.title = S.durum === 'hazir' ? 'Uygulama kapanır, yeni sürümle açılır' : S.durum === 'iniyor' ? 'Çalışmaya devam edebilirsin' : 'Basmadan inmez';
-    surumDugme.disabled = S.durum === 'iniyor';
+    const v = S.surum, boyut = (v && v.durum !== 'hazir' && v.durum !== 'iniyor' ? v.boyut : 0) + toplam(S.icerik);
+    const yazi = v && v.durum === 'iniyor' ? `Güncelleme iniyor %${v.p}` : v && v.durum === 'hazir' ? 'Güncelleme hazır' : `Güncelleme var${boyut ? ` (${mb(boyut)})` : ''}`;
+    if (surumDugme.textContent !== yazi) surumDugme.textContent = yazi;
+    surumDugme.classList.toggle('vurgu', !(v && v.durum === 'iniyor'));
+    surumDugme.title = 'Ayrıntıları gör';
+    if (pencere) pencereCiz();
+  }
+  let pencere = null, sonCizim = '';
+  function pencereKapat() { if (!pencere) return; pencere.remove(); pencere = null; if (surumDugme && surumDugme.isConnected) surumDugme.focus(); }
+  function pencereAc() {
+    if (pencere) return;
+    pencere = el('div'); pencere.id = 'kidefYenilik'; const d = el('dialog', 'yenilik'); d.setAttribute('aria-label', 'Güncelleme var');
+    golge(pencere).append(d); document.body.append(pencere); sonCizim = '';
+    d.addEventListener('close', pencereKapat);
+    d.addEventListener('click', (o) => { if (o.target === d) d.close(); });
+    pencereCiz(); d.showModal();
+  }
+  function bolum(baslik, satirlar, dugmeYazi, kapali, bas) {
+    const b = el('section'), u = el('ul'), t = el('button', 'indir', dugmeYazi);
+    for (const x of satirlar) u.append(el('li', '', x));
+    t.type = 'button'; t.disabled = kapali; t.addEventListener('click', bas);
+    b.append(el('h3', '', baslik)); if (satirlar.length) b.append(u); b.append(t);
+    return b;
+  }
+  function pencereCiz() {
+    const iner = L.some((x) => x.no === 'site' && !x.arka), c = JSON.stringify([S, iner]);
+    if (c === sonCizim) return;
+    sonCizim = c;
+    const d = pencere.shadowRoot.querySelector('dialog'), v = S.surum, I = S.icerik, ust = el('header'), kapat = el('button', 'carpi', '×');
+    kapat.type = 'button'; kapat.setAttribute('aria-label', 'Kapat'); kapat.addEventListener('click', () => d.close());
+    ust.append(el('h2', '', 'Güncelleme var'), kapat);
+    const P = [ust];
+    if (v) P.push(bolum('Uygulamanın yeni sürümü', v.notlar || [],
+      v.durum === 'iniyor' ? `İniyor %${v.p}` : v.durum === 'hazir' ? 'Yeni sürümü kur' : `${v.durum === 'hata' ? 'İnmedi, yeniden dene' : 'Yeni sürümü indir'}${v.boyut ? ` (${mb(v.boyut)})` : ''}`,
+      v.durum === 'iniyor', () => ipcRenderer.send('surum-bas')));
+    if (v && v.durum === 'hazir') P[1].append(el('small', '', 'Uygulama kapanır, yeni sürümle açılır.'));
+    if (I.length) P.push(bolum('İndirdiğin bölümlerin yenisi', I.map((x) => `${x.ad}: ${mb(x.boyut)}`), iner ? 'İniyor' : `Hepsini indir (${mb(toplam(I))})`, iner, () => ipcRenderer.send('yenilik-bas')));
+    P.push(el('small', 'dip', 'Sınıfların, oyunlar ve sitenin arayüzü kendiliğinden güncellenir.'));
+    const odak = pencere.shadowRoot.activeElement && pencere.shadowRoot.activeElement.className;
+    d.replaceChildren(...P);
+    if (odak) { const o = d.querySelector('.' + odak.split(' ')[0] + ':enabled'); if (o) o.focus(); }
   }
   const hazir = (f) => (document.body ? f() : document.addEventListener('DOMContentLoaded', f, { once: true }));
   ipcRenderer.on('indirme', (_, y, s) => { L = y; S = s; hazir(() => { ciz(); surumCiz(); }); });
