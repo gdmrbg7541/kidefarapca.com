@@ -182,7 +182,7 @@ public class DepoTest {
         String[][] L = {
             { S, "index.html", "site" }, { S, "kitap/izle.html", "site" }, { S, "kitap/kapaklar/5.webp", "site" }, { S, "uygulama/src/ana.js", null }, { S, "indir/android/x.apk", null }, { S, "README.md", null },
             { S, "kitap/8-sinif-2026-2027/veri.js", "k8" }, { S, "kitapetkinlikleri/8/karekod/a.mp4", "m8" }, { S, "kitapetkinlikleri/8/belgeler/a.pdf", "b8" }, { S, "kitapetkinlikleri/7/e1/a.html", "e7" },
-            { S, "kitapetkinlikleri/5/karekod/a.html", "k5" }, { S, "kitapetkinlikleri/8/e1/a.html", "k8" }, { S, "alfabe/a.mp4", "temel" }, { S, "dosyalar/a.pdf", "dosya" }, { S, "kitap/metinlerle-arapca/index.html", "metin" },
+            { S, "kitapetkinlikleri/5/karekod/a.html", "k5" }, { S, "kitapetkinlikleri/8/e1/a.html", "k8" }, { S, "alfabe/a.mp4", "site" }, { S, "sunum/a.pptx", "dosya" }, { S, "dosyalar/a.pdf", "dosya" }, { S, "kitap/metinlerle-arapca/index.html", "metin" },
             { M8, "5-sinif-2026-2027/s1.webp", "k5" }, { M8, "8-sinif-2026-2027/video/a.mp4", "m8" }, { M8, "README.md", null }, { K, "sunu/a.webp", "sunum" }, { K, "kidef-arapca-2-baski/a.webp", "kidef" } };
         for (String[] x : L) assertEquals(x[1], x[2], Paketler.paketi(x[0], x[1]));
         for (Paketler.Paket p : Paketler.HEPSI.values()) assertTrue(p.id, p.mb > 0);
@@ -198,6 +198,26 @@ public class DepoTest {
         d.esitle(d.hazirlar(), SESSIZ);
         assertEquals("yalnız eksikler iner", 0, inenDosya.get());
         assertEquals("sayfa1", oku("/kidefarapca-materyal-8/5-sinif-2026-2027/s1.webp"));
+    }
+    @Test public void kendiligindenYalnizArayuzYenilenir() throws IOException {
+        d.esitle(Arrays.asList("site", "k5"), SESSIZ);
+        koy("kidefarapca.com", "index.html", "ana 2");
+        koy("kidefarapca.com", "kitap/5-sinif-2026-2027/index.html", "kitap5 yeni");
+        koy("kidefarapca-materyal-8", "5-sinif-2026-2027/s1.webp", "sayfa1 yeni");
+        koy("kidefarapca-materyal-8", "5-sinif-2026-2027/s2.webp", "sayfa2");
+        d.esitle(d.hazirlar(), true, SESSIZ);
+        assertEquals("ana 2", oku("/index.html"));
+        assertEquals("kitap5 yeni", oku("/kitap/5-sinif-2026-2027/index.html"));
+        assertEquals("sayfa1", oku("/kidefarapca-materyal-8/5-sinif-2026-2027/s1.webp"));
+        assertNull(oku("/kidefarapca-materyal-8/5-sinif-2026-2027/s2.webp"));
+        assertEquals("sayfa1 yenisayfa2".length(), d.liste("k5").bekleyen);
+        d = yeni();
+        assertEquals("sayfa1 yenisayfa2".length(), d.liste("k5").bekleyen);
+        assertTrue(d.esitle(d.hazirlar(), true, SESSIZ).isEmpty());
+        d.esitle(Collections.singleton("k5"), SESSIZ);                 // düğmeye basıldı
+        assertEquals("sayfa1 yeni", oku("/kidefarapca-materyal-8/5-sinif-2026-2027/s1.webp"));
+        assertEquals("sayfa2", oku("/kidefarapca-materyal-8/5-sinif-2026-2027/s2.webp"));
+        assertEquals(0, d.liste("k5").bekleyen);
     }
     @Test public void dosyaListesiBirKezIstenir() throws IOException {
         for (String id : new String[] { "site", "k5", "k6" }) d.esitle(Collections.singleton(id), SESSIZ);

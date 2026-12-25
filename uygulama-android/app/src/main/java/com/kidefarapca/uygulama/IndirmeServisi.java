@@ -51,7 +51,7 @@ public class IndirmeServisi extends Service implements Kidef.Dinleyici {
         Paketler.Paket p = Paketler.HEPSI.get(u.suren);
         int yuzde = u.toplam > 0 ? (int) (100 * u.inen / u.toplam) : 0;
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, KANAL) : new Notification.Builder(this);
-        if (p != null) b.addAction(new Notification.Action.Builder(null, "Durdur", PendingIntent.getService(this, 1, new Intent(this, IndirmeServisi.class).setAction(IPTAL), PendingIntent.FLAG_IMMUTABLE)).build());
+        if (p != null && !p.id.equals(Paketler.CEKIRDEK)) b.addAction(new Notification.Action.Builder(null, "Durdur", PendingIntent.getService(this, 1, new Intent(this, IndirmeServisi.class).setAction(IPTAL), PendingIntent.FLAG_IMMUTABLE)).build());
         return b.setSmallIcon(R.drawable.bildirim).setColor(0xFF16707A).setOngoing(true).setOnlyAlertOnce(true)
             .setContentTitle(p == null ? "Güncelleniyor" : p.tamAd() + " indiriliyor").setContentText(u.toplam > 0 ? "%" + yuzde : "Hazırlanıyor")
             .setProgress(100, yuzde, u.toplam == 0)

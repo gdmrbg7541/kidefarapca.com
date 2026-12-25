@@ -44,7 +44,7 @@ class Depo {
     static final class Liste {
         final Map<String, String> surumler = new HashMap<>();       // depo → sürüm
         final Map<String, Dosya> dosyalar = new HashMap<>();        // sitedeki yol → dosya
-        long zaman, boyut;
+        long zaman, boyut, bekleyen;                                // bekleyen: yenisi çıkmış, daha inmemiş ses, resim ve belgeler (bayt)
         /** Aynı içerik cihazda bir kez durur. */
         void boyutla() {
             Map<String, Long> m = new HashMap<>();
@@ -120,14 +120,16 @@ class Depo {
 
     /* ---------------- indirme ---------------- */
     /** Paketleri son sürüme getirir (indirilmemişse indirir). → listesi değişen paketler */
-    List<String> esitle(Collection<String> paketler, Izle izle) throws IOException {
+    List<String> esitle(Collection<String> paketler, Izle izle) throws IOException { return esitle(paketler, false, izle); }
+    /** yalnizArayuz: inmiş bölümlerin sayfa ve betikleri yenilenir; ses, resim ve belgelerin eskisi kalır, yenisinin boyutu «bekleyen» olur. */
+    List<String> esitle(Collection<String> paketler, boolean yalnizArayuz, Izle izle) throws IOException {
         Map<String, String> son = new HashMap<>();
         Map<String, Map<String, Dosya>> agaclar = new HashMap<>();
         Map<String, Liste> yeni = new LinkedHashMap<>();
         for (String id : paketler) {
             Paketler.Paket p = Paketler.HEPSI.get(id);
             Liste eski = liste(id);
-            boolean ayni = eski != null && Paketler.TANIM.equals(eski.surumler.get("tanim"));
+            boolean ayni = eski != null && Paketler.TANIM.equals(eski.surumler.get("tanim")) && (yalnizArayuz || eski.bekleyen == 0);
             for (String depo : p.depolar()) {
                 if (!son.containsKey(depo)) son.put(depo, sonSurum(depo));
                 ayni &= son.get(depo).equals(eski == null ? null : eski.surumler.get(depo));
@@ -143,6 +145,7 @@ class Depo {
                     if (p.icerir(depo, d.getKey())) l.dosyalar.put(Paketler.siteYolu(depo, d.getKey()), d.getValue());
                 }
             }
+            if (yalnizArayuz && eski != null && !id.equals(Paketler.CEKIRDEK)) beklet(eski, l);
             l.boyutla();
             if (l.dosyalar.isEmpty()) throw new IOException("Dosya listesi boş geldi: " + p.tamAd());
             yeni.put(id, l);
@@ -176,6 +179,17 @@ class Depo {
             if (!ayniIcerik) degisen.add(e.getKey());
         }
         return degisen;
+    }
+    private void beklet(Liste eski, Liste yeni) {
+        Map<String, Long> bekleyen = new HashMap<>();
+        for (Iterator<Map.Entry<String, Dosya>> i = yeni.dosyalar.entrySet().iterator(); i.hasNext(); ) {
+            Map.Entry<String, Dosya> d = i.next();
+            Dosya y = d.getValue(), x = eski.dosyalar.get(d.getKey());
+            if (Paketler.arayuzMu(d.getKey()) || blob(y.ozet).exists() && blob(y.ozet).length() == y.boyut) continue;
+            bekleyen.put(y.ozet, y.boyut);
+            if (x == null || blob(x.ozet).length() != x.boyut) i.remove(); else d.setValue(x);
+        }
+        for (long b : bekleyen.values()) yeni.bekleyen += b;
     }
     private static Map<String, String> ozetler(Liste l) {
         Map<String, String> m = new HashMap<>();
@@ -346,13 +360,13 @@ class Depo {
         try {
             JSONObject d = new JSONObject();
             for (Map.Entry<String, Dosya> e : l.dosyalar.entrySet()) d.put(e.getKey(), e.getValue().ozet + " " + e.getValue().boyut);
-            return new JSONObject().put("surumler", new JSONObject(l.surumler)).put("zaman", l.zaman).put("dosyalar", d).toString();
+            return new JSONObject().put("surumler", new JSONObject(l.surumler)).put("zaman", l.zaman).put("bekleyen", l.bekleyen).put("dosyalar", d).toString();
         } catch (JSONException e) { throw new IOException(e); }
     }
     private static Liste coz(String s) throws JSONException {
         JSONObject o = new JSONObject(s), v = o.getJSONObject("surumler"), d = o.getJSONObject("dosyalar");
         Liste l = new Liste();
-        l.zaman = o.getLong("zaman");
+        l.zaman = o.getLong("zaman"); l.bekleyen = o.optLong("bekleyen");
         for (Iterator<String> i = v.keys(); i.hasNext(); ) { String k = i.next(); l.surumler.put(k, v.getString(k)); }
         for (Iterator<String> i = d.keys(); i.hasNext(); ) {
             String k = i.next(), x = d.getString(k); int b = x.indexOf(' ');

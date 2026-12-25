@@ -142,12 +142,12 @@ public class Kidef extends Application {
     void vazgec(String id) { Set<String> s = istenen(); s.remove(id); istenenYaz(s); haber(); }
     void sil(Collection<String> ids) {
         Set<String> s = istenen(); s.removeAll(ids); istenenYaz(s);
-        for (String id : ids) if (Paketler.HEPSI.containsKey(id)) depo.sil(id);
+        for (String id : ids) if (Paketler.HEPSI.containsKey(id) && !id.equals(Paketler.CEKIRDEK)) depo.sil(id);
         haber();
         ag.execute(() -> { synchronized (this) { if (calisiyor) return; } depo.temizle(); });      // sürüyorsa sonraki açılışta temizlenir
     }
 
-    /** İstenenleri indirir, indirilmişleri günceller (mobil veride yalnız siteyi; inmiş bölümler kablosuz ağı bekler). Aynı anda tek iş sürer; sürüyorsa hemen döner. */
+    /** İstenenleri indirir, indirilmişleri günceller (inmiş bölümlerin yalnız arayüzünü; ses, resim ve belgenin yenisi basınca iner). Aynı anda tek iş sürer; sürüyorsa hemen döner. */
     void esitle() {
         synchronized (this) { if (calisiyor) return; calisiyor = true; }
         iptal = false; hata = "";
@@ -155,7 +155,7 @@ public class Kidef extends Application {
         try {
             for (String id; (id = siradaki(denenen)) != null; ) { denenen.add(id); isle(id, Collections.singleton(id)); }
             Set<String> var = depo.hazirlar();
-            if (!kitapAcik() || !sinirsizAg()) var.retainAll(Collections.singleton(Paketler.CEKIRDEK));
+            if (!kitapAcik()) var.retainAll(Collections.singleton(Paketler.CEKIRDEK));
             if (!iptal && !var.isEmpty()) isle("guncelleme", var);
         } catch (Depo.Iptal e) { /* kullanıcı durdurdu; inen dosyalar durur, yeniden istenince kaldığı yerden sürer */ }
         catch (IOException e) { hata = e.getMessage() == null || !internetVar() ? "İnternete ulaşılamadı. Bağlantı gelince yeniden dene." : e.getMessage(); Log.w(TAG, "Eşitleme", e); }
@@ -173,7 +173,7 @@ public class Kidef extends Application {
     private void isle(String ad, Set<String> paketler) throws IOException {
         suren = ad; inen = toplam = hiz = 0; olcumZ = 0;
         haber();
-        List<String> L = depo.esitle(paketler, new Depo.Izle() {
+        List<String> L = depo.esitle(paketler, ad.equals("guncelleme"), new Depo.Izle() {
             @Override public void ilerledi(long i, long t) { ilerle(i, t); }
             @Override public boolean iptalMi() { return iptal; }
         });
@@ -213,12 +213,12 @@ public class Kidef extends Application {
             for (Paketler.Paket p : Paketler.HEPSI.values()) {
                 Depo.Liste l = depo.liste(p.id);
                 P.put(new JSONObject().put("id", p.id).put("no", p.no).put("ad", p.ad).put("mb", p.mb)
-                    .put("hazir", l != null).put("zaman", l == null ? 0 : l.zaman).put("boyut", l == null ? 0 : l.boyut)
+                    .put("hazir", l != null).put("zaman", l == null ? 0 : l.zaman).put("boyut", l == null ? 0 : l.boyut).put("yeni", l == null ? 0 : l.bekleyen)
                     .put("istendi", ist.contains(p.id)).put("izin", p.id.equals(Paketler.CEKIRDEK) || kitapAcik()));
             }
             return new JSONObject().put("t", "durum").put("paketler", P).put("suren", suren).put("inen", inen).put("toplam", toplam).put("hiz", hiz)
                 .put("hata", hata).put("girisli", kayit.contains("uid")).put("rol", kayit.getString("rol", "")).put("surum", BuildConfig.VERSION_NAME)
-                .put("yeniSurum", Surum.yeniAd).put("yeniBoyut", Surum.yeniBoyut).put("yeniIniyor", Surum.iniyor)
+                .put("yeniSurum", Surum.yeniAd).put("yeniBoyut", Surum.yeniBoyut).put("yeniIniyor", Surum.iniyor).put("yeniNotlar", new JSONArray(Surum.notlar))
                 .put("kalanGun", Hak.kalanGun(kayit.getLong("giris", 0), System.currentTimeMillis(), kayit.getLong("sonGorulen", 0)));
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }

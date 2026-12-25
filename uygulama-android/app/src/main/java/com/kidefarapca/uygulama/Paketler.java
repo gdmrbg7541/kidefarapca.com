@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 /**
  * İndirilebilen bölümler (Geylani, 25.12.2026: «tüm kategoriler ayrı ayrı indirilebilsin, sınıfım kategorisi de… kitap tek
  * indirilebilir veya belgeler»). Bölümler, adları ve sırası bilgisayar uygulamasıyla aynıdır: uygulama/src/parcalar.js.
+ * Site (sınıf bilgileri, oyunlar, alan becerileri) uygulamayla birlikte iner, menüde görünmez, silinmez.
  * Sınıf bölümleri: k5 kitap, m5 ses, video ve karekodlar, e5 etkinlikler, b5 belgeler.
  */
 final class Paketler {
@@ -34,10 +35,10 @@ final class Paketler {
     static final Map<String, Paket> HEPSI;
     static {
         String[] b = ("k5 445 m5 1 e5 1 b5 50 k6 300 m6 1 e6 1 b6 48 k7 379 m7 77 e7 28 b7 65 k8 122 m8 548 e8 1 b8 47 k9 149 m9 678 e9 23 b9 39 "
-            + "k10 142 m10 857 e10 1 b10 30 temel 18 kidef 296 metin 5 sunum 240 dosya 43").split(" ");
+            + "k10 142 m10 857 e10 1 b10 30 kidef 296 sunum 239 metin 5 dosya 44").split(" ");
         for (int i = 0; i < b.length; i += 2) BOYUT.put(b[i], Integer.parseInt(b[i + 1]));
         Map<String, Paket> m = new LinkedHashMap<>();
-        ekle(m, new Paket(CEKIRDEK, 0, "Site", 69, SITE));
+        ekle(m, new Paket(CEKIRDEK, 0, "Site", 86, SITE));
         String[] tur = { "k", "Kitap", "m", "Ses, video ve karekodlar", "e", "Etkinlikler", "b", "Belgeler" };
         int[] depo = { 8, 7, 7, 8, 9, 10 };         // 5-10. sınıf dosyalarının materyal deposu
         for (int n = 5; n <= 10; n++) {
@@ -49,10 +50,9 @@ final class Paketler {
                 else ekle(m, new Paket(id, n, tur[i + 1], BOYUT.get(id), SITE));
             }
         }
-        ekle(m, new Paket("temel", 0, "Temel beceriler", BOYUT.get("temel"), SITE));
         ekle(m, new Paket("kidef", 0, "Kidef Arapça kitabı", BOYUT.get("kidef"), SITE, "kidefarapca-materyal-kidef"));
+        ekle(m, new Paket("sunum", 0, "Kidef kitabının sunumları", BOYUT.get("sunum"), "kidefarapca-materyal-kidef"));
         ekle(m, new Paket("metin", 0, "Metinlerle Arapça", BOYUT.get("metin"), SITE));
-        ekle(m, new Paket("sunum", 0, "Sunumlar", BOYUT.get("sunum"), SITE, "kidefarapca-materyal-kidef"));
         ekle(m, new Paket("dosya", 0, "Genel belgeler", BOYUT.get("dosya"), SITE));
         HEPSI = Collections.unmodifiableMap(m);
     }
@@ -91,8 +91,7 @@ final class Paketler {
             String n = duzey(yol);
             return !n.isEmpty() ? "k" + n : yol.matches(".*\\.(html|js|css)") ? "" : "dosya";
         }
-        if (yol.matches("(alfabe|okumayazma)/.*|[^/]+\\.wav")) return "temel";
-        if (yol.matches("(?i).*\\.pptx?")) return "sunum";
+        if (yol.matches("(alfabe|okumayazma)/.*|[^/]+\\.wav")) return "";
         String n = duzey(yol);
         return n.isEmpty() ? "dosya" : "b" + n;
     }
@@ -105,6 +104,9 @@ final class Paketler {
         String k = y.substring(0, b);
         return !k.equals("functions") && !k.equals("indir") && !k.startsWith("uygulama");
     }
+
+    /** Kendiliğinden güncellenen arayüz dosyası mı? Öbürleri (ses, video, resim, belge) basınca yenilenir. */
+    static boolean arayuzMu(String yol) { return yol.matches("(?i).*\\.(html?|js|css|json|svg|ttf|woff2?)"); }
 
     /** Depodaki dosyanın sitedeki yolu. */
     static String siteYolu(String depo, String yol) { return depo.equals(SITE) ? "/" + yol : "/" + depo + "/" + yol; }

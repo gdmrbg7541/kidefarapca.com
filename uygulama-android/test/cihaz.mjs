@@ -56,8 +56,9 @@ const internet = async (v) => { kabuk(`svc wifi ${v ? 'enable' : 'disable'}; svc
 
 adb('install', '-r', '-g', apk);
 kabuk('settings put global window_animation_scale 0');
-if (+api > 31) { kabuk('svc wifi disable'); await bekle(4000); }       // ilk açılış mobil veriyle: site kendiliğinden inmemeli
+if (+api > 31) await internet(false);          // ilk açılış internetsiz: bağlantı gelince kendiliğinden açılmalı
 ac('--es deneme_rol admin');
+if (+api > 31) { await bekle(4000); await internet(true); }
 if (+api <= 31) {            // fabrika çıkışı WebView 83 ve 91: köprü yok, yalnız site açılır
   await adim('Eski WebView: site yine açılır', async () => { await baglan(); const v = await olana(`document.body && document.body.innerText.length > 500 && location.pathname`, 60); await bekle(3000); ekran('1-eski'); return [!!v && !v.includes('uygulama'), v || await js(`document.readyState + ' ' + location.href + ' ' + (document.body ? document.body.innerText.length : -1)`)]; });
   await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
@@ -73,25 +74,25 @@ await adim('Site uygulamada olduğunu bilir, tam ekran düğmesi yok, indirme d�
   const v = await olana(`document.getElementById('kidef-indirme') && JSON.stringify({ u: window.KIDEF_UYGULAMA, dug: getComputedStyle(document.querySelector('.ks-dug[data-ks=tam]')).display })`, 60);
   const o = JSON.parse(v); return [o.u.android && o.u.girisli === true && o.dug === 'none', v];
 });
-await adim('Site mobil veride beklenir, kablosuz ağ gelince kendiliğinden iner', async () => {
-  let d = await js(DURUM); const mobil = d.paketler[0].istendi || d.paketler[0].hazir || d.suren; kabuk('svc wifi enable'); const t = Date.now();
+await adim('Site internet gelince kendiliğinden iner', async () => {
+  let d; const t = Date.now();
   for (let i = 0; i < 300; i++) { d = await js(DURUM); if (d.paketler[0].hazir || d.hata) break; if (i === 6) ekran('3-site-iniyor'); await bekle(1000); }
-  return [d.paketler[0].hazir && !mobil, `mobilde ${mobil ? 'indi' : 'bekledi'}, ${Math.round((Date.now() - t) / 1000)} sn, ${Math.round(d.paketler[0].boyut / 1e6)} MB ${d.hata}`];
+  return [d.paketler[0].hazir, `${Math.round((Date.now() - t) / 1000)} sn, ${Math.round(d.paketler[0].boyut / 1e6)} MB ${d.hata}`];
 });
 await adim('İndirilenler site içinde sekme olarak açılır', async () => {
   await js(`(document.getElementById('login-modal') || { style: {} }).style.display = 'none', document.getElementById('kidef-indirme').click()`); await bekle(4000); ekran('4-indirilenler');
-  const v = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f ? f.contentDocument.querySelectorAll('.satir[data-paket]').length : 0; })()`); return [v === 24, v + ' satır'];
+  const v = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f ? f.contentDocument.querySelectorAll('.satir[data-paket]').length : 0; })()`); return [v === 22, v + ' satır'];
 });
 await adim('7. sınıfın kitabı tek başına iner, düğmede boyut, inerken yüzde ve hız görünür', async () => {
   await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); f.contentDocument.querySelector('[data-grup="7"]').open = true; })()`); await bekle(500); ekran('4b-bolumler');
-  const dugme = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')), b = f.contentDocument.querySelector('[data-paket="k7"] button'), y = b.textContent; b.click(); return y; })()`);
+  const dugme = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')), b = f.contentDocument.querySelector('[data-paket="k7"] button'), y = b.textContent.trim(); b.click(); return y; })()`);
   let d, gorulen = ''; const t = Date.now();
   for (let i = 0; i < 800; i++) {
     d = await js(DURUM);
     if (d.suren === 'k7' && d.toplam && d.hiz && !/saniyede/.test(gorulen)) {   /* sayfa durumu yarım saniye geriden izler */ gorulen = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f.contentDocument.querySelector('[data-paket="k7"] small').textContent; })()`); if (/saniyede/.test(gorulen)) ekran('5-iniyor'); }
     if (d.paketler.find((p) => p.id === 'k7').hazir || d.hata) break; await bekle(500);
   }
-  return [d.paketler.find((p) => p.id === 'k7').hazir && !d.paketler.some((p) => p.id !== 'k7' && p.no && p.hazir) && /saniyede/.test(gorulen) && dugme === 'İndir (379 MB)', `${dugme}; ${Math.round((Date.now() - t) / 1000)} sn; ${gorulen} ${d.hata}`];
+  return [d.paketler.find((p) => p.id === 'k7').hazir && !d.paketler.some((p) => p.id !== 'k7' && p.no && p.hazir) && /saniyede/.test(gorulen) && dugme === '379 MB', `${dugme}; ${Math.round((Date.now() - t) / 1000)} sn; ${gorulen} ${d.hata}`];
 });
 await adim('Ses dosyasında aralık isteği doğru yeri verir', async () => {
   const v = await js(`(async () => {
@@ -148,12 +149,12 @@ await adim('Geri tuşu uygulamayı kapatmaz', async () => { kabuk('input keyeven
 await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
 await adim('Uygulamanın yeni sürümü basmadan inmez; basınca iner ve kurulur', async () => {
   const D = fs.readFileSync(apk), sha256 = createHash('sha256').update(D).digest('hex'); let inen = 0;
-  const sunucu = http.createServer((i, y) => { if (i.url === '/surum.json') y.end(JSON.stringify({ kod: 999, ad: '9.9', sha256, boyut: D.length })); else { inen++; y.end(D); } }).listen(8123);
+  const sunucu = http.createServer((i, y) => { if (i.url === '/surum.json') y.end(JSON.stringify({ kod: 999, ad: '9.9', sha256, boyut: D.length, notlar: ['Deneme notu'] })); else { inen++; y.end(D); } }).listen(8123);
   adb('reverse', 'tcp:8123', 'tcp:8123'); kabuk(`appops set ${PAKET} REQUEST_INSTALL_PACKAGES allow`);
   const zaman = () => /lastUpdateTime=(.*)/.exec(kabuk(`dumpsys package ${PAKET}`))[1], once = zaman();
   kapat(); ac('--es deneme_rol admin --es deneme_surum http://127.0.0.1:8123/'); await baglan();
-  const yazi = await olana(`(document.querySelector('#kidef-yeni') || {}).innerText`, 40); ekran('10-yeni-surum'); const basmadan = inen;
-  await js(`document.querySelector('#kidef-yeni button').click()`); await bekle(5000); ekran('11-kurulum');
+  const yazi = await olana(`(() => { const v = document.querySelector('#kidef-guncelleme'); if (!v) return ''; if (!document.querySelector('#kidef-yenilik')) v.shadowRoot.querySelector('button').click(); return document.querySelector('#kidef-yenilik').shadowRoot.querySelector('section').innerText; })()`, 40); ekran('10-yeni-surum'); const basmadan = inen;
+  await js(`document.querySelector('#kidef-yenilik').shadowRoot.querySelector('.indir').click()`); await bekle(5000); ekran('11-kurulum');
   let sonra = once;
   for (let i = 0; i < 20 && sonra === once; i++) {
     try {
@@ -163,7 +164,7 @@ await adim('Uygulamanın yeni sürümü basmadan inmez; basınca iner ve kurulur
     await bekle(2000); sonra = zaman();
   }
   sunucu.close(); sunucu.closeAllConnections();
-  return [/İndir \(\d+ MB\)/.test(yazi) && basmadan === 0 && inen === 1 && sonra !== once, `${yazi} | basmadan ${basmadan}, basınca ${inen} | ${once} -> ${sonra}`];
+  return [/Deneme notu[^]*indir \(\d+ MB\)/.test(yazi) && basmadan === 0 && inen === 1 && sonra !== once, `${yazi} | basmadan ${basmadan}, basınca ${inen} | ${once} -> ${sonra}`];
 });
 /* En sonda: yazılımla çizen sanal cihaz kitabı yan çevirirken bazen kendisi kapanıyor. */
 await adim('Yan çevirince kitap ekranı doldurur', async () => {

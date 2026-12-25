@@ -8,6 +8,7 @@ import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.util.Log;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -20,6 +21,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /** Uygulamanın yeni sürümü: varlığı arkada öğrenilir, APK yalnız düğmeye basılınca iner (boyutu düğmede yazar), sonra Android kurulum penceresi açılır. */
 final class Surum {
@@ -27,17 +31,22 @@ final class Surum {
     static volatile String adres = BuildConfig.DEBUG ? "" : ADRES;          // deneme derlemesi kendini güncellemez; sınama kendi adresini verir
     static volatile String yeniAd = "";
     static volatile long yeniBoyut;
+    static volatile List<String> notlar = Collections.emptyList();
     static volatile boolean iniyor;
     private static String ozet = "";
     private static File hazir;
 
-    /** surum.json: { kod, ad, sha256, boyut } */
+    /** surum.json: { kod, ad, sha256, boyut, notlar } */
     static synchronized void denetle(Kidef u) {
         if (adres.isEmpty()) return;
         try {
             JSONObject o = new JSONObject(new String(Depo.getir(adres + "surum.json"), StandardCharsets.UTF_8));
             if (o.getInt("kod") <= BuildConfig.VERSION_CODE) { new File(u.getCacheDir(), "yeni.apk").delete(); return; }
             ozet = o.getString("sha256"); yeniBoyut = o.getLong("boyut"); yeniAd = o.getString("ad");
+            List<String> L = new ArrayList<>();
+            JSONArray n = o.optJSONArray("notlar");
+            for (int i = 0; n != null && i < n.length(); i++) L.add(n.getString(i));
+            notlar = L;
             u.haber();
         } catch (IOException | JSONException e) { Log.w(Kidef.TAG, "Sürüm: " + e.getMessage()); }
     }

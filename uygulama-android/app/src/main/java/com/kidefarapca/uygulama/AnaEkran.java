@@ -115,12 +115,10 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
         }
         @Override public void onLost(Network n) { son = 0; }
     };
-    /** Sitenin yeni sürümü arkada iner. İlk indirme kablosuz ağda kendiliğinden başlar. */
+    /** Site uygulamayla birlikte, sorulmadan iner (Geylani, 25.12.2026); yarım kalan bölümler kablosuz ağda sürer. */
     private void arkaPlan() {
-        if (u.depo.liste(Paketler.CEKIRDEK) == null && u.istenen().isEmpty() && !u.kayit.contains("siteSorma") && u.sinirsizAg()) {
-            u.kayit.edit().putBoolean("siteSorma", true).apply();               // durdurulursa bir daha kendiliğinden başlamaz
-            u.indir(Collections.singleton(Paketler.CEKIRDEK));
-        } else if (!u.istenen().isEmpty() && u.sinirsizAg()) u.indir(u.istenen());
+        if (u.depo.liste(Paketler.CEKIRDEK) == null) u.indir(Collections.singleton(Paketler.CEKIRDEK));
+        else if (!u.istenen().isEmpty() && u.sinirsizAg()) u.indir(u.istenen());
         else u.ag.execute(u::esitle);
         u.ag.execute(() -> Surum.denetle(u));
     }
