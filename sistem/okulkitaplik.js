@@ -349,7 +349,14 @@
         var m = /[?&]ihsinif=(\d+)/.exec(location.search || '');
         if (!m) return;
         var n = parseInt(m[1], 10);
-        if (n >= 5 && n <= 10) acik = { kurum: null, n: n };
+        if (n < 5 || n > 10) return;
+        acik = { kurum: null, n: n };
+        /* okul ana sayfada değil kendi sekmesinde (26.12.2026): öğretmen belli olunca sekmesi açılır */
+        var dene = 0, z = setInterval(function () {
+            var S = window.KidefSiniflarim, var_ = !!(S && window.KidefSekme && S.gorunurMu());
+            if (var_) { S.okulAc(); if (document.getElementById('llOkulPopup')) { acik = null; setTimeout(function () { ac(null, n); }, 300); } }
+            if (var_ || ++dene > 40) clearInterval(z);
+        }, 250);
     })();
 
     window.llOkulKitaplikAc = function (kurum, n) { try { ac(kurum, n); } catch (e) { } };

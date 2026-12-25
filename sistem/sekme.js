@@ -199,6 +199,7 @@
     return v && v.levels ? v : null;
   }
   function kurumlar() {
+    if (BILINDI && !kullanici()) return { l: [], s: {} };               /* çıkış yapıldı: cihazda kalan okulun adı görünmez */
     var v = okulVeri();
     if (!v) return null;
     var k = v.kurumlar || {}, l = Object.keys(k).map(function (id) { return { id: id, ad: String((k[id] && k[id].name) || '').trim() || kd('nav.siniflarim', 'Sınıflarım') }; }), s = {}, genel = false;
@@ -382,6 +383,7 @@
     '.ks-sekme.sabit.kucuk .ks-ad{max-width:0;padding-inline-start:0;opacity:0}',
     '.ks-sekme.sabit.kucuk .ks-kapat{width:0;padding:0;opacity:0;visibility:hidden}',
     '.ks-sekme.sabit.kucuk .ks-sec{padding:0 13px!important}',
+    '.ks-sekme.sabit.adli .ks-kapat{display:none}',
     /* okul ailesi: okul ile sınıfları tek parça; üstlerinde boydan boya okulun kırmızı çatısı, aralarında ince çizgi */
     '.ks-sekme.sinif{min-width:0;animation:ksKapi .26s ease}',
     '@keyframes ksKapi{from{max-width:0;opacity:0}}',
@@ -590,6 +592,21 @@
     if (!u) return false;
     return r ? r === 'teacher' || r === 'admin' : null;                    /* null: rol henüz gelmedi */
   }
+  /* SINIFLARIM HERKESTE SABİT (Geylani, 26.12.2026: "Sınıflarım sekmesi herkeste sabit olsun ve anasayfada sınıflarım kategorisini
+     kaldıralım … Sınıflarım sekmesine basıldığı gibi hızlıca açılsın"). Öğretmende okulu, girişsizde giriş daveti. Öğrencide ve
+     Türkçe dışındaki dillerde yoktur (sistem/siniflarim.js, sistem/dil.js kuralı). Hesap daha belli olmadan (BILINDI) bu cihazda en
+     son açık olan öğretmene (ONCEKI, sistem/siniflarim.js yazar) sekmeleri cihazdaki kopyadan hemen dizilir. */
+  var BILINDI = false, ONCEKI = '';
+  try { ONCEKI = localStorage.getItem('kidefOturumAcik') || ''; } catch (e) { }
+  function onUid() { return BILINDI ? '' : ONCEKI; }
+  function okulGor() {
+    if (document.documentElement.getAttribute('data-kd-tr') === '0') return false;
+    var u = kullanici(), d;
+    if (u) return !/^(student|parent)$/.test(rolu(u));
+    try { if (firebase.auth().currentUser) return false; } catch (e) { }            /* kodla giren (anonim) öğrenci */
+    d = BILINDI || onUid() ? null : yerelAl('kidefDestekDurum');
+    return !(d && d.rol === 'student');
+  }
   function grupTemiz(l) {
     return (Array.isArray(l) ? l : []).map(function (g) {
       var s = (g && Array.isArray(g.s) ? g.s : []).map(function (x) {
@@ -624,12 +641,13 @@
   }
   var GRUP = {
     /* bu cihazdaki kopya: başka hesabınki gösterilmez */
-    yerel: function () { var k = yerelAl('kidefSekmeGrup'), u = kullanici(); return veriTemiz(k && (k.uid || '') === (u ? u.uid : '') ? k : null); },
+    yerel: function () { var k = yerelAl('kidefSekmeGrup'), u = kullanici(); return veriTemiz(k && (k.uid || '') === (u ? u.uid : onUid()) ? k : null); },
     sakla: function (v) { var u = kullanici(); yerelYaz('kidefSekmeGrup', { uid: u ? u.uid : '', g: v.g, s: v.s, k: v.k, a: v.a }); GRUP.haber.forEach(function (f) { try { f(v); } catch (e) { } }); return v; },
     haber: [],
     /* sabit sekmeler: yalnız giriş yapmış öğretmende */
     sabitHam: function () {
-      var s = GRUP.yerel().s;
+      var s = GRUP.yerel().s, o = siteAdresi(kok(YER[0][0]));
+      if (s && !s.some(function (x) { return x.u === o; })) s.unshift({ u: o, ad: '' });      /* Sınıflarım kaldırılamaz */
       return s || YER.slice(0, SABIT_ILK).map(function (y) { return { u: siteAdresi(kok(y[0])), ad: '' }; });
     },
     /* Sınıflarım sabitse her kuruma bir tane */
@@ -689,7 +707,7 @@
     function ciz() {
       var l = B.liste(), e = B.etkin(), tam = TAM.acik();
       var ac = B.gor ? B.gor(l) : l.length > 1 || tam;
-      var s = JSON.stringify([l.map(function (t) { return [t.id, t.ad, t.u, !!t.uyku, !!t.sabit, !!t.acik, t.snfAd, t.krn || 0, t.bag || '']; }), e, tam, ac, ogrenciMi()]);
+      var s = JSON.stringify([l.map(function (t) { return [t.id, t.ad, t.u, !!t.uyku, !!t.sabit, !!t.acik, t.snfAd, t.krn || 0, t.bag || '', !!t.adli]; }), e, tam, ac, ogrenciMi()]);
       if (s === imza) return;
       imza = s;
       if (el.hidden === ac) { el.hidden = !ac; if (B.serit) B.serit(ac); }
@@ -704,7 +722,7 @@
       function bitisik(i, j) { return !!A[i] && !!A[j] && no[i] === no[j]; }
       [].forEach.call(L.children, function (d) { eski[d.getAttribute('data-id')] = d; });
       l.forEach(function (t, i) {                     /* düğümler korunur: sabit sekmenin büyüyüp küçülmesi canlanır */
-        var d = eski[t.id], kucuk = t.sabit && !t.acik, et = t.id === e;
+        var d = eski[t.id], kucuk = t.sabit && !t.acik && !t.adli, et = t.id === e;
         var ad = i ? (t.ad || kd('ks.aciliyor', 'Açılıyor…')) : kd('nav.anasayfa', 'Ana sayfa');
         delete eski[t.id];
         if (!d) {
@@ -712,7 +730,7 @@
           d.innerHTML = '<button type="button" class="ks-sec" role="tab" data-ks="sec"></button>' + (i ? '<button type="button" class="ks-kapat" data-ks="kapat">' + SIM.x + '</button>' : '');
           [].forEach.call(d.children, function (b) { b.setAttribute('data-id', t.id); });
         }
-        d.className = 'ks-sekme' + (i ? '' : ' ana') + (et ? ' etkin' : '') + (t.uyku ? ' uyku' : '') + (t.sabit ? ' sabit' : '') + (kucuk ? ' kucuk' : '') +
+        d.className = 'ks-sekme' + (i ? '' : ' ana') + (et ? ' etkin' : '') + (t.uyku ? ' uyku' : '') + (t.sabit ? ' sabit' : '') + (kucuk ? ' kucuk' : '') + (t.adli ? ' adli' : '') +
           (A[i] === 'sinif' ? ' sinif' : '') + (bitisik(i, i - 1) || bitisik(i, i + 1) ? ' aile' + (bitisik(i, i - 1) ? '' : ' aile-ilk') + (bitisik(i, i + 1) ? '' : ' aile-son') : '');
         if (no[i] > 1) d.style.setProperty('--ks-cati', kurumRenk(no[i])); else d.style.removeProperty('--ks-cati');
         var b = d.firstChild, sim = i ? yerSim(t.u, t.krn) : '', ic = i ? sim + '<span class="ks-ad" dir="auto">' + kac(ad) + '</span>' : SIM.ev;
@@ -869,7 +887,7 @@
         });
         k.innerHTML = l.map(function (x) {
           var a = S.some(function (y) { return y.u === x.u; });
-          return '<button type="button" class="ks-yer" data-km="sabit" data-u="' + kac(x.u) + '" data-ad="' + kac(x.ad) + '" aria-pressed="' + a + '">' + yerSim(x.u) + '<span dir="auto">' + kac(x.ad) + '</span></button>';
+          return '<button type="button" class="ks-yer"' + (yerBul(x.u) === YER[0] ? ' disabled title="' + kac(kd('ks.hep', 'Hep sabit durur')) + '"' : '') + ' data-km="sabit" data-u="' + kac(x.u) + '" data-ad="' + kac(x.ad) + '" aria-pressed="' + a + '">' + yerSim(x.u) + '<span dir="auto">' + kac(x.ad) + '</span></button>';
         }).join('');
       }
       yerler();
@@ -1011,7 +1029,7 @@
 
   window.KidefSekmeCekirdek = {
     EN_COK: EN_COK, CANLI_EN: CANLI_EN, cubuk: cubukKur, tam: TAM, gecmis: gecmisYap, siteAdresi: siteAdresi, anasayfaMi: anasayfaMi,
-    adKisalt: adKisalt, yeniId: yeniId, YENI: 'yenisekme.html', ogrenciMi: ogrenciMi, ogretmenMi: ogretmenMi, sabitAd: sabitAd, okulAc: okulAc, gruplar: GRUP, stil: stilKur, YER: YER, aileDiz: aileDiz,
+    adKisalt: adKisalt, yeniId: yeniId, YENI: 'yenisekme.html', ogrenciMi: ogrenciMi, ogretmenMi: ogretmenMi, okulGor: okulGor, sabitAd: sabitAd, okulAc: okulAc, gruplar: GRUP, stil: stilKur, YER: YER, aileDiz: aileDiz,
     kurumlar: kurumlar, kurumYolu: kurumYolu, kurumSuz: kurumSuz, yerSim: yerSim, kurumRenk: kurumRenk,
     KITAP: KITAP, kitapBag: kitapBag, sinifliKitap: sinifliKitap, ayniKitap: ayniKitap, sayfaAd: sayfaAd, acilis: acilis,
     sonSinif: sonSinif, defterMi: defterMi, defterYolu: defterYolu, defterGecir: defterGecir
@@ -1077,13 +1095,13 @@
   }
   /* GÖMÜLÜ SEKMELER (23.12.2026) — öğretmen: "mümkün olduğunca index e birleştirelim diğer html leri", "index e gömersek
      daha kolay açılır". Küçük ve sık kullanılanlar ayrı sayfa yüklemez, ana sayfanın parçasıdır:
-       okul   Sınıflarım (index.html?okul=1): ana sayfadaki #siniflarim bölümünün KENDİSİ sekmeye taşınır, çıkınca yerine döner.
+       okul   Sınıflarım (index.html?okul=1): ana sayfada gizli duran #siniflarim bölümünün KENDİSİ sekmeye taşınır, çıkınca yerine döner.
               Bina, kapı giydirmeleri ve düğmeler böylece hep aynıdır.
        yeni   «+» ve tek kategori listeleri (yenisekme.html?g=…): sistem/yenisekme.js gölge kökte çizer.
      Kitap, oyun, defter, sözlük ayrı dosya kalır; sabit olanların dosyaları önceden indirilir (onYukle). */
-  var GOM_YER = null, YENI_JS = null, YENI_YOL = 'sistem/yenisekme.js?v=4a7da9c4', YENI_CSS = 'sistem/yenisekme.css?v=b265afc9';
+  var GOM_YER = null, YENI_JS = null, YENI_YOL = 'sistem/yenisekme.js?v=22a32071', YENI_CSS = 'sistem/yenisekme.css?v=b265afc9';
   function gomuTur(u) {
-    if (/\/index\.html\?okul=1(&kurum=[^&#]*)?$/.test(u)) return ogrenciMi() ? '' : 'okul';
+    if (/\/index\.html\?okul=1(&kurum=[^&#]*)?$/.test(u)) return okulGor() || !ogrenciMi() ? 'okul' : '';
     return /\/yenisekme\.html(\?g=[a-z-]+)?$/.test(u) ? 'yeni' : '';
   }
   function yeniYukle() {
@@ -1265,11 +1283,12 @@
     else SK.splice(SK.indexOf(t), 1);
     ciz();
   }
-  /* SABİT SEKMELER (Sınıflarım, Defter…): öğretmen girince ana sayfanın yanında simge olarak hazır durur. Çıkışta ve öğrencide yoktur. */
+  /* SABİT SEKMELER (Sınıflarım, Defter…): öğretmen girince ana sayfanın yanında simge olarak hazır durur. Girişsizde yalnız Sınıflarım. */
   function sabitDiz() {
-    var o = ogretmenMi(), l = o ? GRUP.sabitler() : [];
+    var o = ogretmenMi(), okul = siteAdresi(kok(YER[0][0])), l = o || onUid() ? GRUP.sabitler() : [{ u: okul, ad: '' }];
     if (o === null) return;
-    SK.slice(1).forEach(function (t) {
+    if (!okulGor()) l = l.filter(function (x) { return yerBul(x.u) !== YER[0]; });
+    if (BILINDI) SK.slice(1).forEach(function (t) {
       if (!t.p || l.some(function (x) { return x.u === t.p; })) return;
       var K = kurumId(t.p) && kurumlar();
       if (o && t.acik && !(K && !kurumBul(K, t.p))) { t.p = ''; return; }                                    /* sabitliği kalktı, sayfa açık: olağan sekme olur */
@@ -1285,7 +1304,7 @@
       if (!t.acik) t.ad = sabitAd(x);
       return t;
     });
-    SK = [ANA].concat(ilk, SK.slice(1).filter(function (t) { return !t.p; }));
+    SK = [ANA].concat(ilk, SK.slice(1).filter(function (t) { return ilk.indexOf(t) < 0; }));      /* hesap belli değilken geri gelen öbür sabitler de durur */
     ciz();
     if (o) { hazirla(); SK.filter(function (t) { return t.acBek; }).forEach(acilisAc); }
   }
@@ -1332,9 +1351,9 @@
     if (!a) { if (kalan > 0) setTimeout(function () { girisIzle(kalan - 1); }, 500); return; }
     var no = 0, onceki;
     a.onAuthStateChanged(function (u) {
-      var uid = u ? u.uid : '', bu = ++no, n = 0;
+      var uid = u ? u.uid : '', bu, n = 0;
       if (uid === onceki) return;
-      onceki = uid;
+      bu = ++no; onceki = uid; BILINDI = true;
       (function yokla() {                             /* rol hesaptan sonra gelir */
         if (bu !== no) return;
         sabitDiz(); duzenUygula();
@@ -1649,7 +1668,7 @@
     menu: function () { if (CB) CB.menu(); },
     kitapSinifi: function (w) { var t = pencereninSekmesi(w); return t ? kitapBag(t) : ''; },      /* kitabın kalemi: hangi sınıfın kitabı */
     etkinAdres: function () { return ETKIN === 'ana' ? '' : bul(ETKIN).u; },
-    liste: function () { return SK.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== ANA && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p || '', snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, bag: t.bag, krn: t.krn }; }); },
+    liste: function () { return SK.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== ANA && !t.f, sabit: !!t.p, acik: !!t.acik, adli: !!t.p && !t.acik && BILINDI && !kullanici(), p: t.p || '', snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, bag: t.bag, krn: t.krn }; }); },
     etkin: function () { return ETKIN; }
   };
   window.KidefSekmeMenu = window.KidefSekme.menu;
@@ -1684,7 +1703,8 @@
       }
     } catch (e) { }
     gorunumBagla(); window.addEventListener('load', gorunumBagla);
-    ciz();
+    sabitDiz();
+    document.addEventListener('kidef:dil', sabitDiz);
     duzenUygula();
     try { new MutationObserver(function () { if (!DIZILIYOR) duzenUygula(); }).observe($('home-hub-section'), { childList: true }); } catch (e) { }
     girisIzle(60);
