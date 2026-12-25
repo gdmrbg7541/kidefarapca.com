@@ -2,8 +2,6 @@ package com.kidefarapca.uygulama;
 
 import static org.junit.Assert.*;
 
-import com.sun.net.httpserver.HttpServer;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
@@ -14,20 +12,24 @@ import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.InetSocketAddress;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** İndirme deposu, GitHub'ı taklit eden yerel bir sunucuyla. */
 public class DepoTest {
     @Rule public TemporaryFolder klasor = new TemporaryFolder();
-    private HttpServer s;
+    private ServerSocket s;
     private final Map<String, Map<String, String>> depolar = new HashMap<>();     // depo → yol → içerik
     private final Map<String, Integer> surum = new HashMap<>();
     private final AtomicInteger inenDosya = new AtomicInteger();
@@ -45,24 +47,11 @@ public class DepoTest {
     private void koy(String depo, String yol, String v) { depolar.computeIfAbsent(depo, k -> new TreeMap<>()).put(yol, v); surum.merge(depo, 1, Integer::sum); }
 
     @Before public void kur() throws IOException {
-        s = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        s.setExecutor(Executors.newCachedThreadPool());
-        s.createContext("/", x -> {
-            String[] p = x.getRequestURI().getPath().split("/", 5);       // /tür/depo/sürüm/yol
-            String v = null;
-            Map<String, String> D = depolar.get(p[2]);
-            if (p[1].equals("surum")) v = "001e# service\n" + commit(p[2]) + " refs/heads/main\n";
-            else if (p[1].equals("agac")) {
-                JSONArray L = new JSONArray();
-                for (Map.Entry<String, String> e : D.entrySet()) L.put(new JSONObject().put("type", "blob").put("path", e.getKey()).put("sha", ozet(e.getValue())).put("size", e.getValue().getBytes(StandardCharsets.UTF_8).length));
-                v = new JSONObject().put("tree", L).toString();
-            } else if (p[1].equals("ham")) { v = D.get(p[4]); inenDosya.incrementAndGet(); if (p[4].equals(bozuk)) v = "yarım"; }
-            byte[] b = v == null ? new byte[0] : v.getBytes(StandardCharsets.UTF_8);
-            x.sendResponseHeaders(v == null ? 404 : 200, b.length == 0 ? -1 : b.length);
-            if (b.length > 0) x.getResponseBody().write(b);
-            x.close();
+        s = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        Thread t = new Thread(() -> {
+            while (!s.isClosed()) try { Socket x = s.accept(); new Thread(() -> yanitla(x)).start(); } catch (IOException e) { return; }
         });
-        s.start();
+        t.setDaemon(true); t.start();
         koy("kidefarapca.com", "index.html", "ana");
         koy("kidefarapca.com", "sistem/bos.js", "");
         koy("kidefarapca.com", "hesap/ş arka.js", "ş");
@@ -76,13 +65,31 @@ public class DepoTest {
         koy("kidefarapca-materyal-8", "8-sinif-2026-2027/s1.webp", "sekiz");
         d = yeni();
     }
+    /** İstek başına bir bağlantı. */
+    private void yanitla(Socket x) {
+        try (Socket k = x; BufferedReader g = new BufferedReader(new InputStreamReader(k.getInputStream(), StandardCharsets.UTF_8)); OutputStream c = k.getOutputStream()) {
+            String[] p = Depo.yolCoz(g.readLine().split(" ")[1]).split("/", 5);       // /tür/depo/sürüm/yol
+            for (String l; (l = g.readLine()) != null && !l.isEmpty(); ) { }
+            String v = null;
+            Map<String, String> D = depolar.get(p[2]);
+            if (p[1].equals("surum")) v = "001e# service\n" + commit(p[2]) + " refs/heads/main\n";
+            else if (p[1].equals("agac")) {
+                JSONArray L = new JSONArray();
+                for (Map.Entry<String, String> e : D.entrySet()) L.put(new JSONObject().put("type", "blob").put("path", e.getKey()).put("sha", ozet(e.getValue())).put("size", e.getValue().getBytes(StandardCharsets.UTF_8).length));
+                v = new JSONObject().put("tree", L).toString();
+            } else if (p[1].equals("ham")) { v = D.get(p[4]); inenDosya.incrementAndGet(); if (p[4].equals(bozuk)) v = "yarım"; }
+            byte[] b = v == null ? new byte[0] : v.getBytes(StandardCharsets.UTF_8);
+            c.write(("HTTP/1.1 " + (v == null ? "404 Yok" : "200 OK") + "\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            c.write(b);
+        } catch (IOException | org.json.JSONException e) { throw new IllegalStateException(e); }
+    }
     private Depo yeni() {
         Depo y = new Depo(new File(klasor.getRoot(), "depo"));
-        String a = "http://127.0.0.1:" + s.getAddress().getPort();
+        String a = "http://127.0.0.1:" + s.getLocalPort();
         y.surumAdresi = a + "/surum/%s"; y.agacAdresi = a + "/agac/%s/%s"; y.dosyaAdresleri = new String[] { a + "/ham/%s/%s/%s" }; y.bekle = 1;
         return y;
     }
-    @After public void kapat() { s.stop(0); }
+    @After public void kapat() throws IOException { s.close(); }
     private String oku(String yol) throws IOException { File f = d.bul(yol); return f == null ? null : new String(Depo.oku(f), StandardCharsets.UTF_8); }
 
     @Test public void siteVeKitapAyriIner() throws IOException {
