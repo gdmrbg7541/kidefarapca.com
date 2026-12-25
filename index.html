@@ -320,7 +320,7 @@
     <!-- Tekil CSS Dosyası -->
     <link rel="stylesheet" href="hesap/kurslar.css?v=76234436" media="print" data-ac>
     <link href="https://fonts.googleapis.com/css2?family=Harmattan:wght@400;700&family=Marhey:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="index.css?v=f8539aad" media="print" data-ac>
+    <link rel="stylesheet" href="index.css?v=cc8977a4" media="print" data-ac>
     <link rel="stylesheet" href="hesap/qrgiris.css?v=a1e015f2" media="print" data-ac>
     <style>
     /* Kayıt/Giriş penceresi: arka fon site turuncusu (site görünmez, tam kapatır).
@@ -698,10 +698,12 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       #imam-hatip .ihblok-ic, #imam-hatip .ihblok-ic.yavas,
       #imam-hatip .ihyan-ok, #imam-hatip .ihyan{ transition:none; }
     }
+    @media (min-width:769px){   /* telefonda kart raf satırı (index.css «DİKEY RAF») */
     #imam-hatip .ih-kartlar .game-card .default-game-content {
         flex: 1 1 auto; display: flex; flex-direction: column; align-items: center;
     }
     #imam-hatip .ih-kartlar .game-card .status-badge { margin-top: auto; }
+    }
     /* NOT: İmam Hatip kartlarının masaüstü ölçüleri index.css'in sonundaki
        "SINIF ETKİNLİKLERİ KARTLARI" bloğundadır (ortak kurallar !important
        olduğu için oradan yönetiliyor). Burada ikinci bir kopya tutulmuyor. */
@@ -1103,7 +1105,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     })();
     </script>
     <link rel="stylesheet" href="hesap/kurslar.css?v=76234436" onload="acStil(this)" onerror="acStil(this)">
-    <link rel="stylesheet" href="index.css?v=f8539aad" onload="acStil(this)" onerror="acStil(this)">
+    <link rel="stylesheet" href="index.css?v=cc8977a4" onload="acStil(this)" onerror="acStil(this)">
     <link rel="stylesheet" href="hesap/qrgiris.css?v=a1e015f2" onload="acStil(this)" onerror="acStil(this)">
     <link rel="stylesheet" href="hesap/listelerim.css?v=fd0c4767" onload="acStil(this)" onerror="acStil(this)">
     <link rel="stylesheet" href="sistem/materyalstil.css?v=9df247f9" onload="acStil(this)" onerror="acStil(this)">
@@ -2653,12 +2655,25 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
           #sunumSatir .sk-harita{ flex:0 0 86%; min-width:0; }
           #sunumSatir .skh-gorsel{ flex:0 0 38%; }
         }
-        @media (max-width:560px){
-          #sunumSatir .sk-kart{ flex:0 0 78%; }
-          #sunumSatir .sk-harita{ flex:0 0 92%; flex-direction:column; align-items:flex-start; }
-          #sunumSatir .skh-gorsel{ flex:0 0 auto; width:100%; max-width:none; }
+        /* MOBİL (26.12.2026): yatay şerit yerine dikey raf; kart kategori
+           kartları gibi ince satır (bkz. index.css sonu, «DİKEY RAF») */
+        @media (max-width:768px){
+          #sunumSatir{ margin-top:16px; }
+          #sunumSatir .sk-antet{ margin-bottom:8px; }
+          #sunumSatir .sk-ikon{ width:34px; height:34px; border-radius:11px; }
+          #sunumSatir .sk-ikon svg{ width:21px; height:21px; }
           #sunumSatir .sk-yazi h3{ font-size:1.05em; }
           #sunumSatir .sk-yazi p{ display:none; }
+          #sunumSatir .sk-sira{ flex-direction:column; gap:6px; padding:0; overflow:visible; }
+          #sunumSatir .sk-harita, #sunumSatir .sk-kart{ flex:none; display:grid; align-items:center;
+            grid-template-columns:52px minmax(0,1fr) auto; column-gap:10px; row-gap:0;
+            min-height:50px; padding:6px 9px; border-radius:12px; }
+          #sunumSatir .skh-yazi, #sunumSatir .sk-alt{ display:contents; }
+          #sunumSatir .sk-rozet, #sunumSatir .sk-adet, #sunumSatir .sk-sira p{ display:none; }
+          #sunumSatir .skh-gorsel, #sunumSatir .sk-on{ grid-column:1; grid-row:1; width:52px; max-width:none; margin:0; }
+          #sunumSatir .sk-on svg{ width:100%; }
+          #sunumSatir .sk-sira h4{ grid-column:2; grid-row:1; font-size:14px; }
+          #sunumSatir .sk-ac{ grid-column:3; grid-row:1; font-size:10.5px; padding:5px 9px; }
         }
         @media (prefers-reduced-motion:reduce){
           #sunumSatir .skh-mercek,#sunumSatir .skh-oyna,#sunumSatir .skh-yol path{ animation:none; }
