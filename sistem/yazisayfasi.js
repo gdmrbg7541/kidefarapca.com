@@ -241,6 +241,7 @@
    · Kalem rengine basınca altında kalınlık penceresi (#ysKalPen): kayan çizgi, 0,3-1 mm
      arası her değer. Aynı kaleme bir daha basınca, yazmaya başlayınca ya da dışına basınca
      kapanır (ilk çizgi yutulmaz). Aynı çizgi ☰ perdesinde de var; İnce/Orta/Kalın kalktı.
+     Aralık aynı gün 0,1-2 mm oldu (Geylani: "0.1 mm ile 2 mm arası yapalım").
      mm = A4 kâğıttaki gerçek mm (sayfa eni 1000 birim = 210 mm). Hat kaleminde 2-5 mm.
    · Kalem daha hassas ve doğal: ayrıntı aşağıda (DOĞAL KALEM · v29).
    ÖĞRENCİ DEFTERİ (30.11.2026) — yönetici: "bi öğrenci giriş yapınca, bi arapça defteri olsun".
@@ -257,7 +258,7 @@
    okunur görür (defter.html?izle=1 → sistem/defterizle.js). Perdede «Öğrenciler: Görsün | Görmesin» ve «Öğrenci
    görünümü». Genel defter, Yazı Çalışması ve öğrencinin kendi defteri gönderilmez. Başka cihazın gönderdiği defterin
    üstüne sormadan yazılmaz. Ayrıntı: aşağıda «SINIF DEFTERİ BULUTTA».
-   ARAÇLAR: 5 renk kalem · hat kalemi · silgi · kalınlık (0,3-1 mm) · çizgi sayısı
+   ARAÇLAR: 5 renk kalem · hat kalemi · silgi · kalınlık (0,1-2 mm) · çizgi sayısı
    (2·3·4·5·7) / güzel yazı · geri al, yinele, temizle · sayfalar (ekle,
    kaldır, ileri / geri, kaydırma çubuğu, dikey / yatay) · PDF · tam ekran.
 
@@ -318,8 +319,8 @@
     /* KALINLIK mm (v29): kalınlık kesintisiz seçilir, çizgide birim olarak durur (c.w). Harf
        (c.k: i/o/k, hat I/O/K) en yakın eski kalınlıktır: eski sürüm onunla çizer. */
     var MM = 1000 / 210;                       /* 1 mm kaç birim (A4 eni 210 mm) */
-    var KAL_MM = { y: [0.3, 1], h: [2, 5] };   /* yuvarlak uç · hat kalemi */
-    var KAL_ESKI = { i: 0.5, o: 0.9, k: 1, I: 2.1, O: 3.4, K: 5 };   /* eski düğme seçimi → mm */
+    var KAL_MM = { y: [0.1, 2], h: [2, 5] };   /* yuvarlak uç · hat kalemi */
+    var KAL_ESKI = { i: 0.5, o: 0.9, k: 1.7, I: 2.1, O: 3.4, K: 5 };   /* eski düğme seçimi → mm */
     var SILGI_W = 28;
     /* YATAY ÇİZGİLER — seçenekler 2·3·4·5·7, yeni defter 5 çizgiyle açılır
        (20.10.2026, öğretmen: "defterde çizgi sayısı şöyle olsun, 2,3,4,5,7";
@@ -558,7 +559,13 @@
         for (var i = 0; i < KALINLIK.length; i++) if (KALINLIK[i].id === k) return KALINLIK[i].w;
         return KALINLIK[1].w;
     }
-    function cizgiW(c) { return c.s ? SILGI_W : (c.w || kalinlikW(c.k)); }      /* v29: çizginin kendi kalınlığı */
+    /* v29: çizginin kendi kalınlığı. o: tuvalin ölçeği (piksel / birim) — 0,1 mm gibi çok ince
+       çizgi ekranda silikleşmesin: bir pikselden ince çizilmez (küçük resimde en çok 1,2 birim) */
+    function cizgiW(c, o) {
+        if (c.s) return SILGI_W;
+        if (!c.w) return kalinlikW(c.k);
+        return o > 0 ? Math.max(c.w, Math.min(1 / o, 1.2)) : c.w;
+    }
     function kalMm() { return T.uc === 'h' ? T.hmm : T.mm; }
     function kalOturt(uc, v, yedek) {
         var a = KAL_MM[uc]; v = +v;
@@ -947,7 +954,7 @@
     function konturYap(h, p, b, w) {
         var n = p.length / 2;
         if (!n) return;
-        var r = function (i) { return Math.max(0.3, w * (b && b[i] != null ? b[i] : 1) / 2); };
+        var r = function (i) { return Math.max(0.1, w * (b && b[i] != null ? b[i] : 1) / 2); };
         var bas = 0;
         for (var i = 1; i < n - 1; i++) {
             var ux = p[2 * i] - p[2 * i - 2], uy = p[2 * i + 1] - p[2 * i - 1], vx = p[2 * i + 2] - p[2 * i], vy = p[2 * i + 3] - p[2 * i + 1];
@@ -1018,7 +1025,7 @@
     }
     /* v29: yazarken m. noktayla kesinleşen parça — önceki orta noktadan yeni orta noktaya eğri */
     function dkCanli(ctx, c, m, w, adim) {
-        var p = c.p, b = c.b, r = function (i) { return Math.max(0.3, w * b[i] / 2); };
+        var p = c.p, b = c.b, r = function (i) { return Math.max(0.1, w * b[i] / 2); };
         if (m < 2) return;
         var bx = p[2 * m - 4], by = p[2 * m - 3], cx = p[2 * m - 2], cy = p[2 * m - 1], rb = r(m - 2);
         var ex = (bx + cx) / 2, ey = (by + cy) / 2, re = (rb + r(m - 1)) / 2;
@@ -1051,7 +1058,8 @@
         for (i = 1; i < n; i++) S.push(S[i - 1] + Math.sqrt(Math.pow(p[2 * i] - p[2 * i - 2], 2) + Math.pow(p[2 * i + 1] - p[2 * i - 1], 2)));
         var boy = S[n - 1];
         /* tek dokunuş: harfin noktası */
-        if (boy < Math.max(0.8 * w, 2 * px)) { for (i = 0; i < n; i++) b[i] = Math.min(1.6, b[i] * 1.35); return; }
+        if (boy < Math.max(0.8 * w, 2 * px)) { if (c.w < 0.9) c.w = 0.9;      /* en ince kalemde de nokta seçilsin */
+            for (i = 0; i < n; i++) b[i] = Math.min(1.6, b[i] * 1.35); return; }
         /* titreme: iki yandan bakan yumuşatma; uzak noktalar karışmaz (hızlı yazıda köşe kalır) */
         var sg = (DK_YUMUSAK[cz.tur] || 1.4) * px, P = p.slice(), B = b.slice();
         var x, y, k;
@@ -1089,7 +1097,7 @@
     function dkTahmin(cz, e) {
         var tv = UI && UI.tah, c = cz && cz.c;
         if (!tv || !c || !c.b) { dkTahminGizle(); return; }
-        var n = c.p.length, s = UI.cssOlcek || 1, m = c.b.length, w = cizgiW(c), lx = c.p[n - 2], ly = c.p[n - 1];
+        var n = c.p.length, s = UI.cssOlcek || 1, m = c.b.length, w = cizgiW(c, s * (UI.dpr || 1)), lx = c.p[n - 2], ly = c.p[n - 1];
         var dpr = UI.dpr || 1, Y = DK_TAH, k = s * dpr, en = Math.round(2 * Y * dpr);
         if (tv.width !== en) { tv.width = en; tv.height = en; }
         var ctx = tv.getContext('2d');
@@ -1097,7 +1105,7 @@
         ctx.clearRect(0, 0, en, en);
         ctx.setTransform(k, 0, 0, k, (Y - lx * s) * dpr, (Y - ly * s) * dpr);
         ctx.fillStyle = (RENKLER[c.r] || RENKLER[0]).k;
-        var r = Math.max(0.3, w * c.b[m - 1] / 2), r0 = m > 1 ? (Math.max(0.3, w * c.b[m - 2] / 2) + r) / 2 : r;
+        var r = Math.max(0.1, w * c.b[m - 1] / 2), r0 = m > 1 ? (Math.max(0.1, w * c.b[m - 2] / 2) + r) / 2 : r;
         ctx.beginPath();
         if (m > 1) dkKapsulYol(ctx, (c.p[n - 4] + lx) / 2, (c.p[n - 3] + ly) / 2, r0, lx, ly, r); else dkDaire(ctx, lx, ly, r);
         var L = cz.ham && cz.f.v >= 60 ? [cz.ham] : [], T2 = null;
@@ -1129,7 +1137,7 @@
         ctx.save();
         ctx.setTransform(o, 0, 0, o, -(x0 || 0) * o, -(y0 || 0) * o);
         ctx.globalCompositeOperation = c.s ? 'destination-out' : 'source-over';
-        var w = cizgiW(c);
+        var w = cizgiW(c, o);
         var renk = c.s ? '#000' : (RENKLER[c.r] || RENKLER[0]).k;
         if (!c.s && hatMi(c.k)) { ctx.fillStyle = renk; hatYol(ctx, p, w); ctx.restore(); return; }
         if (dogalMi(c)) { ctx.fillStyle = renk; dkCiz(ctx, c, w); ctx.restore(); return; }      /* v26: doğal kalem — iki kenar, dolgu */
@@ -2648,7 +2656,7 @@
         var olaylar = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e];
         if (!olaylar.length) olaylar = [e];
         var cz = _cz, c = cz.c, ctx = UI.ust.getContext('2d'), kay = cz.kay, hat = !c.s && hatMi(c.k), o = UI.olcek;
-        var renk = c.s ? '#000' : (RENKLER[c.r] || RENKLER[0]).k, w = cizgiW(c);
+        var renk = c.s ? '#000' : (RENKLER[c.r] || RENKLER[0]).k, w = cizgiW(c, o);
         var hazirla = function () {
             ctx.save();
             ctx.setTransform(o, 0, 0, o, -cz.ox * o, -cz.oy * o);
@@ -2668,7 +2676,7 @@
                 if (c.b && cz.baski && f > c.b[c.b.length - 1]) {
                     c.b[c.b.length - 1] = f;
                     hazirla(); ctx.fillStyle = renk;
-                    ctx.beginPath(); ctx.arc(lx, ly, Math.max(0.3, w * f / 2), 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(lx, ly, Math.max(0.1, w * f / 2), 0, Math.PI * 2); ctx.fill();
                     ctx.restore();
                 }
                 return;
@@ -3450,7 +3458,7 @@
         /* v29: kalınlık çizgisi seçiliyken ok tuşları kalınlığı değiştirir */
         if (e.target && e.target.closest && e.target.closest('.ys-kl-ray')) {
             var yn = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-            if (yn) { kalinlikKoy(kalMm() + yn * (T.uc === 'h' ? 0.1 : 0.02)); tercihKaydet(); e.preventDefault(); return; }
+            if (yn) { kalinlikKoy(kalMm() + yn * (T.uc === 'h' ? 0.1 : 0.05)); tercihKaydet(); e.preventDefault(); return; }
         }
         var k = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { e.preventDefault(); geriAl(); return; }
@@ -4015,14 +4023,14 @@
         if (!UI || !dikeyMi() || UI.vx0 == null) return;
         var c = u.c, p = c.p, n = p.length / 2, o = UI.olcek, oy = UI.vy0 - u.j * sayfaYuk();
         var ctx = UI.ust.getContext('2d'), hat = !c.s && hatMi(c.k), renk = c.s ? '#000' : (RENKLER[c.r] || RENKLER[0]).k;
-        var dk = !c.s && !hat && !!c.b && c.b.length === n, w = cizgiW(c);      /* v26: doğal kalem */
+        var dk = !c.s && !hat && !!c.b && c.b.length === n, w = cizgiW(c, o);      /* v26: doğal kalem */
         if (bas === 0) { cizimCiz(ctx, { r: c.r, k: c.k, s: c.s, w: c.w, p: [p[0], p[1]], b: dk ? [c.b[0]] : null }, o, UI.vx0, oy); bas = 1; }
         ctx.save();
         ctx.setTransform(o, 0, 0, o, -UI.vx0 * o, -oy * o);
         ctx.globalCompositeOperation = c.s ? 'destination-out' : 'source-over';
         for (var m = Math.max(2, bas + 1); m <= n; m++) {
             var bx = p[(m - 2) * 2], by = p[(m - 2) * 2 + 1], cx = p[(m - 1) * 2], cy = p[(m - 1) * 2 + 1];
-            if (dk) { ctx.fillStyle = renk; dkKapsul(ctx, bx, by, Math.max(0.3, w * c.b[m - 2] / 2), cx, cy, Math.max(0.3, w * c.b[m - 1] / 2)); continue; }
+            if (dk) { ctx.fillStyle = renk; dkKapsul(ctx, bx, by, Math.max(0.1, w * c.b[m - 2] / 2), cx, cy, Math.max(0.1, w * c.b[m - 1] / 2)); continue; }
             if (hat) {
                 var uc = hatUc(w);
                 ctx.fillStyle = renk; ctx.beginPath(); hatDortgen(ctx, bx, by, cx, cy, uc[0], uc[1]); ctx.fill();
