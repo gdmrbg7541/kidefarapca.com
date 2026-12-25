@@ -77,3 +77,5 @@ html.pano { height: 100%; overflow: hidden; background: rgba(18, 32, 64, .28); }
 .pano header { padding: 10px 16px; }
 .pano #cikis { display: none; }
 #kapat { flex: none; width: 48px; padding: 0; font-size: 26px; line-height: 1; }
+.pano h1 { font-size: 24px; } .pano main > p { margin-bottom: 8px; } .pano h1 + p + h2 { margin-top: 12px; }
+@media (max-height: 640px) { .pano body { top: 8px; max-height: calc(100vh - 16px); } .pano header { padding: 6px 12px; } }

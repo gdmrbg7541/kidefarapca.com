@@ -347,3 +347,10 @@ test('simge: sekiz seçeneğin dosyaları uygulamada ve sitede var, Pardus kayd�
   assert.throws(() => S.sec('../x'));
   assert.equal(S.masaustuKaydi('[Desktop Entry]\nIcon=kidef-arapca\nExec=/opt/x %U\n', '/a/$&.png'), '[Desktop Entry]\nIcon=/a/$&.png\nExec=/opt/x %U\n');
 });
+
+test('indirme ekranı bilgisayar seçilmeden de bölümleri gösterir, ilk indirme ana bilgisayar yapar', async () => {
+  const s = new Sunucu(), u = s.bilgisayar('ev');
+  await u.gir('y-ali');
+  assert.equal(u.durum(), 'rolYok'); assert.equal(u.ozet().parcalar.siniflar.length, 6);
+  await u.anaOl(); assert.equal(u.kayit.rol.tur, 'ana'); await u.anaOl();
+});

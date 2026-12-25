@@ -236,8 +236,8 @@ const ISLER = {
     if (!u.acikMi()) throw new Error('Önce giriş yap.');
     icerikPenceresi(`kidef://kitap/${Number(no)}/index.html`, 'persist:kitap', kitapIci);
   },
-  siteTam: async (acik) => u.siteTamKur(!!acik, await bosYer()),
-  parcaKur: async (L, acik) => u.parcaKur(L, !!acik, await bosYer()),
+  siteTam: async (acik) => (await u.anaOl(), u.siteTamKur(!!acik, await bosYer())),
+  parcaKur: async (L, acik) => (await u.anaOl(), u.parcaKur(L, !!acik, await bosYer())),
   sinifIndir: async (s) => u.sinifIndir(s, await bosYer()),
   async kilitAc(sifre) { u.kilit.dene(String(sifre)); await siteAc(); pencereGizle(); },
   sifreKur: (sifre) => u.sifreKur(String(sifre)),

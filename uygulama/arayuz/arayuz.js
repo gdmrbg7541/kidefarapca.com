@@ -93,13 +93,9 @@ async function kurulum() {
     el('div', {}, el('b', {}, p.ad), el('small', {}, p.kurum)),
     el('button', { onclick: () => yap('Kitap kuruluyor', () => cagir('paketKur', p.yer)) }, 'Kur'))) : [el('p', {}, el('small', {}, 'Takılı flaşta sınıf paketi bulunamadı.'))]));
   doldur(L);
-  return [el('h1', {}, 'Bu bilgisayar hangisi?'), el('div', { class: 'iki' },
-    el('div', { class: 'kart' }, el('h2', {}, 'Ana bilgisayarım'),
-      el('p', {}, 'Kitapları buradan indirir, sınıfların paketini burada hazırlarsın. Tek bir bilgisayar olabilir.'),
-      el('button', { onclick: () => yap('Kaydediliyor', () => cagir('anaYap')) }, 'Ana bilgisayarım yap')),
-    el('div', { class: 'kart' }, el('h2', {}, 'Sınıf bilgisayarı'),
-      el('p', {}, 'Ana bilgisayarda hazırladığın flaşı tak.'), liste,
-      el('button', { class: 'sade', onclick: () => yap('Aranıyor', async () => { const P = await cagir('paketSec'); if (P.length) await cagir('paketKur', P[0].yer); }) }, 'Klasörü kendim seçeyim')))];
+  const tahta = [el('h2', {}, 'Bu bir sınıf bilgisayarıysa'), el('div', { class: 'kart' }, el('p', {}, 'Ana bilgisayarda hazırladığın flaşı tak.'), liste,
+    el('button', { class: 'sade', onclick: () => yap('Aranıyor', async () => { const P = await cagir('paketSec'); if (P.length) await cagir('paketKur', P[0].yer); }) }, 'Klasörü kendim seçeyim'))];
+  return L.length ? [...tahta, ...indirmeler()] : [...indirmeler(), ...tahta];
 }
 
 /* --- kitaplar --- */
@@ -145,12 +141,16 @@ function duzeyKutusu({ no, L }) {
     kitap ? el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Ayrı kitap kopyası'), el('small', {}, 'Buraya yazılanlar siteyle eşitlenmez.')), el('button', { class: 'sade', onclick: () => cagir('kitapAc', no).catch((e) => mesaj(e.message)) }, 'Aç')) : null);
   return d;
 }
-function ana() {
+function indirmeler() {
   const P = ozet.parcalar;
-  return [el('h1', {}, 'Ne indirmek istiyorsun?'), el('p', {}, 'Sınıf bilgilerin ve listelerin, oyunlar ve alan becerileri uygulamayla birlikte iner. Buradan seçtiklerin de internetsiz ve hızlı açılır.'),
+  return [el('h1', {}, 'Ne indirmek istiyorsun?'), el('p', {}, 'Seçtiğin bölüm internetsiz ve hızlı açılır.'),
     el('h2', {}, 'Sınıflarım'), ...P.siniflar.map(duzeyKutusu),
     el('h2', {}, 'Öbür kategoriler'), ...P.genel.map((x) => parcaSatiri(x)),
-    el('h2', {}, 'Hepsi birden'), siteSatiri(),
+    el('p', {}, el('small', {}, 'Sınıf bilgilerin, listelerin, oyunlar ve alan becerileri uygulamayla birlikte kendiliğinden iner.')),
+    el('h2', {}, 'Hepsi birden'), siteSatiri()];
+}
+function ana() {
+  return [...indirmeler(),
     el('h2', {}, 'Sınıf tahtası'), el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Bir sınıfa özel uygulama'), el('small', {}, 'Flaşla tahtaya taşınır, yalnız orada ve yalnız o sınıf için çalışır.')),
       el('button', { onclick: () => { sayfa = 'siniflar'; basa(); yap('Sınıfların getiriliyor', async () => { }); } }, 'Sınıf seç')),
     el('h2', {}, 'Sınıf şifresi'), sifreSatiri(),

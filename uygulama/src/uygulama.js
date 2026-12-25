@@ -137,6 +137,8 @@ class Uygulama {
     this._yaz({ rol: { tur: 'ana', id }, sahip: this.kayit.uid });
     this.mesaj = '';
   }
+  /* İlk indirme bu bilgisayarı ana bilgisayar yapar: indirme ekranı önce soru değil, ne ineceğini gösterir (Geylani, 26.12.2026) */
+  async anaOl() { if (this.durum() === 'rolYok') await this.anaYap(); }
   _anaSart() {
     if (!this.acikMi() || this.kayit.rol.tur !== 'ana') throw new HesapHatasi('İndirme yalnız ana bilgisayardan yapılır.');
   }
@@ -387,7 +389,7 @@ class Uygulama {
     const k = this.kayit, d = this.durum();
     return {
       sifreVar: !!k.sifre, kilitli: !!(k.rol && k.rol.tur === 'sinif' && k.sifre && this.kilit.kilitli()),
-      durum: d, mesaj: this.mesaj, ad: k.ad || '', rol: k.rol || null, siteTam: this.siteIstek.tam, ...(k.rol && k.rol.tur === 'ana' && { parcalar: this.parcaOzeti() }), siteIner: this.indirmeler.ozet().some((i) => i.no === 'site'),
+      durum: d, mesaj: this.mesaj, ad: k.ad || '', rol: k.rol || null, siteTam: this.siteIstek.tam, ...((k.rol ? k.rol.tur === 'ana' : d === 'rolYok') && { parcalar: this.parcaOzeti() }), siteIner: this.indirmeler.ozet().some((i) => i.no === 'site'),
       siteZaman: (this.kitaplik.kayit(A.SITE_DEPO) || {}).zaman || 0, bilgisayar: this.bilgisayarAdi,
       kalanGun: lisans.kalanGun(k, this.saat()),
       kitaplar: this.kitaplar().map((no) => {
