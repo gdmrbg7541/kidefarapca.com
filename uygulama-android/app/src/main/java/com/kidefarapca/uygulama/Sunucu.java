@@ -60,13 +60,14 @@ final class Sunucu {
         for (Map.Entry<String, String> e : b.entrySet()) if (e.getKey().equalsIgnoreCase("range")) return e.getValue();
         return null;
     }
-    /** Ses ve videoda ileri sarma: tarayıcı akışı istenen yere kendi sarar, burada yalnız başlıklar aralığı söyler. */
+    /** Ses ve videoda ileri sarma: tarayıcı akışın başını istenen yere kadar kendi atlar; sonu burada kesilir. */
     private static WebResourceResponse dosyaYaniti(File f, String tur, String aralik) throws IOException {
         Map<String, String> b = basliklar();
         b.put("Accept-Ranges", "bytes");
         long[] r = Aralik.coz(aralik, f.length());
         InputStream g = new FileInputStream(f);
         if (r == null) return yanit(tur, 200, "OK", b, g);
+        g = new Kirpik(g, r[1] + 1);
         b.put("Content-Range", "bytes " + r[0] + "-" + r[1] + "/" + f.length());
         return yanit(tur, 206, "Partial Content", b, g);
     }
@@ -78,5 +79,19 @@ final class Sunucu {
     }
     private static WebResourceResponse yanit(String tur, int kod, String ad, Map<String, String> b, InputStream g) {
         return new WebResourceResponse(tur, yaziMi(tur) ? "utf-8" : null, kod, ad, b, g);
+    }
+
+    /** Akışın ilk «son» baytı. */
+    private static final class Kirpik extends java.io.FilterInputStream {
+        private long kalan;
+        Kirpik(InputStream g, long son) { super(g); kalan = son; }
+        @Override public int read() throws IOException { if (kalan <= 0) return -1; int b = super.read(); if (b >= 0) kalan--; return b; }
+        @Override public int read(byte[] t, int yer, int uzun) throws IOException {
+            if (kalan <= 0) return -1;
+            int n = super.read(t, yer, (int) Math.min(uzun, kalan)); if (n > 0) kalan -= n; return n;
+        }
+        @Override public long skip(long n) throws IOException { long a = super.skip(Math.min(n, kalan)); kalan -= a; return a; }
+        @Override public int available() { return (int) Math.min(Integer.MAX_VALUE, kalan); }
+        @Override public boolean markSupported() { return false; }
     }
 }

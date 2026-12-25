@@ -61,7 +61,7 @@ final class Paketler {
         if (b < 0) return !y.startsWith("_") && !y.matches("(?i).*\\.(pdf|txt|md|rules|py)") && !y.startsWith("firestore") && !y.equals("firebase.json") && !y.equals("vercel.json");
         String k = y.substring(0, b);
         if (k.equals("kitap")) return y.startsWith("kitap/kapaklar/") || y.equals("kitap/izle.html");
-        return !k.equals("kitapetkinlikleri") && !k.equals("dosyalar") && !k.equals("functions") && !k.startsWith("uygulama");
+        return !k.equals("kitapetkinlikleri") && !k.equals("dosyalar") && !k.equals("functions") && !k.equals("indir") && !k.startsWith("uygulama");
     }
 
     /** Depodaki dosyanın sitedeki yolu. */

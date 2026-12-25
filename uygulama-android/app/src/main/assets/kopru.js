@@ -36,10 +36,21 @@
     });
   }
 
-  /* --- tam ekran: uygulama zaten bütün ekranı kullanır; site bu işlevi bulamayınca düğmesini göstermez (videonunki kalır) --- */
-  ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen'].forEach(function (a) {
-    [HTMLHtmlElement, HTMLBodyElement, HTMLDivElement].forEach(function (S) { Object.defineProperty(S.prototype, a, { value: undefined, configurable: true }); });
+  /* --- sayfa tam ekranı yok, uygulama zaten bütün ekranı kullanır (uygulama/src/tamekransiz.js ile aynı): düğmeler gizlenir,
+     isteğin kendisi boşa çıkar. Video gibi tek parçayı büyüten tam ekran çalışır. --- */
+  [HTMLHtmlElement, HTMLBodyElement].forEach(function (S) {
+    ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen'].forEach(function (a) {
+      Object.defineProperty(S.prototype, a, { configurable: true, writable: true, value: function () { return Promise.resolve(); } });
+    });
   });
+  var GIZLI = ['.ks-dug[data-ks="tam"]', '.ks-satir[data-km="tam"]', '#fullscreen-btn', '#fullscreen-btn-home', '#fullscreen-btn-game', '#tTamEkran', '#tTam',
+    'button#dTam', 'button#tamEkran', 'button#tamekran', 'button#tam', '#slaytTamEkran', '[onclick^="toggleFullScreen"]', '[onclick^="toggleFullscreen"]'];
+  function gizle() {
+    var s = document.createElement('style');
+    s.textContent = GIZLI.join(',') + '{display:none!important} .ks-satir:has(> input[data-ka="tam"]){display:none!important}';
+    (document.head || document.documentElement).appendChild(s);
+  }
+  if (document.documentElement) gizle(); else document.addEventListener('readystatechange', gizle, { once: true });
 
   /* --- sayfanın ürettiği dosya (PDF, zip, resim): tarayıcı gibi indirilir --- */
   function kaydet(adres, ad) {

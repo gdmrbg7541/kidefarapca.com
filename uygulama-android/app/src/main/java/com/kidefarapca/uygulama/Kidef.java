@@ -101,7 +101,7 @@ public class Kidef extends Application {
         });
     }
     void cikti() {
-        if (!kayit.contains("uid")) return;
+        if (!kayit.contains("uid") || BuildConfig.DEBUG && "deneme".equals(kayit.getString("uid", ""))) return;
         kayit.edit().remove("uid").remove("rol").remove("giris").apply();
         haber();
     }
@@ -135,6 +135,7 @@ public class Kidef extends Application {
         if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
     }
     void iptalEt() { iptal = true; istenenYaz(Collections.emptySet()); haber(); }
+    void vazgec(String id) { Set<String> s = istenen(); s.remove(id); istenenYaz(s); haber(); }
     void sil(String id) {
         Set<String> s = istenen(); s.remove(id); istenenYaz(s);
         depo.sil(id);

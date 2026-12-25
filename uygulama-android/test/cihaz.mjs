@@ -49,6 +49,11 @@ const internet = async (v) => { kabuk(`svc wifi ${v ? 'enable' : 'disable'}; svc
 adb('install', '-r', '-g', apk);
 kabuk('settings put global window_animation_scale 0');
 ac('--es deneme_rol admin');
+if (api === '30') {          // fabrika çıkışı WebView 83: köprü yok, yalnız site açılır
+  await adim('Eski WebView: site yine açılır', async () => { await baglan(); const v = await olana(`document.body && document.body.innerText.length > 500 && location.pathname`, 60); await bekle(3000); ekran('1-eski'); return [!!v && !v.includes('uygulama'), v]; });
+  await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
+  process.exit(hata ? 1 : 0);
+}
 await adim('İlk açılışta öğretmen mi öğrenci mi sorulur', async () => { const u = await baglan(); await bekle(1500); ekran('1-secim'); return [u.endsWith('/__uygulama/secim.html') && await js(`document.querySelectorAll('button').length === 3`), u]; });
 await adim('Öğretmen seçilince sitenin giriş penceresi açılır', async () => {
   await js(`document.querySelector('[data-rol=ogretmen]').click()`); await bekle(3000); await baglan();
@@ -56,8 +61,8 @@ await adim('Öğretmen seçilince sitenin giriş penceresi açılır', async () 
   await bekle(1500); ekran('2-giris'); return [v === 'btn-teacher', v];
 });
 await adim('Site uygulamada olduğunu bilir, tam ekran düğmesi yok, indirme düğmesi var', async () => {
-  const v = await olana(`document.getElementById('kidef-indirme') && JSON.stringify({ u: window.KIDEF_UYGULAMA, tam: !!document.documentElement.requestFullscreen, dug: getComputedStyle(document.querySelector('.ks-dug[data-ks=tam]')).display })`, 60);
-  const o = JSON.parse(v); return [o.u.android && o.u.girisli === true && !o.tam && o.dug === 'none', v];
+  const v = await olana(`document.getElementById('kidef-indirme') && JSON.stringify({ u: window.KIDEF_UYGULAMA, dug: getComputedStyle(document.querySelector('.ks-dug[data-ks=tam]')).display })`, 60);
+  const o = JSON.parse(v); return [o.u.android && o.u.girisli === true && o.dug === 'none', v];
 });
 await adim('Site cihaza iner', async () => {
   let d; const t = Date.now();

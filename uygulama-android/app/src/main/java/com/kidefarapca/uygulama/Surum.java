@@ -23,7 +23,7 @@ import java.security.MessageDigest;
 
 /** Uygulamanın kendini güncellemesi: yeni APK arkada iner. Bir kez elle onaylandıktan sonra (Android 12+) sormadan kurulur. */
 final class Surum {
-    private static final String ADRES = "https://github.com/gdmrbg7541/kidefarapca.com/releases/download/uygulama-android/";
+    private static final String ADRES = "https://kidefarapca.com/indir/android/";
     static volatile String hazirAd = "";
     private static File hazir;
 

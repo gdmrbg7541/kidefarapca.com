@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { api: [30, 34, 36] }
+      matrix: { api: [30, 31, 34, 36] }
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: uygulama-android }

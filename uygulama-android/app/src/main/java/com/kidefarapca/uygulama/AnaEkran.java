@@ -94,7 +94,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
         web = yeniWeb();
         kok.addView(web);
         cubuklar();
-        web.loadUrl(Kidef.SITE + (u.kayit.contains("secim") ? "index.html" : "__uygulama/secim.html"));
+        web.loadUrl(Kidef.SITE + (u.kayit.contains("secim") || !kopruVar() ? "index.html" : "__uygulama/secim.html"));
         u.dinleyiciler.add(this);
         arkaPlan();
     }
@@ -135,15 +135,17 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
         w.setWebViewClient(new Istemci());
         w.setWebChromeClient(new Kabuk());
         w.setDownloadListener((adres, tarayici, yerlesim, tur, boyut) -> dosyalar.indir(adres, yerlesim, tur, sunucu));
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+        if (kopruVar()) {
             WebViewCompat.addWebMessageListener(w, "KidefKopru", KOKEN, (g, m, k, anaCerceve, sayfa) -> {
                 try { mesaj(new JSONObject(String.valueOf(m.getData())), sayfa); } catch (JSONException e) { Log.w(Kidef.TAG, "Geçersiz ileti"); }
             });
             ScriptHandler h = WebViewCompat.addDocumentStartJavaScript(w, kopru(), KOKEN);
             if (web == null) betik = h;
-        } else Toast.makeText(this, "Kitap indirmek için Google Play'den «Android System WebView» uygulamasını güncelle.", Toast.LENGTH_LONG).show();
+        } else if (web == null) Toast.makeText(this, "Kitap indirmek için Google Play'den «Android System WebView» uygulamasını güncelle.", Toast.LENGTH_LONG).show();
         return w;
     }
+    /** Android System WebView çok eskiyse (2020 ve öncesi) uygulama yalnız siteyi gösterir. */
+    private static boolean kopruVar() { return WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER); }
     private String kopru() {
         try (InputStream g = getAssets().open("kopru.js")) {
             JSONObject d = new JSONObject().put("temizle", u.kayit.getBoolean("temizle", false)).put("kisisel", u.kisiselCihaz());
@@ -285,6 +287,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
                 u.indir(m.getString("id"));
                 break;
             case "durdur": u.iptalEt(); break;
+            case "vazgec": u.vazgec(m.getString("id")); break;
             case "sil": u.sil(m.getString("id")); break;
             case "kur": Surum.kur(this); break;
             case "oku": okuyucu.oku(m, sayfa); break;
