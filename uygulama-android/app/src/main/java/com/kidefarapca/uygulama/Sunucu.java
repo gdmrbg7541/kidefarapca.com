@@ -39,6 +39,8 @@ final class Sunucu {
     WebResourceResponse ver(WebResourceRequest i) {
         Uri a = i.getUrl();
         String alan = a.getHost(), yol = a.getPath();
+        /* Deneme derlemesi (GitHub'ın Amerika'daki sanal cihazları) Google Analytics'te ziyaretçi sayılmasın; yayındaki uygulamada bu satır çalışmaz. */
+        if (BuildConfig.DEBUG && "www.googletagmanager.com".equals(alan)) return yanit("text/javascript", 200, "OK", basliklar(), new ByteArrayInputStream(new byte[0]));
         if (!"GET".equals(i.getMethod()) || alan == null || yol == null || !"https".equals(a.getScheme())) return null;
         if (Onbellek.uygun(alan)) {
             Onbellek.Kopya k = u.onbellek.oku(a.toString());
