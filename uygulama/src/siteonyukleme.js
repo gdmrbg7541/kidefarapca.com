@@ -40,6 +40,8 @@ if (location.origin === 'https://kidefarapca.com' && window === window.top) {   
           else if (!k && vardi && !girisModu) cikti();
         });
       }, 200);
+      /* giriş kutusu açılış canlandırmasının (7 sn) arkasında beklemesin */
+      if (girisModu) { const ac = setInterval(() => { const A = window.KidefAcilis; if (A) { clearInterval(ac); if (A.tut('', '')) A.birak(); } }, 40); }
       if (girisModu) window.addEventListener('load', () => setTimeout(() => {
         if (window.firebase && firebase.auth().currentUser) return;
         if (typeof window.showLoginModal === 'function') window.showLoginModal();

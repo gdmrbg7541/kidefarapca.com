@@ -67,12 +67,19 @@ class Uygulama {
   /* İnternet varken hak ve cihaz kaydını tazele. Ağ yoksa eldeki kayıt geçerlidir. */
   async tazele() {
     if (!this.kayit.uid) return;
+    const { uid, giris } = this.kayit, eski = () => this.kayit.uid !== uid || this.kayit.giris !== giris;   // arada çıkıldı ya da yeniden girildi
     try {
-      if (!this.hesap.jeton) this._yaz({ yenileme: (await this.hesap.yenile(this.kayit.yenileme)).yenileme });
-      const k = await this.hesap.kisi(this.kayit.uid), ogretmen = !!(k && k.ogretmen);
-      this._yaz({ hakBit: ogretmen ? await this.hesap.hakBit(this.kayit.uid) : 0, ad: k ? k.ad : '', kisi: ogretmen ? 'ogretmen' : 'site' });
+      if (!this.hesap.jeton) {
+        const o = await this.hesap.yenile(this.kayit.yenileme);
+        if (eski()) { if (!this.kayit.uid) this.hesap.unut(); return; }
+        this._yaz({ yenileme: o.yenileme });
+      }
+      const k = await this.hesap.kisi(uid), ogretmen = !!(k && k.ogretmen), hakBit = ogretmen ? await this.hesap.hakBit(uid) : 0;
+      if (eski()) return;
+      this._yaz({ hakBit, ad: k ? k.ad : '', kisi: ogretmen ? 'ogretmen' : 'site' });
       if (ogretmen) { await this._rolDenetle(); await this._sifreAl(); }
     } catch (e) {
+      if (eski()) return;                                    // eski girişin hatası yeni girişi kapatmasın
       if (e.kod === 'gecersiz') this.cikis('Oturum kapandı. Yeniden giriş yap.');
       else if (e.kod !== 'ag') throw e;
     }
