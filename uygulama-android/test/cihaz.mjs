@@ -149,6 +149,13 @@ await adim('Öğretmen hesabında kitap indirme kapalı, site açık', async () 
   kapat(); ac('--es deneme_rol teacher'); await baglan(); await olana(`document.readyState === 'complete'`, 60);
   const d = await js(`(async () => { KidefAndroid.yolla({ t: 'indir', ids: ['k5'] }); await new Promise(r => setTimeout(r, 1500)); return ${DURUM}; })()`); return [!d.paketler[1].istendi && !d.paketler[1].izin && d.paketler[0].izin, JSON.stringify(d.paketler[1])];
 });
+await adim('Seçilen simge ana ekrana geçer, uygulama yine açılır', async () => {
+  const acilis = () => kabuk(`cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER ${PAKET}`).trim().split('\n').pop();
+  const once = acilis(); await js(`KIDEF_UYGULAMA.simgeSec('dad')`); await bekle(1000);
+  kabuk('input keyevent 3'); await bekle(4000); const sonra = acilis();
+  ekran('10-simge'); kabuk(`am start -W -n ${sonra}`); await bekle(3000); await baglan();
+  return [/Simge_kapi$/.test(once) && /Simge_dad$/.test(sonra) && !!kabuk(`pidof ${PAKET}`).trim(), `${once} > ${sonra}`];
+});
 await adim('Geri tuşu uygulamayı kapatmaz', async () => { kabuk('input keyevent 4; input keyevent 4; input keyevent 4'); await bekle(1500); return [!!kabuk(`pidof ${PAKET}`).trim()]; });
 await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
 await adim('Uygulamanın yeni sürümü basmadan inmez; basınca iner ve kurulur', async () => {
