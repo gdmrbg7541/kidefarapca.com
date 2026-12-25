@@ -24,7 +24,8 @@ if (location.origin === 'https://kidefarapca.com' && window === window.top) {   
   } catch (e) { console.warn('Uygulama oturumu aktarılamadı:', e.message); }
 
   const girisli = !!(o && (o.kullanici || o.surer));
-  if (o && !o.girisModu) contextBridge.exposeInMainWorld('KIDEF_UYGULAMA', { tur: o.tur, girisli, uygulamaAc: () => ipcRenderer.send('uygulama-ac') });
+  if (o && !o.girisModu) contextBridge.exposeInMainWorld('KIDEF_UYGULAMA', { tur: o.tur, girisli, uygulamaAc: () => ipcRenderer.send('uygulama-ac'),
+    simge: () => ipcRenderer.sendSync('simge'), simgeSec: (ad) => ipcRenderer.invoke('simge-sec', ad) });
   if (o && (o.girisModu || girisli)) contextBridge.executeInMainWorld({
     func: (girisModu, girdi, cikti) => {
       let vardi = false;
