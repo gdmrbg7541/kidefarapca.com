@@ -15,10 +15,10 @@ const PAKET = 'kidef-paket.json', ICERIK = 'kidef-icerik.zip';
 const dosyaAdi = (s) => String(s).replace(/[^\p{L}\p{N} ._-]+/gu, '-').replace(/[ .]+$/, '').trim().slice(0, 40) || 'Sinif';
 
 class Uygulama {
-  /* o: { getir, kitaplik, depo: {oku, yaz}, makine, bilgisayarAdi, isletim, saat, kurulumKlasoru, haber } */
+  /* o: { hesap (yalnız deneme sürümünde), getir, kitaplik, depo: {oku, yaz}, makine, bilgisayarAdi, isletim, saat, kurulumKlasoru, haber } */
   constructor(o) {
     Object.assign(this, { saat: Date.now, haber() { } }, o);
-    this.hesap = new Hesap(this.getir);
+    this.hesap = this.hesap || new Hesap(this.getir);
     this.kayit = this.depo.oku() || {};
     if (!this.kayit.rastgele) { this.kayit.rastgele = crypto.randomUUID(); this.depo.yaz(this.kayit); }
     this.ogretmen = null;
@@ -175,6 +175,7 @@ class Uygulama {
   /* Flaşa sınıf paketi: kitap + paket bilgisi + kurulum dosyaları. isletimler: ['windows','pardus'] */
   async sinifPaketi({ lId, cId, isletimler }, hedefKlasor, ilerle) {
     this._anaSart(); this._hakSart();
+    if (this.deneme) throw new HesapHatasi('Sınıf paketi deneme sürümünde kapalı. Site yayınlanınca açılacak.', 'deneme');
     const adim = (yazi, p) => ilerle && ilerle(yazi, p);
     const kurum = (await this.siniflar()).find((k) => k.siniflar.some((s) => s.lId === lId && s.cId === cId));
     const s = kurum && kurum.siniflar.find((x) => x.lId === lId && x.cId === cId);

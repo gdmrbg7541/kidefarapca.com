@@ -11,6 +11,8 @@ const { Kitaplik } = require('../src/kitaplik');
 const { kitapSun } = require('../src/kitapsun');
 const { seviyeNo } = require('../src/siniflar');
 const A = require('../src/ayar');
+const { DenemeHesap } = require('../src/deneme');
+const { Hesap } = require('../src/hesap');
 
 const GUN = 864e5;
 const klasor = () => fs.mkdtempSync(path.join(os.tmpdir(), 'kidef-'));
@@ -230,4 +232,19 @@ test('internetsiz değişiklik buluttakiyle birleşir (sitedeki llBirlestir)', (
   assert.deepEqual(bir(asil, yerel, bulut), L([o('A', [1, 2, 9]), o('C', []), o('D', [])], { c: { name: '5-C' } }));
   assert.deepEqual(bir(asil, asil, bulut), bulut); assert.deepEqual(bir(asil, yerel, asil), yerel);
   assert.deepEqual(bir(null, yerel, yerel), yerel);
+});
+
+test('deneme sürümü: kurallar yayınlanmadan çalışır, kayıtlar bilgisayarda durur; gerçek sürüme geçince yeniden kurulur', async () => {
+  const s = new Sunucu(), kapali = async (url, o) => (/uygulama(Hak|Cihaz|Ayar)/.test(url + ((o && o.body) || '')) ? new Response('{"error":{"status":"PERMISSION_DENIED"}}', { status: 403 }) : s.getir(url, o));
+  let sakli = null; const depo = { oku: () => sakli && JSON.parse(sakli), yaz: (x) => { sakli = JSON.stringify(x); } };
+  const u = s.bilgisayar('ev'); u.deneme = true; u.hesap = new DenemeHesap(kapali, depo);
+  await assert.rejects(u.sifreyleGir('ali', 'yanlis'), /yanlış/);
+  await u.sifreyleGir('ali', 'dogru'); await u.anaYap(); await u.sifreKur('4821'); await u.kitapIndir(5);
+  u.hesap = new DenemeHesap(kapali, depo); await u.tazele();
+  assert.equal(u.durum(), 'acik'); assert.equal(u.ozet().sifreVar, true);
+  await assert.rejects(u.sinifPaketi(PAKET, klasor()), /deneme sürümünde kapalı/);
+  assert.deepEqual(s.cihazlar, {});
+  u.deneme = false; u.hesap = new Hesap(s.getir); await u.tazele();
+  assert.equal(u.durum(), 'rolYok'); await u.anaYap();
+  assert.equal(u.ozet().kitaplar.find((k) => k.no === 5).hazir, true);
 });

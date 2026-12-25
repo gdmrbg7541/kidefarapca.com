@@ -34,6 +34,27 @@ jobs:
           Write-Output "::notice::Windows kurulumu açıldı: $($exe.FullName)"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "uygulama/cikti/*win.exe*\nuygulama/cikti/latest.yml" }
+      - name: Deneme sürümü (yayından önce tek bilgisayarda; yayına gitmez)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          cp ../hesap/oturumguvenlik.js src/deneme-oturumguvenlik.js
+          npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.kidefDeneme=true -c.extraMetadata.version=0.2.0-deneme.1 -c.detectUpdateChannel=false -c.directories.output=deneme -c.nsis.artifactName=kidef-arapca-deneme.exe
+          npx asar list deneme/win-unpacked/resources/app.asar | grep -q deneme-oturumguvenlik.js
+          npx asar extract-file deneme/win-unpacked/resources/app.asar package.json && grep kidefDeneme package.json
+      - name: Deneme sürümünü kur ve aç
+        if: github.ref != 'refs/heads/main'
+        shell: pwsh
+        run: |
+          Get-Process | Where-Object Path -like "$env:LOCALAPPDATA\Programs\*" | Stop-Process -Force
+          Remove-Item $env:APPDATA\kidef-arapca -Recurse -Force
+          Start-Process deneme\kidef-arapca-deneme.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Kidef Arap*.exe' | Where-Object Name -notlike 'Uninstall*' | Select-Object -First 1
+          $p = Start-Process $exe.FullName -PassThru; Start-Sleep 15
+          if (-not (Test-Path $env:APPDATA\kidef-arapca\kayit.bin)) { Write-Output '::error::Deneme sürümü açılmadı'; exit 1 }
+          Write-Output "::notice::Deneme sürümü kuruldu ve açıldı: $((Get-Item $exe.FullName).VersionInfo.ProductVersion)"
+      - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/main'
+        with: { name: windows-deneme, path: uygulama/deneme/kidef-arapca-deneme.exe }
   pardus:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: uygulama } }

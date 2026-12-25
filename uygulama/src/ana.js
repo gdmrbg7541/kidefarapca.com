@@ -11,6 +11,7 @@ const { Kitaplik } = require('./kitaplik');
 const { kitapSun } = require('./kitapsun');
 const { SiteOnbellek, yedekle } = require('./siteonbellek');
 const A = require('./ayar');
+const DENEME = !!require('../package.json').kidefDeneme;     // bkz. deneme.js
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'kidef', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 app.setName('Kidef Arapça');
@@ -200,6 +201,7 @@ app.on('before-quit', () => { kapaniyor = true; });
 app.whenReady().then(() => {
   const veri = app.getPath('userData');
   u = new Uygulama({
+    ...(DENEME && { deneme: true, hesap: new (require('./deneme').DenemeHesap)((url, s) => net.fetch(url, s), sifreliDepo(path.join(veri, 'deneme.bin'))) }),
     getir: (url, s) => net.fetch(url, s), kitaplik: new Kitaplik(path.join(veri, 'kitaplar'), (url, s) => net.fetch(url, s)),
     depo: sifreliDepo(path.join(veri, 'kayit.bin')), makine: makineKimligi(), bilgisayarAdi: os.hostname(),
     isletim: process.platform === 'win32' ? 'windows' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => { gonder('ozet'); if (u) kilitUygula(); }
@@ -215,7 +217,10 @@ app.whenReady().then(() => {
   });
   const site = session.fromPartition('persist:site');
   const onbellek = new SiteOnbellek(path.join(veri, 'site'), (istek) => site.fetch(istek, { bypassCustomProtocolHandlers: true }));
-  site.protocol.handle('https', (istek) => onbellek.ver(istek));
+  /* Deneme: sitedeki oturum kuralı uygulamayı henüz tanımıyor; o tek dosya uygulamanın içinden verilir. */
+  site.protocol.handle('https', (istek) => (DENEME && istek.url.split('?')[0] === A.SITE + 'hesap/oturumguvenlik.js'
+    ? new Response(fs.readFileSync(path.join(__dirname, 'deneme-oturumguvenlik.js')), { headers: { 'content-type': 'text/javascript; charset=utf-8' } })
+    : onbellek.ver(istek)));
   Menu.setApplicationMenu(null);
   try {
     tepsi = new Tray(nativeImage.createFromPath(SIMGE).resize({ width: 22, height: 22 }));
