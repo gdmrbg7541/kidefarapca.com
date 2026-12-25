@@ -1,0 +1,46 @@
+'use strict';
+/* Site penceresinin ön yüklemesi: sitenin betiklerinden önce çalışır. Uygulamadaki girişi siteye aktarır; giriş yapılmamışsa
+   sitenin kendi giriş penceresini açar ve oradaki girişi uygulamaya verir. */
+const { contextBridge, ipcRenderer } = require('electron');
+
+if (location.origin === 'https://kidefarapca.com' && window === window.top) {        // çerçevelerde çalışmaz
+  const o = ipcRenderer.sendSync('site-oturum');
+  const EK = 'firebase:authUser:';
+  if (o) sessionStorage.setItem('kidefVitrin', '1');                // tanıtım sayfası atlanır, ana sayfa açılır
+  const sil = () => {
+    Object.keys(localStorage).filter((k) => k.startsWith(EK)).forEach((k) => localStorage.removeItem(k));
+    indexedDB.deleteDatabase('firebaseLocalStorageDb');
+    localStorage.removeItem('kidefUygulamaOturum');
+  };
+  try {
+    if (o && o.surer) { /* internet yok: saklı oturum sürer */ }
+    else if (o && o.kullanici) {
+      if (localStorage.getItem('kidefUygulamaOturum') !== o.giris) {
+        sil();
+        localStorage.setItem(`${EK}${o.kullanici.apiKey}:[DEFAULT]`, JSON.stringify(o.kullanici));
+        localStorage.setItem('kidefUygulamaOturum', o.giris);
+      }
+    } else if (localStorage.getItem('kidefUygulamaOturum')) sil();  // uygulamadan çıkıldı ya da sınıf kilitli
+  } catch (e) { console.warn('Uygulama oturumu aktarılamadı:', e.message); }
+
+  const girisli = !!(o && (o.kullanici || o.surer));
+  if (o && !o.girisModu) contextBridge.exposeInMainWorld('KIDEF_UYGULAMA', { tur: o.tur, girisli });
+  if (o && (o.girisModu || girisli)) contextBridge.executeInMainWorld({
+    func: (girisModu, girdi, cikti) => {
+      let vardi = false;
+      const bekle = setInterval(() => {
+        if (!window.firebase || !firebase.apps || !firebase.apps.length || !firebase.auth) return;
+        clearInterval(bekle);
+        firebase.auth().onAuthStateChanged((k) => {
+          if (k && !k.isAnonymous) { vardi = true; if (girisModu) girdi(k.refreshToken); }
+          else if (!k && vardi && !girisModu) cikti();
+        });
+      }, 200);
+      if (girisModu) window.addEventListener('load', () => setTimeout(() => {
+        if (window.firebase && firebase.auth().currentUser) return;
+        if (typeof window.showLoginModal === 'function') window.showLoginModal();
+      }, 300));
+    },
+    args: [o.girisModu || '', (y) => ipcRenderer.send('site-girdi', y), () => ipcRenderer.send('site-cikti')]
+  });
+}

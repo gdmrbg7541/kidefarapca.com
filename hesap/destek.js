@@ -2282,6 +2282,7 @@
                 });
                 ogrDestekEsitle(K, sayilan, !!zorla);                         /* KURAL EKİ (03.12.2026): sunucudaki kilitler */
                 ogtDurumEsitle(liste, K, oz, !!zorla);                        /* HESAP KORUMA (04.12.2026): öğretmenin durumu */
+                uygulamaHakEsitle(liste, K, oz, !!zorla);                     /* BİLGİSAYAR UYGULAMASI (25.12.2026) */
                 donemKilitEsitle(liste, K, oz, !!zorla);                      /* SUNUCU KİLİDİ (06.12.2026): 2. dönem kilidi kurallarda */
                 var gider = A.toplam * DONEM_AY;
                 yuzde = gider > 0 ? Math.round(top / gider * 100) : 0;
@@ -2719,6 +2720,7 @@
                   'Ödeme, yapıldığı dönemin payını doldurur; fazlası gelecek döneme sayılır.</p>';
 
             s += refYonetici(uid, doc);                    /* 24.10.2026 */
+            s += uygYonetici(uid);                         /* 25.12.2026 */
             if (gecmis.length) {
                 s += '<details style="margin-top:12px;"><summary style="cursor:pointer; font-weight:800; color:#8A94A3; font-size:.86rem;">Sonuçlanan bildirimler (' + gecmis.length + ')</summary>' +
                     '<div style="margin-top:8px;">' + gecmis.map(function (b) {
@@ -2970,6 +2972,32 @@
                 .then(function () { ayarCiz(); uyar('Kod kaldırıldı.'); });
         }).catch(function (e) { uyar('Kaldırılamadı: ' + hataYaz(e)); });
     }
+    /* BİLGİSAYAR UYGULAMASI (25.12.2026) — uygulamaCihaz/{öğretmen}__ana ve {öğretmen}__{seviye}__{sınıf}: her kayıt tek
+       bilgisayara bağlıdır, öğretmen değiştiremez. Bilgisayar değişince yönetici kaydı buradan kaldırır; hak boşalır. */
+    function uygYonetici(uid) {
+        return '<h5>Bilgisayar uygulaması</h5><div class="dst-uyg"><div class="dst-y-form"><button type="button" class="dst-yb" data-dst="uyg-goster" data-uid="' +
+            esc(uid) + '">Kurulu bilgisayarları göster</button></div></div>';
+    }
+    function uygGoster(kap, uid) {
+        if (!kap) return;
+        return db().collection('uygulamaCihaz').where('uid', '==', uid).get().then(function (snap) {
+            var L = [];
+            snap.forEach(function (x) { var v = x.data() || {}; v.id = x.id; L.push(v); });
+            L.sort(function (a, b) { return a.tur === b.tur ? String(a.ad || '').localeCompare(String(b.ad || ''), 'tr') : (a.tur === 'ana' ? -1 : 1); });
+            kap.innerHTML = L.length ? L.map(function (v) {
+                var ad = v.tur === 'ana' ? 'Ana bilgisayar' : (v.ad || 'Sınıf') + (v.kurum ? ' (' + v.kurum + ')' : '');
+                return '<div class="dst-y-sat"><b>' + esc(ad) + '</b><span class="n">' + esc(v.cihaz ? (v.cihazAd || 'adsız') : 'paket hazır, kurulmadı') + '</span>' +
+                    '<span class="bos"></span><button type="button" class="dst-yb sil" data-dst="uyg-sifirla" data-uid="' + esc(uid) + '" data-id="' + esc(v.id) +
+                    '" data-ad="' + esc(ad) + '">Hakkı sıfırla</button></div>';
+            }).join('') : '<p class="dst-y-bilgi">Bu öğretmen uygulamayı henüz kurmamış.</p>';
+        }).catch(function (e) { uyar('Okunamadı: ' + hataYaz(e)); });
+    }
+    function uygSifirla(kap, uid, id, ad) {
+        return sor(ad + ' hakkı sıfırlansın mı?\n(O bilgisayardaki uygulama internete bağlanınca kapanır; öğretmen başka bilgisayara kurabilir.)').then(function (evet) {
+            if (!evet) return;
+            return db().collection('uygulamaCihaz').doc(id).delete().then(function () { uyar('Hak sıfırlandı.'); return uygGoster(kap, uid); });
+        }).catch(function (e) { uyar('Sıfırlanamadı: ' + hataYaz(e)); });
+    }
     function refListeHtml() {
         var yil = yilKodu(donemBul(new Date()));
         var L = (_liste || []).filter(function (o) { return o && o.referans && o.referans.kod; });
@@ -3216,6 +3244,8 @@
         else if (is === 'pay-yenile') payYenile();
         else if (is === 'ref-olustur') refOlustur(t.getAttribute('data-uid'));
         else if (is === 'ref-kaldir') refKaldir(t.getAttribute('data-uid'), t.getAttribute('data-kod'));
+        else if (is === 'uyg-goster') uygGoster(t.closest('.dst-uyg'), t.getAttribute('data-uid'));
+        else if (is === 'uyg-sifirla') uygSifirla(t.closest('.dst-uyg'), t.getAttribute('data-uid'), t.getAttribute('data-id'), t.getAttribute('data-ad'));
         else if (is === 'hedef-ekle') hedefEkle(t.closest('.dst-hd-form'));
         else if (is === 'hedef-sil') hedefSil(t.getAttribute('data-id'));
         else if (is === 'kose-sil') {
@@ -4160,6 +4190,53 @@
             return 0;
         });
     }
+    /* BİLGİSAYAR UYGULAMASI (25.12.2026) — öğretmen: uygulama «bu dönem destek verenlere» açık. uygulamaHak/{öğretmen} =
+       {bit, g}: hakkın bittiği an. Destek veren (kısmi dahil) ve referansla ödenmiş sayılan öğretmende yazılır, öbürlerinde
+       silinir; ödemeler yöneticinin defterinden. Uygulama ve Firestore kuralları (uygulamaCihaz) bu belgeye bakar. */
+    var _uhe = 0, UH_YAZILAN = 'kidefUygulamaHakYazilan', UH_SEBEP = { odeme: 1, kismi: 1, referans: 1 };
+    function uygulamaHakHesap(o, L, oz) {
+        if (!onayliMi(o)) return 0;
+        var b = {};
+        Object.keys(o).forEach(function (k) { b[k] = o[k]; });
+        b.destek = { odemeler: (L || []).filter(function (k) { return k.kim !== 'ogrenci'; }).map(kayitOdeme) };
+        var h = hakDurumu({ uid: o._id || o.uid, belge: b, bildirimler: [], ozet: oz });
+        return h.sinirsiz && UH_SEBEP[h.sebep] ? (+h.bit || 0) : 0;
+    }
+    function uygulamaHakEsitle(liste, K, oz, zorla) {
+        if (!yoneticiMi() || !db() || !liste || !K || !oz || (!zorla && Date.now() - _uhe < 20e3)) return Promise.resolve(0);
+        _uhe = Date.now();
+        var Y = {}, me = benUid(), kol = db().collection('uygulamaHak');
+        liste.forEach(function (o) {
+            var uid = o._id || o.uid;
+            if (uid) try { var b = uygulamaHakHesap(o, K[uid], oz); if (b) Y[uid] = b; } catch (e) { }
+        });
+        if (me) Y[me] = Date.UTC(2100, 0, 1);                                  /* yönetici: süresiz */
+        var c = null;
+        try { c = JSON.parse(localStorage.getItem(UH_YAZILAN) || 'null'); } catch (e) { c = null; }
+        var taze = !!(c && c.u === me && c.M && Date.now() - c.t < 24 * 3600e3);
+        var Mp = taze ? Promise.resolve(c.M) : kol.get().then(function (snap) {
+            var M = {};
+            snap.forEach(function (d) { M[d.id] = zamanMs((d.data() || {}).bit); });
+            return M;
+        });
+        return Mp.then(function (M) {
+            var is = [];
+            Object.keys(Y).forEach(function (u) {
+                if (M[u] === Y[u]) return;
+                is.push(kol.doc(u).set({ bit: new Date(Y[u]), g: sunucuZamani() }).then(function () { M[u] = Y[u]; return 1; }, function () { return 0; }));
+            });
+            Object.keys(M).forEach(function (u) {
+                if (!Y[u]) is.push(kol.doc(u).delete().then(function () { delete M[u]; return 1; }, function () { return 0; }));
+            });
+            return Promise.all(is).then(function (L) {
+                try { localStorage.setItem(UH_YAZILAN, JSON.stringify({ u: me, t: taze ? c.t : Date.now(), M: M })); } catch (e) { }
+                return L.reduce(function (a, b) { return a + b; }, 0);
+            });
+        }).catch(function (e) {
+            try { console.warn('uygulamaHak eşitlenemedi:', hataYaz(e)); } catch (z) { }
+            return 0;
+        });
+    }
     /* yönetici onay sorusu: bu destekle öğrencinin kapsamı (yüklüyse öbür onaylı destekleriyle) */
     function ogrOnayNotu(b) {
         var L = ((_kayitlar && _kayitlar[b.uid]) || []).filter(function (k) { return k.kim === 'ogrenci'; }).map(kayitOdeme)
@@ -4261,6 +4338,7 @@
         ogrKapsamHesap: ogrKapsamHesap, ogrIndirimOran: ogrIndirimOran, ogrIndirimBul: ogrIndirimBul,
         ogrDestekYaz: ogrDestekYaz, ogrDestekEsitle: ogrDestekEsitle,    /* 04.12.2026: 500 TL kademe, Mağaza indirimi, kural eki */
         engelOde: engelOde, ogtDurumHesap: ogtDurumHesap, ogtDurumEsitle: ogtDurumEsitle,     /* 04.12.2026: hesap koruma ve engel */
+        uygulamaHakHesap: uygulamaHakHesap, uygulamaHakEsitle: uygulamaHakEsitle,     /* 25.12.2026: bilgisayar uygulaması */
         donemKilitHesap: donemKilitHesap, donemKilitEsitle: donemKilitEsitle    /* 06.12.2026: sunucu kilidi */
     };
 
