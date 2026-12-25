@@ -47,8 +47,9 @@ jobs:
       - run: npx electron-builder --linux deb AppImage --x64 --publish never
       - name: Pardus 21 ve 23'ün temelinde (Debian 11, 12) kur ve aç
         run: |
-          for s in 11 12; do
+          for s in 12 bullseye-20210816; do      # Debian 11'in güvenlik deposu kapandı: ilk sürümü ana depoyla denenir
             docker run --rm -v "$PWD/cikti:/c" debian:$s bash -c '
+              sed -i /security/d /etc/apt/sources.list 2>/dev/null
               apt-get update -qq && apt-get install -y -qq xvfb xauth /c/kidef-arapca-linux.deb >/dev/null || exit 1
               (timeout 25 xvfb-run -a kidef-arapca --no-sandbox || true)
               find /root/.config -name kayit.bin | grep -q .' > cikti/kayit.txt 2>&1 || { echo "::error::Debian $s: uygulama açılmadı: $(tail -c 1500 cikti/kayit.txt | tr '\n' '|')"; exit 1; }
