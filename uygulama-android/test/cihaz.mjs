@@ -79,9 +79,13 @@ await adim('Site internet gelince kendiliğinden iner', async () => {
   for (let i = 0; i < 300; i++) { d = await js(DURUM); if (d.paketler[0].hazir || d.hata) break; if (i === 6) ekran('3-site-iniyor'); await bekle(1000); }
   return [d.paketler[0].hazir, `${Math.round((Date.now() - t) / 1000)} sn, ${Math.round(d.paketler[0].boyut / 1e6)} MB ${d.hata}`];
 });
-await adim('İndirilenler site içinde sekme olarak açılır', async () => {
+await adim('İndirme düğmesi sekme açmaz, menü yerinde açılır; geri tuşu kapatır', async () => {
+  const oncekiSekme = await js(`document.querySelectorAll('.ks-sekme').length`);
   await js(`(document.getElementById('login-modal') || { style: {} }).style.display = 'none', document.getElementById('kidef-indirme').click()`); await bekle(4000); ekran('4-indirilenler');
-  const v = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f ? f.contentDocument.querySelectorAll('.satir[data-paket]').length : 0; })()`); return [v === 22, v + ' satır'];
+  const v = await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); return f ? f.contentDocument.querySelectorAll('.satir[data-paket]').length : 0; })()`); const sekme = await js(`document.querySelectorAll('.ks-sekme').length`);
+  kabuk('input keyevent 4'); await bekle(1500); const kapandi = await js(`!document.getElementById('kidef-indirme-pano')`);
+  await js(`document.getElementById('kidef-indirme').click()`); await bekle(3000);
+  return [v === 22 && kapandi && sekme === oncekiSekme, `${v} satır, geri tuşu ${kapandi}, sekme ${oncekiSekme} -> ${sekme}`];
 });
 await adim('7. sınıfın kitabı tek başına iner, düğmede boyut, inerken yüzde ve hız görünür', async () => {
   await js(`(() => { const f = [...document.querySelectorAll('iframe')].find(x => x.src.includes('indirilenler')); f.contentDocument.querySelector('[data-grup="7"]').open = true; })()`); await bekle(500); ekran('4b-bolumler');

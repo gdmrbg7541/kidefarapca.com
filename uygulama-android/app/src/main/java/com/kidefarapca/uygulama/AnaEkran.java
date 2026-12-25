@@ -344,6 +344,11 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
         if (tamEkran != null) { tamEkranKapat(); return; }
+        if (pencereler.isEmpty() && web != null) {            // önce açık indirme menüsü ya da güncelleme penceresi kapanır (kopru.js)
+            web.evaluateJavascript("!!(window.__kidefGeri && __kidefGeri())", s -> { if (!"true".equals(s)) geri(); });
+        } else geri();
+    }
+    private void geri() {
         WebView w = pencereler.isEmpty() ? web : pencereler.peek();
         if (w != null && w.canGoBack()) w.goBack();
         else if (w != web) pencereKapat(w);

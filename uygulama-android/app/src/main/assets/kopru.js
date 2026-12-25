@@ -123,7 +123,7 @@
     Object.defineProperty(window, 'speechSynthesis', { value: S });
   }
 
-  /* --- sekme çubuğunda indirme göstergesi: ayarların solunda; basınca «İndirilenler» sekmesi --- */
+  /* --- sekme çubuğunda indirme göstergesi: ayarların solunda; basınca indirme sayfası ayar menüsü gibi yerinde açılır (Geylani, 25.12.2026) --- */
   if (!UST || location.pathname.indexOf('/__uygulama/') === 0) return;
   var OK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
   var dug = null, son = null;
@@ -132,7 +132,7 @@
     if (!m || !son) return;
     if (!dug || !dug.isConnected) {
       dug = document.createElement('button');
-      dug.type = 'button'; dug.className = 'ks-dug'; dug.id = 'kidef-indirme';
+      dug.type = 'button'; dug.className = 'ks-dug'; dug.id = 'kidef-indirme'; dug.setAttribute('aria-haspopup', 'dialog'); dug.setAttribute('aria-expanded', 'false');
       dug.addEventListener('click', function (e) { e.stopPropagation(); indirilenler(); });
       m.parentNode.insertBefore(dug, m);
     }
@@ -140,10 +140,29 @@
     if (dug.__ic !== ic) dug.innerHTML = dug.__ic = ic;
     dug.title = son.suren ? 'İndiriliyor ' + y : 'İndirilenler'; dug.setAttribute('aria-label', dug.title);
   }
+  var pano = null;
+  function panoKapat() { if (!pano) return; pano.remove(); pano = null; if (dug) dug.setAttribute('aria-expanded', 'false'); }
   function indirilenler() {
-    var a = '/__uygulama/indirilenler.html';
-    if (window.KidefSekme) window.KidefSekme.ac(a); else location.href = a;
+    if (pano) { panoKapat(); return; }
+    var k = dug && dug.isConnected ? dug.getBoundingClientRect() : { bottom: 0, right: innerWidth }, ust = Math.round(k.bottom + 8), f = document.createElement('iframe');
+    pano = document.createElement('div');
+    pano.id = 'kidef-indirme-pano'; pano.setAttribute('role', 'dialog'); pano.setAttribute('aria-label', 'İndirmeler');
+    pano.style.cssText = 'position:fixed;z-index:2147483000;box-sizing:border-box;top:' + ust + 'px;right:' + Math.round(Math.max(8, Math.min(innerWidth - k.right, innerWidth - 448))) + 'px;width:min(440px,calc(100vw - 16px));height:min(760px,calc(100vh - ' + (ust + 8) + 'px));overflow:hidden;border:1px solid #dfe6ee;border-radius:16px;background:#f6f8fb;display:flex;flex-direction:column;box-shadow:0 12px 36px rgba(18,32,64,.35)';
+    f.src = '/__uygulama/indirilenler.html'; f.title = 'İndirmeler'; f.style.cssText = 'flex:1;min-height:0;width:100%;border:0';
+    pano.innerHTML = '<div style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 18px;background:linear-gradient(135deg,#ffc107,#f39c12 45%,#ef5350);color:#122040;font:21px/1.2 Arakom,system-ui,sans-serif">İndirmeler<button type="button" aria-label="Kapat" style="width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.88);color:#122040;font:26px/1 Arakom,system-ui,sans-serif">×</button></div>';
+    pano.querySelector('button').addEventListener('click', panoKapat);
+    pano.appendChild(f); document.body.appendChild(pano);
+    if (dug) dug.setAttribute('aria-expanded', 'true');
   }
+  /* dışına basınca, sekme değişince ya da geri tuşuyla kapanır */
+  document.addEventListener('pointerdown', function (e) { if (pano && !pano.contains(e.target) && !(dug && dug.contains(e.target))) panoKapat(); }, true);
+  window.addEventListener('blur', function () { setTimeout(function () { var o = document.activeElement; if (pano && o && o.tagName === 'IFRAME' && !pano.contains(o)) panoKapat(); }, 0); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pano) { panoKapat(); if (dug) dug.focus(); } });
+  window.__kidefGeri = function () {
+    if (pencere) { pencere.shadowRoot.querySelector('dialog').close(); return true; }
+    if (pano) { panoKapat(); return true; }
+    return false;
+  };
   function yeniSite() {
     if (document.getElementById('kidef-yeni') || !document.body) return;
     var k = document.createElement('div');
