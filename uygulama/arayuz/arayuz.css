@@ -51,3 +51,14 @@ button.kisi:hover { border-color: #f39c12; background: #fff1e2; }
 .kisi b { font-size: 25px; font-weight: normal; }
 .satir .tik { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .tik input { width: 24px; height: 24px; accent-color: #16a085; }
+
+/* indirme menüsü: sınıf düzeyleri */
+.duzey { margin-bottom: 10px; border: 1px solid #dfe6ee; border-radius: 14px; background: #fff; }
+.duzey summary { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 12px 16px; cursor: pointer; border-radius: 14px; list-style: none; }
+.duzey summary:focus-visible { outline: 3px solid #e3a02a; outline-offset: 2px; }
+.duzey summary > span:last-child { flex: 1; }
+.duzey summary b, .duzey summary small { display: block; font-weight: normal; }
+.duzey summary::after { content: ''; width: 10px; height: 10px; margin-right: 6px; border: solid #16707a; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.duzey[open] summary::after { transform: rotate(-135deg); }
+.duzey .satir { margin: 0; border-width: 1px 0 0; border-radius: 0; background: none; }
+.duzeyUst { display: flex; justify-content: flex-end; padding: 0 16px 12px; }

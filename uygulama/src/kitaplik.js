@@ -9,7 +9,7 @@ const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const yauzl = require('yauzl');
 const yazl = require('yazl');
-const { SAHIP, YAN_ALANLAR } = require('./ayar');
+const { SAHIP, YAN_ALANLAR, MATERYAL_DEPOLARI } = require('./ayar');
 
 /* Git'in dosya özeti: ağaçtaki değerle karşılaştırılır. */
 async function gitOzeti(dosya) {
@@ -248,6 +248,7 @@ class Kitaplik {
     await zipAc(zip, (ad) => guvenli(gecici, ad), (n) => ilerle && ilerle(Math.min(1, n / toplam)));
     const K = new Map();
     for (const depo of depolar) {
+      if (MATERYAL_DEPOLARI.includes(depo) && !fs.existsSync(path.join(gecici, depo, 'kayit.json'))) continue;   // eski biçim paket: internet gelince iner
       const k = JSON.parse(await fsp.readFile(path.join(gecici, depo, 'kayit.json'), 'utf8'));
       await sirala(Object.entries(k.dosyalar), 8, async ([yol, ozet]) => {
         const o = await gitOzeti(guvenli(path.join(gecici, depo, 'dosya'), yol)).catch(() => '');
@@ -257,6 +258,7 @@ class Kitaplik {
     }
     for (const [depo, k] of K) {
       await this.sil(depo);
+      await fsp.mkdir(path.join(gecici, depo, 'dosya'), { recursive: true });
       await tasi(path.join(gecici, depo, 'dosya'), this._yer(depo));
       await this._kaydet(depo, k);
     }

@@ -116,6 +116,22 @@ test('site kopyası: çekirdek kendiliğinden, «her şey» istenirse; iptal ve 
   assert.equal(al('kitap/ses.mp3'), null); assert.equal(al('kidefarapca-materyal-9/sistem/a.js'), null); assert.equal(await al('').text(), 'ana2');
 });
 
+test('indirme menüsü: her bölüm ayrı iner ve ayrı silinir', async () => {
+  const s = new Sunucu(), u = await s.ana(), var_ = (yol) => !!siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + yol));
+  const Y = { k5: 'kitap/5-sinif-2026-2027/a.mp3', b5: 'dosyalar/bep/arapca-5-sinif-bep.pdf', e7: 'kitapetkinlikleri/7/unite_1/a.html', m10: 'kitapetkinlikleri/10/karekod/a.html', b10: 'dosyalar/10-sinif/a.pdf', dosya: 'dosyalar/zumre/a.pdf', temel: 'alfabe/ses/a.wav' };
+  s.dosyalar = { 'index.html': 'ana', '5-sinif-2026-2027/zemin/1.jpg': 'z', '8-sinif-2026-2027/zemin/1.jpg': 'z', ...Object.fromEntries(Object.values(Y).map((y) => [y, y])) };
+  await u.siteEsitle(true); for (const y of Object.values(Y)) assert.equal(var_(y), false, y);
+  await Promise.all([u.parcaKur(['k5'], true, 1e11), u.parcaKur(['b10', 'temel'], true, 1e11)]);
+  const hal = () => Object.entries(Y).filter(([, y]) => var_(y)).map(([p]) => p);
+  assert.deepEqual(hal(), ['k5', 'b10', 'temel']);
+  assert.equal(var_('kidefarapca-materyal-8/5-sinif-2026-2027/zemin/1.jpg'), true, '5. sınıfın sayfa resimleri'); assert.equal(var_('kidefarapca-materyal-8/8-sinif-2026-2027/zemin/1.jpg'), false);
+  const yuklu = () => { const o = u.ozet().parcalar; return [...o.siniflar.flatMap((x) => x.L), ...o.genel].filter((x) => x.hal === 'yuklu').map((x) => x.p); };
+  assert.deepEqual(yuklu(), ['k5', 'b10', 'temel']);
+  await u.parcaKur(['k5'], false); assert.deepEqual(hal(), ['b10', 'temel']); assert.equal(var_('kidefarapca-materyal-8/5-sinif-2026-2027/zemin/1.jpg'), false);
+  await u.siteTamKur(true, 1e11); assert.equal(hal().length, 7); await u.parcaKur(['e7'], false); assert.equal(hal().includes('e7'), false); assert.equal(hal().length, 6); assert.equal(u.ozet().siteTam, false);
+  await assert.rejects(u.parcaKur(['k5'], true, 1e6), /yer yetmiyor/); await assert.rejects(u.parcaKur(['x'], true, 1e11), /bulunamadı/);
+});
+
 test('destek yoksa ana bilgisayar kurulamaz', async () => {
   const s = new Sunucu(), u = s.bilgisayar('ev');
   delete s.hak.ali;
