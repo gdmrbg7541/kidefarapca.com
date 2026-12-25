@@ -562,16 +562,25 @@
 
   /* ------------------------------------------------------ hazır gruplar */
   function kullanici() { try { var u = window.firebase && firebase.auth && firebase.auth().currentUser; return u && !u.isAnonymous ? u : null; } catch (e) { return null; } }
+  /* Hesabın rolü; daha gelmediyse ''. Sayfa açılırken appState'te hesabınki değil 'guest' ya da misafir kabuğunun 'student'ı durur: rol
+     sayılmaz, bu cihazdaki son bilgiye bakılır. (25.12.2026: «guest» öğretmen değil sanılınca yenilemede açık sabit sekmeler kapanıyordu.) */
+  function rolu(u) {
+    var r = '', o = null;
+    try { if (typeof appState !== 'undefined' && appState && appState.currentUser !== 'Misafir Öğrenci') r = appState.userRole || ''; } catch (e) { }
+    if (r && r !== 'guest') return r;
+    try { o = window.KidefRol && KidefRol.onbellekOku ? KidefRol.onbellekOku(u.uid) : null; } catch (e) { }
+    if (o && o.rol && o.rol !== 'guest') return o.rol;
+    o = yerelAl('kidefDestekDurum');
+    return o && o.uid === u.uid && o.rol && o.rol !== 'guest' ? o.rol : '';
+  }
   function ogrenciMi() {
-    try { if (typeof appState !== 'undefined' && appState && appState.userRole === 'student') return true; } catch (e) { }
-    var d = yerelAl('kidefDestekDurum'), u = kullanici();
-    return !!(d && d.rol === 'student' && u && d.uid === u.uid);
+    var u = kullanici();
+    if (u) return rolu(u) === 'student';
+    try { return typeof appState !== 'undefined' && !!appState && appState.userRole === 'student'; } catch (e) { return false; }
   }
   function ogretmenMi() {
-    var u = kullanici(), r = '', d = yerelAl('kidefDestekDurum');
+    var u = kullanici(), r = u ? rolu(u) : '';
     if (!u) return false;
-    try { r = (typeof appState !== 'undefined' && appState && appState.userRole) || ''; } catch (e) { }
-    if (!r && d && d.uid === u.uid) r = d.rol || '';
     return r ? r === 'teacher' || r === 'admin' : null;                    /* null: rol henüz gelmedi */
   }
   function grupTemiz(l) {
@@ -1047,6 +1056,7 @@
     return /(\/|\.html?)$/i.test(y) || !/\.[a-z0-9]{2,5}$/i.test(y) ? a : '';
   }
   function kaydet() {
+    if (window.__kidefKabuk) return;                  /* sekmeler yeni sayfaya geçti: boşalan eski sayfa kaydı ezmesin */
     try {
       sessionStorage.setItem('kidefSekmeler', JSON.stringify({ a: ETKIN, l: SK.slice(1).map(function (t) { return { id: t.id, u: t.u, ad: t.ad, isim: t.isim || '', p: t.p || '', acik: t.acik ? 1 : 0, snf: t.snf ? 1 : 0, snfK: t.snfK || '', snfAd: t.snfAd || '', dsnf: t.dsnf || '', bag: t.bag || '', krn: t.krn || 0, son: t.son || 0 }; }) }));
     } catch (e) { }
@@ -1647,7 +1657,7 @@
       if (KABUKTA) history.replaceState(history.state, '', location.pathname + location.hash);
       if ((nt === 'reload' || nt === 'back_forward') && k && k.l && k.l.length) {
         ITILDI = !!(history.state && history.state.kidefSekme);
-        k.l.slice(0, EN_COK - 1).forEach(function (x) { var u = siteAdresi(x.u); if (u) SK.push({ id: String(x.id), u: u, ad: String(x.ad || ''), isim: x.isim || '', p: siteAdresi(x.p || '') || '', acik: x.acik, snf: x.snf, snfK: x.snfK || '', snfAd: x.snfAd || '', krn: +x.krn || 0, dsnf: x.dsnf || '', bag: x.bag || '', acan: x.snf ? '' : 'ana', f: null, son: +x.son || 0 }); });
+        k.l.slice(0, EN_COK + SABIT_EN + 10).forEach(function (x) { var u = siteAdresi(x.u); if (u) SK.push({ id: String(x.id), u: u, ad: String(x.ad || ''), isim: x.isim || '', p: siteAdresi(x.p || '') || '', acik: x.acik, snf: x.snf, snfK: x.snfK || '', snfAd: x.snfAd || '', krn: +x.krn || 0, dsnf: x.dsnf || '', bag: x.bag || '', acan: x.snf ? '' : 'ana', f: null, son: +x.son || 0 }); });
         if (k.a !== 'ana' && bul(k.a)) sec(k.a);
       }
     } catch (e) { }
