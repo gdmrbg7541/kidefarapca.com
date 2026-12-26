@@ -1638,7 +1638,7 @@
    Telefonda (dar ya da yatay-alçak ekran: kitapyan.js «genis» değilse) html'e «mobil» sınıfı konur:
      · üst çubuk: kitap adı · İçindekiler · Ders · Menü (≡)
      · Menü → çekmece, iki akordiyon bölümü: «Araçlar» (bütün araç düğmeleri, yazılı) ve
-       «Ünite ve sayfa» (ünite düğmeleri, sayfaya git); biri açılınca öbürü kapanır
+       «Sayfaya git» (ünite düğmeleri, sayfaya git); biri açılınca öbürü kapanır
      · alt çubuk tek sıra: sayfa · kaydıraç · ileri / geri
    Düğmeler taşınır, kopyalanmaz (dinleyicileri yerinde); geniş ekrana dönünce eski yerlerine gider.
    Sonradan eklenen düğmeler (Ders, Kalem, Basit mod…) .araclar'a girdiği için çekmecede kendiliğinden görünür.
@@ -1735,7 +1735,7 @@
     dugme.innerHTML = IK.menu + '<span>Menü</span>';
     var cek = document.createElement('div'); cek.className = 'mm-cekmece'; cek.setAttribute('role', 'dialog'); cek.setAttribute('aria-label', 'Menü');
     cek.appendChild(bolum('arac', 'Araçlar', IK.arac));
-    cek.appendChild(bolum('gez', 'Ünite ve sayfa', IK.gez));
+    cek.appendChild(bolum('gez', 'Sayfaya git', IK.gez));
     var ort = document.createElement('div'); ort.className = 'mm-ort';
     ust.appendChild(hizli); donKur(ust); ust.appendChild(dugme); ust.appendChild(cek);
     document.body.appendChild(ort);
@@ -1745,7 +1745,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && H.classList.contains('mm-acik')) cekmece(false); });
     /* araç seçilince çekmece kapansın (yakınlaştırma ± açık kalır) */
     cek.addEventListener('click', function (e) {
-      var b = e.target.closest('.tus, .kz-uniteler button, .git-tus');
+      var b = e.target.closest('.tus, .git-tus');
       if (!b || b.classList.contains('mm-dugme') || b.closest('.yan-zoom')) return;
       setTimeout(function () { cekmece(false); }, 60);
     });
@@ -1754,7 +1754,7 @@
     return true;
   }
   /* taşınacaklar: [seçici, hedef] — hedef: 'hizli' | 'arac' | 'gez' */
-  var TASI = [['#tIcindekiler', 'hizli'], ['.araclar', 'arac'], ['.kz-uniteler', 'gez'], ['.git', 'gez']];
+  var TASI = [['#tIcindekiler', 'hizli'], ['.araclar', 'arac'], ['.git', 'gez']];
   function govde(ad) { return M.cek.querySelector('.mm-bolum[data-b="' + ad + '"] .mm-govde'); }
   function yerlestir() {
     if (!M) return;
@@ -1781,7 +1781,7 @@
       if (!t) return;
       var s = document.createElement('span'); s.className = 'mm-et'; s.textContent = t.length > 18 ? t.slice(0, 17) + '…' : t; b.appendChild(s);
     });
-    /* «Ünite ve sayfa» boşsa bölüm görünmesin */
+    /* «Sayfaya git» boşsa bölüm görünmesin */
     var g = govde('gez'); g.parentNode.hidden = !g.children.length;
   }
   function uygula(genis) {
@@ -1892,7 +1892,7 @@
       if (H.classList.contains('dar') && !e.target.closest('button, a, input, .kz-cubuk')) gecAc();
     });
     ust.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('.tus, .kz-uniteler button, .git-tus');
+      var b = e.target.closest && e.target.closest('.tus, .git-tus');
       if (!b || !H.classList.contains('yan-gecici') || b.id === 'tKalem' || b.closest('.yan-zoom')) return;
       if (!ustte) sonra(250);
     });
