@@ -274,7 +274,7 @@ test('ağ yavaşken kitabın betiği düşmez, eski kopya yeni sayfaya karışma
   const s = new Sunucu(), u = await s.ana(), sira = []; s.dosyalar = { 'a.html': '1', 'b.js': '2', 'c.css': '3' };
   const eski = fs.promises.rename; fs.promises.rename = async (a, b) => { if (/\.(html|js|css)$/.test(b)) sira.push(path.basename(b)); return eski(a, b); };
   try { await u.siteEsitle(true); } finally { fs.promises.rename = eski; }
-  assert.deepEqual(sira, ['b.js', 'c.css', 'a.html']);
+  assert.equal(sira.length, 3); assert.equal(sira[2], 'a.html', 'sayfa en son');   // öbürleri koşut indiği için sıraları değişir
 });
 
 test('sınıf açılışı internet beklemez: kitaplıklar kopyadan, damgası tutan betik sayfa belleğinden', async () => {
