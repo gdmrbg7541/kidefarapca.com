@@ -826,7 +826,8 @@ function cikisYap() {
     window._llLoadedUid = null; // Listelerim'i yeni oturumda tazele
     localStorage.removeItem('mockSession');
     if (isFirebaseReady) {
-        firebase.auth().signOut().then(() => {
+        /* bu telefon hesabın bildirimlerinden çıkar (sistem/bildirim.js) */
+        (window.KidefBildirim ? KidefBildirim.cikis() : Promise.resolve()).then(() => firebase.auth().signOut()).then(() => {
             initAppAsGuest();
         }).catch((error) => { console.error("Çıkış hatası:", error); });
     } else {

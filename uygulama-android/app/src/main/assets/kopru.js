@@ -11,8 +11,14 @@
   window.KidefAndroid = { yolla: yolla, dinle: function (f) { dinleyen.push(f); yolla({ t: 'dinle' }); } };
 
   /* --- site uygulamada olduğunu bilsin; kişisel cihazda ayda bir giriş yeter (hesap/oturumguvenlik.js) --- */
+  /* bildirimler (sistem/bildirim.js kullanır): yalnız kişisel telefon ve tablette, akıllı tahtada yok */
+  var haber = D.kisisel ? Object.freeze({
+    dinle: function (f) { dinleyen.push(function (o) { if (o.t === 'bildirim') f(o); }); yolla({ t: 'bildirim' }); },
+    izin: function (ilk) { yolla({ t: 'bildirimIzin', ilk: !!ilk }); },
+    acildi: function () { yolla({ t: 'bildirimAcildi' }); }
+  }) : null;
   if (UST) {
-    Object.defineProperty(window, 'KIDEF_UYGULAMA', { value: Object.freeze({ tur: 'ana', girisli: !!D.kisisel, android: true, uygulamaAc: function () { indirilenler(); },
+    Object.defineProperty(window, 'KIDEF_UYGULAMA', { value: Object.freeze({ tur: 'ana', girisli: !!D.kisisel, android: true, bildirim: haber, uygulamaAc: function () { indirilenler(); },
       simge: function () { return D.simge; },
       simgeSec: function (ad) { D.simge = ad; yolla({ t: 'simge', ad: ad }); return Promise.resolve({ mesaj: 'Simge seçildi. Uygulamadan çıkınca ana ekranda değişir.' }); } }) });
     try { sessionStorage.setItem('kidefVitrin', '1'); } catch (e) { }

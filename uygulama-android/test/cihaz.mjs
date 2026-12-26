@@ -162,8 +162,23 @@ await adim('Seçilen simge ana ekrana geçer, uygulama yine açılır', async ()
   ekran('10-simge'); kabuk(`am start -W -n ${sonra}`); await bekle(3000); await baglan();
   return [/Simge_kapi$/.test(once) && /Simge_dad$/.test(sonra) && !!kabuk(`pidof ${PAKET}`).trim(), `${once} > ${sonra}`];
 });
+await adim('Bildirim ekran kapalıyken sesli gelir, dokununca uygulama açılır', async () => {
+  if (+api >= 33) kabuk(`pm grant ${PAKET} android.permission.POST_NOTIFICATIONS`);
+  kapat(); ac('--es deneme_rol admin --es deneme_bildirim kayit'); await baglan(); await olana(`document.readyState === 'complete'`, 15); kabuk('input keyevent 223'); await bekle(22000);
+  const uyku = /mWakefulness=(\w+)/.exec(kabuk('dumpsys power'))[1];
+  const v = kabuk('dumpsys notification --noredact').split('NotificationRecord(').find((x) => x.includes(`pkg=${PAKET}`)) || '';
+  const onem = /importance=(\d)/.exec(v)?.[1], ses = /mSound=(\S+)/.exec(v)?.[1];
+  kabuk('input keyevent 224; wm dismiss-keyguard'); await bekle(2000); kabuk('input keyevent 3; cmd statusbar expand-notifications'); await bekle(3000); ekran('9-bildirim');
+  const m = /text="Yeni öğretmen kaydı"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(kabuk('uiautomator dump /sdcard/e.xml >/dev/null; cat /sdcard/e.xml'));
+  if (m) kabuk(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
+  await bekle(4000); await baglan(); await olana(`!!(window.KIDEF_UYGULAMA && KIDEF_UYGULAMA.bildirim)`, 60);
+  const d = await js(`new Promise((r) => KIDEF_UYGULAMA.bildirim.dinle((o) => r(JSON.stringify({ ac: o.ac, izin: o.izin, no: !!o.no }))))`);
+  const on = kabuk('dumpsys activity activities | grep -i "ResumedActivity"');
+  return [uyku !== 'Awake' && onem === '4' && !!ses && ses !== 'null' && !!m && on.includes(PAKET) && d === '{"ac":"kayit","izin":true,"no":true}', `${uyku} | önem ${onem} | ses ${ses} | ${m ? 'dokunuldu' : 'bildirim ekranda yok'} | ${d} | ${on}`];
+});
 await adim('Geri tuşu uygulamayı kapatmaz', async () => { kabuk('input keyevent 4; input keyevent 4; input keyevent 4'); await bekle(1500); return [!!kabuk(`pidof ${PAKET}`).trim()]; });
-await adim('Uygulama donmadı', async () => { const v = adb('logcat', '-d', '-b', 'events', '-s', 'am_anr'); return [!v.includes(PAKET), v.slice(-600)]; });
+await adim('Uygulama donmadı', async () => { const v = adb('logcat', '-d', '-b', 'events', '-s', 'am_anr'), donuk = v.includes(PAKET);
+  if (donuk) console.log('ANR ana iş parçacığı:\n' + (kabuk('dumpsys dropbox --print data_app_anr | grep -A45 \'^"main"\' | head -120') || '-')); return [!donuk, v.slice(-600)]; });
 await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
 await adim('Uygulamanın yeni sürümü basmadan inmez; basınca iner ve kurulur', async () => {
   const D = fs.readFileSync(apk), sha256 = createHash('sha256').update(D).digest('hex'); let inen = 0;

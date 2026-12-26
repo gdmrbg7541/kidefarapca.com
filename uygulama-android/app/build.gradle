@@ -12,8 +12,8 @@ android {
         applicationId 'com.kidefarapca.uygulama'
         minSdk 24
         targetSdk 36
-        versionCode 5              // her yayında bir artar; kurulu uygulama buna bakıp kendini günceller
-        versionName '0.5.0'
+        versionCode 6              // her yayında bir artar; kurulu uygulama buna bakıp kendini günceller
+        versionName '0.6.0'
     }
     signingConfigs {
         if (imza.dosya) yayin {
@@ -38,6 +38,7 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.google.firebase:firebase-messaging:25.0.1'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20250517'
 }

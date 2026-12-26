@@ -84,6 +84,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- bildirim (Bildirim.java): adres yalnız giriş yapılmış kişisel cihazda istenir -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <service android:name=".BildirimServisi" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
         <service android:name=".IndirmeServisi" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".GuncellemeIsi" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".Surum$Sonuc" android:exported="false" />

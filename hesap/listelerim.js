@@ -7557,6 +7557,11 @@ function duyuruAlicilar(kapsam) {
     return cikti;
 }
 
+/* hesabıyla bağlı alıcılar: telefonlarına bildirim gider (functions/bildirim.js) */
+function duyuruUidler(alicilar) {
+    return [...new Set(alicilar.map(a => (data.levels[a.lId].classes[a.cId].students[a.si] || {}).hesapUid).filter(Boolean))].slice(0, 400);
+}
+
 function duyuruEtiket(kapsam) {
     if (kapsam.tur === 'tum') return 'Tüm seviyeler — bütün sınıflarım';
     const lvl = data.levels[kapsam.lId];
@@ -7687,6 +7692,7 @@ function duyuruGonder() {
                 baslik: kayit.baslik,
                 metin: kayit.metin,
                 hedefSayi: alicilar.length,
+                uids: duyuruUidler(alicilar),
                 olusturma: firebase.firestore.FieldValue.serverTimestamp()
             }).catch(e => console.warn('Duyuru bulut kaydı yapılamadı:', e));
         }
@@ -8368,6 +8374,7 @@ function imTopluGonder() {
                 ogretmenUid: firebase.auth().currentUser.uid,
                 mesajId: kayit.id, etiket: kayit.etiket, baslik: kayit.baslik, metin: kayit.metin,
                 hedefSayi: alicilar.length,
+                uids: duyuruUidler(alicilar),
                 olusturma: firebase.firestore.FieldValue.serverTimestamp()
             }).catch(e => console.warn('Toplu mesaj bulut kaydı yapılamadı:', e));
         }

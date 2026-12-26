@@ -37,7 +37,7 @@ import java.util.concurrent.Executors;
 /** Uygulamanın ortak durumu: giriş kaydı, indirilen paketler, süren indirme. */
 public class Kidef extends Application {
     static final String TAG = "Kidef", SITE = "https://kidefarapca.com/";
-    interface Dinleyici { void durumDegisti(); void siteYenilendi(); }
+    interface Dinleyici { void durumDegisti(); void siteYenilendi(); default void bildirimDegisti() { } }
 
     static Kidef uyg;
     Depo depo;
@@ -115,6 +115,7 @@ public class Kidef extends Application {
     void cikti() {
         if (!kayit.contains("uid") || BuildConfig.DEBUG && "deneme".equals(kayit.getString("uid", ""))) return;
         kayit.edit().remove("uid").remove("rol").remove("hakBit").remove("giris").apply();
+        Bildirim.topla(this);
         haber();
     }
 

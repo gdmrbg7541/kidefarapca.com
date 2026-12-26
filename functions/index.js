@@ -428,3 +428,9 @@ exports.sfu = onCall({ secrets: [CF_SFU_APP_ID, CF_SFU_APP_SECRET] }, async (ist
   if (!r.ok) throw new HttpsError('internal', 'Cloudflare SFU: HTTP ' + r.status + (j && j.errorDescription ? ' — ' + j.errorDescription : ''));
   return j;
 });
+
+
+/* TELEFONA BİLDİRİM (27.12.2026): açıklaması ve işlevleri bildirim.js'te. Yükleme, öbür işlevlere dokunmadan:
+     firebase deploy --only $(node functions/bildirim-yukle.js)  */
+const { _ic, ...bildirimIslevleri } = require('./bildirim');
+Object.assign(exports, bildirimIslevleri);
