@@ -898,6 +898,7 @@
       if (ip) m.ip = ip;
       var ds = dsAnlik();                                        /* + ders modu (12. bölüm) */
       if (ds) m.ds = ds;
+      m.pn = pnAnlik();                                          /* + pencereler ve mod */
       return m;
     }
     /* lider: değişim bitince (en çok 90 ms'de bir) yazar */
@@ -915,6 +916,7 @@
     /* izleyen: liderin görünümü */
     function tkGelen(m) {
       if (m && m.t === 'ds') { TK.canli = true; dsGelen(m); return; }                                     /* ders modu (12. bölüm) */
+      if (m && m.t === 'pn') { TK.canli = true; pnGelen(m); return; }                                     /* pencereler ve mod (PENCERELER BİRLİKTE) */
       if (m && m.t === 'dk') { TK.canli = true; dkGelen(m); return; }                                     /* dokunma alanları (15. bölüm) */
       if (m && m.t === 'ip') { TK.canli = true; ipGelen(m); return; }                                     /* ayraç ipi (11. bölüm) */
       if (m && typeof m.t === 'string' && m.t.charAt(0) === 'k') { TK.canli = true; kkGelen(m); return; }   /* kalem (8. bölüm) */
@@ -922,6 +924,7 @@
       TK.canli = true;
       if (m.t === 'h' && m.k) kkGelen({ t: 'kb', bk: m.k.bk, L: m.k.L });
       if (m.t === 'h' && m.ip) ipGelen(m.ip);
+      if (m.t === 'h' && m.pn) pnGelen(m.pn);                     /* pencereler ve mod: ders adımından önce (adımlar moda göre) */
       if (m.t === 'h') dsGelen(m.ds || { a: 0 });                /* ders modu: liderde açıksa aynı adım, yoksa kapat */
       kkKipEsitle(m);
       TK.son = '';
@@ -2931,6 +2934,7 @@
     /* izleyen: kalem kumandada açıksa burada da açık (kumandanın görünüm iletisindeki kl) */
     function kkKipEsitle(m) {
       if (!KK || !m || tkLider()) return;
+      if (PN && PN.g && PN.g.kp != null) return;                 /* kalem / araçlar / klavye ayrımı pencere iletisinden (PENCERELER BİRLİKTE) */
       if (!!m.kl !== KK.acik) { if (m.kl) kkAc(); else kkKapat(); }
     }
     /* rol değişince (tahta liderliği aldı ya da bıraktı) doğru yazı görünsün */
@@ -5110,13 +5114,13 @@
     var SUNUM_TA = 'kitap_sunumAyar', SUNUM_TV = { cv: 'tur' };
     function sunumTercih() {
       var a = {}, k; for (k in SUNUM_TV) a[k] = SUNUM_TV[k];
-      try { var t = JSON.parse(localStorage.getItem(SUNUM_TA) || '{}'); for (k in t) if (k in a) a[k] = t[k]; } catch (e) { }
+      try { var t = (BASIT_UZ && BASIT_UZ.sa) || JSON.parse(localStorage.getItem(SUNUM_TA) || '{}'); for (k in t) if (k in a) a[k] = t[k]; } catch (e) { }
       return a;
     }
     kok.KitapSunumAyar = {
       oku: function () { return sunumTercih(); },
       yaz: function (k, v) {
-        if (k in SUNUM_TV) { var a = sunumTercih(); a[k] = v; try { localStorage.setItem(SUNUM_TA, JSON.stringify(a)); } catch (e) { } }
+        if (k in SUNUM_TV) { var a = sunumTercih(); a[k] = v; if (BASIT_UZ) BASIT_UZ.sa = a; try { localStorage.setItem(SUNUM_TA, JSON.stringify(a)); } catch (e) { } }
         try { if (DS.aktif) { dsTemizle(); var L = dsAdimlar(DS.s); dsOrtuleriKur(DS.s, L); dsAdimaGit(DS.i, true); } } catch (e) { }
         return sunumTercih();
       }
@@ -6970,16 +6974,18 @@
       try { if (v) localStorage.setItem(BASIT_AN, v); else v = localStorage.getItem(BASIT_AN) || ''; } catch (e) { }
       return v === 'basit' || v === 'sunum' ? v : '';
     })();
+    var BASIT_UZ = null;                                              /* PENCERELER BİRLİKTE (26.12.2026): izlenen cihazın modu ve mod ayarları {m, ba, sa} */
+    function basitSecim() { return BASIT_UZ ? BASIT_UZ.m : BASIT_URL; }
     var BASIT_GEC = null;                                             /* CEVAPLARA BAK (16.12.2026): {s, a, i0, taban} — bu sayfa geçici olarak sunum adımlarıyla */
     var BASIT_ADIM = { eb: 1, yakin: 1, ortu: 1, kaynak: 1 };         /* basit sayfada kalan adımlar · SES BASİTTE DE (16.12.2026) — öğretmen: «basit modlarda ses dosyaları açılmalı»: etkinliğin sesi / kaynağı açılır (kısım vurgusu yine yok: basitKisim) */
     function basitAdim(a) { return !!(a && BASIT_ADIM[a.t]); }
     function basitAyar() {
-      if (BASIT_URL === 'sunum') return null;
+      if (basitSecim() === 'sunum') return null;
       var b = null;
       try { var d = kok.KITAP_DERS; if (d && d.basit && typeof d.basit === 'object') b = d.basit; } catch (e) { }
       if (!b) { try { var v = icVeri(); if (v && v.basit && typeof v.basit === 'object') b = v.basit; } catch (e) { } }
-      if (b && (b.acik || BASIT_URL === 'basit')) return b;
-      return BASIT_URL === 'basit' ? { acik: 1, hazir: (b && b.hazir) || [] } : null;
+      if (b && (b.acik || basitSecim() === 'basit')) return b;
+      return basitSecim() === 'basit' ? { acik: 1, hazir: (b && b.hazir) || [] } : null;
     }
     function basitAcik() { return !!basitAyar(); }
     function basitSayfa(s) {                                          /* basit modda ve bu sayfa «hazır» değil */
@@ -7047,12 +7053,13 @@
     var BASIT_TA = 'kitap_basitAyar', BASIT_TV = { yon: 'odak', gizle: 1, dokun: 1, elle: 0, cv: 'yok' };   /* cv: MOD AYARLARI (21.12.2026) yok | son */
     function basitTercih() {
       var a = {}, k; for (k in BASIT_TV) a[k] = BASIT_TV[k];
-      try { var t = JSON.parse(localStorage.getItem(BASIT_TA) || '{}'); for (k in t) if (k in a) a[k] = t[k]; } catch (e) { }
+      try { var t = (BASIT_UZ && BASIT_UZ.ba) || JSON.parse(localStorage.getItem(BASIT_TA) || '{}'); for (k in t) if (k in a) a[k] = t[k]; } catch (e) { }
       if (['odak', 'yaklas', 'yok'].indexOf(a.yon) < 0) a.yon = 'odak';
       return a;
     }
     function basitTercihYaz(k, v) {
       var a = basitTercih(); a[k] = v;
+      if (BASIT_UZ) BASIT_UZ.ba = a;
       try { localStorage.setItem(BASIT_TA, JSON.stringify(a)); } catch (e) { }
       basitTercihUygula();
     }
@@ -8490,21 +8497,113 @@
       dsGeri(); return true;
     };
     /* ---------- tahta ---------- */
-    function dsAnlik() { return DS.aktif ? { a: 1, s: DS.s, i: DS.i, m: DS.m } : null; }
+    function dsGc() { return BASIT_GEC && BASIT_GEC.s === DS.s ? (BASIT_GEC.son ? 2 : 1) : 0; }   /* basitte «Sunum» / etkinlik sonu cevapları: adımlar tam liste */
+    function dsAnlik() { return DS.aktif ? { a: 1, s: DS.s, i: DS.i, m: DS.m, gc: dsGc() } : null; }
     function dsGonder() {
       if (!TK || !TK.k || !tkLider()) return;
-      try { TK.k.gonder(DS.aktif ? { t: 'ds', a: 1, s: DS.s, i: DS.i, m: DS.m } : { t: 'ds', a: 0 }); } catch (e) { }
+      try { TK.k.gonder(DS.aktif ? { t: 'ds', a: 1, s: DS.s, i: DS.i, m: DS.m, gc: dsGc() } : { t: 'ds', a: 0 }); } catch (e) { }
     }
     function dsGelen(m) {
       if (!m || tkLider()) return;
       if (!m.a) { DS.bekleyen = null; if (DS.aktif) dsKapat(false); return; }
       if (!dsVeri()) { DS.bekleyen = m; dsYukle(); return; }      /* ders.js henüz yok: yüklenince uygula */
       var s = +m.s || 0, i = m.i == null ? -1 : +m.i, mm = m.m == null ? Infinity : +m.m;   /* m'siz (eski) lider: işaretler hep açık */
+      var gc = +m.gc || 0, gd = false;                             /* basit sayfada «Sunum»: burada da tam adımlar; dönünce açılan cevaplar silinir */
+      if (gc !== (BASIT_GEC && BASIT_GEC.s === s ? (BASIT_GEC.son ? 2 : 1) : 0)) {
+        gd = DS.aktif && DS.s === s;
+        if (gd) dsTemizle();
+        if (BASIT_GEC) basitGecBitir();
+        if (gc) {
+          var KO = dsKlOku();
+          BASIT_GEC = { s: s, yeni: [] }; if (gc === 2) BASIT_GEC.son = 1;
+          dsAdimlar(s).forEach(function (a, q) { if (a.t === 'cevap' && !KO[s + ':' + q]) BASIT_GEC.yeni.push(s + ':' + q); });
+        }
+      }
       if (!dsAdimlar(s).length) s = 0;                          /* liderde adımsız sayfa: çubuk gizli */
       if (!DS.aktif) { DS.aktif = true; dsBarKur(); dsSayfaKur(s, i, false, mm); dsTusGuncelle(); return; }
-      if (DS.s !== s) { dsSayfaKur(s, i, false, mm); return; }
+      if (DS.s !== s || gd) { dsSayfaKur(s, i, false, mm); return; }
       if (s && i === DS.i && i >= 0 && i < dsAdimlar(s).length) { dsIsaretAdim(mm, false); return; }   /* aynı adım: yalnız işaret */
       if (s) dsAdimaGit(i, false, mm); else dsBarYaz();
+    }
+    /* --------------------------------------------------------------
+       PENCERELER BİRLİKTE (26.12.2026) — öğretmen: «telefonu kumanda olarak yansıttık bir tahtaya; flipbook açtığımız zaman ders modu,
+       basit mod çıkıyor ya, onu kapattığımızda telefonda veya bilgisayarda çıktığında o kapatılmıyor».
+       Kendiliğinden açılan pencereler (Kitabı tanıyın, Kitap modu) her cihazda kendi seçimine göre ayrı zamanda çıkıyordu; kabuğun
+       yinelediği tık öbür cihazda karşılığını bulamıyordu. Artık kullanılan cihaz (lider) açık pencerelerini, modunu ve mod ayarlarını
+       kanaldan yazar (t:'pn'): izleyen bu iki pencereyi onunla açar ve kapatır; liderde kapalı olan öbür pencereleri de kapatır.
+       İzlerken pencere kendiliğinden açılmaz ve bu cihazın kendi modu / ayarı değişmez (BASIT_UZ).
+       ileti: tn = tanıtım sahnesi (-1 kapalı), md = mod penceresi (0 | 1 | 2: ilk soru), sc = bu kitapta seçilmiş mod, ak = «Bir daha
+       açılmasın», w = açık öbür pencereler, kp = kalem şeridi (k | a | y; '' kapalı), ms = {m, ba, sa} mod ve ayarları.
+       -------------------------------------------------------------- */
+    var PN = { son: '', g: null, z: 0, imza: '', bek: {}, canli: false };
+    var PN_PEN = [                                                     /* [seçici, kapatma düğmesi (pencerenin içinde), dışarıdaysa kapsayıcı] */
+      ['.panel.acik[id]', '[data-kapat], [data-hb-kapat], .kapat'], ['.ks-panel', '.ks-kapat'], ['#mcTablo', '.mt-kapat'], ['#mcCicek', '.mc-kapat'],
+      ['#mdVideo:not([hidden])', '.md-v-x'], ['#mdYv:not([hidden])', '.md-yv-x'], ['.ks-hzp:not([hidden])', '.ks-hzd', 1], ['html.mm-acik .mm-cekmece', '.mm-cbas button']
+    ];
+    function pnAciklar() {
+      var L = [];
+      PN_PEN.forEach(function (p) {
+        [].forEach.call(document.querySelectorAll(p[0]), function (e) { L.push({ k: p[0].charAt(1) === 'p' ? '#' + e.id : p[0], e: e, p: p }); });
+      });
+      return L;
+    }
+    function pnAnlik() {
+      var T = kok.KitapTanitim, M = kok.KitapModPen, w = {};
+      pnAciklar().forEach(function (x) { w[x.k] = 1; });
+      return {
+        tn: T && T.sahne ? T.sahne() : -1, md: M ? M.acik() : 0, sc: M ? M.secili() : '', ak: T && T.acma && T.acma() ? 1 : 0, w: Object.keys(w).join('|'),
+        kp: !KK.acik ? '' : KK.klavyeKip ? 'y' : KK.aracKip ? 'a' : 'k', ms: { m: basitSecim(), ba: basitTercih(), sa: sunumTercih() }
+      };
+    }
+    function pnModUygula(ms) {
+      if (!ms || typeof ms !== 'object') return;
+      var once = JSON.stringify([basitAcik(), basitTercih(), sunumTercih()]);
+      BASIT_UZ = { m: ms.m === 'basit' || ms.m === 'sunum' ? ms.m : '', ba: ms.ba || {}, sa: ms.sa || {} };
+      if (once === JSON.stringify([basitAcik(), basitTercih(), sunumTercih()])) return;
+      try { basitTercihUygula(); dsTusGuncelle(); if (DS.aktif && DS.s) dsSayfaKur(DS.s, DS.i, false, DS.m); } catch (e) { }
+    }
+    function pnGelen(m) {
+      if (!m || tkLider()) return;
+      PN.g = m; PN.canli = true;
+      pnModUygula(m.ms);
+      pnUygula();
+    }
+    function pnUygula() {                                              /* izleyen: liderin pencereleri */
+      var m = PN.g, T = kok.KitapTanitim, M = kok.KitapModPen; if (!m) return;
+      try { if (T && T.uygula) T.uygula(m.tn == null ? -1 : +m.tn, +m.ak || 0); } catch (e) { }
+      try { if (M) M.uygula(+m.md || 0, m.sc || ''); } catch (e) { }
+      try {
+        var kp = !KK.acik ? '' : KK.klavyeKip ? 'y' : KK.aracKip ? 'a' : 'k';
+        if (m.kp != null && m.kp !== kp) { if (!m.kp) kkKapat(); else if (m.kp === 'a') kkAracKipi(true); else if (m.kp === 'y') kkKlavyeAc(); else if (KK.acik) kkKalemKipi(); else kkAc(); }
+      } catch (e) { }
+      var W = String(m.w || '').split('|'), simdi = Date.now(), B = {};
+      pnAciklar().forEach(function (x) {                               /* liderde kapalı: yinelenen tıkla kapanmadıysa kapat */
+        if (W.indexOf(x.k) >= 0) return;
+        B[x.k] = PN.bek[x.k] || simdi;
+        if (simdi - B[x.k] < 400) return;
+        var d = (x.p[2] ? x.e.parentNode : x.e).querySelector(x.p[1]);
+        try { if (d) d.click(); else x.e.click(); } catch (e) { }
+      });
+      PN.bek = B;
+    }
+    function pnBak() {
+      if (!TK || !TK.k) return;
+      var d = tkDurum(); if (!d || !d.oturum) return;
+      if (!d.lider) { PN.son = ''; if (PN.g) pnUygula(); return; }
+      if (PN.g) { PN.g = null; PN.bek = {}; try { dsTusGuncelle(); if (DS.aktif) dsBarYaz(); } catch (e) { } }   /* kontrol bu cihaza geçti */
+      var m = pnAnlik(), s = JSON.stringify(m); if (s === PN.son) return;
+      m.t = 'pn';
+      try { if (TK.k.gonder(m)) PN.son = s; } catch (e) { }
+    }
+    kok.KitapTakip = {
+      izler: function () {                                             /* kabukta ve kullanılan cihaz bu değil: pencere kendiliğinden açılmaz */
+        try { var u = window.parent; return !!(u && u !== window && u.KidefTahta && u.KidefTahta.lider && !u.KidefTahta.lider()); } catch (e) { return false; }
+      },
+      yanki: function (e) { return !!(e && e.isTrusted === false && PN.canli && PN.g && tkIzleyen()); }   /* kabuğun yinelediği tık: sonucu kanaldan gelir */
+    };
+    if (TK.k) {
+      setInterval(pnBak, 250);
+      document.addEventListener('click', function () { setTimeout(pnBak, 40); }, true);
     }
     /* ---------- önizleme (Ders Tezgâhı) ---------- */
     function dsUst() { try { return (DS.yerel && window.parent && window.parent !== window) ? window.parent : null; } catch (e) { return null; } }

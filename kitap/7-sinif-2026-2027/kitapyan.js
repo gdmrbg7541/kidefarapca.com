@@ -2049,7 +2049,7 @@
   var modGec = false;
   var IK_SUNUM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M7 9h6M7 12h4"/></svg>';
   var IK_BASIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9.2 11.5h6.4M9.2 14.6h6.4M9.2 17.7h4"/></svg>';   /* sade sayfa (24.12.2026: içi çizgili kare «kapalı» gibi duruyordu) */
-  function modBasit() { var b = document.getElementById('tBasit'); return !!(b && b.getAttribute('aria-pressed') === 'true'); }
+  function modBasit() { var b = document.getElementById('tBasit'); return b ? b.getAttribute('aria-pressed') === 'true' : !!(window.KitapBasit && window.KitapBasit()); }
   function modDugme() {
     var b = document.getElementById('tBasit'); if (!b) return;
     var basit = modBasit(), m = basit ? 'basit' : 'sunum';
@@ -2183,11 +2183,11 @@
   }
   function modSec(m) {                                              /* seçimi sakla; gerekirse motorun kendi düğmesiyle geç (yeniler) */
     try { localStorage.setItem(MOD_AN, m); } catch (e) { }
-    var b = document.getElementById('tBasit'), gec = b && (m === 'basit') !== modBasit();
+    var b = document.getElementById('tBasit'), gec = (m === 'basit') !== modBasit();
     var bulut = modBulutYaz(m);
     if (!gec) return;
     var t = setTimeout(git, 2500); bulut.then(git, git);
-    function git() { clearTimeout(t); if (git.oldu) return; git.oldu = true; modGec = true; try { b.click(); } finally { modGec = false; } }
+    function git() { clearTimeout(t); if (git.oldu) return; git.oldu = true; if (!b) { location.reload(); return; } modGec = true; try { b.click(); } finally { modGec = false; } }   /* tahtada düğme yok: seçim yazıldı, yenile */
   }
   function modKart(m, acik, ilk) {
     var s = m === 'sunum';
@@ -2269,6 +2269,19 @@
     if (s) { var k = s.getAttribute('data-ba'); A.yaz(k, +A.oku()[k] ? 0 : 1); modAyarGoster(p); return true; }
     return !!e.target.closest('.ua-ba');
   }
+  /* PENCERELER BİRLİKTE (26.12.2026, kitapzoom.js): kumandada izleyen cihaz pencereyi kullanılan cihazla açar ve kapatır */
+  function izler() { return !!(window.KitapTakip && window.KitapTakip.izler()); }
+  function yanki(e) { return !!(window.KitapTakip && window.KitapTakip.yanki(e)); }
+  window.KitapModPen = {
+    acik: function () { var p = document.querySelector('.ua-mod-pen'); return !p ? 0 : p.classList.contains('ua-mod-ilk') ? 2 : 1; },
+    secili: modYerel,
+    uygula: function (n, sc) {
+      var p = document.querySelector('.ua-mod-pen'), s = this.acik();
+      if (n !== s) { if (n) modPencere(n === 2); else p.modKapat(); }
+      else if (n) modAyarGoster(p);
+      if (!n && sc && !modYerel()) try { localStorage.setItem(MOD_AN, sc); } catch (e) { }   /* soruldu, cevaplandı: bu cihazda yeniden sorulmasın */
+    }
+  };
   function modPencere(ilk) {
     var eski = document.querySelector('.ua-mod-pen'); if (eski) eski.parentNode.removeChild(eski);
     var basit = modBasit();
@@ -2280,8 +2293,10 @@
       '<div class="ua-mod-alt">' + (ilk ? 'Seçiminiz bu kitap için hatırlanır (girişliyseniz hesabınızda da); bir daha sorulmaz. Pencereyi kapatırsanız basit modla açılır. Sol menüdeki mod düğmesinden istediğiniz zaman değiştirebilirsiniz.'
         : 'Mod bu kitapta hatırlanır; ayarlar bu cihazdaki bütün kitaplarda geçerli.') + '</div></div>';
     function kapat() { if (p.parentNode) p.parentNode.removeChild(p); document.removeEventListener('keydown', esc, true); }
-    function esc(e) { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); kapat(); if (ilk) modSec('basit'); } }
+    p.modKapat = kapat;
+    function esc(e) { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); if (yanki(e)) return; kapat(); if (ilk) modSec('basit'); } }
     p.addEventListener('click', function (e) {
+      if (yanki(e)) return;
       if (e.target === p || (e.target.closest && e.target.closest('.ua-mod-x'))) { kapat(); if (ilk) modSec('basit'); return; }
       if (modAyarTik(e, p)) return;                                 /* BASİT MOD AYARLARI */   /* kapatmak da seçim: BASİT (öğretmen: «hızlıca kapanırsa varsayılan basit mod olsun; amaç ses ve verileri başka platforma gitmeden açabilmek») */
       var g = e.target.closest && e.target.closest('.ua-mk-gec');
@@ -2297,6 +2312,7 @@
     var b = e.target && e.target.closest ? e.target.closest('#tBasit') : null;
     if (!b || modGec) return;
     e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    if (yanki(e)) return;
     b.classList.remove('ua-mod-vurgu');
     modPencere(false);
   }, true);
@@ -2307,7 +2323,7 @@
     (function bekle() {
       var b = document.getElementById('tBasit');
       if (!b || b.hidden || !b.offsetParent) { if (Date.now() - bas < 12000) setTimeout(bekle, 400); return; }
-      if (modYerel()) return;
+      if (modYerel() || izler()) return;
       if (window.KitapTanitim && window.KitapTanitim.mesgul()) { bas = Date.now(); setTimeout(bekle, 500); return; }   /* önce «Kitabı tanıyın», kapanınca mod sorulur (24.12.2026) */
       modBulut().then(function (m) {
         if (m) {                                                    /* hesapta var: bu tarayıcıya da yaz, gerekirse geç */
@@ -2321,7 +2337,7 @@
         setTimeout(function () {
           b.classList.remove('ua-mod-vurgu'); H.classList.remove('ua-mod-vurgu-var');
           if (window.KitapTanitim && window.KitapTanitim.mesgul()) { bekle(); return; }
-          if (!modYerel() && !document.querySelector('.ua-mod-pen')) modPencere(true);
+          if (!modYerel() && !izler() && !document.querySelector('.ua-mod-pen')) modPencere(true);
         }, 3200);
       });
     })();
@@ -2471,7 +2487,7 @@
    KENDİLİĞİNDEN AÇILIR (24.12.2026) — öğretmen: «kitap ilk kez açıldığında kitabı Tanıyın kısmı açılsın … bi dahaki seferlerde açılması
    istenmiyorsa bi tıklamayla kapansın, ama sol menü de her zaman ulaşılabilir olsun, aşağıdaki başlıklar daha dikkat çekici olsun»:
    kitap açılınca (oturumda bir kez) gelir; «Bir daha açılmasın» kapatır ve bu cihazdaki bütün kitaplarda bir daha getirmez.
-   Menüden açılınca aynı yerde «Kitap açılınca göster» anahtarı var. Sınıf Ekranı'nda (rol=izle) ve ?mod= bağlantısında açılmaz.
+   Menüden açılınca aynı yerde «Kitap açılınca göster» anahtarı var. ?mod= bağlantısında ve kumandada izleyen cihazda kendiliğinden açılmaz (kullanılan cihazla açılır, kapanır).
    ÜRETİLEN BLOK — elle düzenleme: _kaynak/uretici/flipbookTanitimKur.py --yaz (sahneler flipbookTanitimSvg.py).
    Siteye ait hiçbir şey yok: MEB kopyalarında da aynı çalışır. Aynı SVG'ler SVG Tezgâhı'nda «Flipbook tanıtımı».
    ============================================================ */
@@ -2523,7 +2539,7 @@
     clearTimeout(zam);
     var c = el('.ftk-cubuk'); if (c) c.classList.toggle('ftk-dur', !oto);
     oynatSimge();
-    if (oto) zam = setTimeout(function () { goster(no + 1); }, S[no].sure * 1000 + 300);
+    if (oto) zam = setTimeout(function () { if (izler()) zamanla(); else goster(no + 1); }, S[no].sure * 1000 + 300);   /* izlerken sahneyi kullanılan cihaz çevirir */
   }
   function oynatSimge() {
     var b = el('.ftk-oy'); if (!b) return;
@@ -2533,7 +2549,7 @@
     var ic = el('.ftk-sahne-ic'); if (ic) ic.style.setProperty('--ftk-oyna', oto ? 'running' : 'paused');
   }
   function tus(e) {
-    if (!pen) return;
+    if (!pen || yanki(e)) return;
     var k = e.key;
     if (k === 'Escape' || k === 'Esc') { kapat(); }
     else if (k === 'ArrowRight' || k === 'PageDown') { goster(no + 1); }
@@ -2577,6 +2593,7 @@
       '</div>';
     document.body.appendChild(pen);
     pen.addEventListener('click', function (e) {
+      if (yanki(e)) return;
       var t = e.target;
       if (t === pen || t.closest('.ftk-x')) return kapat();
       if (t.closest('.ftk-bir')) { acmaYaz(true); return kapat(); }
@@ -2596,19 +2613,25 @@
     var k = el('.ftk-kutu'); k.tabIndex = -1; try { k.focus({ preventScroll: true }); } catch (e) { }
   }
   /* kitap açılınca: bu sekmede bir kez (mod değişince sayfa yenilenir, yeniden gelmesin) */
-  function izleyen() { try { return window.parent !== window && /[?&]rol=izle\b/.test(window.parent.location.search); } catch (e) { return false; } }
+  /* PENCERELER BİRLİKTE (26.12.2026, kitapzoom.js): kumandada izleyen cihaz pencereyi kullanılan cihazla açar ve kapatır */
+  function izler() { return !!(window.KitapTakip && window.KitapTakip.izler()); }
+  function yanki(e) { return !!(window.KitapTakip && window.KitapTakip.yanki(e)); }
+  function uygula(n, ak) {
+    if (n < 0) { if (pen) { if (ak) acmaYaz(true); kapat(); } return; }
+    if (!pen) ac(n, true); else if (n !== no) goster(n);
+  }
   function kendiliginden() {
     var gor = false; try { gor = sessionStorage.getItem(OTURUM) === '1'; } catch (e) { }
-    if (gor || acma() || izleyen() || /[?&]mod=(basit|sunum)(&|$)/.test(location.search || '')) return;
+    if (gor || acma() || izler() || /[?&]mod=(basit|sunum)(&|$)/.test(location.search || '')) return;
     bekler = true;
     setTimeout(function () {
       bekler = false;
-      if (pen || document.querySelector('.ua-mod-pen') || /\bds-(acik|ders)\b/.test(document.documentElement.className)) return;
+      if (pen || izler() || document.querySelector('.ua-mod-pen') || /\bds-(acik|ders)\b/.test(document.documentElement.className)) return;
       try { sessionStorage.setItem(OTURUM, '1'); } catch (e) { }
       ac(0, true);
     }, 1300);
   }
-  window.KitapTanitim = { ac: ac, kapat: kapat, sahneler: S, mesgul: function () { return !!pen || bekler; } };
+  window.KitapTanitim = { ac: ac, kapat: kapat, acma: acma, uygula: uygula, sahne: function () { return pen ? no : -1; }, sahneler: S, mesgul: function () { return !!pen || bekler; } };
   kendiliginden();
 
   /* sol menüdeki düğme: İçindekiler'in üstüne (öğretmen 16.12.2026: «içindekilerden önce»); İçindekiler araçlarda değilse
@@ -2624,7 +2647,7 @@
     b.innerHTML = IK_TUS + '<span class="yan-et">Tanıtım</span>';
     var gordu = false; try { gordu = !!localStorage.getItem(GORDU); } catch (e) { }
     if (!gordu) { var n = document.createElement('i'); n.className = 'ftk-yeni'; n.setAttribute('aria-hidden', 'true'); b.appendChild(n); }
-    b.addEventListener('click', function (e) { e.preventDefault(); ac(0); });
+    b.addEventListener('click', function (e) { e.preventDefault(); if (!yanki(e)) ac(0); });
     var ic = document.getElementById('tIcindekiler');
     if (ic && ic.parentNode === kap) kap.insertBefore(b, ic);
     else if (tam && tam.parentNode === kap) kap.insertBefore(b, tam.nextSibling); else kap.appendChild(b);
