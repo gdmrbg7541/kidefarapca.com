@@ -294,6 +294,7 @@
        sayısı BLOK (bir ekran boyu, 625) başına sayılır, aynı aralıkla sayfanın
        sonuna kadar sürer. */
     var A4_BOY = 1414, BLOK = 625;
+    var BLOK_SIK = 528, SIK_CIZGI = 9;         /* 9-15 çizgi: seçilen sayı 16:9 ekranda (üst çubuk çıkınca ~530 birim) gerçekten görünür */
     var YAK_EN_COK = 5;                        /* v27: iki parmakla en çok yakınlaşma */
     var SAYFA_ARA = 12;                        /* yatay kipte yan yana sayfaların arasındaki gri boşluk (birim) */
     function sayfaYuk() { return (D && D.ph) || H; }
@@ -322,14 +323,14 @@
     var KAL_MM = { y: [0.1, 2], h: [2, 5] };   /* yuvarlak uç · hat kalemi */
     var KAL_ESKI = { i: 0.5, o: 0.9, k: 1.7, I: 2.1, O: 3.4, K: 5 };   /* eski düğme seçimi → mm */
     var SILGI_W = 28;
-    /* YATAY ÇİZGİLER — seçenekler 2·3·4·5·7, yeni defter 5 çizgiyle açılır
-       (20.10.2026, öğretmen: "defterde çizgi sayısı şöyle olsun, 2,3,4,5,7";
-       varsayılan 5). 2-8 arasındaki her sayı OKUNUR: 6 ve 8 çizgiyle yazılmış
-       defterler kendi çizgileriyle açılır. 'g' = ARAPÇA GÜZEL YAZI DEFTERİ
+    /* YATAY ÇİZGİLER — seçenekler 2'den 15'e her sayı (26.12.2026, öğretmen:
+       "satır sayısı en fazla yediydi, onu 15 kadar arttıralım", "ekranda görünen
+       anlamında"; önce 2·3·4·5·7), yeni defter 5 çizgiyle açılır. Sayı bir ekran
+       boyu (BLOK) içindir; A4 sayfanın bütününde daha çok çizgi olur. 'g' = ARAPÇA GÜZEL YAZI DEFTERİ
        ("arapça yazmayı öğretmek için Arapça güzel yazı defteri olsun o da
        sadece 3 satır olsun"). */
-    var CIZGI_EN_AZ = 2, CIZGI_EN_COK = 8, CIZGI_VARSAYILAN = 5, ESKI_CIZGI = 6;
-    var CIZGI_SECENEK = [2, 3, 4, 5, 7];
+    var CIZGI_EN_AZ = 2, CIZGI_EN_COK = 15, CIZGI_VARSAYILAN = 5, ESKI_CIZGI = 6;
+    var CIZGI_SECENEK = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
     var GUZEL_SATIR = 3, GUZEL_ALT = 22;       /* güzel yazı (eski düzen g3): blok başına satır, alttaki pay (birim) */
     var GUZEL_SATIR_A4 = 8;                    /* yeni düzen (g8, 21.10.2026): A4 sayfada 8 satır, üstte yalnız ust payı */
     var GUZEL_UST_EK = 56;                     /* güzel yazı: üst paya ek (sayfa çubuğu üstte) */
@@ -604,8 +605,9 @@
         ctx.fill();
     }
 
-    /* YATAY ÇİZGİLER — R = { n: çizgi sayısı (2-8), ust: en üstteki ek pay }.
-       Aralık g = (H - ust) / (n + 1); k. çizgi ust + k·g'de. Eski defterlerde
+    /* YATAY ÇİZGİLER — R = { n: çizgi sayısı (2-15), ust: en üstteki ek pay }.
+       Aralık g = (H - ust) / (n + 1); k. çizgi ust + k·g'de
+       (9-15 çizgide g = (BLOK_SIK - ust) / n: sayı kadar çizgi ekrana sığar). Eski defterlerde
        (ust 0, n 6) eskisinin aynısı: H·k/7. */
     function cizgiDuzeni(d) {
         if (d === undefined) d = D;
@@ -614,7 +616,7 @@
     }
     function cizgiYerleri(R) {
         var n = cizgiSayisi(R && R.n), ust = (R && R.ust != null) ? R.ust : UST_BOSLUK, ph = (R && R.ph) || H;
-        var g = (BLOK - ust) / (n + 1), L = [];
+        var g = n >= SIK_CIZGI ? (BLOK_SIK - ust) / n : (BLOK - ust) / (n + 1), L = [];
         for (var y = ust + g; y <= ph - g * 0.45 && L.length < 60; y += g) L.push(Math.round(y));
         return L;
     }
@@ -2880,8 +2882,8 @@
     }
     function modSec() { /* tek düzen: çizgili defter (çizgi sayısı / güzel yazı: cizgiSec) */ }
     function tercihKaydet() { tercihYaz({ renk: T.renk, kal: T.kal, mm: T.mm, hmm: T.hmm, mod: T.mod, cizgi: T.cizgi, yon: T.yon, uc: T.uc, sayi: T.sayi, sk: T.sk, kyer: T.ky }); }
-    /* yeni defter: son seçilen çizgi sayısı (2·3·4·5·7) ya da güzel yazı;
-       eski tercih (6, 8) artık seçenek değil → 5 */
+    /* yeni defter: son seçilen çizgi sayısı (2-15) ya da güzel yazı;
+       seçenek dışı tercih → 5 */
     function tercihCizgi(v) { return v === 'g' ? 'g' : (CIZGI_SECENEK.indexOf(+v) >= 0 ? +v : CIZGI_VARSAYILAN); }
     /* ÇİZGİ SAYISI / GÜZEL YAZI: defterin kendi ayarı (kaydedilir) ve tercih
        (yeni defterler de böyle başlar). Basılınca (aynı seçenek de olsa)
@@ -5259,7 +5261,8 @@
             '#ysKutu .ys-perde .ys-cpop{position:static; display:flex; flex-wrap:wrap; gap:5px; margin:0; padding:6px; border-radius:14px;',
             '  background:#F2F5F9; box-shadow:none; animation:none;}',
             '#ysKutu .ys-perde .ys-cpop .ys-cet{display:none;}',                 /* v22: rakamlar tek sırada */
-            '#ysKutu .ys-perde .ys-cpop{flex-wrap:nowrap;}',
+            '#ysKutu .ys-perde .ys-cpop{display:grid; grid-template-columns:repeat(7,minmax(0,1fr));}',   /* 2-15: yedişerli iki sıra */
+            '#ysKutu .ys-perde .ys-cpop[hidden]{display:none;}',
             '#ysKutu .ys-perde .ys-cpop .ys-csay{flex:1 1 0; min-width:0; height:42px; background:#fff; box-shadow:0 0 0 1px #E2E7EE;}',
             '#ysKutu .ys-perde .ys-cpop .ys-csay.sec{background:#16A085; box-shadow:none;}',
             '.ys-pd-izgara{display:grid; grid-template-columns:repeat(auto-fit, minmax(76px, 1fr)); gap:7px;}',
