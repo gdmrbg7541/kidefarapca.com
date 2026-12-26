@@ -1069,6 +1069,7 @@
   var SK = [ANA], ETKIN = 'ana', G = gecmisYap(), CB = null, ITILDI = false, asilAc = window.open;
   function bul(id) { return SK.filter(function (t) { return t.id === id; })[0] || null; }
   function pencereninSekmesi(w) {
+    try { if (YEDEK && YEDEK.f.contentWindow === w) return YEDEK; } catch (e) { }
     for (var i = 1; i < SK.length; i++) { try { if (SK[i].f && SK[i].f.contentWindow === w) return SK[i]; } catch (e) { } }
     return null;
   }
@@ -1306,6 +1307,7 @@
     });
     SK = [ANA].concat(ilk, SK.slice(1).filter(function (t) { return ilk.indexOf(t) < 0; }));      /* hesap belli değilken geri gelen öbür sabitler de durur */
     ciz();
+    if (o === false) yedekSil();                                                   /* çıkış yapıldı: hazır sınıf sayfası kalmasın */
     if (o) { hazirla(); SK.filter(function (t) { return t.acBek; }).forEach(acilisAc); }
   }
   GRUP.haber.push(sabitDiz);
@@ -1366,18 +1368,61 @@
   /* HAZIR BEKLEYENLER (Geylani, 24.12.2026: "ayarlardan hazır sekmeleri seçince index açıldığında o sekmeler arkaplanda açılsın,
      hazırda dursun"): sabit sekmelerin sayfaları tek tek arkada yüklenir, çubukta simge kalır. Öndeki sayfaya her zaman yer
      bırakılır (CANLI_EN - 1); sığmayanın ve zayıf cihazın dosyaları yalnız indirilir (onYukle). */
-  var HAZ = 0, OGE = null;
+  var HAZ = 0, OGE = null, YEDEK = null;
   function zayif() { var b = navigator.connection || {}; return b.saveData || /2g/.test(b.effectiveType || '') || document.documentElement.classList.contains('dusuk-guc'); }
+  function canli() { return SK.filter(function (x) { return x.f && !x.g; }).length + (YEDEK ? 1 : 0); }
   function hazirla(ms) {
     clearTimeout(HAZ);
     HAZ = setTimeout(function () {
-      if (!ogretmenMi() || zayif() || SK.filter(function (x) { return x.f && !x.g; }).length >= CANLI_EN - 1) return;
+      if (yedekKur()) return;
+      if (!ogretmenMi() || zayif() || canli() >= CANLI_EN - 1) return;
       var t = SK.filter(function (x) { return x.p && !x.f && !gomuTur(x.u) && x.id !== ETKIN; })[0];
       if (!t) return;
       cerceveAc(t); ciz();
       var bitti = 0, sonra = function () { if (!bitti) { bitti = 1; hazirla(900); } };
       t.f.addEventListener('load', sonra); setTimeout(sonra, 15000);
     }, ms || 2500);
+  }
+  /* HAZIR SINIF (Geylani, 26.12.2026: "bi sınıfa basınca hızlıca açılmalı neden geç açılıyor"): her sınıf sekmesi index.html'yi bütün
+     betikleriyle yeniden yüklüyordu; dosyalar cihazda olsa da bu saniyeler sürer. Artık arkada bir sınıf sayfası yüklenmiş bekler (YEDEK);
+     sınıfa basınca o sekme olur, içinde sınıf seçilir (sistem/sinifbag.js › gec), ardından yenisi hazırlanır. Yer yoksa daha hiç
+     açılmamış bir sabit sekmenin hazır sayfası yerini bırakır; öğretmenin açtığı sayfa kapatılmaz. → hazırlık sürüyor mu */
+  function yedekSil() { if (YEDEK) { var f = YEDEK.f; YEDEK = null; f.remove(); } }
+  function yedekKur() {
+    if (!ogretmenMi()) { if (ogretmenMi() === false) yedekSil(); return false; }
+    if (YEDEK || (window.KIDEF_UYGULAMA || {}).tur === 'sinif') return false;                 /* sınıf uygulaması tek sınıfı açar */
+    var b = navigator.connection || {};                                            /* yavaş işlemcide de hazırlanır: en çok orada beklenir */
+    if (navigator.deviceMemory <= 2 || (!window.KIDEF_UYGULAMA && (b.saveData || /2g/.test(b.effectiveType || '')))) return false;
+    var v = okulVeri(), k = yerelAl('ll_son_sinif') || {}, l = k.l, c = k.c;
+    if (!v) return false;
+    if (!(v.levels[l] && v.levels[l].classes && v.levels[l].classes[c])) {
+      l = Object.keys(v.levels).filter(function (x) { return Object.keys(v.levels[x].classes || {}).length; })[0];
+      if (!l) return false;
+      c = Object.keys(v.levels[l].classes)[0];
+    }
+    if ($('acilis')) { hazirla(300); return true; }                                /* açılış canlandırması takılmasın */
+    if (canli() + 1 > CANLI_EN) {
+      var bos = SK.filter(function (x) { return x.p && !x.acik && x.f && !x.g && x.id !== ETKIN; })[0];
+      if (!bos) return false;
+      uyut(bos);
+    }
+    var t = { id: yeniId(), u: sinifYolu(l, c), ad: '', isim: '', acan: 'ana', f: null, son: 0 }, bitti = 0;
+    cerceve(t); YEDEK = t;
+    t.f.setAttribute('aria-hidden', 'true'); t.f.tabIndex = -1;
+    var sonra = function () { if (!bitti) { bitti = 1; hazirla(900); } };
+    t.f.addEventListener('load', sonra); setTimeout(sonra, 15000);
+    return true;
+  }
+  /* u bir sınıfsa ve hazır sayfa işe yarıyorsa: o sayfa, sınıfı seçilmiş olarak → sekme; değilse null */
+  function yedekAl(u) {
+    var m = /\/index\.html\?sinif=([^&#]+)&sube=([^&#]+)$/.exec(u), t = YEDEK, w, oldu = false;
+    if (!m || !t) return null;
+    try { w = t.f.contentWindow; oldu = w.KidefSinifBag.gec(decodeURIComponent(m[1]), decodeURIComponent(m[2])); } catch (e) { }
+    if (!oldu) { yedekSil(); return null; }                                       /* daha betikleri gelmedi: olağan yoldan açılır */
+    YEDEK = null;
+    t.f.removeAttribute('aria-hidden'); t.f.removeAttribute('tabindex');
+    t.u = u; t.ad = '';
+    return t;
   }
   /* arkada yüklenen sayfa kendi kutusunu odaklarsa yazılan yer kaybolmasın */
   document.addEventListener('focusin', function (e) { if (e.target.localName !== 'iframe') OGE = e.target; });
@@ -1403,7 +1448,9 @@
         var e = SK.slice(1).filter(function (x) { return x.id !== ETKIN && !x.p; }).sort(function (a, b) { return (a.son || 0) - (b.son || 0); })[0];
         if (e) { uyut(e); SK.splice(SK.indexOf(e), 1); }
       }
-      t = { id: yeniId(), u: u, ad: adKisalt(s.ad) || sayfaAd({ u: u }, ''), isim: isim, acan: ETKIN, f: null, son: 0 };
+      t = yedekAl(u) || { id: yeniId(), u: u, f: null, son: 0 };
+      t.ad = adKisalt(s.ad) || sayfaAd({ u: u }, ''); t.isim = isim; t.acan = ETKIN;
+      if (t.f) { t.f.title = t.ad || 'Sekme'; hazirla(); }
       SK.push(t);
     }
     okulAc(SK, t, function (a, ad) { var o = { id: yeniId(), u: a, ad: ad, isim: '', acan: 'ana', f: null, son: 0 }; SK.push(o); return o; });
@@ -1506,6 +1553,7 @@
     if (d.__kidefSekme) { adAl(t, w); return true; }
     d.__kidefSekme = 1;
     w.__kidefSekme = true;
+    if (t === YEDEK) w.__kidefYedek = true;
     var u = w.location.pathname + w.location.search + w.location.hash;
     if (anasayfaMi(u)) { setTimeout(function () { if (t.f && t.f.contentWindow === w) { kapat(t.id); sec('ana'); } }, 0); return true; }   /* «Ana sayfa» = ana sekme */
     t.u = u; G.bak(t.id, w);
@@ -1609,8 +1657,9 @@
   });
 
   /* SINIF HER ZAMAN KENDİ SEKMESİNDE: fn(w) sınıf ekrana gelince o sekmenin penceresiyle çağrılır (ör. Etkinlikler'e geç) */
+  function sinifYolu(l, c) { return siteAdresi('index.html?sinif=' + encodeURIComponent(l) + '&sube=' + encodeURIComponent(c)); }
   function sinifAc(l, c, fn) {
-    var t = ac(siteAdresi('index.html?sinif=' + encodeURIComponent(l) + '&sube=' + encodeURIComponent(c))), n = 0;
+    var t = ac(sinifYolu(l, c)), n = 0;
     if (fn) (function bak() {
       var w = t.f && t.f.contentWindow, a = null;
       try { a = w.document.querySelector('#content .tab-panel.active') && w.llAktifSinif && w.llAktifSinif(); } catch (e) { }
