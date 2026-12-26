@@ -182,7 +182,9 @@ class Kitaplik {
     /* tamam: yerine koy (buradan sonra iptal yok, kitap yarım kalmasın) */
     const yer = this._yer(depo), dosyalar = {};
     for (const d of agac) if (!(d.yol in bekleyen)) dosyalar[d.yol] = d.ozet; else if (d.yol in eski.dosyalar) dosyalar[d.yol] = eski.dosyalar[d.yol];
-    for (const d of gerek) await tasi(guvenli(yeni, d.yol), guvenli(yer, d.yol));
+    /* sayfa en son: yerleşirken açılan kitap yeni sayfayı eski betikle görmesin */
+    const sayfa = (d) => /\.html?$/i.test(d.yol);
+    for (const d of [...gerek.filter((x) => !sayfa(x)), ...gerek.filter(sayfa)]) await tasi(guvenli(yeni, d.yol), guvenli(yer, d.yol));
     for (const yol of Object.keys(eski.dosyalar)) if (!(yol in dosyalar)) await fsp.rm(guvenli(yer, yol), { force: true });
     for (const y of [yeni, zip]) await fsp.rm(y, { recursive: true, force: true });
     await this._kaydet(depo, { surum, secim: secimAd, zaman: Date.now(), dosyalar, bekleyen });
