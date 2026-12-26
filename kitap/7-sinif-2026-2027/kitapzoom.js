@@ -4304,7 +4304,19 @@
       sahne.classList.toggle('duz', ac);
       if (k) { void k.offsetWidth; k.classList.remove('duz-gecis'); }
     }
-    function duzAyarla() { duzGec(z.o > 1.02 && !flip.animasyonda); }
+    /* ANDROİD'DE DÜZ DURUR (26.12.2026) — öğretmen: "android uygulamada bi sınıfın kitabı
+       açılınca çok fazla titreme oluyor". 3B yapraklar duruyorken de ekran kartında ayrı
+       yüzeylerdi; kitap sekmesi görünürken sayfa parça parça çiziliyordu (deneme cihazında
+       6 geçişin 6'sında; düz yaprakta hiç). Android'de yapraklar yalnız çevrilirken ve
+       parmakla sürüklenirken 3B olur, dururken her büyüklükte düz çizilir. */
+    var DURURKEN_DUZ = /Android/i.test(navigator.userAgent);
+    function duzAyarla() { duzGec((DURURKEN_DUZ || z.o > 1.02) && !flip.animasyonda); }
+    if (DURURKEN_DUZ) {
+      duzAyarla();
+      kok.addEventListener('pointermove', function () {      /* flip.js'in dinleyicisinden sonra çalışır */
+        if (sahne.classList.contains('duz') && flip.kitap.querySelector('.yaprak.suruklenen')) duzGec(false);
+      });
+    }
     ['ileri', 'geri'].forEach(function (ad) {
       var asil = flip[ad];
       flip[ad] = function () {
