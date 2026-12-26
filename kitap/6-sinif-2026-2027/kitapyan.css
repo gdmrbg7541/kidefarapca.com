@@ -16,7 +16,7 @@
    kitapyan.js html'e "yanli" sınıfını koyar, daraltınca "dar" ekler.
    ============================================================ */
 
-@media (min-width: 760px) and (min-height: 521px) {
+@media (min-width: 760px) and (min-height: 521px), (min-width: 560px) and (max-height: 520px) {
 
   html.yanli {          /* açık en */
     --yan-dar: 56px;       /* daraltılmış en */
@@ -193,7 +193,7 @@
 .yan-ilerleme:empty { display: none }
 /* yan çubuk kapalıyken (telefon) .konum alt şeride indiği için üstte
    düğmeler sağa yaslanır, kitap adı taşmasın diye kısalır */
-@media (max-width: 759px), (max-height: 520px) {
+@media (max-width: 559px), (max-width: 759px) and (min-height: 521px) {
   .ust .araclar { margin-left: auto }
   .ust .marka { min-width: 0; overflow: hidden }
   .ust .marka b { overflow: hidden; text-overflow: ellipsis }
@@ -220,7 +220,7 @@
 /* ikiz oklar yalnız yan çubuklu geniş ekranda; dar ekranda oklar zaten
    iki yanda duruyor, kopya üst üste binerdi. */
 .ok.ikiz { display: none }
-@media (min-width: 760px) and (min-height: 521px) { html.yanli .ok.ikiz { display: grid } }
+@media (min-width: 760px) and (min-height: 521px), (min-width: 560px) and (max-height: 520px) { html.yanli .ok.ikiz { display: grid } }
 
 /* Eşlenmiş oklar: birine değince/basınca öbürü de aynı görünümü alır
    (02.10.2026). Renk :hover ile aynı; açık temada kitaptema.css eziyor. */
@@ -228,7 +228,7 @@
 .ok.es-basili { filter: brightness(.93) }
 /* YAN ÇUBUK GENİŞ · SAYFA ÇUBUĞU (25.11.2026) — öğretmen: "sol sidebar menüsü daha geniş olsun ve sayfalar için var olan
    ilerleme çizgisinde daha kolay ilerlenebilsin, sayfa ilerleme çubuğunun orada da ileri geri tuşu olsun" */
-@media (min-width: 760px) and (min-height: 521px) {
+@media (min-width: 760px) and (min-height: 521px), (min-width: 560px) and (max-height: 520px) {
   html.yanli { --yan: 240px; }
   html.yanli.dar { --yan: var(--yan-dar); }
   html.yanli .yan-ilerleme .konum { font-size: 13px; }
@@ -458,28 +458,35 @@ html.yanli .yan-ilerleme .git label { flex: 1 1 auto; min-width: 0 }
    Üst çubuk: kitap adı · İçindekiler · Ders · Menü. Çekmece: «Araçlar» ve «Ünite ve sayfa» akordiyonu.
    Alt çubuk tek sıra: sayfa · kaydıraç · ileri / geri.
    ============================================================ */
-.mm-hizli, .mm-dugme, .mm-cekmece, .mm-ort, .tus > .mm-et { display: none; }
+.mm-dugme, .mm-cekmece, .mm-ort, .tus > .mm-et { display: none; }
 html.mobil .mm-govde .araclar .tus > .mm-et { display: block !important; }
 html.mobil { --cubuk: 50px; }
 html.mobil .ust { gap: 6px; padding: 0 8px 0 10px; height: var(--cubuk); }
 html.mobil .ust .marka { flex: 1 1 auto; min-width: 0; overflow: hidden; }
 html.mobil .ust .marka b { overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
 html.mobil .ust .marka span, html.mobil .ust .konum { display: none; }
-html.mobil .mm-hizli { display: flex; align-items: center; gap: 4px; flex: none; }
-html.mobil .mm-hizli .tus { width: 40px; height: 40px; padding: 0; justify-content: center; }
-html.mobil .mm-hizli .tus > span { display: none; }
 html.mobil .mm-dugme { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; height: 40px; padding: 0 11px 0 9px; flex: none; }
 html.mobil .mm-dugme > span { display: inline; font-size: 13px; font-weight: 700; }
 html.mobil .mm-dugme svg { width: 20px; height: 20px; }
 html.mobil.mm-acik .mm-dugme { background: var(--gold, #E3A02A); color: #221503; }
 
-/* çekmece: üst çubuğun hemen altında, sayfanın üstünde */
-html.mobil .mm-cekmece { display: block; position: absolute; top: 100%; left: 8px; right: 8px; margin-top: 6px; z-index: 60;
-  max-height: calc(100dvh - var(--cubuk) - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  background: #fff; color: #1F2430; border-radius: 16px; box-shadow: 0 18px 50px rgba(15, 23, 42, .28), 0 0 0 1px rgba(15, 23, 42, .06);
-  padding: 6px; opacity: 0; transform: translateY(-6px); pointer-events: none; visibility: hidden;
-  transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s; }
-html.mobil.mm-acik .mm-cekmece { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: opacity .16s ease, transform .16s ease; }
+/* çekmece (26.12.2026): soldan açılır, tam boy; başlıklar hep görünür, açık bölüm kendi içinde kayar */
+html.mobil .mm-dugme { order: -1; }
+html.mobil .mm-cekmece { display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 60; width: min(360px, 88vw);
+  height: 100dvh; box-sizing: border-box; overflow: hidden; background: #fff; color: #1F2430; border-radius: 0 18px 18px 0;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, .28); padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+  transform: translateX(-104%); pointer-events: none; visibility: hidden;
+  transition: transform .22s cubic-bezier(.2, .7, .3, 1), visibility 0s linear .22s; }
+html.mobil.mm-acik .mm-cekmece { transform: none; pointer-events: auto; visibility: visible; transition: transform .22s cubic-bezier(.2, .7, .3, 1); }
+html.mobil header.ust { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }   /* süzgeç varken çekmece ekrana değil şeride göre yerleşiyordu */
+html.mobil.mm-acik header.ust { z-index: 60; }
+/* kapalı duran soldaki pencerelerin gölgesi ekranın sol kenarını karartıyordu */
+.panel.yan:not(.acik) { box-shadow: none !important; }
+.mm-cbas { display: flex; align-items: center; gap: 8px; flex: none; padding: 0 2px 6px 10px; border-bottom: 1px solid #EEF1F5; }
+.mm-cbas b { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-cbas button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #F1F5F9; color: #1F2430; display: grid; place-items: center; cursor: pointer; }
+.mm-cbas svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { html.mobil .mm-cekmece { transition: none; } }
 html.mobil .mm-ort { display: block; position: fixed; inset: 0; z-index: 49; background: rgba(15, 23, 42, .28); opacity: 0; pointer-events: none; transition: opacity .16s ease; }
 html.mobil.mm-acik .mm-ort { opacity: 1; pointer-events: auto; }
 
@@ -494,19 +501,26 @@ html.mobil.mm-acik .mm-ort { opacity: 1; pointer-events: auto; }
 .mm-bas .mm-ok { color: #94A3B8; transition: transform .18s ease; }
 .mm-bolum.acik > .mm-bas .mm-ok { transform: rotate(180deg); }
 .mm-bas:active { background: #F1F5F9; }
-.mm-govde { display: none; padding: 2px 4px 10px; }
-.mm-bolum.acik > .mm-govde { display: block; }
+.mm-bolum { flex: none; }
+.mm-bolum.acik { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.mm-bas { flex: none; }
+.mm-bolum.acik > .mm-bas { background: #EAF6F3; }
+.mm-govde { display: none; padding: 8px 4px 10px; }
+.mm-bolum.acik > .mm-govde { display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.mm-bolum[data-b="ic"] { --ik-b1: 18px; --ik-b2: 17px; --ik-b3: 13px; --ik-g1: 56px; --ik-g2: 44px; }
+.mm-bolum[data-b="ic"] > .mm-govde { background: #F6F8FC; border-radius: 12px; padding: 8px; margin-top: 4px; }
+html.mobil .mm-govde > .araclar > #tIcindekiler { display: none !important; }
 
-/* «Araçlar»: düğmeler yazılı, üç sütun */
-html.mobil .mm-govde > .araclar { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 !important; }
+/* «Araçlar»: düğmeler yazılı, iki sütun */
+html.mobil .mm-govde > .araclar { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 !important; }
 html.mobil .mm-govde > .araclar > .ayrac { display: none !important; }
-html.mobil .mm-govde .araclar .tus { width: auto !important; height: auto !important; min-height: 64px; padding: 8px 4px !important; margin: 0;
-  display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+html.mobil .mm-govde .araclar .tus { width: auto !important; height: auto !important; min-height: 52px; padding: 6px 10px !important; margin: 0;
+  display: flex !important; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px;
   border-radius: 12px; background: #F6F8FB; color: #1F2430; border: 1px solid #E8ECF2; }
 html.mobil .mm-govde .araclar .tus[hidden] { display: none !important; }
-html.mobil .mm-govde .araclar .tus svg { width: 22px; height: 22px; }
-html.mobil .mm-govde .araclar .tus > span, html.mobil .mm-govde .araclar .tus > span.yan-et { display: block !important; font-size: 11.5px; font-weight: 600;
-  line-height: 1.15; text-align: center; white-space: normal; color: inherit; }
+html.mobil .mm-govde .araclar .tus svg { width: 24px; height: 24px; flex: none; }
+html.mobil .mm-govde .araclar .tus > span, html.mobil .mm-govde .araclar .tus > span.yan-et { display: block !important; font-size: 14px; font-weight: 600;
+  line-height: 1.15; text-align: left; white-space: normal; color: inherit; }
 html.mobil .mm-govde .araclar .tus.aktif { background: var(--gold, #E3A02A); border-color: var(--gold, #E3A02A); color: #221503; }
 html.mobil .mm-govde .araclar .tus.pasif { opacity: .45; }
 /* yakınlaştırma üçlüsü: telefonda iki parmakla yakınlaşılır */
@@ -530,17 +544,10 @@ html.mobil .alt .kz-dugmeler .kz-ok { width: 44px; height: 40px; flex: none; }
 html.mobil .alt .kz-dugmeler .kz-ok > span { display: none; }
 html.mobil .alt .kz-dugmeler .kz-ok svg { width: 20px; height: 20px; }
 html.mobil .alt .kz-alt { display: contents; }
-/* yatay telefon: çubuklar biraz daha ince */
-@media (max-height: 520px) {
-  html.mobil { --cubuk: 46px; }
-  html.mobil .alt { height: 48px; }
-  html.mobil .sahne { bottom: 48px; }
-  html.mobil .mm-hizli .tus, html.mobil .mm-dugme { height: 36px; }
-}
 /* sol menüde ileri / geri yok (kitabın iki yanındaki oklar var); telefonda alt çubukta kalır */
 html.yanli:not(.mobil) .kaydirac .kz-dugmeler { display: none !important; }
 /* «Menü» düğmesi yalnız telefonda (Daralt'ın altında görünüyordu) */
-html:not(.mobil) .mm-dugme, html:not(.mobil) .mm-hizli { display: none !important; }
+html:not(.mobil) .mm-dugme { display: none !important; }
 /* SAYFA ÇUBUĞU KİTABIN ALTINDA (11.12.2026) — öğretmen: «sayfa ilerleme çubuğu kitabın aşağısında olsun ki çok daha
    hassas olarak istediğimiz kadar ilerleyebilelim»: geniş ekranda sayaç + kaydıraç (+ ilk / son) kitabın altında, sahne boyunca */
 .ua-alt { display: none; }
@@ -560,7 +567,7 @@ html.ds-acik .ua-alt, html.ds-ders .ua-alt { display: none !important; }
 /* OTOMATİK DARALAN SOL MENÜ (11.12.2026) — öğretmen: «sol menü genel olarak otomatik kapansın, svg'lerden hızlıca açılabilsin».
    Menü kendiliğinden ince (yalnız simgeler); fare gelince ya da boş yerine dokununca kitabın ÜSTÜNE açılır (kitap kaymaz),
    çıkınca kapanır. En alttaki «Açık tut» menüyü sabitler, sabitken «Daralt» yine otomatiğe döndürür. */
-@media (min-width: 760px) and (min-height: 521px) {
+@media (min-width: 760px) and (min-height: 521px), (min-width: 560px) and (max-height: 520px) {
   html.yanli.yan-gecici { --yan: var(--yan-dar); }
   html.yanli.yan-gecici .ust { width: 240px !important; z-index: 60; box-shadow: 10px 0 34px -12px rgba(18, 32, 64, .42); }
   html.yanli.yan-gecici .yan-kapat svg { transform: none; }
@@ -742,7 +749,7 @@ html.ua-mod-vurgu-var.dar .ust, html.ua-mod-vurgu-var .ust { overflow: visible; 
 #tIpucu { display: none !important; }
 /* MENÜ AÇIK / KAPALI AYNI HİZA (16.12.2026) — öğretmen: «açık ve kapalı kısmında yazı ve svg lerin dikey yerleri değişiyor, onlar
    dikey olarak simetrik olsun»: kitap adı iki hâlde de 38 px; yakınlaştırma iki hâlde de alt alta iki satır (açıkken yazılı) */
-@media (min-width: 760px) and (min-height: 521px) {
+@media (min-width: 760px) and (min-height: 521px), (min-width: 560px) and (max-height: 520px) {
   html.yanli:not(.mobil) .ust .marka { box-sizing: border-box; padding-top: 0; padding-bottom: 0; align-content: center; }
   html.yanli:not(.mobil) .yan-zoom { flex-direction: column; align-items: stretch; gap: 2px; background: none; padding: 0; position: relative; }
   html.yanli:not(.mobil) .yan-zoom .tus { width: 100%; padding: 0 10px; justify-content: flex-start; }
@@ -760,7 +767,7 @@ html.yanli:not(.mobil) .ua-alt > .git .git-tus { flex: none; }
 html.yanli:not(.mobil) .ua-alt > .git .git-tus { width: 36px; height: 36px; border-radius: 10px; }
 /* SOL MENÜ SİMGELERİ BÜYÜK (16.12.2026) — öğretmen: «sol menüdeki svg ler çok daha büyük olsun»: simgeler 28 px, düğmeler 46 px
    (açık / kapalı hiza yine aynı: kitap adı 46, yakınlaştırma iki satır 40 + 40) */
-@media (min-width: 760px) and (min-height: 521px) {
+@media (min-width: 760px) and (min-height: 521px), (min-width: 560px) and (max-height: 520px) {
   html.yanli:not(.mobil) header.ust .araclar > .tus { height: 46px; }
   html.yanli:not(.mobil) header.ust .araclar > .tus > svg, html.yanli:not(.mobil) header.ust .yan-zoom .tus > svg { width: 28px; height: 28px; }
   html.yanli:not(.mobil) header.ust .araclar > .tus > span.yan-et, html.yanli:not(.mobil) header.ust .araclar > .tus > span { font-size: 14px; }
@@ -780,39 +787,8 @@ html.yanli:not(.mobil) .ua-alt > .git .git-tus { width: 36px; height: 36px; bord
 #pVideo.kv-sesli .video-alan::before { content: '♫'; position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: min(22vh, 18vw); line-height: 1; color: #e0785a; opacity: .9; pointer-events: none; }
 #pVideo.kv-sesli .video-alan::after { content: attr(data-baslik); position: absolute; left: 0; right: 0; top: 64%; text-align: center; font-size: clamp(18px, 3.4vh, 34px); font-weight: 600; line-height: 1.2; color: #7c2d12; pointer-events: none; }
 
-/* YATAY TELEFON (21.12.2026) — öğretmen: «mobil yatayda iki sayfanın mümkün olduğunca büyük olmasını istiyorum … menüleri masaüstü
-   sürümündekine benzer ve minimal yap». Yatay telefonda üst ve alt çubuk kalkar; masaüstündeki gibi solda ince bir simge şeridi
-   (İçindekiler · Ders · Menü, altta sayfa numarası) kalır, kitap bütün yüksekliği kullanır. */
-@media (max-height: 520px) and (orientation: landscape) and (min-width: 560px) {
-  html.mobil { --yt-en: 50px; }
-  html.mobil header.ust { top: 0 !important; left: 0; right: auto; bottom: 0; width: var(--yt-en); height: auto !important;
-    flex-direction: column; align-items: center; justify-content: flex-start; padding: 10px 0 0 !important; gap: 6px;
-    border-bottom: 0; border-right: 1px solid #E8ECF2; box-shadow: none; }
-  html.mobil header.ust .marka { display: none !important; }
-  html.mobil header.ust .mm-hizli { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  html.mobil header.ust .mm-hizli .tus, html.mobil header.ust .mm-dugme { width: 40px !important; height: 40px !important; padding: 0 !important;
-    min-width: 0; justify-content: center; }
-  html.mobil header.ust .mm-hizli .tus > span, html.mobil header.ust .mm-dugme > span { display: none !important; }
-  html.mobil .sahne { top: 0 !important; left: var(--yt-en); bottom: 0; }
-  html.mobil .ok.sol { left: calc(var(--yt-en) + 4px); }
-  html.mobil .ok.sag { right: 4px; }
-  /* alt çubuk: yalnız sayfa numarası, şeridin dibinde */
-  html.mobil footer.alt { left: 0; right: auto; bottom: 0; width: var(--yt-en); height: 46px !important; padding: 0 !important;
-    background: transparent; border: 0; box-shadow: none; justify-content: center; }
-  html.mobil footer.alt .kz-cubuk, html.mobil footer.alt .kz-dugmeler { display: none !important; }
-  html.mobil footer.alt .kaydirac { justify-content: center; }
-  html.mobil footer.alt #sayfaEt { min-width: 0; width: var(--yt-en); font-size: 11.5px; line-height: 1.15; white-space: normal; word-break: break-word; }
-  /* Menü çekmecesi: şeridin yanında, tam boy */
-  html.mobil .mm-cekmece { position: fixed; top: 8px; bottom: 8px; left: calc(var(--yt-en) + 8px); right: auto; margin: 0;
-    width: min(400px, calc(100vw - var(--yt-en) - 16px)); max-height: none; transform: translateX(-8px); }
-}
-/* EKRANI ÇEVİR (21.12.2026): telefonda yatay / dikey düğmesi */
-.mm-don, html:not(.mobil) .mm-don { display: none !important; }
-html.mobil .mm-don { display: inline-flex !important; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; flex: none; }
-html.mobil .mm-don > span { display: none; }
-html.mobil .mm-don svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-height: 520px) { html.mobil .mm-don { height: 36px; } }
-@media (max-height: 520px) and (orientation: landscape) and (min-width: 560px) { html.mobil header.ust .mm-don { width: 40px; height: 40px; } }
+/* EKRANI ÇEVİR (21.12.2026; 26.12.2026: üst çubukta değil, çekmecedeki «Araçlar»da): telefonda yatay / dikey */
+html:not(.mobil) .mm-don { display: none !important; }
 .mm-don-bilgi { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%) translateY(8px); z-index: 2147483000; max-width: min(92vw, 420px);
   background: #1F2430; color: #fff; font-size: 14px; line-height: 1.35; padding: 10px 14px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25);
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: center; }
@@ -827,3 +803,123 @@ html.mobil .mm-don svg { width: 22px; height: 22px; fill: none; stroke: currentC
 #tBasit[data-ua-mod="basit"] { --mr: #1E5BD8; --mz: #E8F0FE; --mh: #D5E3FD; }
 #tBasit[data-ua-mod] svg, #tBasit[data-ua-mod] span { color: inherit; }
 #tBasit[data-ua-mod] svg { stroke: currentColor; }
+
+/* YATAY TELEFON = MASAÜSTÜ MENÜSÜ (26.12.2026) — öğretmen: «mobil yatayda flipbook menüsü masaüstüne benzesin ama sol menü aşağıdan
+   taşmasın, sığacak kadar küçük yapalım». Alçak ekranda da masaüstünün sol menüsü kullanılır; düğmeler ekranın boyunu paylaşır
+   (kaç düğme olursa olsun sığar). En altta sayfa numarası: basınca menü yazılı açılır, sayfa çubuğu da kitabın üstünde belirir.
+   Kitap küçülmesin diye sayfa çubuğu menü kapalıyken gizli (öğretmen, 21.12.2026: iki sayfa olabildiğince büyük olsun). */
+.yan-sf { display: none; }
+@media (min-width: 560px) and (max-height: 520px) {
+  html.yanli:not(.mobil) { --yan-dar: 46px; }
+  html.yanli:not(.mobil):not(.ds-acik) { --yan: 46px; }
+  html.yanli:not(.mobil) header.ust { width: 46px !important; box-sizing: border-box; padding: 4px 3px !important; gap: 2px; overflow: hidden; }
+  html.yanli:not(.mobil).yan-gecici header.ust { width: 224px !important; }
+  html.yanli:not(.mobil) header.ust > .araclar { display: contents; }
+  html.yanli:not(.mobil) header.ust .ayrac, html.yanli:not(.mobil) header.ust .yan-zoom, html.yanli:not(.mobil) header.ust .yan-kapat,
+  html.yanli:not(.mobil) header.ust .yan-ilerleme, html.yanli:not(.mobil) header.ust .tus.pasif { display: none !important; }
+  html.yanli:not(.mobil) header.ust > .ks-don, html.yanli:not(.mobil) header.ust > .marka, html.yanli:not(.mobil) header.ust > .yan-sf,
+  html.yanli:not(.mobil) header.ust > .araclar > .tus { flex: 1 1 0 !important; box-sizing: border-box; width: 100% !important; height: auto !important;
+    min-height: 0 !important; max-height: 42px !important; margin: 0 !important; padding: 0 !important; align-self: stretch !important; border-radius: 9px; }
+  html.yanli:not(.mobil) header.ust > .ks-don { order: -10; }
+  html.yanli:not(.mobil) header.ust > .marka { order: -9; }
+  html.yanli:not(.mobil) header.ust > .araclar > .tus > svg { width: 24px !important; height: min(24px, 84%) !important; }
+  html.yanli:not(.mobil) header.ust > .marka .ks-kik { height: min(24px, 90%); }
+  html.yanli:not(.mobil) header.ust > .yan-sf { order: 20; margin-top: auto !important; display: flex; align-items: center; justify-content: center; gap: 3px;
+    border: 0; background: rgba(211, 18, 26, .08); color: #1F2430; font: 700 10.5px/1 system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+  html.yanli:not(.mobil).dar header.ust > .marka:not(.ks-marka) { display: none; }   /* MEB kopyasında ad yalnız yazı: ince şeritte boş yer tutmasın */
+  .yan-sf svg { width: 11px; height: 11px; flex: none; fill: none; stroke: #D3121A; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  html.yan-gecici .yan-sf svg { transform: rotate(180deg); }
+  html.yanli:not(.mobil).yan-gecici header.ust > .araclar > .tus, html.yanli:not(.mobil).yan-gecici header.ust > .marka { padding: 0 8px !important; }
+  html.yanli:not(.mobil).yan-gecici header.ust > .araclar > .tus, html.yanli:not(.mobil).yan-gecici header.ust > .ks-don { justify-content: flex-start !important; gap: 10px; padding: 0 8px !important; }
+  html.yanli:not(.mobil).yan-gecici header.ust > .araclar > .tus > span:not(.kip-yok) { display: inline; font-size: 13px; line-height: 1; }
+  html.yanli:not(.mobil).yan-gecici header.ust > .ks-don .ks-don-yazi { display: block; line-height: 1; }
+  html.yanli:not(.mobil).yan-gecici header.ust > .ks-don .ks-don-yazi small, html.yanli:not(.mobil).yan-gecici header.ust > .marka > span:not(.ks-kik):not(.ks-sag) { display: none; }
+  html.yanli:not(.mobil) .sahne, html.yanli:not(.mobil).ua-alt-var:not(.ds-acik) .sahne { bottom: 0; }
+  html.ua-alt-var .zoom-bilgi { bottom: 10px !important; }
+  html.yanli:not(.mobil) .ua-alt { display: none; left: 238px; right: 8px; height: 46px; padding: 0 8px; z-index: 61; }
+  html.yanli:not(.mobil).yan-gecici .ua-alt { display: flex; }
+  .ua-alt .kz-cubuk .kz-uc, .ua-alt .ua-uc-no { display: none; }
+  html.yanli:not(.mobil) .ua-alt > .git { margin-left: 8px; padding-left: 8px; }
+  html.yanli:not(.mobil) .ua-alt > .git label { display: none; }
+  html.yanli .ok { width: 40px; height: 64px; right: 6px; }
+  html.yanli .ok.ikiz { left: calc(var(--yan) + 9px); }
+  html.yanli .ok.sag, html.yanli .ok.sag:hover { transform: translateY(-50%) translateY(-37px); }
+  html.yanli .ok.sol, html.yanli .ok.sol:hover { transform: translateY(-50%) translateY(37px); }
+}
+
+/* TELEFONDA PENCERELER ENİNE YAYILIR (26.12.2026) — öğretmen: «kalem diğer popuplar yatay olarak ekranı iyi kullansın çok sıkışık olmasın» */
+.kk-kl-ipucu { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; }
+/* yatay telefon: kalem ve araçlar tek satır, düğme boyu ekranın enine göre */
+@media (min-width: 560px) and (max-height: 520px) {
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) { --kkb: clamp(26px, calc((100vw - 150px) / 15), 46px); display: flex; flex-wrap: nowrap !important; align-items: center;
+    justify-content: space-between; gap: 4px; padding: 4px 8px !important; border-radius: 18px !important;
+    max-width: calc(100vw - var(--yan, 0px) - 21px) !important; box-sizing: border-box; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey)::before { display: none !important; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) > .kk-sg, html .kk-serit:not(.kk-kucuk):not(.kk-dikey) > .kk-s { order: 1 !important; flex: none; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) > .kk-sg { flex-wrap: nowrap; gap: 3px !important; margin: 0 !important; padding: 0 0 0 4px !important; border-right: 0; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) .kk-s:not(.kk-r) { width: var(--kkb) !important; height: min(var(--kkb), 42px) !important; min-width: 0 !important; min-height: 0 !important; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) .kk-s.kk-tut, html .kk-serit:not(.kk-kucuk):not(.kk-dikey) .kk-s.kk-kapa { width: calc(var(--kkb) * .8) !important; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) .kk-s:not(.kk-r) svg { max-width: 82%; max-height: 82%; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) .kk-s.kk-r.kk-rd { width: calc(var(--kkb) * .76) !important; height: calc(var(--kkb) * .76) !important; }
+
+  /* soldan açılan pencereler: ekranın enini kullanır, başlığı alçak; İçindekiler iki sütun */
+  html .panel.yan, html .panel.yan.genis, html .panel.yan.hb-panel { width: min(900px, calc(100vw - 56px)) !important; }
+  html body .panel.yan > .pbas { padding: 4px 10px 4px 18px; }
+  html #pIcindekiler { --ik-b1: 19px; --ik-b2: 17px; --ik-b3: 13px; --ik-g1: 60px; --ik-g2: 46px; }
+  html #pIcindekiler.panel > .pbas { padding: 4px 10px 4px 18px; }
+  html .panel.yan > .pbas h2 { font-size: 18px; }
+  html .panel.yan > .pbas .kapat, html #pIcindekiler.panel > .pbas .kapat { width: 38px; height: 38px; font-size: 22px; }
+  html .panel.yan > .pgovde { padding: 10px 14px; }
+  html #pIcindekiler #tocListe { columns: 2; column-gap: 14px; }
+  html #pIcindekiler #tocListe > .tunite { break-inside: avoid; break-after: avoid; }
+  html #pIcindekiler #tocListe .tkonu { break-inside: avoid; }
+  html .hb-panel .hb-durum { padding: 6px 8px; gap: 6px; }
+
+  /* mod seçimi: her kartta canlandırma küçük ve solda, yazı yanında; düğme hep görünür */
+  html .ua-mod-pen { padding: 8px; }
+  html .ua-mod-kutu { width: min(900px, 100%); max-height: calc(100dvh - 16px); padding: 6px 12px 10px; }
+  html .ua-mod-ust { font-size: 18px; margin-bottom: 6px; } html .ua-mod-x { width: 38px; height: 38px; }
+  html .ua-mod-kartlar { gap: 10px; }
+  html .ua-mk { display: grid; grid-template-columns: 34% minmax(0, 1fr); column-gap: 12px; align-content: start; padding: 8px 10px; }
+  html .ua-mk > * { grid-column: 1 / -1; }
+  html .ua-mk > .ua-mk-sahne { grid-column: 1; grid-row: 1 / 3; align-self: start; }
+  html .ua-mk > .ua-mk-bas { grid-column: 2; margin: 0; font-size: 17px; } html .ua-mk-bas em { font-size: 12px; padding: 2px 7px; }
+  html .ua-mk > ul { grid-column: 2; margin: 2px 0; padding-left: 16px; font-size: 14px; line-height: 1.35; }
+  html .ua-mk > .ua-mk-dg { position: sticky; bottom: 0; min-height: 40px; font-size: 16px; align-self: end; }
+
+  /* «Kitabı tanıyın»: canlandırma solda, yazı ve başlıklar sağda */
+  html .ftk-pen { padding: 8px; }
+  html .ftk-kutu { width: min(920px, 100%); max-height: calc(100dvh - 16px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "ust ust" "sahne yazi" "sahne liste" "cubuk liste" "alt liste"; gap: 6px 14px; padding: 8px 14px 10px; border-radius: 16px; }
+  html .ftk-ust { grid-area: ust; } html .ftk-ust b { font-size: 18px; } html .ftk-x { width: 36px; height: 36px; }
+  html .ftk-sahne { grid-area: sahne; align-self: start; min-height: 0; max-height: calc(100dvh - 130px); width: 100%; }
+  html .ftk-cubuk { grid-area: cubuk; margin: 0; }
+  html .ftk-yazi { grid-area: yazi; min-height: 0; } html .ftk-yazi h3 { font-size: 18px; } html .ftk-yazi p { font-size: 14px; line-height: 1.25; }
+  html .ftk-oy { width: 38px; height: 38px; }
+  html .ftk-liste { grid-area: liste; align-self: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  html .ftk-liste button { min-height: 0; height: min(40px, calc((100dvh - 172px) / 5)); padding: 2px 6px 2px 4px; font-size: 14px; }
+  html .ftk-liste button svg { width: 24px; height: 24px; padding: 4px; }
+  html .ftk-alt { grid-area: alt; justify-content: flex-start; } html .ftk-alt button { min-height: 34px; font-size: 14px; }
+}
+/* dik telefon: iki düzgün sıra, düğmeler ekranın enine eşit dağılır */
+@media (max-width: 559px) {
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: center; justify-items: center; gap: 6px 2px !important;
+    width: calc(100vw - 12px); max-width: none !important; box-sizing: border-box; padding: 6px !important; border-radius: 18px !important; }
+  html .kk-serit.kk-arac-kip:not(.kk-kucuk):not(.kk-dikey) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  html .kk-serit[hidden] { display: none; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey)::before { display: none !important; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) > .kk-sg { display: contents; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) .kk-s { order: 1; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) .kk-s:not(.kk-r) { width: 100% !important; max-width: 48px; height: 40px !important; min-width: 0 !important; min-height: 0 !important; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) .kk-s:not(.kk-r) svg { width: 24px !important; height: 24px !important; max-width: 92%; }
+  html .kk-serit:not(.kk-kucuk):not(.kk-dikey) .kk-s.kk-r.kk-rd { width: 28px !important; height: 28px !important; }
+  html .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) > .kk-isler .kk-s, html .kk-serit:not(.kk-arac-kip):not(.kk-kucuk):not(.kk-dikey) > .kk-gecg .kk-s {
+    order: 2; grid-column: span 2; max-width: 64px; background-color: rgba(255, 255, 255, .7); }
+  /* klavye: rakamlar harflerin yanında değil altında, iki sıra; harf tuşları ekranın bütün enini alır */
+  html .kz-klavye:not(.kz-sayi) .kz-kl-govde { flex-direction: column; gap: 5px; }
+  html .kz-klavye:not(.kz-sayi) .kz-kl-sag { padding: 5px 0 0; border-left: 0; border-top: 1px solid #E2E8F0; }
+  html .kz-klavye:not(.kz-sayi) .kz-np { width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; direction: ltr; }
+  html .kz-klavye:not(.kz-sayi) .kz-np .kz-kl-sira { display: contents; }
+  html .kz-klavye:not(.kz-sayi) .kz-kl-t.kz-np-t { min-height: 36px; margin: 0; }
+  html .tost { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; }
+}
