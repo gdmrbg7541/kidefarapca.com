@@ -60,7 +60,23 @@ function goster(ad) {
         if (!(n > 5)) throw new Error('indirme seçenekleri çıkmadı');
         await panoda(`document.getElementById('kapat') ? document.getElementById('kapat').click() : document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await dur(800); cek('kapandi');
       }
-      if (tur === 4) break;
+      if (tur === 4) {
+        /* sınıfa basınca açılma süresi: ilk ikisi hazır bekleyen sayfayla, sonuncusu beklemeden */
+        for (const [c, bekle] of [['a', 12000], ['b', 12000], ['c', 0]]) {
+          await dur(bekle); const s = Date.now();
+          await giris.evaluate((k) => { window.KidefSekme.sinifAc('L1', k); }, c);
+          for (;;) {
+            const f = giris.frames().find((x) => x.url().includes('sinif=L1') && x.url().includes('sube=' + c));
+            if (f && await f.evaluate(() => { const r = document.getElementById('ll-root'); return !!r && r.classList.contains('logged-in') && !document.getElementById('acilis') && r.getClientRects().length > 0; }).catch(() => false)) break;
+            if (Date.now() - s > 40000) throw new Error('sınıf açılmadı: ' + c);
+            await dur(30);
+          }
+          const ms = Date.now() - s; console.log(`giriş sonrası 5-${c.toUpperCase()} sınıfı ${ms} ms${bekle ? ' (hazır sayfa)' : ' (peş peşe)'}`);
+          if (c === 'b' && ms > 4000) throw new Error('hazır sınıf geç açıldı');
+        }
+        cek('sinif'); goster('sinif');
+        break;
+      }
       await menu(giris, '#logout-btn');
       await bas(giris, '#logout-btn'); await dur(800); cek('cikis');
       const dugme = tur === 2 ? '.cih-tus.cih-hepsi' : '.cih-tus:not(.cih-hepsi)';

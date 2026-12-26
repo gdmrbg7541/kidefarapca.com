@@ -10,6 +10,8 @@ const TUR = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=ut
   mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav', mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf',
   woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', xml: 'application/xml', txt: 'text/plain; charset=utf-8', wasm: 'application/wasm', vtt: 'text/vtt' };
 
+const tur = (yer) => TUR[path.extname(yer).slice(1).toLowerCase()] || 'application/octet-stream';
+
 function kitapSun(uygulama, istek) {
   const yanit = (kod, yazi) => new Response(yazi, { status: kod, headers: { 'content-type': 'text/html; charset=utf-8' } });
   const m = decodeURIComponent(new URL(istek.url).pathname).match(/^\/(\d+)\/(.*)$/);
@@ -26,7 +28,7 @@ function kitapSun(uygulama, istek) {
 function dosyaYaniti(yer, istek, ek) {
   let b;
   try { b = fs.statSync(yer); } catch (e) { return null; }
-  const baslik = { 'content-type': TUR[path.extname(yer).slice(1).toLowerCase()] || 'application/octet-stream', 'accept-ranges': 'bytes', 'cache-control': 'no-cache', ...ek };
+  const baslik = { 'content-type': tur(yer), 'accept-ranges': 'bytes', 'cache-control': 'no-cache', ...ek };
   let bas = 0, son = b.size - 1, kod = 200;
   const r = /^bytes=(\d*)-(\d*)$/.exec(istek.headers.get('range') || '');
   if (r && (r[1] || r[2])) {
@@ -39,4 +41,4 @@ function dosyaYaniti(yer, istek, ek) {
   return new Response(govde, { status: kod, headers: baslik });
 }
 
-module.exports = { kitapSun, dosyaYaniti };
+module.exports = { kitapSun, dosyaYaniti, tur };
