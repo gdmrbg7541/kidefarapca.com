@@ -501,6 +501,8 @@
     '.ks-arti[hidden]{visibility:hidden;display:block;width:0}',
     '.ks-snf{display:none}',
     '.ks-dugler{display:flex;gap:inherit;flex:none}',
+    /* :not(#a):not(#b) yalnız ağırlık katar: yan menünün #kdCekmece kurallarını yener */
+    'html:not(.kd-destekci):not(#a):not(#b) :is(.ks-dug[data-ks="menu"],#tab-sekmeler,#tab-uygulama,#kidef-indirme,#kidef-indirme-pano,#kidefIndirme){display:none!important}',
     '.ks-dug{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;padding:0 10px!important;margin-bottom:4px!important;border-radius:9px;background:rgba(255,255,255,.42)!important;white-space:nowrap}',
     '.ks-dug:hover{background:rgba(255,255,255,.65)!important}',
     '.ks-dug.yen svg{width:20px;height:20px;will-change:transform}.ks-dug.yen:disabled{color:inherit;opacity:1}',
@@ -710,6 +712,23 @@
   var BILINDI = false, ONCEKI = '';
   try { ONCEKI = localStorage.getItem('kidefOturumAcik') || ''; } catch (e) { }
   function onUid() { return BILINDI ? '' : ONCEKI; }
+  /* YALNIZ DESTEKÇİYE (Geylani, 26.12.2026: "giriş yapılmadıkça indirme ve sekme ayarları vs görünmemeli, bunlar sadece destekçi olanlara
+     açık olacak"): ayar dişlisi, menüdeki «Uygulamalar» ve uygulamaların indirme düğmeleri html.kd-destekci yokken görünmez (stilKur).
+     Destekçi: yönetici, bu dönem ödeyen (kısmi de) ya da referansla ödemiş sayılan öğretmen; kural sistem/hak.js payli() ile aynıdır.
+     Sınıf bilgisayarında hep açık: dişli orada uygulamanın kilit ve çıkış sayfasını açar. Kayıtlı ayarlara dokunulmaz. */
+  function destekci() {
+    var u = kullanici(), uid = u ? u.uid : onUid(), d;
+    if ((window.KIDEF_UYGULAMA || {}).tur === 'sinif') return true;
+    if (!uid) return false;
+    if (u && rolu(u) === 'admin') return true;
+    d = yerelAl('kidefDestekDurum');
+    if (!d || d.uid !== uid) return false;
+    return d.rol === 'admin' || (d.rol === 'teacher' && !!d.sinirsiz && /^(odeme|kismi|referans|yonetici)$/.test(d.sebep) && (!d.bit || d.bit > Date.now()));
+  }
+  function destekUygula() { document.documentElement.classList.toggle('kd-destekci', destekci()); }
+  destekUygula();
+  document.addEventListener('kidef:destek', destekUygula);                        /* sistem/hak.js: hesap ya da destek durumu değişti */
+  window.addEventListener('storage', function (e) { if (e.key === 'kidefDestekDurum') destekUygula(); });
   function okulGor() {
     if (document.documentElement.getAttribute('data-kd-tr') === '0') return false;
     var u = kullanici(), d;
@@ -1086,7 +1105,7 @@
     /* sınıfın kendi kitabı: listede o düzeyin ilk kitabı */
     function kendiKitabi(x) { var k = KITAP.filter(function (k) { return parseInt(k[1], 10) === x.no; })[0]; return k ? 'kitap/' + k[0] + '/index.html' : ''; }
     function menuAc() {
-      if (menu) return;
+      if (menu || !destekci()) return;
       var ogr = ogrenciMi(), liste = GRUP.yerel().g, ogt = !ogr && ogretmenMi();
       document.documentElement.style.setProperty('--ks-m', (el.hidden ? 0 : YUK) + 'px');
       perde = document.createElement('div'); perde.className = 'ks-perde'; perde.addEventListener('click', menuKapat);
@@ -1398,6 +1417,7 @@
       if (menu) menu.remove(); if (perde) perde.remove();
       menu = perde = null;
     }
+    document.addEventListener('kidef:destek', function () { if (menu && !destekci()) menuKapat(); });      /* çıkış yapıldı */
     return { el: el, ciz: ciz, menu: menuAc };
   }
 
@@ -1775,7 +1795,7 @@
       bu = ++no; onceki = uid; BILINDI = true;
       (function yokla() {                             /* rol hesaptan sonra gelir */
         if (bu !== no) return;
-        sabitDiz(); duzenUygula();
+        sabitDiz(); duzenUygula(); destekUygula();
         var o = ogretmenMi();
         if (o) { setTimeout(function () { yeniYukle().catch(function () { }); onYukle(); }, 5000); hazirla(3000); GRUP.al().catch(function () { }); return; }                      /* başka cihazda değişen sabitler ve gruplar */
         if (u && n++ < 40) setTimeout(yokla, n < 10 ? 500 : 2000);
