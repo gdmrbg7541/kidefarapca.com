@@ -1,8 +1,9 @@
 /* BİLGİSAYAR UYGULAMASI SAYFASI (uygulama.html, 25.12.2026) — öğretmen: "siteden sınıfın kilidini kontrol edebilmeli".
    uygulamaCihaz/{öğretmen}__{seviye}__{sınıf}.kilit = 'kilitli' | 'acik' (kilitT: ne zaman): sınıftaki uygulama uygular.
    uygulamaAyar/{öğretmen} = {tuz, ozet, t}: sınıf şifresinin özeti (uygulama/src/kilit.js ile aynı hesap).
-   Bu iki koleksiyonun kuralları yayınlanana kadar yönetici denemesinin kayıtları global/uygulamaCihaz~… ve global/uygulamaAyar~… belgelerindedir
-   (uygulama/src/deneme.js ile aynı yer): asıl yere izin yoksa oraya bakılır. */
+   Yöneticinin kayıtları global/uygulamaCihaz~… ve global/uygulamaAyar~… belgelerindedir (uygulama/src/deneme.js ile aynı yer).
+   İNDİRME (26.12.2026) — öğretmen: "uygulamaları indirme seçeneğini ekleyelim siteye, sadece destek verenler indirebilsin": bağlantılar
+   yalnız uygulamaHak/{öğretmen}.bit geçmemişse ya da yöneticide çizilir; uygulamanın kendisi de aynı belgeye bakar. */
 (function () {
   'use strict';
   if (!window.firebase) return;
@@ -33,12 +34,42 @@
     }
     return el('div', { className: 'satir' }, [el('div', {}, [ad, el('small', { textContent: hal })])].concat(v.cihaz ? [tus('Kilitle', 'kilitli', ''), tus('Kilidi aç', 'acik', 'sade'), kaldir()] : []));
   }
+  /* Bilgisayar dosyaları GitHub sürümünde, Android'inki sitede; adresler sabittir, her sürümde dosya yenilenir. */
+  var SURUM = 'https://github.com/gdmrbg7541/kidefarapca.com/releases/download/uygulama/kidef-arapca-';
+  var DOSYALAR = [
+    { ad: 'Windows', not: 'Windows 10 ve üstü', yol: SURUM + 'win.exe', bu: /Windows/ },
+    { ad: 'Pardus', not: 'Pardus 21 ve üstü (.deb)', yol: SURUM + 'linux.deb', bu: /Linux(?!.*Android)/ },
+    { ad: 'Kurulumsuz Pardus', not: 'Yönetici şifresi yoksa (.AppImage)', yol: SURUM + 'linux.AppImage' },
+    { ad: 'Android', not: 'Telefon ve tablet (.apk)', yol: 'indir/android/kidef-arapca.apk', bu: /Android/ }
+  ];
+  var UA = navigator.userAgent;
+  $('apple').hidden = !/Mac|iPhone|iPad|iPod/.test(UA);
+  function cizIndir(icerik) { $('indir').replaceChildren.apply($('indir'), icerik); }
+  function yazili(yazi, h, tus) { return [el('div', { className: 'satir' }, [el('div', {}, [yazi]), el('a', { className: 'dugme', href: h, textContent: tus })])]; }
+  function dosyaSatirlari() {
+    return DOSYALAR.slice().sort(function (a, b) { return !!(b.bu && b.bu.test(UA)) - !!(a.bu && a.bu.test(UA)); }).map(function (d) {
+      return el('div', { className: 'satir' }, [el('div', {}, [d.ad, el('small', { textContent: d.not })]), el('a', { className: 'dugme', href: d.yol, textContent: 'İndir', ariaLabel: d.ad + ' için indir' })]);
+    });
+  }
+  function hakBak(yonetici) {
+    var u = uid;
+    return (yonetici ? Promise.resolve(true) : db.collection('uygulamaHak').doc(u).get().then(function (d) {
+      var b = d.exists && d.data().bit; return !!b && b.toMillis() > Date.now();
+    })).then(function (acik) {
+      if (u !== uid) return;
+      cizIndir(acik ? dosyaSatirlari() : yazili('İndirme bu dönem destek veren öğretmenlere açık. Desteğin onaylandıysa birkaç saat sonra yeniden bak.', 'index.html#destek', 'Destek ver'));
+    });
+  }
   firebase.auth().onAuthStateChanged(function (u) {
     if (birak) { birak(); birak = null; }
     uid = u && !u.isAnonymous ? u.uid : '';
     $('benim').hidden = true;
-    if (!uid) return;
-    deneme = false; dinle();
+    if (!uid) { cizIndir(yazili('İndirmek için site hesabınla giriş yap, sonra bu sayfaya dön.', 'index.html', 'Siteye git')); return; }
+    var ben = uid;
+    db.collection('kullanicilar').doc(ben).get().then(function (d) {
+      if (ben !== uid) return;
+      deneme = !!d.exists && d.data().role === 'admin'; dinle(); return hakBak(deneme);
+    }).catch(function () { if (ben === uid) cizIndir([el('p', { className: 'not', textContent: 'Hesabın denetlenemedi. İnternetini denetleyip sayfayı yenile.' })]); });
   });
   function dinle() {
     birak = db.collection(deneme ? 'global' : 'uygulamaCihaz').where('uid', '==', uid).onSnapshot(function (s) {
@@ -46,7 +77,7 @@
         .sort(function (a, b) { return String(a.data().ad).localeCompare(String(b.data().ad), 'tr', { numeric: true }); });
       $('benim').hidden = s.empty;
       $('liste').replaceChildren.apply($('liste'), L.length ? L.map(function (d) { return satir(d.id.replace('uygulamaCihaz~', ''), d.data()); }) : [el('p', { textContent: 'Henüz sınıf paketi hazırlamadın.' })]);
-    }, function (e) { if (!deneme && e.code === 'permission-denied') { deneme = true; dinle(); } });
+    }, function () { });
   }
 
   function onalti(b) { return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
