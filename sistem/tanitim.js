@@ -143,6 +143,22 @@
       '  transition:transform .15s, opacity .15s; }',
       '#kdTanitim .kdt-tus:hover .kdt-ok{ opacity:.9; transform:translateX(2px); }',
 
+      /* HAKKIMIZDA · BİZE ULAŞIN (27.12.2026): yan yana iki küçük tuş */
+      '#kdTanitim .kdt-ikili{ display:flex; gap:7px; margin-top:7px; }',
+      '#kdTanitim .kdt-ikili a{ flex:1 1 0; min-width:0; min-height:44px; box-sizing:border-box; display:flex;',
+      '  align-items:center; justify-content:center; gap:7px; padding:8px; border:1px solid #E6EBF1; border-radius:14px;',
+      '  background:#fff; color:#1F2430; font-size:.9rem; font-weight:700; text-decoration:none; white-space:nowrap;',
+      '  transition:background .15s, border-color .15s; }',
+      '#kdTanitim .kdt-ikili a:hover{ background:#F6FBFA; border-color:#BFE3DA; }',
+      '#kdTanitim .kdt-ikili svg{ flex:none; width:19px; height:19px; color:#16A085; }',
+      '#kdtSahne .kdt-sayfa{ font-size:1.05rem; line-height:1.6; color:#3B434E; }',
+      '#kdtSahne .kdt-sayfa h1{ margin:0; font-family:"Marhey",system-ui,sans-serif; font-size:clamp(1.7rem,4vw,2.6rem);',
+      '  line-height:1.15; color:#12463B; }',
+      '#kdtSahne .kdt-sayfa h2{ margin:26px 0 6px; font-size:1.25rem; color:#0E7C66; }',
+      '#kdtSahne .kdt-sayfa ul{ margin:0; padding-inline-start:22px; }',
+      '#kdtSahne .kdt-sayfa li{ margin:6px 0; }',
+      '#kdtSahne .kdt-sayfa a{ color:#0E7C66; font-weight:700; }',
+
       /* --- ORTADA BÜYÜK KART; İÇİNDE KUTU YOK --- */
       '#kdtSahne{ position:fixed; inset:0; z-index:100000; display:flex;',
       '  align-items:center; justify-content:center; padding:24px 16px;',
@@ -413,7 +429,17 @@
       '<svg class="kdt-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
       ' stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"' +
       ' aria-hidden="true"><path d="M9 5.5l7 6.5-7 6.5"/></svg>' +
-      '</button>';
+      '</button>' +
+      /* HAKKIMIZDA · BİZE ULAŞIN (27.12.2026) — Geylani: "bi standartsa ekleyelim, masaüstünde solda popup,
+         mobilde ise indexte en aşağıda". Metin hakkimizda.html ve iletisim.html'de; burada pencerede açılır. */
+      '<div class="kdt-ikili">' +
+      '<a href="hakkimizda.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
+      ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/>' +
+      '<path d="M12 11v5M12 7.6h.01"/></svg>Hakkımızda</a>' +
+      '<a href="iletisim.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
+      ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/>' +
+      '<path d="M4 7.5l8 6 8-6"/></svg>Bize Ulaşın</a></div>';
+    k.addEventListener('click', sayfaTik);
     h2.parentNode.insertBefore(k, h2.nextSibling);
   }
 
@@ -674,6 +700,31 @@
     var O = window.KidefOzellikler;
     if (O && O.birlesik && typeof O.ac === 'function') { O.ac(0); return; }
     sahneAc('kidefarapca.com — site kılavuzu', siteIc());
+  }
+
+  /* HAKKIMIZDA · BİZE ULAŞIN: sayfanın <main> bölümü pencerede gösterilir; alınamazsa sayfanın kendisi açılır. */
+  var SAYFALAR = { 'hakkimizda.html': 'Hakkımızda', 'iletisim.html': 'Bize Ulaşın' };
+  function sayfaTik(e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    var a = e.target.closest && e.target.closest('a[href]');
+    var adres = a && a.getAttribute('href');
+    if (!adres || !SAYFALAR.hasOwnProperty(adres)) return;
+    e.preventDefault();
+    sayfaAc(adres);
+  }
+  function sayfaAc(adres) {
+    fetch(adres).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.text();
+    }).then(function (metin) {
+      var ana = new DOMParser().parseFromString(metin, 'text/html').querySelector('main');
+      if (!ana) throw new Error('main yok');
+      kapat();
+      var s = sahneAc(SAYFALAR[adres], '<div class="kdt-kutu">' +
+        '<button type="button" class="kdt-kapat" aria-label="Kapat" onclick="KidefKimlik.kapat()">&times;</button>' +
+        '<div class="kdt-sayfa">' + ana.innerHTML + '</div></div>');
+      s.addEventListener('click', sayfaTik);
+    }).catch(function () { location.href = adres; });
   }
 
   window.KidefKimlik = { ciz: ciz, ac: ac, siteAc: siteAc, kapat: kapat,
