@@ -25,6 +25,13 @@
 
     /* EN YENİSİ EN ÜSTTE */
     var LISTE = [
+        /* DUYURU 26.12.2026 (uygulamalar): ana sayfadaki g 'uygulama' sayfasıyla aynı */
+        {
+            id: 44,
+            tarih: '2026-12-26',
+            baslik: 'Kitapların internetsiz de açılsın',
+            metin: 'Kidef Arapça uygulaması Windows, Pardus ve Android için hazır. Kitapları ve etkinlikleri cihazına indirirsin; okulda internet kesilse de dersin sürer. Uygulama, bu dönem Kidef\'e destek veren öğretmenlere açık. Üst menüdeki «Uygulamalar»a dokun, cihazına uygun dosyayı indirip kur; site hesabınla giriş yap. İstediğin sınıfın kitabını, seslerini ve etkinliklerini seçip indir; gerisi yer kaplamaz. Bilgisayar uygulamasında sınıfın için paket hazırla, flaşla sınıf bilgisayarına taşı; telefonunla karekodu okutup onayla. Sınıf bilgisayarında yalnız o sınıf açılır; istersen listeleri ve notları şifreyle korursun. İnternet gelince listelerin ve kitaba yazdıkların siteyle eşitlenir.'
+        },
         /* DUYURU 09.12.2026 (Vezinler Tablosu): ana sayfadaki g 'vezinucus' sayfasıyla aynı */
         {
             id: 43,

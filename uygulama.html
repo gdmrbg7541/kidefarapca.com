@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bilgisayar uygulaması · kidefarapca.com</title>
-<meta name="description" content="Kidef Arapça kitaplarını Windows ve Pardus bilgisayarda internetsiz kullan.">
+<title>Uygulamalar · kidefarapca.com</title>
+<meta name="description" content="Kidef Arapça uygulaması: Windows, Pardus ve Android'de kitapları internetsiz kullan.">
 <style>
   body { margin: 0; background: #f4f7f6; color: #1f2a37; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
   header { background: #0E7C66; }
@@ -15,6 +15,7 @@
   li { margin: 6px 0; }
   main a { color: #0E7C66; }
   .not { color: #5b6b7a; }
+  a.dugme { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 12px; background: #0E7C66; color: #fff; text-decoration: none; }
   [hidden] { display: none !important; }
   button { font: inherit; min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 0; background: #0E7C66; color: #fff; cursor: pointer; }
   button.sade { background: #e3ebe9; color: #1f2a37; }
@@ -28,9 +29,10 @@
 <body>
 <header><a href="/">kidefarapca.com</a></header>
 <main>
-<h1>Bilgisayar uygulaması</h1>
-<p>Kitapları ana bilgisayarına indir, internetsiz aç. Sınıfların için paketi de bu uygulama hazırlar. Bu dönem destek veren öğretmenlere açıktır.</p>
-<p class="not">Uygulama şu an denemede, yakında açılacak. Windows ve Pardus için hazırlanıyor; Mac, iPhone ve iPad’de henüz yok, orada site tarayıcıdan kullanılır.</p>
+<h1>Uygulamalar</h1>
+<p>Kitapları ve etkinlikleri cihazına indir, internetsiz aç. Sınıf bilgisayarın için paketi de bilgisayar uygulaması hazırlar. Bu dönem destek veren öğretmenlere açıktır.</p>
+<p class="not" id="apple" hidden>Bu cihaz Apple. Uygulama Mac, iPhone ve iPad’de henüz yok; burada siteyi tarayıcıdan kullanabilirsin. Öbür cihazların için dosyayı aşağıdan indirebilirsin.</p>
+<section id="indir" aria-live="polite"><p class="not">Hesabın denetleniyor…</p></section>
 
 <section id="benim" hidden>
 <h2>Sınıf bilgisayarlarım</h2>
@@ -47,8 +49,8 @@
 <h2>Ana bilgisayarın</h2>
 <ol>
 <li>Uygulamayı kur, site hesabınla giriş yap.</li>
-<li>«Ana bilgisayarım yap» de. Tek bir ana bilgisayar hakkın var.</li>
-<li>İstediğin kitapları indir. İnternet varken arka planda güncellenirler.</li>
+<li>İndirme simgesine bas, istediğin sınıfları ve bölümleri indir.</li>
+<li>İlk indirmeyi yaptığın bilgisayar ana bilgisayarın olur. Tek bir ana bilgisayar hakkın var; telefon ve tabletin bundan sayılmaz.</li>
 </ol>
 
 <h2>Sınıfındaki bilgisayar</h2>
@@ -66,11 +68,13 @@
 <li>Her sınıf tek bilgisayarda açılır. Başka bilgisayara kurarsan eskisi kapanır; bağlantıyı bu sayfadan da kaldırabilirsin.</li>
 <li>Ana bilgisayarın değişirse siteden bize yaz, hakkını sıfırlayalım.</li>
 <li>Windows ilk açılışta «Bilinmeyen yayıncı» uyarısı gösterebilir: «Ek bilgi», sonra «Yine de çalıştır» de.</li>
+<li>Android ilk kurulumda sorarsa tarayıcına bu kaynaktan yükleme izni ver.</li>
+<li>Uygulama internet varken yeni sürümü haber verir. Yalnız Pardus’un .deb kurulumunda yeni dosyayı bu sayfadan indirmen gerekir.</li>
 </ul>
 </main>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-<script src="sistem/uygulama.js?v=057c40f2"></script>
+<script src="sistem/uygulama.js?v=dfb90fb8"></script>
 </body>
 </html>

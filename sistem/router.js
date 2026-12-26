@@ -253,9 +253,9 @@ function changeView(viewName, isBackAction = false) {
     // "Yönetici Paneli" sekmesi yalnızca yöneticiye görünür ("Ders Talep Et"in yanında)
     var tabAdminPanel = document.getElementById('tab-admin-panel');
     if (tabAdminPanel) tabAdminPanel.style.display = (appState.userRole === 'admin') ? 'inline-block' : 'none';
-    /* «Uygulamalar»: uygulamada herkese (indirme sayfası), tarayıcıda şimdilik yalnız yöneticiye (Yönetici Paneli › Uygulamalar) */
+    /* «Uygulamalar»: uygulamada indirme sayfası, tarayıcıda uygulama.html. Destek vermeyende sistem/sekme.js gizler (html.kd-destekci) */
     var tabUygulama = document.getElementById('tab-uygulama');
-    if (tabUygulama) tabUygulama.style.display = (appState.userRole === 'admin' || uygulamaIci()) ? 'inline-flex' : 'none';
+    if (tabUygulama) tabUygulama.style.display = (appState.userRole === 'admin' || appState.userRole === 'teacher' || uygulamaIci()) ? 'inline-flex' : 'none';
 
     if (tabPaketler && tabOnlinePackages && tabBooking) {
         // Reset styles
@@ -1192,7 +1192,5 @@ function uygulamaIci() { try { return (window.KIDEF_UYGULAMA || window.top.KIDEF
 function uygulamalarAc() {
     var ac = uygulamaIci();
     if (ac) { ac(); return; }
-    changeView('admin-section'); renderAdminPanel();
-    var d = document.getElementById('admin-uygulama-details');
-    if (d) { d.open = true; setTimeout(function () { d.scrollIntoView({ block: 'center' }); }, 60); }
+    location.href = 'uygulama.html';
 }

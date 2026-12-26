@@ -36,6 +36,21 @@
    (öğretmen profilindeki "yenilik" şeridi).
    =========================================================================== */
 window.KIDEF_SINIFTA_YENI = [
+  /* DUYURU 26.12.2026 — öğretmen: "uygulamaları indirme seçeneğini ekleyelim siteye … Duyurular kısmına da ekleyelim". Görseli
+     dosyanın sonunda: g 'uygulama'. Liste en fazla 20 kayıt tutar: en eski kayıt (02.11.2026 «Alfabe») silindi. */
+  { t: '2026-12-26', e: 'Uygulama', g: 'uygulama',
+    a: { h: 'uygulama.html', y: 'Uygulamalar sayfasını aç' },
+    b: 'Kitapların internetsiz de açılsın',
+    m: 'Kidef Arapça uygulaması Windows, Pardus ve Android için hazır. Kitapları ve etkinlikleri cihazına indirirsin; okulda internet kesilse de dersin sürer.',
+    L: [
+      'Uygulama, bu dönem Kidef\'e destek veren öğretmenlere açık.',
+      'Üst menüdeki «Uygulamalar»a dokun, cihazına uygun dosyayı indirip kur; site hesabınla giriş yap.',
+      'İstediğin sınıfın kitabını, seslerini ve etkinliklerini seçip indir; gerisi yer kaplamaz.',
+      'Bilgisayar uygulamasında sınıfın için paket hazırla, flaşla sınıf bilgisayarına taşı; telefonunla karekodu okutup onayla.',
+      'Sınıf bilgisayarında yalnız o sınıf açılır; istersen listeleri ve notları şifreyle korursun.',
+      'İnternet gelince listelerin ve kitaba yazdıkların siteyle eşitlenir.'
+    ] },
+
   /* DUYURU 09.12.2026 — öğretmen: "Vezinler Tablosu güncellendiğini ekleyelim duyurulara". Görseli dosyanın
      sonunda: g 'vezinucus'. Liste en fazla 20 kayıt tutar: bu kayıt başa eklenince en eski kayıt
      (27.10.2026 «Sınıflarım») silindi. */
@@ -260,14 +275,6 @@ window.KIDEF_SINIFTA_YENI = [
       'Panelde açık sayfanın konusu işaretli.',
       'Ses ya da video açınca altta kalın bir ilerleme çubuğu çıkar.',
       'Çubukta bir yere dokun: ses oradan çalar, cümleyi yeniden dinletirsin.'
-    ] },
-
-  { t: '2026-11-02', e: 'Alfabe', b: 'Harfi istediğin yazılışıyla sor',
-    L: [
-      'İstenen Harfi Yaz\'da «Yazılış» seç: Normal, Başta, Ortada, Sonda, Karışık.',
-      'Her tur 28 harfin hepsini birer kez sorar, bağlanmayanlar da gelir.',
-      'Şıklı «Dene» de 28 harften sorar; aynı görünen iki şık çıkmaz.',
-      'Dal ve Zel\'in yazılış animasyonu yenilendi.'
     ] }
 ];
 /* NOT (15.11.2026): g 'tahta' kaydı listeden silindi ama aşağıdaki «tahta» görsel bloğu SİLİNMEMELİ — öteki
@@ -2005,3 +2012,41 @@ window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
   G.vezinucus = SAHNE + CIPLER + '</div>';
 })();
 /* <<< vezinucus-gorsel <<< */
+
+/* >>> uygulama-gorsel (26.12.2026) >>> */
+/* g: 'uygulama' — kitap buluttan bilgisayara ve telefona iner; internet kesilir (bulut soluklaşır), kitaplar açık kalır (8 sn döngü). */
+(function () {
+  var G = window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
+  var D = ' dur="8s" repeatCount="indefinite"/>';
+  var AN = function (ad, v, z) { return '<animate attributeName="' + ad + '" values="' + v + '" keyTimes="' + z + '"' + D; };
+  var CIP = function (ic, yazi) { return '<span class="ty-cip"><svg viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg>' + yazi + '</span>'; };
+  var KITAP = '<path d="M0 -14c-8-5-17-6-25-4v28c8-2 17-1 25 4c8-5 17-6 25-4v-28c-8-2-17-1-25 4z" fill="#fff" stroke="#0E7C66" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M0-14v28M-19-9c5-1 9 0 13 1M-19-1c5-1 9 0 13 1M19-9c-5-1-9 0-13 1M19-1c-5-1-9 0-13 1" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round"/>';
+  /* buluttan cihaza inen kitap; sonra cihazda kalır */
+  var INEN = function (x, y, o) {
+    return '<g opacity="0">' + AN('opacity', '0;0;1;1;0', '0;.08;.12;.95;1') +
+      '<animateMotion path="M240 62 Q' + (240 + x) / 2 + ' 70 ' + x + ' ' + y + '" keyPoints="0;0;1;1" keyTimes="0;.12;.36;1" calcMode="spline" keySplines="0 0 1 1;.4 0 .3 1;0 0 1 1"' + D +
+      '<g transform="scale(' + o + ')">' + KITAP + '</g></g>';
+  };
+  var TIK = function (x, y) {
+    return '<g transform="translate(' + x + ' ' + y + ')" opacity="0">' + AN('opacity', '0;0;1;1;0', '0;.38;.42;.95;1') +
+      '<circle r="12" fill="#27ae60"/><path d="M-5.5 .5l4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  };
+  G.uygulama = '<div class="ty-kutu gy-kutu"><svg class="ty-svg" viewBox="0 0 480 214" role="img" aria-label="Kitap buluttan bilgisayara ve telefona iniyor; internet kesilince de açık kalıyor">' +
+    '<rect width="480" height="214" rx="16" fill="#EFF8F5"/><path d="M0 190H480V198a16 16 0 0 1-16 16H16a16 16 0 0 1-16-16Z" fill="#D6ECE5"/>' +
+    /* bulut: internet kesilince soluklaşır, üstü çizilir */
+    '<g><path d="M205 74a19 19 0 0 1 2-38 28 28 0 0 1 53-6 22 22 0 0 1 16 44z" fill="#5BB5E8"/>' + AN('opacity', '1;1;.3;.3;1', '0;.5;.56;.95;1') + '</g>' +
+    '<path d="M206 80 274 24" stroke="#E53935" stroke-width="6" stroke-linecap="round" opacity="0">' + AN('opacity', '0;0;1;1;0', '0;.52;.56;.95;1') + '</path>' +
+    /* bilgisayar */
+    '<rect x="52" y="70" width="148" height="96" rx="9" fill="#2B3A4A"/><rect x="60" y="78" width="132" height="80" rx="4" fill="#fff"/><path d="M36 168h180l-8 14H44z" fill="#8395A7"/>' +
+    /* telefon */
+    '<rect x="322" y="62" width="74" height="122" rx="12" fill="#2B3A4A"/><rect x="329" y="74" width="60" height="96" rx="4" fill="#fff"/><circle cx="359" cy="177" r="3.5" fill="#8395A7"/>' +
+    INEN(126, 118, 1.25) + INEN(359, 122, .95) + TIK(182, 88) + TIK(384, 82) +
+    '</svg><div class="ty-cipler gy-cipler">' +
+    CIP('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', 'Windows ve Pardus') +
+    CIP('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 'Android telefon ve tablet') +
+    CIP('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', 'İnternetsiz açılır') +
+    CIP('<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>', 'Destek verenlere açık') +
+    '</div></div>';
+})();
+/* <<< uygulama-gorsel <<< */
