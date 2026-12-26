@@ -27,6 +27,11 @@ class Uygulama {
     if (!this.kayit.rastgele) { this.kayit.rastgele = crypto.randomUUID(); this.depo.yaz(this.kayit); }
     /* bölümlere ayrılmadan önceki kayıt: 5 ve 6. sınıfın sayfa resimleri eksikti, yeniden denetlenip tamamlanır */
     if (this.kayit.siteBiten && !this.kayit.siteBiten.parcalar) this.kayit.siteBiten = null;
+    /* genel belgeler artık sınıfın parçası sayılmaz; önceden inmişse silinmesin */
+    if (!this.kayit.sinifYalniz) {
+      for (const k of ['siteIstek', 'siteBiten']) { const x = this.kayit[k]; if (x && (x.siniflar || []).length && !(x.parcalar || []).includes('dosya')) this.kayit[k] = { ...x, parcalar: [...(x.parcalar || []), 'dosya'] }; }
+      this.kayit.sinifYalniz = true;
+    }
     this.mesaj = '';
     this.indirmeler = new Indirmeler(this.saat, () => this.haber());
     this.kilit = new Kilit({ oku: () => this.kayit, yaz: (d) => this._yaz(d), saat: this.saat });
@@ -192,7 +197,7 @@ class Uygulama {
     if (!this.acikMi() || this.kuruluyor) return L;
     for (const no of this.kitaplar()) {
       const depo = A.SINIFLAR[no];
-      if (!this.kitaplik.hazir(depo)) continue;
+      if (!this.kitaplik.hazir(depo) && !(this.kayit.rol.tur === 'sinif' && this.kayit.sifre)) continue;       // tahta kurulduktan sonra şifre konduysa kopya iner
       try { if (await this._kitapEsitle(no, true)) L.push(no); } catch (e) { if (e.kod !== 'iptal') throw e; }
     }
     return L;
@@ -261,7 +266,7 @@ class Uygulama {
       /* sınıf ya da «her şey» isteği parçalara açılır ki tek bölüm silinebilsin */
       const K = P.kume(eski); for (const p of L) if (acik) K.add(p); else K.delete(p);
       if (!acik) for (const p of [...K]) if (/^[meb]\d/.test(p) && L.includes('k' + p.slice(1)) && !P.turleri(Number(p.slice(1))).includes(p[0])) K.delete(p);
-      const siniflar = eski.siniflar.filter((no) => [...P.sinifinki(no), 'dosya'].every((p) => K.has(p)));
+      const siniflar = eski.siniflar.filter((no) => P.sinifinki(no).every((p) => K.has(p)));
       return { tam: eski.tam && acik, siniflar, parcalar: P.HEPSI.filter((p) => K.has(p)) };
     }, !acik);
   }
@@ -278,7 +283,7 @@ class Uygulama {
     const C = new Map((await this.hesap.cihazlar(this.kayit.uid)).map((c) => [c.id, c]));
     return kurumlar((k && k.userData) || '').map((k) => ({ ...k, siniflar: k.siniflar.map((s) => {
       const c = C.get(this._sinifId(s));
-      return { ...s, hazir: this.sinifHazir(s.no), hal: !c ? 'bos' : c.cihaz ? 'kurulu' : 'hazir', cihazAd: (c && c.cihazAd) || '' };
+      return { ...s, eksik: s.no ? P.yer(this.sinifEksik(s.no)) / 1e6 + (this._kopyaEksik(s.no) ? 150 : 0) : 0, hal: !c ? 'bos' : c.cihaz ? 'kurulu' : 'hazir', cihazAd: (c && c.cihazAd) || '' };
     }) }));
   }
   _sinifId(s) { return `${this.kayit.uid}__${s.lId}__${s.cId}`; }
@@ -292,23 +297,15 @@ class Uygulama {
     if (s.hal === 'kurulu') throw new HesapHatasi(`${s.ad} için uygulama «${s.cihazAd}» bilgisayarına kurulmuş. Değiştirmek için yöneticiye yaz.`, 'dolu');
     return { s, kurum };
   }
-  /* O düzeyin sitesi ve kitabı bu bilgisayarda, uygulamanın içinde hazır mı? */
-  sinifHazir(no) {
-    const K = P.kume(this.kayit.siteBiten);
-    return !!no && this.kitaplik.hazir(A.SINIFLAR[no]) && [...P.sinifinki(no), 'dosya'].every((p) => K.has(p));
-  }
-  /* Sınıf için indir: sitenin tamamı (o düzeyin kitap, etkinlik ve materyalleriyle) uygulamanın içine iner. */
-  async sinifIndir(kim, bosYer) {
-    const { s } = await this._sinifBul(kim);
-    if (!this.sinifHazir(s.no)) this._yerSart(bosYer, A.SINIF_YER);
-    await this._siteGetir(({ siniflar }) => ({ siniflar: siniflar.includes(s.no) ? siniflar : [...siniflar, s.no] }));
-    await this.kitapIndir(s.no);
-    return s;
-  }
-  /* İnen içeriği flaşa yaz: o sınıfa özel uygulama + kurulum dosyaları. isletimler: ['windows','pardus'] */
-  async sinifPaketi({ lId, cId, isletimler }, hedefKlasor, ilerle) {
-    const { s, kurum } = await this._sinifBul({ lId, cId });
-    if (!this.sinifHazir(s.no)) throw new HesapHatasi('Önce bu sınıf için indir.');
+  /* O düzeyin bu bilgisayarda henüz olmayan bölümleri ([] = hepsi inmiş) */
+  sinifEksik(no) { const K = P.kume(this.kayit.siteBiten); return P.sinifinki(no).filter((p) => !K.has(p)); }
+  /* İnmiş içeriği flaşa yaz: o sınıfa özel uygulama + kurulum dosyaları. Bu bilgisayarda duran yeniden inmez, yalnız eksik bölüm
+     önce iner (Geylani, 26.12.2026: «flaş için tekrar mı indirecek, yoksa var olan verileri paketleyecek mi»). isletimler: ['windows','pardus'] */
+  async sinifPaketi({ lId, cId, isletimler }, hedefKlasor, ilerle, bosYer) {
+    const { s, kurum } = await this._sinifBul({ lId, cId }), eksik = this.sinifEksik(s.no);
+    if (eksik.length) await this.parcaKur(eksik, true, bosYer);
+    if (this._kopyaEksik(s.no)) await this.kitapIndir(s.no);
+    if (this.sinifEksik(s.no).length || !this.kitaplik.hazir(A.SITE_DEPO)) throw new HesapHatasi('İçerik henüz inmedi. İnternet varken yeniden dene.');
     const adim = (yazi, p) => ilerle && ilerle(yazi, p);
     const kurulumlar = [];
     for (const i of isletimler) for (const ad of A.KURULUM[i]) kurulumlar.push(await this._kurulumAl(ad, (p) => adim('Kurulum dosyası indiriliyor', p)));
@@ -331,11 +328,16 @@ class Uygulama {
     }
     return yer;
   }
-  _bolumler(no) { return [{ depo: A.SINIFLAR[no] }, ...siteSecimi({ siniflar: [no] })]; }
+  /* yalnız o düzeyin bölümleri ve sitenin çekirdeği. Kitap siteden açılır; ayrı kitap kopyası yalnız sınıf şifresi varken girer,
+     çünkü tahta kilitliyken site kapalıdır ve kitap o kopyadan açılır. */
+  _bolumler(no) { return [...(this.kayit.sifre ? [{ depo: A.SINIFLAR[no] }] : []), ...siteSecimi({ siniflar: [no] })]; }
+  _kopyaEksik(no) { return !!this.kayit.sifre && !this.kitaplik.hazir(A.SINIFLAR[no]); }
   async _kurulumAl(ad, ilerle) {
     await fsp.mkdir(this.kurulumKlasoru, { recursive: true });
     const yer = path.join(this.kurulumKlasoru, ad);
-    const y = await this.getir(A.SURUM_ADRESI + ad);
+    let y;
+    try { y = await this.getir(A.SURUM_ADRESI + ad); }
+    catch (e) { if (fs.existsSync(yer) && fs.existsSync(yer + '.etiket')) return yer; throw new HesapHatasi('Kurulum dosyası için internet gerekiyor.'); }   // internetsizken önceden inmiş olan
     if (!y.ok) throw new Error(`Kurulum dosyası indirilemedi (${y.status}).`);
     const toplam = Number(y.headers.get('content-length')) || 0;
     if (toplam && fs.existsSync(yer) && fs.statSync(yer).size === toplam && fs.existsSync(yer + '.etiket')
@@ -382,7 +384,7 @@ class Uygulama {
     this.kuruluyor = true;                                 // arka plandaki site indirmesi aynı klasöre yazmasın
     try {
       await this.indirmeler.durdur();
-      await this.kitaplik.paketKur(this._bolumler(p.no).map((x) => x.depo), path.join(yer, ICERIK), ilerle);
+      await this.kitaplik.paketKur([A.SINIFLAR[p.no], ...siteSecimi({ siniflar: [p.no] }).map((x) => x.depo)], path.join(yer, ICERIK), ilerle);
     } finally { this.kuruluyor = false; this.siteErtele = 0; }
     if (!c.cihaz) await this.hesap.cihazBagla(id, this.cihaz, this.bilgisayarAdi, this.isletim);
     if (this.deneme) await this.hesap.paketBagla(p, path.join(yer, PAKET), this.cihaz, this.bilgisayarAdi);

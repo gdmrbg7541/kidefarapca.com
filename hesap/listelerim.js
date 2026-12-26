@@ -1464,6 +1464,34 @@ function llSaltGeriAl() {
    ====================================================================== */
 var LL_BEKLEYEN = 'kidefBekleyen', LL_ASIL = 'kidefBulutAsil';
 function llUygulamaMi() { try { return !!(window.KIDEF_UYGULAMA || window.top.KIDEF_UYGULAMA); } catch (e) { return false; } }
+/* SINIF UYGULAMASI YALNIZ KENDİ SINIFINI TUTAR (26.12.2026) — öğretmen: "o sınıf için sadece o sınıfın listesi ... ve eşitlenebilmesi".
+   Tahtadaki uygulama (KIDEF_UYGULAMA.sinif = [seviye, sınıf]) buluttaki listeden yalnız o sınıfı alıp saklar (llSuz); yazarken
+   buluttaki tam listenin yalnız o sınıfını değiştirir (llGeriKoy), öbür sınıflara, arşive dokunamaz. */
+function llTekSinif() {
+    try { var s = (window.KIDEF_UYGULAMA || window.top.KIDEF_UYGULAMA || {}).sinif; return Array.isArray(s) && s.length === 2 ? s : null; } catch (e) { return null; }
+}
+function llSinifiVar(d, s) { return !!(d && d.levels && d.levels[s[0]] && (d.levels[s[0]].classes || {})[s[1]]); }
+function llSinifMesaji(m, s) { var k = (m && m.kapsam) || {}; return k.lId === s[0] && k.cId === s[1]; }
+function llSuz(d, s) {
+    if (!s || !d || typeof d !== 'object') return d;
+    var o = Object.assign({}, d, { levels: {}, levelOrder: [] });
+    delete o.arsiv;
+    if (Array.isArray(d.mesajlar)) o.mesajlar = d.mesajlar.filter(function (m) { return llSinifMesaji(m, s); });
+    if (!llSinifiVar(d, s)) return o;
+    var l = Object.assign({}, d.levels[s[0]], { classes: {} });
+    l.classes[s[1]] = d.levels[s[0]].classes[s[1]];
+    o.levels[s[0]] = l; o.levelOrder = [s[0]];
+    if (d.kurumlar) { o.kurumlar = {}; if (l.kurumId && d.kurumlar[l.kurumId]) o.kurumlar[l.kurumId] = d.kurumlar[l.kurumId]; }
+    return o;
+}
+function llGeriKoy(tam, tek, s) {
+    var o = JSON.parse(JSON.stringify(tam));
+    if (tek && tek.ayarlar) o.ayarlar = tek.ayarlar;
+    if (tek && Array.isArray(tek.mesajlar)) o.mesajlar = (o.mesajlar || []).filter(function (m) { return !llSinifMesaji(m, s); })
+        .concat(tek.mesajlar).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    if (llSinifiVar(o, s) && llSinifiVar(tek, s)) o.levels[s[0]].classes[s[1]] = tek.levels[s[0]].classes[s[1]];
+    return o;
+}
 function llBirlestir(asil, yerel, bulut) {
     function es(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
     function nesne(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
@@ -1537,18 +1565,25 @@ function llEsitIsi(uid) {
     var ref = db.collection('kullanicilar').doc(uid), giden = localStorage.getItem('schoolData'), sahip = null, yerel = null, asil = null;
     try { sahip = JSON.parse(localStorage.getItem('kidefSiniflarimSahip') || 'null'); yerel = JSON.parse(giden || 'null'); } catch (e) { }
     try { var _a = JSON.parse(localStorage.getItem(LL_ASIL) || 'null'); if (_a && _a.u === uid) asil = JSON.parse(_a.v); } catch (e) { }
+    var tek = llTekSinif();
+    yerel = llSuz(yerel, tek); asil = llSuz(asil, tek);
     if (!sahip || sahip.u !== uid || !yerel || llDemoMu(yerel) || !llSinifSayisi(yerel)) return Promise.resolve();
     var bekliyor = localStorage.getItem(LL_BEKLEYEN) === uid, sonuc = '';
     return db.runTransaction(function (t) {
         return t.get(ref).then(function (doc) {
             var ham = (doc.exists && doc.data().userData) || '', bulut = null;
             try { bulut = JSON.parse(ham || 'null'); } catch (e) { }
-            var gercek = !!bulut && llSinifSayisi(bulut) > 0 && !llDemoMu(bulut);
+            var gercek = !!bulut && llSinifSayisi(bulut) > 0 && !llDemoMu(bulut), tam = bulut;
+            if (tek) {
+                /* sınıf bulutta yoksa (silinmiş ya da liste boş) tahtadaki kopya durur, buluta yazılmaz */
+                if (!gercek || !llSinifiVar(tam, tek)) { sonuc = JSON.stringify(yerel); return; }
+                bulut = llSuz(tam, tek);
+            }
             var yeni = !gercek ? yerel : bekliyor ? llBirlestir(asil, yerel, bulut) : bulut;
             sonuc = JSON.stringify(yeni);
-            if (sonuc === ham || (!bekliyor && gercek)) return;
+            if (sonuc === (tek ? JSON.stringify(bulut) : ham) || (!bekliyor && gercek)) return;
             if (gercek) try { localStorage.setItem('schoolData_yedek', JSON.stringify({ t: Date.now(), uid: uid, veri: bulut })); } catch (e) { }
-            t.set(ref, { userData: sonuc, lastUpdate: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            t.set(ref, { userData: tek ? JSON.stringify(llGeriKoy(tam, yeni, tek)) : sonuc, lastUpdate: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
         });
     }).then(function () {
         var simdi = localStorage.getItem('schoolData');
@@ -6865,6 +6900,8 @@ function verileriGetir(uid) {
         }
         if (!bulut || typeof bulut !== 'object') bulut = null;
         if (bulut && !bulut.levels) bulut.levels = {};
+        var tek = llTekSinif();                               /* sınıf uygulaması: yalnız kendi sınıfı */
+        bulut = llSuz(bulut, tek);
 
         var yerel = null;
         try { yerel = JSON.parse(localStorage.getItem('schoolData') || 'null'); } catch (e) { }
@@ -6873,6 +6910,7 @@ function verileriGetir(uid) {
             var _sh = JSON.parse(localStorage.getItem('kidefSiniflarimSahip') || 'null');
             yerelSahip = !!(_sh && _sh.u === uid);
         } catch (e) { }
+        yerel = llSuz(yerel, tek);
         /* kalan demo şubeler iki kopyadan da düşülür; buluttan düştüyse aşağıda yazılır (21.10.2026) */
         var bTemiz = llDemoMu(bulut) ? 0 : llDemoTemizle(bulut); llDemoTemizle(yerel);
         var bSay = llSinifSayisi(bulut), ySay = llSinifSayisi(yerel);
@@ -6915,7 +6953,9 @@ function verileriGetir(uid) {
             }));
         } catch (e) { }
         if (!geriYukle && bGercek) llEsitlendi(uid, JSON.stringify(data));
-        if (geriYukle) {
+        if (tek) {                                            /* tam listeyi değiştirmeden, birleştirerek yazar */
+            if (_bekleyen) setTimeout(llEsitle, 0);
+        } else if (geriYukle) {
             var _gy = JSON.stringify(data);
             try {
                 db.collection("kullanicilar").doc(uid).set({
