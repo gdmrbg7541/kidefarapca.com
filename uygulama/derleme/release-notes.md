@@ -1,3 +1,4 @@
+- Büyük indirme sürerken ya da internet yavaşken açılan kitap eksik ya da eski görünümle gelmez.
 - Her şey yeni inmişken çıkan yanlış «Güncelleme var» kutusu düzeltildi; inmeden inmiş sayılan bölümler kendiliğinden tamamlanır.
 - Sınıf için flaş hazırlarken inmiş içerik yeniden inmez, doğrudan paketlenir; tahtadaki uygulama yalnız o sınıfın listesini saklar ve siteyle eşitler.
 - Sınıfa basınca sınıf hemen açılır; zayıf internette de sitenin kitaplıkları bilgisayardaki kopyadan gelir.
