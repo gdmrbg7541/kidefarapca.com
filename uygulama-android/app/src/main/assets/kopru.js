@@ -25,15 +25,21 @@
     }
     oturumIzle(120);
   }
+  /* sitede oturum kapalıyken uygulama kendini girişli sanmasın (çıkış haberi kaçtıysa yeniden verilir) */
+  var oturumBelli = false;
+  function cikisDenetle(o) {
+    try { if (oturumBelli && o.girisli && !firebase.auth().currentUser) yolla({ t: 'cikti' }); } catch (e) { }
+  }
   function oturumIzle(kalan) {
     var a = null;
     try { a = window.firebase && firebase.apps.length && firebase.auth(); } catch (e) { }
     if (!a) { if (kalan) setTimeout(function () { oturumIzle(kalan - 1); }, 500); return; }
     var ilk = true;
     a.onAuthStateChanged(function (k) {
+      if (k || !ilk) oturumBelli = true;
       if (k && !k.isAnonymous) k.getIdToken().then(function (j) { yolla({ t: 'oturum', uid: k.uid, jeton: j }); }, function () { });
       else if (!k && !ilk) yolla({ t: 'cikti' });
-      else if (!k) setTimeout(function () { if (!a.currentUser) yolla({ t: 'cikti' }); }, 4000);
+      else if (!k) setTimeout(function () { oturumBelli = true; if (!a.currentUser) yolla({ t: 'cikti' }); }, 4000);
       ilk = false;
     });
   }
@@ -191,7 +197,7 @@
   function el(ad, sinif, yazi) { var e = document.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; }
   function golge(e) { var g = e.attachShadow({ mode: 'open' }), s = el('style', '', STIL); g.appendChild(s); return g; }
   function mb(b) { return Math.max(1, Math.round(b / 1e6)) + ' MB'; }
-  function yenileri() { return son.paketler.filter(function (p) { return p.hazir && p.yeni; }); }
+  function yenileri() { return son.paketler.filter(function (p) { return p.hazir && p.yeni && p.izin; }); }      /* izin: çıkış yapılınca bölümler önerilmez */
   function guncelleme() {
     var Y = yenileri(), m = document.querySelector('.ks-dug[data-ks="menu"]'), once = dug && dug.isConnected ? dug : m;
     if (!Y.length && !son.yeniSurum) { if (vurgu) vurgu.remove(); if (pencere) pencere.shadowRoot.querySelector('dialog').close(); return; }
@@ -241,7 +247,7 @@
     d.replaceChildren.apply(d, P);
   }
   function baslat() {
-    window.KidefAndroid.dinle(function (o) { if (o.t === 'durum') { son = o; ciz(); guncelleme(); } else if (o.t === 'yeniSite') yeniSite(); });
+    window.KidefAndroid.dinle(function (o) { if (o.t === 'durum') { son = o; cikisDenetle(o); ciz(); guncelleme(); } else if (o.t === 'yeniSite') yeniSite(); });
     var n = 0, z = setInterval(function () { ciz(); if (son) guncelleme(); if ((dug && dug.isConnected) || ++n > 60) clearInterval(z); }, 500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', baslat); else baslat();

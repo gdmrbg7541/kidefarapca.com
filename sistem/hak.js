@@ -15,8 +15,8 @@
      Giriş yapmış ÖĞRETMEN, bu dönem destek vermemişse. Sınırsız: yönetici,
      bu dönem ödeme yapan (kısmi dahil), referansla ödemiş sayılan, ilk 30
      günündeki yeni öğretmen, dönem payı henüz belli değilken herkes.
-     Öğrenci ve giriş yapmamış ziyaretçi bu düzenin dışında (hiçbir şey
-     değişmez).
+     Öğrenci bu düzenin dışında. Giriş yapmamış ziyaretçinin kuralı ayrı:
+     GİRİŞSİZ DENEME (26.12.2026), aşağıda.
      BAĞSIZ ÖĞRENCİ (02.11.2026) — yönetici: öğretmenler öğrenci hesabıyla
      ücretsiz kullanmasın. Hiçbir öğretmene bağlı olmayan öğrenci hesabı
      (destek.js durumda bagsiz: true yazar; yalnız bağ bilgisi kesinken)
@@ -68,6 +68,13 @@
      KidefHak.girisIste(oz)            → giriş yapmamış ziyaretçiye «Giriş yap, destek
                                         ol» penceresi (flipbookta Kalem / İndir,
                                         kitapyan.js; 24.10.2026)
+   GİRİŞSİZ DENEME (26.12.2026)
+     Geylani: "site herkese açıkken de e postayla giriş yapılmamışsa dahi her kartın belli sayıda deneme hakkı olsun, burda
+     tarayıcı veya uygulama hafızası kullanalım, tarayıcı da bir dönemde 10 kere, uygulamada da aynı şekilde dönemde 10 defa".
+     Giriş yapmamış ziyaretçi ana sayfadaki her kartı bir dönemde (Eylül–Ocak, Şubat–Ağustos) 10 kez açar.
+     localStorage kidefMisafirHak = { d: '2026-27/1', k: { <sayfa>: kullanılan } }; yeni dönemde
+     sıfırlanır. Zaten sekmesi açık olan kart hak harcamaz. Sayılmaz: dış bağlantılar, MEB ders kitapları, tahtaya yansıtılan
+     sayfa, sınıf bilgisayarı ve oturumu daha belli olmayan sayfa. Giriş yapanların kuralı değişmez.
    Tahtadaki yinelenen tıklar (isTrusted: false) hak harcamaz, pencere açmaz.
    2. DÖNEM KİLİDİ (03.11.2026)
      Yönetici: "1. dönem ücretini vermeyenler sadece flipbook hariç diğer hiç bir özelliği
@@ -199,6 +206,65 @@
     return n;
   }
 
+  /* ---------------- GİRİŞSİZ DENEME (26.12.2026) — bkz. baştaki not ---------------- */
+  var MISAFIR = 10, K_MISAFIR = 'kidefMisafirHak';
+  var MISAFIR_KART = '#home-hub-section :is(a.game-card, a.sk-kart, a.sk-tum, a.sk-harita, a.a4-bag)[href]';
+  var TAHTADA = (function () { try { return window.name === 'kidefTahta' || (window.parent !== window && !!window.parent.KidefTahta); } catch (e) { return false; } })();
+  function misafirMi() {
+    if (_uid !== '' || TAHTADA || (window.KIDEF_UYGULAMA || {}).tur === 'sinif') return false;
+    try { var u = firebase.auth().currentUser; return !u || u.isAnonymous; } catch (e) { return false; }
+  }
+  /* dönem: hesap/destek.js donemBul ile aynı (1 Eylül – 31 Ocak, 1 Şubat – 31 Ağustos) */
+  function misafirDonem() {
+    var t = new Date(), y = t.getFullYear(), m = t.getMonth(), yil = m >= 8 ? y : y - 1, no = m >= 8 || m === 0 ? 1 : 2;
+    return { kod: yil + '-' + String(yil + 1).slice(2) + '/' + no, yeni: no === 1 ? '1 Şubat\'ta' : '1 Eylül\'de' };
+  }
+  function misafirAnahtar(a) {
+    var u, y;
+    try { u = new URL(a.getAttribute('href'), document.baseURI); y = decodeURIComponent(u.pathname); } catch (e) { return ''; }
+    if (u.origin !== location.origin || !/\.html$/.test(y) || /\/(index|yenisekme)\.html$/.test(y) && !/\/kitap\//.test(y)) return '';
+    return y;
+  }
+  function misafirKayit() {
+    var d = misafirDonem().kod, r = al(K_MISAFIR, null);
+    return r && r.d === d && r.k && typeof r.k === 'object' ? r : { d: d, k: {} };
+  }
+  function misafirKalan(y) { return Math.max(0, MISAFIR - (misafirKayit().k[y] | 0)); }
+  function misafirHarca(y) { var r = misafirKayit(); r.k[y] = (r.k[y] | 0) + 1; yaz(K_MISAFIR, r); return Math.max(0, MISAFIR - r.k[y]); }
+  function sekmesiAcik(y) {
+    try { return window.KidefSekme.liste().some(function (t) { return decodeURIComponent(new URL(t.u, location.href).pathname) === y; }); } catch (e) { return false; }
+  }
+  function misafirRozetler() {
+    var m = misafirMi();
+    if (!m) { [].forEach.call(document.querySelectorAll('.kh-rozet[data-kh="misafir"]'), function (r) { r.remove(); }); return; }
+    [].forEach.call(document.querySelectorAll(MISAFIR_KART), function (el) {
+      var y = misafirAnahtar(el), r = el.querySelector(':scope > .kh-rozet');
+      if (y && !(r && r.getAttribute('data-kh') !== 'misafir')) rozetCiz(rozetYeri(el, 'misafir'), misafirKalan(y));
+    });
+  }
+  function misafirPencere(ad) {
+    var p = pencere('<div class="kh-ik">' + KILIT + '</div>' +
+      '<h3>Deneme hakların bitti</h3>' +
+      '<p><b>' + esc(ad) + '</b> kartını giriş yapmadan bu dönem ' + MISAFIR + ' kez açtın. Devam etmek için giriş yap. ' +
+        'Giriş yapmazsan deneme hakların ' + misafirDonem().yeni + ' yenilenir.</p>' +
+      '<div class="kh-tus"><a class="kh-destek kh-giris" href="index.html">Giriş yap ya da kayıt ol</a>' +
+      '<button type="button" class="kh-kapat">Kapat</button></div>', 'Deneme hakları bitti'), g = p.querySelector('.kh-giris');
+    g.addEventListener('click', function (e) { e.preventDefault(); p.querySelector('.kh-kapat').click(); if (typeof window.showLoginModal === 'function') window.showLoginModal(); });
+    return p;
+  }
+  /* → true: tıklama burada karşılandı */
+  function misafirTik(e) {
+    if (!misafirMi()) return false;
+    var el = e.target.closest(MISAFIR_KART), y = el && misafirAnahtar(el);
+    if (!y || sekmesiAcik(y)) return false;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    var r = el.querySelector(':scope > .kh-rozet'), k = misafirKalan(y);
+    if (r && r.classList.contains('kh-cal')) return true;
+    if (k <= 0) { misafirPencere(((el.querySelector('h3, h4') || {}).textContent || 'Bu').replace(/\s+/g, ' ').trim()); return true; }
+    canlan(r, k, misafirHarca(y)).then(function () { misafirRozetler(); el.click(); });
+    return true;
+  }
+
   /* ---------------- görünüş ---------------- */
   var KILIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.4" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   var HEDEF = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
@@ -216,6 +282,7 @@
       '.kh-rozet b{display:block!important;font-weight:900}' +
       '.kh-rozet.kh-kucuk{top:1px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;font-size:10.5px;box-shadow:none}' +
       '.kh-rozet.kh-kucuk svg{width:10px;height:10px}' +
+      '.kh-rozet.kh-kucuk[data-kh="misafir"]{right:auto;left:1px}' +      /* telefonda sağ köşede kartın düğmesi var */
       '.kh-rozet.kh-cal{background:#FFF7E6;border-color:#F5C26B;color:#B45309;box-shadow:0 0 0 6px rgba(245,158,11,.18)}' +
       '.kh-rozet.kh-cal b.eski{position:absolute;animation:khEski .5s cubic-bezier(.5,0,.75,0) forwards}' +
       '.kh-rozet.kh-cal b.yeni{animation:khYeni .55s .18s cubic-bezier(.2,1.4,.4,1) both}' +
@@ -280,7 +347,7 @@
   }
   function rozetCiz(r, k) {
     if (!r || r.classList.contains('kh-cal')) return;              /* canlanırken dokunma */
-    var sn = sinirsizNotu();
+    var sn = r.getAttribute('data-kh') === 'misafir' ? 'bu dönem, giriş yapmadan' : sinirsizNotu();
     var ic = k > 0 ? '<b>' + k + '</b>' : KILIT, t = k > 0 ? k + ' deneme hakkın kaldı' + (sn ? ' (' + sn + ')' : '') : 'Deneme hakların bitti' + (sn ? ' — ' + sn : '');
     if (YALNIZ[r.getAttribute('data-kh')]) t = 'Kidef\'i destekleyen öğretmenlere açık';
     else if (OGR_AD[r.getAttribute('data-kh')]) t = OGR_AD[r.getAttribute('data-kh')] + ', destek olan öğrencilere açık';      /* ÖĞRENCİ KİLİDİ */
@@ -461,7 +528,7 @@
           HAK + ' kez ücretsiz dener.</p>'
         : '<p>Kidef\'in kalem ve indirme gibi araçları, öğretmenlerin desteğiyle ayakta duruyor. Giriş yapan öğretmen her aracı ' +
           HAK + ' kez ücretsiz dener; destek olanlara sınırsız.</p>') +
-      '<p class="kh-yesil"><b>Flipbooklar ücretsiz:</b> kitabı okumaya her zaman devam edersin.</p>' +       /* 03.11.2026: «isteğe bağlı» notu kalktı */
+      '<p class="kh-yesil"><b>MEB ders kitapları ücretsiz:</b> kitabı okumaya her zaman devam edersin.</p>' +       /* 03.11.2026: «isteğe bağlı» notu kalktı */
       '<div class="kh-tus"><a class="kh-destek" href="' + esc(_destekAdres) + '">' + KALP + 'Giriş yap, destek ol</a>' +
       '<button type="button" class="kh-kapat">Kapat</button></div>', ad + ' için destek');
   }
@@ -772,6 +839,7 @@
     return null;
   }
   function rozetler() {
+    misafirRozetler();                                               /* GİRİŞSİZ DENEME (26.12.2026) */
     BAGLAR.concat(ROZETLER).forEach(function (b) {
       [].forEach.call(document.querySelectorAll(b.s), function (el) { rozet(el, b.oz); });
     });
@@ -795,6 +863,7 @@
       hedefPencere(hm);
       return;
     }
+    if (misafirTik(e)) return;                                       /* GİRİŞSİZ DENEME (26.12.2026) */
     if (!BAGLAR.length) return;
     var m = eslesen(t);
     if (!m) return;
@@ -869,7 +938,7 @@
       var bas = function () { _goz.observe(document.body, { childList: true, subtree: true }); rozetler(); };
       if (document.body) bas(); else document.addEventListener('DOMContentLoaded', bas);
     }
-    window.addEventListener('storage', function (e) { if (e.key === K_DURUM || e.key === K_HAK || e.key === K_HEDEF) rozetler(); });
+    window.addEventListener('storage', function (e) { if (e.key === K_DURUM || e.key === K_HAK || e.key === K_HEDEF || e.key === K_MISAFIR) rozetler(); });
     /* sınırsızlık süresi bitince */
     setInterval(function () { if (document.visibilityState !== 'hidden') rozetler(); }, 60000);
   }
@@ -902,12 +971,15 @@
                'button.a4-tikla[onclick^="ogrDefterAc("]': 'defterim' });
   TUSLAR.push({ tus: ['p', 'P'], s: '#tKalem', oz: 'kitapKalem', kosul: VARSAYILAN['#tKalem'].kosul });
 
+  /* sekme ayarları ve uygulama düğmeleri yalnız destekçide görünür (sistem/sekme.js) */
+  function haber() { document.dispatchEvent(new CustomEvent('kidef:destek')); }
+
   window.KidefHak = {
     HAK: HAK, HAFTALIK: HAFTALIK, AD: AD, YALNIZ: YALNIZ, payli: payli,
     durum: durum, kalan: kalan, kullan: kullan, rozet: rozet, bagla: bagla, rozetBagla: rozetBagla, rozetler: rozetler,
     hafta: hafta, kullanim: kullanim, haftaKullanim: kullanim,   /* haftaKullanim: eski ad */
-    uid: function (u) { _uid = u ? String(u) : ''; rozetler(); },
-    durumYaz: function (o) { if (o) yaz(K_DURUM, o); else { try { localStorage.removeItem(K_DURUM); } catch (e) { } } rozetler(); },
+    uid: function (u) { _uid = u ? String(u) : ''; rozetler(); haber(); },
+    durumYaz: function (o) { if (o) yaz(K_DURUM, o); else { try { localStorage.removeItem(K_DURUM); } catch (e) { } } rozetler(); haber(); },
     hedefYaz: function (o) {
       if (o && Array.isArray(o.L) && o.L.length) yaz(K_HEDEF, { y: (o.y === null || o.y === undefined) ? null : +o.y, L: o.L, z: Date.now() });
       else { try { localStorage.removeItem(K_HEDEF); } catch (e) { } }
