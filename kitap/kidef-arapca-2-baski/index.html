@@ -2,6 +2,53 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<!-- AÇILIŞ KORUMASI BAŞ (kaynak _kaynak/uretici/acilisKorumasi.py) -->
+<style>
+html:not(.yanli) header.ust, html:not(.yanli) footer.alt { visibility: hidden !important; animation: none !important; }
+#kzAcilis { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2147483000; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  padding: 12px 18px; border-radius: 14px; background: #1F2430; color: #fff; font: 600 16px/1.35 Arakom, system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
+#kzAcilis button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #13897C; color: #fff; font: inherit; cursor: pointer; }
+</style>
+<script>
+(function () {
+  var H = document.documentElement, AD = 'kz_acilis:' + location.pathname, bitti = false, yenileniyor = false;
+  var GEREK = /\/(veri|dosyalar|flip|kitapzoom|kitapyan|uygulama)\.js(\?|$)|\/(kitap|kitapzoom|kitapyan)\.css(\?|$)/;
+  function sayi() { try { return +(sessionStorage.getItem(AD) || 0); } catch (e) { return 9; } }
+  function yazSayi(n) { try { if (n) sessionStorage.setItem(AD, n); else sessionStorage.removeItem(AD); } catch (e) { } }
+  function ham() { return !!document.querySelector('header.ust'); }   /* kapı sayfayı kapattıysa kitap yok: karışma */
+  function hazir() { return H.classList.contains('yanli') && !!window.KitapZoom; }
+  function kutu(yazi, dugme) {
+    if (!document.body) { setTimeout(function () { if (!bitti) kutu(yazi, dugme); }, 100); return; }
+    var k = document.getElementById('kzAcilis');
+    if (!k) { k = document.createElement('div'); k.id = 'kzAcilis'; k.setAttribute('role', 'status'); document.body.appendChild(k); }
+    k.textContent = yazi;
+    if (dugme) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Yeniden dene';
+      b.addEventListener('click', function () { yazSayi(0); location.reload(); }); k.appendChild(b);
+    }
+  }
+  function yenile() {
+    if (yenileniyor || bitti) return; yenileniyor = true;
+    var n = sayi();
+    if (n >= 3) { yazSayi(0); kutu('Kitap tam yüklenemedi. İnternet bağlantını denetle.', true); return; }
+    yazSayi(n + 1); kutu('Kitap açılıyor…');
+    setTimeout(function () { location.reload(); }, [500, 1500, 4000][n]);
+  }
+  window.addEventListener('error', function (e) {
+    var t = e.target; if (!t || t === window) return;
+    if (GEREK.test(t.src || t.href || '')) yenile();
+  }, true);
+  setTimeout(function () { if (!bitti && !yenileniyor && !hazir() && ham()) kutu('Kitap açılıyor…'); }, 2500);
+  var t = setInterval(function () {
+    if (yenileniyor) { clearInterval(t); return; }
+    if (!hazir()) return;
+    clearInterval(t); bitti = true; yazSayi(0);
+    var k = document.getElementById('kzAcilis'); if (k) k.remove();
+  }, 150);
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { if (!hazir() && ham()) yenile(); }, 5000); });   /* dosya geldi ama bozuk */
+})();
+</script>
+<!-- AÇILIŞ KORUMASI SON -->
 <script src="../../sistem/kapi.js?v=3f9762ac"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover">
 <title>Kidef Arapça 2. Baskı — Flipbook</title>

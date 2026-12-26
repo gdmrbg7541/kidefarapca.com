@@ -565,12 +565,11 @@
     var ileri = dug('kz-ileri', 'Sonraki sayfa', 'M15 5l-7 7 7 7', function () { flip.ileri(); });
     var geri = dug('kz-geri', 'Önceki sayfa', 'M9 5l7 7-7 7', function () { flip.geri(); });
     inp.parentNode.insertBefore(sar, inp);
-    var son = dug('kz-son', 'Son sayfa', 'M18 5l-7 7 7 7M12 5l-7 7 7 7', function () { flip.git(TOPLAM); });   /* İLK / SON (25.11.2026) */
-    var ilk = dug('kz-ilk', 'İlk sayfa (kapak)', 'M6 5l7 7-7 7M12 5l7 7-7 7', function () { flip.git(1); });
-    [[son, 'Son'], [ileri, 'İleri'], [geri, 'Geri'], [ilk, 'İlk']].forEach(function (x) { var s = document.createElement('span'); s.textContent = x[1]; x[0].appendChild(s); });
+    [[ileri, 'İleri'], [geri, 'Geri']].forEach(function (x) { var s = document.createElement('span'); s.textContent = x[1]; x[0].appendChild(s); });
     sar.appendChild(inp);
+    sar.__uc = function (ilk) { flip.git(ilk ? 1 : TOPLAM); };   /* HIZLI UÇLAR düğmeleri bununla gider */
     var dz = document.createElement('div'); dz.className = 'kz-dugmeler';
-    dz.appendChild(son); dz.appendChild(ileri); dz.appendChild(geri); dz.appendChild(ilk);
+    dz.appendChild(ileri); dz.appendChild(geri);
     sar.parentNode.insertBefore(dz, sar.nextSibling);
     var U = (K.uniteler || []).filter(function (x) { return x && x.bas; });
     if (U.length) {
@@ -589,7 +588,7 @@
         var d = sonDurum; if (!d) return;
         var pr = basili(d.aktif), pr2 = d.sol ? basili(d.sol) : pr;
         [].forEach.call(ub.children, function (b) { var a = +b.dataset.bas, s = +b.dataset.son; b.classList.toggle('acik', (pr >= a && pr <= s) || (pr2 >= a && pr2 <= s)); });
-        geri.disabled = ilk.disabled = !!d.ilk; ileri.disabled = son.disabled = !!d.son;
+        geri.disabled = !!d.ilk; ileri.disabled = !!d.son;
       }
       inp.addEventListener('input', isaretle);
       try { new MutationObserver(isaretle).observe($('#sayfaEt'), { childList: true, characterData: true, subtree: true }); } catch (e) { }
@@ -627,22 +626,6 @@
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     b.addEventListener('click', function () { try { Z.sifirla(); } catch (e) { } });
     sh.parentNode.insertBefore(b, sh.nextSibling);
-  })();
-  /* KİTAP KALINLIĞI (25.11.2026) — öğretmen: "kitap kalınlığını temsil eden sağ ve sol kısımlarda kitap alt sayfa kenarları
-     gösteren efekt": okunan sayfalar sağda (sağdan sola kitap), kalanlar solda birikir. */
-  (function () {
-    function kur() {
-      var k = document.querySelector('.kitap'); if (!k) return;
-      ['sol', 'sag'].forEach(function (y) { if (!k.querySelector(':scope > .kz-kalin.' + y)) { var e = document.createElement('div'); e.className = 'kz-kalin ' + y; e.setAttribute('aria-hidden', 'true'); k.appendChild(e); } });
-      var d = sonDurum, o = d ? Math.max(0, Math.min(1, (d.aktif - 1) / Math.max(1, TOPLAM - 1))) : 0, M = 16;
-      var oku = Math.round(M * o), kal = Math.round(M * (1 - o));
-      var sol = k.querySelector(':scope > .kz-kalin.sol'), sag = k.querySelector(':scope > .kz-kalin.sag');
-      if (sag) sag.style.setProperty('--kw', (d && d.ilk ? 0 : Math.max(2, oku)) + 'px');
-      if (sol) sol.style.setProperty('--kw', (d && d.son ? 0 : Math.max(2, kal)) + 'px');
-    }
-    try { new MutationObserver(kur).observe($('#sayfaEt'), { childList: true, characterData: true, subtree: true }); } catch (e) { }
-    window.addEventListener('resize', function () { setTimeout(kur, 50); });
-    setTimeout(kur, 400);
   })();
 })();
 
@@ -703,8 +686,7 @@
       b.innerHTML = svg(sag);
       b.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
-        var h = document.querySelector('.kz-dugmeler .' + (ilk ? 'kz-ilk' : 'kz-son'));
-        if (h) h.click();
+        if (c.__uc) c.__uc(ilk);
       });
       return b;
     }
