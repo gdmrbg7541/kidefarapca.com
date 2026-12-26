@@ -106,8 +106,12 @@ function kidefGeri(e) {
         // basista kapatiyordu. Zaten o onclick'ler kidefGeri/kidefAnasayfa'ya
         // gidiyor, onlar da yeni sekmeyi kendileri kapatiyor.
         if (a.getAttribute('onclick')) return;
+        // YALNIZ ana sayfa ya da sayfanin kendi klasorundeki / ustundeki index.html.
+        // Adi index.html olan BASKA sayfalar (kitap/…/index.html) geri tusu degildir:
+        // siniftan kitap acilinca sinifin sekmesi kapaniyor, kitap onun yerine geciyordu
+        // (Geylani, 26.12.2026: "flipbook acilinca yeni index sekmesinde acilmiyor").
         var href = a.getAttribute('href') || '';
-        if (/(^|\/)index\.html([?#].*)?$/i.test(href)) {
+        if (/^((\.\.?\/)*|https?:\/\/(www\.)?kidefarapca\.com\/)index\.html([?#].*)?$/i.test(href)) {
             ev.preventDefault();
             _kidefKapatVeyaIndex();
         }
