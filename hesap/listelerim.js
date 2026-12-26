@@ -882,6 +882,7 @@ function llKimlik() {
     } catch (e) { return ''; }
 }
 function llSonSinifYaz(lId, cId) {
+    if (window.__kidefYedek) return;                 /* arkada hazır bekleyen sayfa: öğretmen bu sınıfı açmadı (sistem/sekme.js › YEDEK) */
     try { localStorage.setItem(LL_SON_ANAHTAR, JSON.stringify({ u: llKimlik(), l: lId, c: cId })); } catch (e) { }
 }
 function llSonSinifOku() {

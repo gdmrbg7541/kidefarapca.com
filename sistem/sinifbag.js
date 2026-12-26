@@ -584,7 +584,7 @@
 
     if (okulModuMu()) okulKur();
 
-    var hedef = parametre();
+    var hedef = parametre(), basladi = false;
     if (hedef) {
         var bilgi = kayitliAd(hedef);
         if (bilgi) {
@@ -599,14 +599,37 @@
         var tur = 0;
         var zaman = setInterval(function () {
             tur++;
-            if (hazirMi(hedef)) { clearInterval(zaman); ac(hedef); adresIzle(); return; }
+            if (hazirMi(hedef)) { clearInterval(zaman); basladi = true; ac(hedef); adresIzle(); return; }
             if (tur > 250) {                      /* ~30 sn: açılamadı */
                 clearInterval(zaman); perdeKapa(); basligiGeriVer(); sekmeAdi('');
             }
         }, 120);
     }
 
+    /* HAZIR SAYFA BAŞKA SINIFA GEÇER (26.12.2026, sistem/sekme.js › YEDEK): arkada yüklenmiş bu sayfa, basılan sınıfı perdesiz ve
+       yeniden yüklenmeden gösterir. Sayfa daha yükleniyorsa açacağı sınıf değişir, açılış ekranında onun adı yazar.
+       → geçildi mi (hayırsa sınıf olağan yoldan açılır) */
+    function gec(lId, cId) {
+        var h = { lId: lId, cId: cId }, b = kayitliAd(h);
+        if (!hedef || !b) return false;
+        if (basladi) {
+            /* bu sayfa beklerken başka sekmede liste değişmiş olabilir: cihazdaki son hâli alınır */
+            try { if (document.activeElement) document.activeElement.blur(); } catch (e) { }
+            try { if (typeof llVeriGeldi === 'function') llVeriGeldi(localStorage.getItem('schoolData')); } catch (e) { }
+            if (!hazirMi(h)) return false;
+        } else if (!window.KidefAcilis) return false;
+        hedef = h;
+        window.__kidefYedek = false;                 /* bundan sonra öğretmenin açtığı sınıftır: son sınıf olarak yazılır */
+        basligiGizle(); sekmeAdi(b.ad);
+        try { history.replaceState(null, '', adres(lId, cId)); } catch (e) { }
+        if (!basladi) { KidefAcilis.tut(b.ad, b.kurum); return true; }
+        if (!basarili) perdeAc(b);
+        ac(h);
+        return true;
+    }
+
     window.KidefSinifBag = {
+        gec: gec,
         /* bu sekme bir sınıfın sekmesi mi: oturum gelince anasayfaya geçilmez (sistem/router.js › initApp) */
         sinifSekmesi: function () { return !!parametre() && document.documentElement.classList.contains(YALNIZ); },
         adres: adres, parametre: parametre, sekmeAdi: sekmeAdi,
