@@ -343,7 +343,8 @@ test('deneme sürümü: kurallar yayınlanmadan çalışır, kayıtlar bilgisaya
   assert.equal(u.durum(), 'acik'); assert.equal(u.ozet().sifreVar, true);
   const yer = await u.sinifPaketi(PAKET, klasor(), null, 1e11);
   const acikYazi = fs.readFileSync(path.join(yer, 'kidef-paket.json'), 'utf8');
-  for (const x of ['ali', u.kayit.sifre.ozet, u.kayit.sifre.tuz]) assert.ok(!acikYazi.includes(x), 'pakette kimlik ve şifre özeti açık durmaz');
+  for (const x of [u.kayit.sifre.ozet, u.kayit.sifre.tuz]) assert.ok(!acikYazi.includes(x), 'pakette şifre özeti açık durmaz');
+  assert.ok(!acikYazi.replace(JSON.parse(acikYazi).deneme.sifre, '').includes('ali'), 'pakette kimlik açık durmaz');       // şifreli metinde bu üç harf rastgele çıkabilir
   const tahta = (ad) => { let k = null; const t = s.bilgisayar(ad); t.hesap = new DenemeHesap(kapali, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
   const t1 = tahta('t1'); await t1.gir('y-ali'); await t1.paketKur(yer); await t1.tazele();
   assert.equal(t1.durum(), 'acik'); assert.equal(t1.siteGirisli(), false); t1.kilit.dene('4821'); assert.equal(t1.siteGirisli(), true);
