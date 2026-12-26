@@ -186,8 +186,12 @@ test('ilk büyük indirme tek zip ile yapılır', async () => {
 test('sınıf paketi: iki kurum, tek bilgisayar, yalnız o öğretmen ve o sınıf', async () => {
   const s = new Sunucu(), u = await s.ana(), flas = klasor();
   assert.deepEqual((await u.siniflar()).map((k) => [k.ad, k.siniflar.map((x) => x.no)]), [['Ortaokul', [5, 5]], ['Lise', [9]]]);
-  await assert.rejects(u.sinifPaketi(PAKET, flas), /Önce bu sınıf için indir/); await assert.rejects(u.sinifIndir(PAKET, 1e9), /yer yetmiyor/);
-  await u.sinifIndir(PAKET, 1e11); await u.sinifPaketi(PAKET, flas);
+  Object.assign(s.dosyalar, { 'kitap/5-sinif-2026-2027/a.mp3': 'k5', 'kitap/9-sinif-2026-2027/a.mp3': 'k9', 'dosyalar/zumre/a.pdf': 'genel' });
+  await assert.rejects(u.sinifPaketi(PAKET, flas, null, 1e8), /yer yetmiyor/);
+  await u.parcaKur(['k5', 'b5', 'k9', 'dosya'], true, 1e11); assert.equal((await u.siniflar())[0].siniflar[0].eksik, 0);
+  const once = s.istekler.length;
+  await u.sinifPaketi(PAKET, flas, null, 0);
+  assert.deepEqual(s.istekler.slice(once).filter((x) => /raw\.github|codeload|trees/.test(x)), [], 'inmiş içerik yeniden inmez');
   const [p] = await Uygulama.paketAra([flas]);
   assert.equal(p.ad, '5-A'); assert.equal(fs.readdirSync(p.yer).length, 6);
 
@@ -197,11 +201,11 @@ test('sınıf paketi: iki kurum, tek bilgisayar, yalnız o öğretmen ve o sın�
   const t = s.bilgisayar('tahta'); await t.gir('y-ali'); await t.paketKur(p.yer);
   assert.equal(t.durum(), 'acik'); assert.deepEqual(t.kitaplar(), [5]);
   assert.equal(kitapSun(t, new Request('kidef://kitap/9/index.html')).status, 404);
-  assert.equal(await kitapSun(t, new Request('kidef://kitap/5/index.html')).text(), 'bir');
-  assert.ok(t.kitaplik.yanOku('https://fonts.gstatic.com/a.woff2'), 'yazı tipi pakette');
+  const var_ = (yol) => !!siteAynasi(t.kitaplik, new Request('https://kidefarapca.com/' + yol));
+  assert.deepEqual(['index.html', 'kitap/5-sinif-2026-2027/a.mp3', 'kitap/9-sinif-2026-2027/a.mp3', 'dosyalar/zumre/a.pdf'].map(var_), [true, true, false, false], 'yalnız o sınıfın içeriği');
   await assert.rejects(t.kitapIndir(9), /yalnız ana bilgisayardan/);
   await assert.rejects(t.sinifPaketi(PAKET, flas), /yalnız ana bilgisayardan/);
-  s.dosyalar['index.html'] = 'iki'; assert.deepEqual(await t.guncelle(), [5]);
+  s.dosyalar['index.html'] = 'iki'; await t.siteEsitle(true); assert.equal(await siteAynasi(t.kitaplik, new Request('https://kidefarapca.com/')).text(), 'iki');
 
   const t2 = s.bilgisayar('tahta2'); await t2.gir('y-ali');
   await assert.rejects(t2.paketKur(p.yer), /«tahta» bilgisayarına kurulmuş/);
@@ -223,7 +227,7 @@ test('ses için parça isteği ve klasör dışına çıkma', async () => {
 });
 
 test('sınıf kilidi: şifre, boşta kilitlenme, siteden kilitle / aç, yanlış deneme sınırı', async () => {
-  const s = new Sunucu(), u = await s.ana(), flas = klasor(); await u.sinifIndir(PAKET, 1e11); const yer = await u.sinifPaketi(PAKET, flas);
+  const s = new Sunucu(), u = await s.ana(), flas = klasor(); await u.sifreKur('1234'); const yer = await u.sinifPaketi(PAKET, flas, null, 1e11); s.ayar = null; await u.tazele();
   const t = s.bilgisayar('tahta'); await t.gir('y-ali'); await t.paketKur(yer);
   assert.equal(u.siteGirisli(), true); assert.equal(t.siteGirisli(), true, 'şifre isteğe bağlı');
   await assert.rejects(u.sifreKur('12a4'), /rakam/);
@@ -286,6 +290,19 @@ test('internetsiz değişiklik buluttakiyle birleşir (sitedeki llBirlestir)', (
   assert.deepEqual(bir(null, yerel, yerel), yerel);
 });
 
+test('sınıf uygulaması yalnız kendi sınıfını tutar, buluttaki öbür sınıflara dokunmaz', () => {
+  const kaynak = fs.readFileSync(path.join(__dirname, '../../hesap/listelerim.js'), 'utf8');
+  const [suz, koy, bir] = new Function(kaynak.slice(kaynak.indexOf('function llTekSinif'), kaynak.indexOf('function llEsitlendi')) + 'return [llSuz, llGeriKoy, llBirlestir]')();
+  const T = { levels: { L1: { name: '5', kurumId: 'K1', classes: { a: { name: '5-A', students: [] }, b: { name: '5-B', students: [{ id: 1 }] } } }, L2: { name: '9', kurumId: 'K2', classes: { a: { name: '9-A' } } } }, levelOrder: ['L1', 'L2'], kurumlar: { K1: { name: 'x' }, K2: { name: 'y' } }, arsiv: [{ id: 'z' }], ayarlar: { s: 1 }, mesajlar: [{ ts: 1, kapsam: { tur: 'sinif', lId: 'L1', cId: 'a' } }, { ts: 2, kapsam: { tur: 'tum' } }, { ts: 3, kapsam: { tur: 'ogrenci', lId: 'L1', cId: 'b' } }] };
+  const asil = JSON.stringify(T), S = ['L1', 'a'], tek = suz(T, S);
+  assert.deepEqual(tek, { levels: { L1: { name: '5', kurumId: 'K1', classes: { a: { name: '5-A', students: [] } } } }, levelOrder: ['L1'], kurumlar: { K1: { name: 'x' } }, ayarlar: { s: 1 }, mesajlar: [T.mesajlar[0]] });
+  const yerel = JSON.parse(JSON.stringify(tek)); yerel.levels.L1.classes.a.students.push({ id: 7 });
+  const beklenen = JSON.parse(asil); beklenen.levels.L1.classes.a.students = [{ id: 7 }];
+  assert.deepEqual(koy(T, bir(tek, yerel, suz(T, S)), S), beklenen);
+  assert.deepEqual(koy(T, { levels: {} }, S), T, 'eksik kopya hiçbir şey silmez'); assert.equal(JSON.stringify(T), asil); assert.equal(suz(T, null), T);
+  assert.deepEqual(suz(T, ['L1', 'yok']).levels, {});
+});
+
 test('deneme sürümü: kurallar yayınlanmadan çalışır, kayıtlar bilgisayarda durur; gerçek sürüme geçince yeniden kurulur', async () => {
   const s = new Sunucu(), kapali = async (url, o) => (/uygulama(Hak|Cihaz|Ayar)/.test(url + ((o && o.body) || '')) ? new Response('{"error":{"status":"PERMISSION_DENIED"}}', { status: 403 }) : s.getir(url, o));
   let sakli = null; const depo = { oku: () => sakli && JSON.parse(sakli), yaz: (x) => { sakli = JSON.stringify(x); } };
@@ -294,7 +311,7 @@ test('deneme sürümü: kurallar yayınlanmadan çalışır, kayıtlar bilgisaya
   await u.gir('y-ali'); await u.anaYap(); await u.sifreKur('4821'); await u.kitapIndir(5);
   u.hesap = new DenemeHesap(kapali, depo); await u.tazele();
   assert.equal(u.durum(), 'acik'); assert.equal(u.ozet().sifreVar, true);
-  await u.sinifIndir(PAKET, 1e11); const yer = await u.sinifPaketi(PAKET, klasor());
+  const yer = await u.sinifPaketi(PAKET, klasor(), null, 1e11);
   const acikYazi = fs.readFileSync(path.join(yer, 'kidef-paket.json'), 'utf8');
   for (const x of ['ali', u.kayit.sifre.ozet, u.kayit.sifre.tuz]) assert.ok(!acikYazi.includes(x), 'pakette kimlik ve şifre özeti açık durmaz');
   const tahta = (ad) => { let k = null; const t = s.bilgisayar(ad); t.deneme = true; t.hesap = new DenemeHesap(kapali, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
@@ -349,6 +366,27 @@ test('yenilik: arayüz kendiliğinden iner, inmiş bölümün ağır dosyası so
   assert.deepEqual(u.yenilikler(), [{ ad: '5. sınıf kitap', boyut: 16 }]);       // sahte sunucu aynı dosyayı iki depoda verir
   const once = s.istekler.length; await u.siteEsitle(true); assert.equal(s.istekler.slice(once).some((x) => x.includes('raw.')), false);
   await u.yenilikIndir(); assert.equal(await oku(ses), 'yeni ses'); assert.deepEqual(u.yenilikler(), []);
+});
+
+test('süren indirme sırasında istenen bölüm inmeden «indi» sayılmaz, yanlış güncelleme uyarısı çıkmaz', async () => {
+  const s = new Sunucu(), u = await s.ana(), Y = { k7: 'kitap/7-sinif-2027-2028/a.mp3', b9: 'dosyalar/9-sinif/a.pdf', m10: 'kitapetkinlikleri/10/karekod/a.mp4' };
+  const var_ = () => Object.keys(Y).filter((p) => siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + Y[p])));
+  s.dosyalar = { 'index.html': 'ana', ...Object.fromEntries(Object.values(Y).map((y) => [y, y])) };
+  await Promise.all([u.siteEsitle(true), ...Object.keys(Y).map((p) => u.parcaKur([p], true, 1e11))]);
+  assert.deepEqual(var_(), Object.keys(Y)); assert.deepEqual(u.yenilikler(), []);
+  await u.siteEsitle(true); assert.deepEqual(u.yenilikler(), []);
+  s.dosyalar[Y.b9] = 'yeni belge'; await u.siteEsitle(true); assert.equal(u.yenilikler().length, 1);
+  await Promise.all([u.siteEsitle(true), u.yenilikIndir()]); assert.deepEqual(u.yenilikler(), [], 'arka denetim sürerken basınca da iner');
+});
+
+test('önceki sürümün «indi» sandığı bölümler sorulmadan tamamlanır', async () => {
+  const s = new Sunucu(), u = await s.ana(), yol = 'kitapetkinlikleri/10/karekod/a.mp4', b = { tam: false, siniflar: [], parcalar: ['k10', 'm10'] };
+  s.dosyalar = { 'index.html': 'ana', [yol]: 'x'.repeat(2e8 / 100) }; await u.siteEsitle(true);
+  Object.assign(u.kayit, { siteIstek: b, siteBiten: b, eksikDenetim: undefined });
+  const eski = u.kitaplik.esitle; let n = 0; u.kitaplik.esitle = function (...a) { n++; return eski.apply(this, a); };
+  const P = require('../src/parcalar'), mb = P.BOYUT.m10; P.BOYUT.m10 = 3;
+  try { await u.siteEsitle(true); } finally { P.BOYUT.m10 = mb; }
+  assert.ok(siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + yol))); assert.deepEqual(u.yenilikler(), []); assert.deepEqual(u.kayit.siteBiten, b);
 });
 
 test('simge: sekiz seçeneğin dosyaları uygulamada ve sitede var, Pardus kaydında yalnız simge değişir', () => {

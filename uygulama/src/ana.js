@@ -170,8 +170,8 @@ const siteden = (olay) => { const c = olay.senderFrame; return !!c && !c.parent 
 ipcMain.on('site-oturum', (olay) => {
   if (!siteden(olay)) { olay.returnValue = null; return; }
   if (girisModu) { olay.returnValue = { girisModu }; return; }
-  const tur = u.kayit.rol ? u.kayit.rol.tur : 'site';
-  olay.returnValue = u.siteGirisli() && siteKullanici ? { tur, ...siteKullanici } : { tur };
+  const rol = u.kayit.rol, kim = rol && rol.tur === 'sinif' ? { tur: 'sinif', sinif: rol.id.split('__').slice(1) } : { tur: rol ? rol.tur : 'site' };
+  olay.returnValue = u.siteGirisli() && siteKullanici ? { ...kim, ...siteKullanici } : kim;
 });
 ipcMain.on('site-oturumlu', (olay, giris) => { if (siteden(olay) && giris === String(u.kayit.giris)) u.siteOturumYaz(giris); });
 ipcMain.on('site-oturumsuz', async (olay) => {
@@ -241,14 +241,13 @@ const ISLER = {
   },
   siteTam: async (acik) => (await u.anaOl(), u.siteTamKur(!!acik, await bosYer())),
   parcaKur: async (L, acik) => (await u.anaOl(), u.parcaKur(L, !!acik, await bosYer())),
-  sinifIndir: async (s) => u.sinifIndir(s, await bosYer()),
   async kilitAc(sifre) { u.kilit.dene(String(sifre)); await siteAc(); pencereGizle(); },
   sifreKur: (sifre) => u.sifreKur(String(sifre)),
   siniflar: () => u.siniflar(),
   async sinifPaketi(s) {
     const c = await dialog.showOpenDialog(ustPencere(), { title: 'Flaş belleği seç', properties: ['openDirectory', 'createDirectory'] });
     if (c.canceled) return null;
-    return u.sinifPaketi(s, c.filePaths[0], (yazi, p) => gonder('paket', { yazi, p }));
+    return u.sinifPaketi(s, c.filePaths[0], (yazi, p) => gonder('paket', { yazi, p }), await bosYer());
   },
   /* Şifreli duran son yedeği öğretmenin seçtiği yere açık olarak yazar; yalnız ana bilgisayarda */
   async yedekKaydet() {

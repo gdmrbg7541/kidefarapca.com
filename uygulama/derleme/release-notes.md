@@ -1,3 +1,5 @@
+- Her şey yeni inmişken çıkan yanlış «Güncelleme var» kutusu düzeltildi; inmeden inmiş sayılan bölümler kendiliğinden tamamlanır.
+- Sınıf için flaş hazırlarken inmiş içerik yeniden inmez, doğrudan paketlenir; tahtadaki uygulama yalnız o sınıfın listesini saklar ve siteyle eşitler.
 - Sınıfa basınca sınıf hemen açılır; zayıf internette de sitenin kitaplıkları bilgisayardaki kopyadan gelir.
 - İndirdiğin bölümler, indirme ya da yerleştirme yarıda kesilse bile baştan inmez; yalnız eksik ve değişen dosyalar iner.
 - Bazı bilgisayarlarda uygulamanın boş açılması, giriş yapılamaması ve indirme seçeneklerinin görünmemesi düzeltildi.

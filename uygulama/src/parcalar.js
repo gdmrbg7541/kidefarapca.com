@@ -37,11 +37,11 @@ function parca(depo, yol) {
 const turleri = (no) => Object.keys(TURLER).filter((t) => t === 'k' || BOYUT[t + no] > 1);
 const HEPSI = [...DUZEYLER.flatMap((n) => Object.keys(TURLER).map((t) => t + n)), ...Object.keys(GENEL)];
 const sinifinki = (no) => Object.keys(TURLER).map((t) => t + no);
-/* istek: { tam, siniflar: [5], parcalar: ['k6'] } → parça kümesi. Sınıf bilgisayarı genel belgeleri de alır. */
+/* istek: { tam, siniflar: [5], parcalar: ['k6'] } → parça kümesi. */
 function kume(istek) {
   const { tam, siniflar = [], parcalar = [] } = istek || {};      // inmiş içerik kaydı boş (null) olabilir
   const kucuk = (p) => /^[meb]\d/.test(p) && !turleri(Number(p.slice(1))).includes(p[0]) && parcalar.includes('k' + p.slice(1));
-  return new Set(tam ? HEPSI : HEPSI.filter((p) => parcalar.includes(p) || kucuk(p) || (siniflar.length && p === 'dosya') || siniflar.some((no) => sinifinki(no).includes(p))));
+  return new Set(tam ? HEPSI : HEPSI.filter((p) => parcalar.includes(p) || kucuk(p) || siniflar.some((no) => sinifinki(no).includes(p))));
 }
 /* Bu parçaların materyal depoları */
 const DEPO = { 5: '8', 6: '7', 7: '7', 8: '8', 9: '9', 10: '10' };

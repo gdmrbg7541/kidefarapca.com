@@ -16,7 +16,6 @@ module.exports = {
   SITE_DEPO: 'kidefarapca.com',
   MATERYAL_DEPOLARI: ['kidefarapca-materyal-7', 'kidefarapca-materyal-8', 'kidefarapca-materyal-9', 'kidefarapca-materyal-10', 'kidefarapca-materyal-kidef'],
   SITE_YOKLAMA: 10 * 60e3,               // sitede, materyallerde ve inmiş kitaplarda yeni sürüm var mı
-  SINIF_YER: 4e9,                        // bir sınıfın içeriği için gereken boş yer
   TAM_YER: 8e9,                          // «her şey yüklü» için gereken boş yer (içerik yaklaşık 5,5 GB, açılırken bir de zip)
   SURUM_ADRESI: `https://github.com/${SAHIP}/kidefarapca.com/releases/download/uygulama/`,
   KURULUM: {

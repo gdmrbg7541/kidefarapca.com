@@ -179,7 +179,7 @@ function sifreSatiri() {
     el('div', {}, el('b', {}, ozet.sifreVar ? 'Şifren var' : 'Şifren yok'), el('small', {}, 'İstersen koy: tahtada listeler ve notlar bu şifreyle açılır. 4 ile 8 rakam.')), s, el('button', { class: 'sade' }, ozet.sifreVar ? 'Değiştir' : 'Kaydet'));
 }
 function sinif() { return [el('h1', {}, ozet.rol.ad), el('p', {}, el('small', {}, `${ozet.rol.kurum}. İnternet varken arka planda güncellenir.`)),
-  ...ozet.kitaplar.map((k) => kitapSatiri(k))]; }
+  ...ozet.kitaplar.filter((k) => k.hazir).map(kitapSatiri)]; }
 
 async function siniflar() {
   let K;
@@ -193,14 +193,13 @@ async function siniflar() {
     arkada(() => cagir('sinifPaketi', { lId: s.lId, cId: s.cId, isletimler })).finally(() => { paketSuruyor = false; })
       .then((yer) => { if (yer) mesaj(`${s.ad} paketi hazır: ${yer}. Flaşı tahtaya takıp kurabilirsin.${ozet.sifreVar ? '' : ' Sınıf şifren olmadığı için tahtada liste ve notlar şifresiz açılır.'}`); });
   };
-  const hal = (s) => (!s.no ? 'Bu düzeyin içeriği yok' : s.hal === 'kurulu' ? `Kurulu: ${s.cihazAd}` : s.hazir ? 'İndirildi, uygulamanın içinde duruyor' : 'İndirilmedi');
-  const indir = (s) => arkada(() => cagir('sinifIndir', { lId: s.lId, cId: s.cId })).then((x) => { if (x) mesaj(`${s.ad} için indirildi. Flaşı takıp «Flaşa yaz» de.`); });
+  const hal = (s) => (!s.no ? 'Bu düzeyin içeriği yok' : s.hal === 'kurulu' ? `Kurulu: ${s.cihazAd}` : s.eksik ? `Önce eksik olan (yaklaşık ${boy(Math.round(s.eksik))}) iner, sonra flaşa yazılır` : 'İçeriği inmiş, yeniden inmez');
   return [el('h1', {}, 'Hangi sınıf için?'),
-    el('p', {}, 'Sitenin tamamı o sınıfa özel olarak iner: liste, materyaller, etkinlikler ve kitap. İnen her şey uygulamanın içinde durur. Flaşla tahtaya kurulan uygulama yalnız o tahtada ve yalnız o sınıf için çalışır.'),
+    el('p', {}, 'Bu bilgisayara inmiş olan kitap, etkinlik ve belgeler o sınıf için paketlenir. Tahtadaki uygulama yalnız o sınıfı açar, yalnız o sınıfın listesini saklar ve internet varken siteyle eşitlenir.'),
     el('div', { class: 'secenek' }, 'Sınıftaki bilgisayar:', el('label', {}, win, 'Windows'), el('label', {}, par, 'Pardus')),
     ...(K.length ? K.flatMap((k) => [el('h2', {}, k.ad), ...k.siniflar.map((s) => el('div', { class: 'satir' }, el('span', { class: 'no n' + s.no }, s.no ? String(s.no) : '–'),
       el('div', {}, el('b', {}, s.ad), el('small', {}, hal(s))),
-      !s.no || s.hal === 'kurulu' ? null : s.hazir ? el('button', { onclick: () => hazirla(s) }, 'Flaşa yaz') : el('button', { class: 'sade', onclick: () => indir(s) }, `${s.ad} için indir`)))])
+      !s.no || s.hal === 'kurulu' ? null : el('button', { onclick: () => hazirla(s) }, 'Flaşa yaz')))])
       : [el('p', {}, 'Sitede henüz sınıfın yok. Önce sitede kurumunu ve sınıflarını ekle.')])];
 }
 
@@ -209,7 +208,7 @@ function sifreSor() {
   return [el('div', { class: 'kart' }, el('h1', {}, `${ozet.rol.ad} kilitli`),
     el('p', {}, 'Site öğretmenin şifresiyle açılır. Telefondan siteye girip kilidi oradan da açabilirsin.'),
     el('form', { onsubmit: (o) => { o.preventDefault(); const d = s.value; s.value = ''; yap('Açılıyor', () => cagir('kilitAc', d)); } },
-      el('label', {}, 'Sınıf şifresi', s), el('button', {}, 'Aç'))), ...ozet.kitaplar.map((k) => kitapSatiri(k))];
+      el('label', {}, 'Sınıf şifresi', s), el('button', {}, 'Aç'))), ...ozet.kitaplar.filter((k) => k.hazir).map(kitapSatiri)];
 }
 /* geri düğmesi üst çubukta: sayfa kayınca da görünür (Geylani, 25.12.2026: «geri tuşları, çarpılar yukarıda sabit olsun») */
 $('geri').addEventListener('click', () => { sayfa = 'ana'; basa(); tazele(); });
