@@ -479,10 +479,11 @@
     ' .ks-sec{gap:8px;padding-inline:14px 20px!important}.ks-sekme.sabit .ks-sec{padding-inline:14px 20px!important}.ks-sekme.ana .ks-sec,.ks-sekme.sabit.kucuk .ks-sec{padding:0 17px!important}',
     ' .ks-kapat{width:44px}.ks-kapat svg{width:17px;height:17px}.ks-arti{width:46px;margin-bottom:5px!important}.ks-arti svg{width:25px;height:25px}',
     ' .ks-dug{gap:8px;min-width:46px;padding:0 13px!important;margin-bottom:5px!important;font-size:16px!important}.ks-dug.yen svg{width:23px;height:23px}}',
+    /* çarpı arkadaki açık sekmelerde de durur (Geylani, 26.12.2026) */
     /* DAR: kayan artık bütün çubuk; ana sayfa solda, kırmızı çıkış sağda yerinde durur, düğmeler ince çizgiyle sekmelerden ayrılır */
     '@media ' + DAR + '{.ks-cubuk{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:56px;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}.ks-cubuk::-webkit-scrollbar{display:none}',
     ' .ks-liste{display:contents}.ks-sekme{min-width:0;max-width:none}.ks-sekme.ana{inset-inline-start:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));z-index:2}',
-    ' .ks-sekme .ks-ad,.ks-sekme:not(.etkin) .ks-kapat{display:none}.ks-sekme:not(.ana) .ks-sec{justify-content:center;padding:0 13px!important}.ks-sekme.etkin:not(.ana):not(.adli) .ks-sec{padding-inline:13px 4px!important}',
+    ' .ks-sekme .ks-ad{display:none}.ks-sekme:not(.kucuk) .ks-kapat{width:36px}.ks-sekme:not(.ana) .ks-sec{justify-content:center;padding:0 13px!important}.ks-sekme:not(.ana):not(.kucuk):not(.adli) .ks-sec{padding-inline:12px 2px!important}',
     ' .ks-sekme.adlisim .ks-sec svg:not(.ks-snf){display:none}.ks-sekme .ks-sec .ks-snf{display:block;height:26px;opacity:1}',
     ' .ks-dugler{position:relative;padding-inline:9px 6px}.ks-dugler::before{content:"";position:absolute;inset-inline-start:1px;top:6px;bottom:10px;width:2px;border-radius:1px;background:rgba(15,42,67,.45)}',
     ' .ks-dug.cik{border-radius:10px 10px 0 0;margin-bottom:0!important;position:sticky;inset-inline-end:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));z-index:2}}',
