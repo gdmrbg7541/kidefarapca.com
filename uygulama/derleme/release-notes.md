@@ -1,3 +1,6 @@
+- Sınıf bilgisayarına kurulum kolaylaştı: flaştaki sınıfa «Kur» de, çıkan karekodu telefonunla okut ve onayla. Telefon yoksa altındaki kodu ana bilgisayara yaz.
+- Her sınıf tek bilgisayarda açılır. Başka bilgisayara kurunca eskisi kapanır; «Bağlantıyı kaldır» ile uzaktan da kapatabilirsin.
+- «Burada dene»: sınıf kurulumunu kendi bilgisayarında, başka bir bilgisayara kuruyormuş gibi dene.
 - Büyük indirme sürerken ya da internet yavaşken açılan kitap eksik ya da eski görünümle gelmez.
 - Her şey yeni inmişken çıkan yanlış «Güncelleme var» kutusu düzeltildi; inmeden inmiş sayılan bölümler kendiliğinden tamamlanır.
 - Sınıf için flaş hazırlarken inmiş içerik yeniden inmez, doğrudan paketlenir; tahtadaki uygulama yalnız o sınıfın listesini saklar ve siteyle eşitler.

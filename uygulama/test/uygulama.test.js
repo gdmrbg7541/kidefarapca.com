@@ -49,9 +49,10 @@ class Sunucu {
     if (url.includes('securetoken')) { const u = new URLSearchParams(s.body).get('refresh_token').slice(2); return J({ id_token: 'j-' + u, refresh_token: 'y-' + u, user_id: u, expires_in: '3600' }); }
     let m;
     if ((m = url.match(/kullanicilar\/(\w+)$/))) return kim === m[1] ? J(this._belge(m[1], this.kisiler[m[1]])) : J({ error: { status: 'PERMISSION_DENIED' } }, 403);
-    if ((m = url.match(/uygulamaAyar\/(\w+)$/))) return this.ayar ? J(this._belge(m[1], this.ayar)) : yok();
+    if (this.kapali && /documents\/uygulama(Hak|Cihaz|Ayar)\//.test(url)) return J({ error: { status: 'PERMISSION_DENIED' } }, 403);
+    if ((m = url.match(/uygulamaAyar[/~](\w+)$/))) return this.ayar ? J(this._belge(m[1], this.ayar)) : yok();
     if ((m = url.match(/uygulamaHak\/(\w+)$/))) return this.hak[m[1]] ? J(this._belge(m[1], { bit: this.hak[m[1]] })) : yok();
-    if ((m = url.match(/uygulamaCihaz\/(\w+)$/))) return this.cihazlar[m[1]] ? J(this._belge(m[1], this.cihazlar[m[1]])) : yok();
+    if ((m = url.match(/(?:uygulamaCihaz\/|global\/)(uygulamaCihaz~\w+|\w+)$/))) return this.cihazlar[m[1]] ? J(this._belge(m[1], this.cihazlar[m[1]])) : yok();
     if (url.endsWith(':runQuery')) return J([{ readTime: 'x' }, ...Object.entries(this.cihazlar).filter(([, c]) => c.uid === kim).map(([id, c]) => ({ document: this._belge(id, c) }))]);
     if (url.endsWith(':commit')) {
       const y = JSON.parse(s.body).writes[0], id = y.update.name.split('/').pop(), o = {};
@@ -209,7 +210,21 @@ test('sınıf paketi: iki kurum, tek bilgisayar, yalnız o öğretmen ve o sın�
 
   const t2 = s.bilgisayar('tahta2'); await t2.gir('y-ali');
   await assert.rejects(t2.paketKur(p.yer), /«tahta» bilgisayarına kurulmuş/);
-  await assert.rejects(u.sinifPaketi(PAKET, flas), /«tahta» bilgisayarına kurulmuş/);
+  await u.sinifPaketi(PAKET, flas); assert.equal(s.cihazlar.ali__L1__a.cihazAd, 'tahta', 'flaşı yeniden yazmak bağı bozmaz');
+});
+
+test('sınıf başka bilgisayara taşınınca ya da bağlantı kaldırılınca eski bilgisayar kapanır', async () => {
+  const s = new Sunucu(), u = await s.ana(), flas = klasor(); await u.sinifPaketi(PAKET, flas, null, 1e11);
+  const [p] = await Uygulama.paketAra([flas]);
+  const t = s.bilgisayar('tahta'); await t.gir('y-ali'); assert.equal((await t.paketDurum(p.yer)).baska, ''); await t.paketKur(p.yer);
+  const t2 = s.bilgisayar('tahta2'); await t2.gir('y-ali');
+  assert.equal((await t2.paketDurum(p.yer)).baska, 'tahta'); await t2.paketKur(p.yer, null, true); assert.equal(t2.durum(), 'acik');
+  s.ag = false; await t.kilitYokla().catch(() => {}); assert.equal(t.durum(), 'acik', 'internetsiz ders kesilmez');
+  s.ag = true; await t.kilitYokla(); assert.equal(t.girisli(), false); assert.match(t.mesaj, /«tahta2»/); assert.equal(t.siteGirisli(), false);
+  assert.equal(kitapSun(t, new Request('kidef://kitap/5/index.html')).status, 403, 'inmiş kitap da açılmaz');
+  await assert.rejects(t2.cihazKaldir(PAKET), /yalnız ana bilgisayardan/);
+  await u.cihazKaldir(PAKET); await t2.kilitYokla(); assert.equal(t2.girisli(), false);
+  await t2.gir('y-ali'); assert.equal(t2.durum(), 'rolYok'); await t2.paketKur(p.yer); assert.equal(t2.durum(), 'acik', 'onaylanınca yeniden kurulur');
 });
 
 test('yönetici cihaz kaydını kaldırınca o bilgisayar kapanır, hak boşalır', async () => {
@@ -339,6 +354,19 @@ test('deneme sürümü: kurallar yayınlanmadan çalışır, kayıtlar bilgisaya
   u.deneme = false; u.hesap = new Hesap(s.getir); await u.tazele();
   assert.equal(u.durum(), 'rolYok'); await u.anaYap();
   assert.equal(u.ozet().kitaplar.find((k) => k.no === 5).hazir, true);
+});
+
+test('deneme sürümü: sınıf kayıtları yöneticinin global belgelerinde, bilgisayardaki eski kayıt oraya taşınır', async () => {
+  const s = new Sunucu(); s.kisiler.ali.role = 'admin'; s.kapali = true;
+  const kur = (ad, k) => { const t = s.bilgisayar(ad); t.deneme = true; t.hesap = new DenemeHesap(s.getir, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
+  const u = kur('ev', { cihaz: { ali__L1__b: { uid: 'ali', tur: 'sinif', lId: 'L1', cId: 'b', cihaz: '', ad: '5-B' } }, sifre: {} });
+  await u.gir('y-ali'); await u.anaYap();
+  await u.siniflar(); assert.deepEqual(Object.keys(s.cihazlar), ['uygulamaCihaz~ali__L1__b'], 'ana bilgisayar kaydı bilgisayarda kalır');
+  const yer = await u.sinifPaketi(PAKET, klasor(), null, 1e11);
+  const t1 = kur('t1', null), t2 = kur('t2', null);
+  await t1.gir('y-ali'); await t1.paketKur(yer); await t2.gir('y-ali'); assert.equal((await t2.paketDurum(yer)).baska, 't1');
+  await t2.paketKur(yer, null, true); await t1.kilitYokla(); assert.equal(t1.girisli(), false);
+  await u.cihazKaldir(PAKET); await t2.kilitYokla(); assert.equal(t2.girisli(), false);
 });
 
 test('indirme: hız ve kalan süre, iptal yarım dosyayı siler, sıradaki sürer, yeniden indirilebilir', async () => {

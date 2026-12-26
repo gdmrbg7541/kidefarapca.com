@@ -65,7 +65,7 @@ class Uygulama {
       this.mesaj = '';
       const t = this.saat(), ogretmen = !!(k && k.ogretmen), hakBit = ogretmen ? await this.hesap.hakBit(o.uid) : 0;
       this._yaz({ uid: o.uid, yenileme: o.yenileme, giris: t, sonGorulen: t, hakBit, ad: k ? k.ad : '', kisi: ogretmen ? 'ogretmen' : 'site' });
-      if (ogretmen) { await this._rolDenetle(); await this._sifreAl(); }
+      if (ogretmen) { await this._rolDenetle(true); await this._sifreAl(); }
     } catch (e) { if (!this.kayit.uid) this.hesap.unut(); throw e; }
   }
 
@@ -82,20 +82,24 @@ class Uygulama {
       const k = await this.hesap.kisi(uid), ogretmen = !!(k && k.ogretmen), hakBit = ogretmen ? await this.hesap.hakBit(uid) : 0;
       if (eski()) return;
       this._yaz({ hakBit, ad: k ? k.ad : '', kisi: ogretmen ? 'ogretmen' : 'site' });
-      if (ogretmen) { await this._rolDenetle(); await this._sifreAl(); }
+      if (ogretmen) { await this._rolDenetle(); if (!eski()) await this._sifreAl(); }
     } catch (e) {
       if (eski()) return;                                    // eski girişin hatası yeni girişi kapatmasın
       if (e.kod === 'gecersiz') this.cikis('Oturum kapandı. Yeniden giriş yap.');
       else if (e.kod !== 'ag') throw e;
     }
   }
-  async _rolDenetle() {
+  /* Sınıf başka bilgisayara taşındıysa ya da öğretmen bağlantıyı kaldırdıysa buradaki uygulama çıkış yapar, içerik kapanır.
+     giriste: öğretmen şu an giriyor, çıkarılmaz; yalnız rol düşer ve kurulum ekranı gelir. */
+  async _rolDenetle(giriste) {
     const r = this.kayit.rol;
     if (!r) return;
     const c = await this.hesap.cihaz(r.id);
     if (c && c.cihaz === this.cihaz) { this.kilit.uzaktan(c); return; }
+    const mesaj = r.tur === 'sinif' ? `${r.ad} bu bilgisayardan kaldırılmış${c && c.cihaz ? `, şimdi «${c.cihazAd || 'başka bir bilgisayar'}» bilgisayarında açılıyor` : ''}. Yeniden kullanmak için paketi kur ve onayla.`
+      : 'Bu bilgisayarın kaydı kaldırılmış. Yeniden kurman gerekiyor.';
     this._yaz({ rol: null });
-    this.mesaj = 'Bu bilgisayarın kaydı kaldırılmış. Yeniden kurman gerekiyor.';
+    if (r.tur === 'sinif' && !giriste) this.cikis(mesaj); else this.mesaj = mesaj;
   }
 
   /* --- sınıf şifresi ve kilit --- */
@@ -311,9 +315,10 @@ class Uygulama {
     const s = kurum && kurum.siniflar.find((x) => x.lId === lId && x.cId === cId);
     if (!s) throw new HesapHatasi('Sınıf bulunamadı. Listeyi yenile.');
     if (!s.no) throw new HesapHatasi('Bu sınıf düzeyi için içerik yok.');
-    if (s.hal === 'kurulu') throw new HesapHatasi(`${s.ad} için uygulama «${s.cihazAd}» bilgisayarına kurulmuş. Değiştirmek için yöneticiye yaz.`, 'dolu');
     return { s, kurum };
   }
+  /* Tahtanın bağlantısını kaldır: oradaki uygulama internete bağlanınca kapanır (Geylani, 26.12.2026) */
+  async cihazKaldir(kim) { const { s } = await this._sinifBul(kim); await this.hesap.cihazBagla(this._sinifId(s), '', '', ''); }
   /* O düzeyin bu bilgisayarda henüz olmayan bölümleri ([] = hepsi inmiş) */
   sinifEksik(no) { const K = P.kume(this.kayit.siteBiten); return P.sinifinki(no).filter((p) => !K.has(p)); }
   /* İnmiş içeriği flaşa yaz: o sınıfa özel uygulama + kurulum dosyaları. Bu bilgisayarda duran yeniden inmez, yalnız eksik bölüm
@@ -338,8 +343,8 @@ class Uygulama {
       '1. Bu klasörü flaş belleğe kopyala, flaşı sınıf bilgisayarına tak.',
       '2. Windows: kidef-arapca-win.exe dosyasını aç.',
       '   Pardus: kidef-arapca-linux.deb dosyasını aç. Yönetici şifresi yoksa kidef-arapca-linux.AppImage kullan.',
-      '3. Uygulama açılınca site hesabınla giriş yap; bu paketi kendisi bulur.',
-      '4. Bundan sonra uygulama yalnız bu sınıfı açar. Flaş geri alınabilir.', ''].join('\r\n'));
+      '3. Uygulama bu paketi kendisi bulur. «Kur» de, çıkan karekodu telefonunla okutup onayla.',
+      '4. Bundan sonra uygulama yalnız bu sınıfı açar. Flaş geri alınabilir; başka bilgisayarda senin onayın olmadan açılmaz.', ''].join('\r\n'));
     if (s.hal === 'bos') {
       await this.hesap.cihazAc(id, { uid: this.kayit.uid, tur: 'sinif', lId, cId, ad: s.ad, kurum: kurum.ad, no: s.no, cihaz: '' });
     }
@@ -387,23 +392,31 @@ class Uygulama {
       return p.surum === 2 && A.SINIFLAR[p.no] ? { ...p, yer } : null;
     } catch (e) { return null; }
   }
-  async paketKur(yer, ilerle) {
+  /* Kurmadan önce: sınıf başka bir bilgisayarda mı? → { ad, kurum, baska: bilgisayarın adı | '' } */
+  async paketDurum(yer) {
+    const p = await Uygulama.paketOku(yer);
+    if (!p) throw new HesapHatasi('Burada sınıf paketi bulunamadı.');
+    const c = p.sahip === sahipOzeti(this.kayit.uid) ? await this.hesap.cihaz(this._sinifId(p)) : null;
+    return { ad: p.ad, kurum: p.kurum, baska: c && c.cihaz && c.cihaz !== this.cihaz ? c.cihazAd || 'başka bir bilgisayar' : '' };
+  }
+  /* tasi: sınıf başka bilgisayardaysa oradan alınır, orası kapanır */
+  async paketKur(yer, ilerle, tasi) {
     this._hakSart();
     if (this.kayit.rol) throw new HesapHatasi('Bu bilgisayar zaten kurulu.');
     const p = await Uygulama.paketOku(yer);
     if (!p) throw new HesapHatasi('Burada sınıf paketi bulunamadı.');
     if (p.sahip !== sahipOzeti(this.kayit.uid)) throw new HesapHatasi('Bu paket başka bir öğretmen için hazırlanmış.', 'sahip');
     const id = this._sinifId(p);
-    if (this.deneme) this.hesap.paketTanit(id, this.kayit.uid, p, p.deneme && p.deneme.sifre && coz(p.deneme.sifre, this.kayit.uid));
+    if (this.deneme) await this.hesap.paketTanit(id, this.kayit.uid, p, p.deneme && p.deneme.sifre && coz(p.deneme.sifre, this.kayit.uid));
     const c = await this.hesap.cihaz(id);
     if (!c) throw new HesapHatasi('Bu paketin kaydı kaldırılmış. Ana bilgisayardan yeniden hazırla.');
-    if (c.cihaz && c.cihaz !== this.cihaz) throw new HesapHatasi(`Bu paket «${c.cihazAd}» bilgisayarına kurulmuş.`, 'dolu');
+    if (c.cihaz && c.cihaz !== this.cihaz && !tasi) throw new HesapHatasi(`${p.ad} «${c.cihazAd}» bilgisayarına kurulmuş.`, 'dolu');
     this.kuruluyor = true;                                 // arka plandaki site indirmesi aynı klasöre yazmasın
     try {
       await this.indirmeler.durdur();
       await this.kitaplik.paketKur([A.SINIFLAR[p.no], ...siteSecimi({ siniflar: [p.no] }).map((x) => x.depo)], path.join(yer, ICERIK), ilerle);
     } finally { this.kuruluyor = false; this.siteErtele = 0; }
-    if (!c.cihaz) await this.hesap.cihazBagla(id, this.cihaz, this.bilgisayarAdi, this.isletim);
+    if (c.cihaz !== this.cihaz) await this.hesap.cihazBagla(id, this.cihaz, this.bilgisayarAdi, this.isletim);
     if (this.deneme) await this.hesap.paketBagla(p, path.join(yer, PAKET), this.cihaz, this.bilgisayarAdi);
     const site = { tam: false, siniflar: [p.no], parcalar: [] };
     this._yaz({ rol: { tur: 'sinif', id, no: p.no, ad: p.ad, kurum: p.kurum }, sahip: this.kayit.uid, siteIstek: site, siteBiten: site });
@@ -415,7 +428,7 @@ class Uygulama {
     const k = this.kayit, d = this.durum();
     return {
       sifreVar: !!k.sifre, kilitli: !!(k.rol && k.rol.tur === 'sinif' && k.sifre && this.kilit.kilitli()),
-      durum: d, mesaj: this.mesaj, ad: k.ad || '', rol: k.rol || null, siteTam: this.siteIstek.tam, ...((k.rol ? k.rol.tur === 'ana' : d === 'rolYok') && { parcalar: this.parcaOzeti() }), siteIner: this.indirmeler.ozet().some((i) => i.no === 'site'),
+      durum: d, deneme: !!this.deneme, mesaj: this.mesaj, ad: k.ad || '', rol: k.rol || null, siteTam: this.siteIstek.tam, ...((k.rol ? k.rol.tur === 'ana' : d === 'rolYok') && { parcalar: this.parcaOzeti() }), siteIner: this.indirmeler.ozet().some((i) => i.no === 'site'),
       siteZaman: (this.kitaplik.kayit(A.SITE_DEPO) || {}).zaman || 0, bilgisayar: this.bilgisayarAdi,
       kalanGun: lisans.kalanGun(k, this.saat()),
       kitaplar: this.kitaplar().map((no) => {

@@ -27,7 +27,7 @@ p { margin: 0 0 16px; }
 .kart { padding: 22px; border: 1px solid #dfe6ee; border-radius: 16px; background: #fff; }
 .kart form { display: grid; gap: 12px; }
 label { display: grid; gap: 4px; }
-input[type=email], input[type=password] { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid #b9c5d3; border-radius: 12px; }
+input[type=email], input[type=password], input[type=text] { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid #b9c5d3; border-radius: 12px; }
 .satir { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; padding: 12px 16px; border: 1px solid #dfe6ee; border-radius: 14px; background: #fff; }
 .satir > div { flex: 1; min-width: 0; }
 .satir b, .satir small { display: block; font-weight: normal; }
@@ -41,7 +41,9 @@ progress { width: 100%; height: 12px; accent-color: #16a085; }
 #is .kutu { width: min(440px, 90vw); padding: 26px; border-radius: 16px; background: #fff; }
 #is b { display: block; margin-bottom: 14px; font-weight: normal; }
 .kart h2 { margin-top: 0; }
+.kart + h1 { margin-top: 28px; }
 .satir input[type=password] { width: 130px; }
+.satir input[type=text] { width: 190px; letter-spacing: 1px; text-transform: uppercase; }
 main { padding-bottom: 40px; }
 .orta { margin-top: 28px; text-align: center; }
 .dar { max-width: 720px; margin: 28px auto; }

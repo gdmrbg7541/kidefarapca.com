@@ -657,8 +657,9 @@ service cloud.firestore {
     //     uygulamaCihaz/{uid}__ana               = { uid, tur: 'ana', cihaz, cihazAd, isletim, t, son }
     //     uygulamaCihaz/{uid}__{seviye}__{sınıf} = { uid, tur: 'sinif', lId, cId, ad, kurum, no, cihaz: '' → kurulan cihaz, … }
     //  · Kimlik hakkın kendisidir: bir ana bilgisayar ve sınıf başına bir bilgisayar; ikinci kayıt açılamaz.
-    //  · Sınıf kaydı yalnız ana bilgisayarı olan öğretmende açılır. Boş kayda ilk kurulan bilgisayar bağlanır, sonra değişmez.
-    //  · Bilgisayar değişince kaydı yalnız yönetici kaldırır (öğretmen penceresi › Ücret).
+    //  · Sınıf kaydı yalnız ana bilgisayarı olan öğretmende açılır. Boş kayda ilk kurulan bilgisayar bağlanır.
+    //  · Öğretmen kendi sınıfını başka bilgisayara taşıyabilir ya da bağlantıyı kaldırabilir (cihaz: ''); eski bilgisayar kapanır (26.12.2026).
+    //  · Ana bilgisayarın kaydını yalnız yönetici kaldırır (öğretmen penceresi › Ücret).
     match /uygulamaCihaz/{id} {
       function uygHakki() {
         return isTeacherOrAdmin()
@@ -675,8 +676,11 @@ service cloud.firestore {
       allow create: if uygHakki() && request.resource.data.uid == request.auth.uid
                        && request.resource.data.t == request.time && uygKimlik(request.resource.data);
       allow update: if uygHakki() && resource.data.uid == request.auth.uid
-                       && resource.data.cihaz == '' && request.resource.data.cihaz is string && request.resource.data.cihaz.size() == 64
+                       && resource.data.tur == 'sinif' && request.resource.data.cihaz is string && request.resource.data.cihaz.size() == 64
                        && degisen().hasOnly(['cihaz', 'cihazAd', 'isletim', 'son'])
+                    // Bağlantıyı kaldırma: destek bitse de yapılabilir.
+                    || isSignedIn() && resource.data.uid == request.auth.uid && resource.data.tur == 'sinif'
+                       && request.resource.data.cihaz == '' && degisen().hasOnly(['cihaz', 'cihazAd', 'isletim', 'son'])
                     // Sınıftaki site kilidi: öğretmen siteden «Kilitle» / «Aç» der, uygulama uygular.
                     || isSignedIn() && resource.data.uid == request.auth.uid && resource.data.tur == 'sinif'
                        && degisen().hasOnly(['kilit', 'kilitT'])

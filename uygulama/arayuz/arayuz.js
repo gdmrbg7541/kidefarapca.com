@@ -59,7 +59,7 @@ async function ekraniYaz() {
 }
 async function ciz() {
   const no = ++cizimNo;
-  const e = ozet.durum === 'girisYok' || ozet.durum === 'sureDoldu' ? giris()
+  const e = ozet.durum === 'girisYok' || ozet.durum === 'sureDoldu' ? await giris()
     : ozet.kilitli ? sifreSor()
     : ozet.durum === 'site' ? yalnizSite()
     : ozet.durum === 'hakYok' ? hakYok()
@@ -77,12 +77,23 @@ function kisiKarti(kim, baslik, yazi) {
     el('img', { src: kim + '.svg', alt: '' }), el('b', {}, baslik), el('small', {}, yazi));
   return b;
 }
-function giris() {
-  return [el('h1', { class: 'orta' }, 'Öğretmen misin, öğrenci misin?'),
+/* Flaşta sınıf paketi varsa önce o: karekod çıkar, telefonda onaylanınca kendiliğinden kurulur (Geylani, 26.12.2026: «bir sınıfa
+   uygulamayı kurarken kolaylık olsun») */
+const paketKarti = (p) => el('div', { class: 'satir' }, el('span', { class: 'no n' + p.no }, String(p.no)), el('div', {}, el('b', {}, p.ad), el('small', {}, p.kurum)),
+  el('button', { onclick: () => tahtaKur(p.yer) }, 'Kur'));
+function tahtaKur(yer) { mesaj(''); basladi = ''; cagir('tahtaKur', yer).then(tazele).catch((e) => mesaj(e.message)); }
+const klasorSec = () => yap('Aranıyor', () => cagir('paketSec')).then((P) => { if (P && P.length) tahtaKur(P[0].yer); else if (P && !ozet.mesaj) mesaj('Seçtiğin klasörde sınıf paketi yok.'); });
+let basladi = '';
+async function giris() {
+  const P = await cagir('paketAra');
+  return [...(ozet.tahta ? [el('div', { class: 'kart' }, el('b', {}, 'Deneme tahtası'), el('p', {}, 'Bu pencere, uygulamanın ilk kez kurulduğu bir sınıf bilgisayarı gibi davranır.'))] : []),
+    ...(P.length ? [el('h1', {}, 'Bu bilgisayara kurulacak sınıf'), ...P.map(paketKarti),
+      el('p', {}, el('small', {}, 'Karekod çıkar. Telefonunla okutup onaylayınca sınıf kendiliğinden kurulur, burada şifre yazmazsın.'))] : []), el('h1', { class: 'orta' }, 'Öğretmen misin, öğrenci misin?'),
     el('div', { class: 'iki dar' },
       kisiKarti('ogretmen', 'Öğretmenim', 'Site, sınıfların ve internetsiz açılan kitaplar.'),
       kisiKarti('ogrenci', 'Öğrenciyim', 'Görevlerin, oyunların ve sınıfın.')),
-    el('p', { class: 'orta' }, el('small', {}, navigator.onLine ? 'Ayda bir kez giriş istenir.' : 'Giriş için internet gerekiyor. Bağlantını denetle.'))];
+    el('p', { class: 'orta' }, el('small', {}, navigator.onLine ? 'Ayda bir kez giriş istenir.' : 'Giriş için internet gerekiyor. Bağlantını denetle.')),
+    P.length ? null : el('p', { class: 'orta' }, el('button', { class: 'sade', onclick: klasorSec }, 'Sınıf paketi kur'))].filter(Boolean);
 }
 function yalnizSite() {
   return [el('div', { class: 'kart' }, el('h1', {}, ozet.ad ? `Merhaba ${ozet.ad}` : 'Merhaba'),
@@ -96,15 +107,24 @@ function hakYok() {
 
 /* --- ilk kurulum: ana bilgisayar mı, sınıf mı --- */
 async function kurulum() {
+  if (ozet.tahtaPaketi) return tahtaKurulumu(ozet.tahtaPaketi);
   const L = await cagir('paketAra');
-  const liste = el('div', {});
-  const doldur = (P) => liste.replaceChildren(...(P.length ? P.map((p) => el('div', { class: 'satir' }, el('span', { class: 'no n' + p.no }, String(p.no)),
-    el('div', {}, el('b', {}, p.ad), el('small', {}, p.kurum)),
-    el('button', { onclick: () => yap('Kitap kuruluyor', () => cagir('paketKur', p.yer)) }, 'Kur'))) : [el('p', {}, el('small', {}, 'Takılı flaşta sınıf paketi bulunamadı.'))]));
-  doldur(L);
+  const liste = el('div', {}, ...(L.length ? L.map(paketKarti) : [el('p', {}, el('small', {}, 'Takılı flaşta sınıf paketi bulunamadı.'))]));
   const tahta = [el('h2', {}, 'Bu bir sınıf bilgisayarıysa'), el('div', { class: 'kart' }, el('p', {}, 'Ana bilgisayarda hazırladığın flaşı tak.'), liste,
-    el('button', { class: 'sade', onclick: () => yap('Aranıyor', async () => { const P = await cagir('paketSec'); if (P.length) await cagir('paketKur', P[0].yer); }) }, 'Klasörü kendim seçeyim'))];
+    el('button', { class: 'sade', onclick: klasorSec }, 'Klasörü kendim seçeyim'))];
   return L.length ? [...tahta, ...indirmeler()] : [...indirmeler(), ...tahta];
+}
+
+/* Onay geldi: sınıf boştaysa hemen kurulur, başka bilgisayardaysa taşınsın mı diye sorulur */
+async function tahtaKurulumu(yer) {
+  const vazgec = el('button', { class: 'sade', onclick: () => cagir('tahtaVazgec').then(tazele) }, 'Vazgeç');
+  const kur = (tasi) => { basladi = yer; yap('Sınıf kuruluyor', () => cagir('paketKur', yer, tasi)); };
+  let d;
+  try { d = await cagir('paketDurum', yer); } catch (e) { return [el('div', { class: 'kart' }, el('h1', {}, 'Kurulamadı'), el('p', {}, e.message), vazgec)]; }
+  if (d.baska) return [el('div', { class: 'kart' }, el('h1', {}, `${d.ad} başka bir bilgisayarda kurulu`),
+    el('p', {}, `Şu an «${d.baska}» bilgisayarında açılıyor. Buraya kurarsan orası internete bağlanınca kapanır.`), el('button', { onclick: () => kur(true) }, 'Buraya taşı'), vazgec)];
+  if (basladi !== yer) setTimeout(kur, 0, false);
+  return [el('div', { class: 'kart' }, el('h1', {}, d.ad), el('p', {}, d.kurum), el('button', { onclick: () => kur(false) }, 'Kur'), vazgec)];
 }
 
 /* --- kitaplar --- */
@@ -162,9 +182,15 @@ function ana() {
   return [...indirmeler(),
     el('h2', {}, 'Sınıf tahtası'), el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Bir sınıfa özel uygulama'), el('small', {}, 'Flaşla tahtaya taşınır, yalnız orada ve yalnız o sınıf için çalışır.')),
       el('button', { onclick: () => { sayfa = 'siniflar'; basa(); yap('Sınıfların getiriliyor', async () => { }); } }, 'Sınıf seç')),
+    kodSatiri(),
     el('h2', {}, 'Sınıf şifresi'), sifreSatiri(),
     el('h2', {}, 'Yedek'), el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Sınıflar ve notlar'), el('small', {}, 'Her gün kendiliğinden, şifreli saklanır. İstersen bir kopyasını dosya olarak kaydet.')),
       el('button', { class: 'sade', onclick: () => arkada(() => cagir('yedekKaydet')).then((yer) => { if (yer) mesaj('Yedek kaydedildi: ' + yer); }) }, 'Kaydet'))];
+}
+function kodSatiri() {
+  const k = el('input', { type: 'text', maxlength: '14', required: true, autocomplete: 'off', spellcheck: 'false', placeholder: 'ABCDE-FGHJK', 'aria-label': 'Tahtadaki kod' });
+  return el('form', { class: 'satir', onsubmit: (o) => { o.preventDefault(); mesaj(''); cagir('tahtaOnay', k.value).catch((e) => mesaj(e.message)); } },
+    el('div', {}, el('b', {}, 'Tahtadaki kod'), el('small', {}, 'Karekodu telefonla okutamazsan altındaki kodu buraya yaz, onay penceresi açılır.')), k, el('button', { class: 'sade' }, 'Onayla'));
 }
 function siteSatiri() {
   const z = ozet.siteZaman ? new Date(ozet.siteZaman).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
@@ -193,14 +219,32 @@ async function siniflar() {
     arkada(() => cagir('sinifPaketi', { lId: s.lId, cId: s.cId, isletimler })).finally(() => { paketSuruyor = false; })
       .then((yer) => { if (yer) mesaj(`${s.ad} paketi hazır: ${yer}. Flaşı tahtaya takıp kurabilirsin.${ozet.sifreVar ? '' : ' Sınıf şifren olmadığı için tahtada liste ve notlar şifresiz açılır.'}`); });
   };
-  const hal = (s) => (!s.no ? 'Bu düzeyin içeriği yok' : s.hal === 'kurulu' ? `Kurulu: ${s.cihazAd}` : s.eksik ? `Önce eksik olan (yaklaşık ${boy(Math.round(s.eksik))}) iner, sonra flaşa yazılır` : 'İçeriği inmiş, yeniden inmez');
+  /* aynı paketi flaş yerine bu bilgisayarda, ayrı bir «tahta» gibi açar */
+  const dene = (s) => {
+    if (paketSuruyor) { mesaj('Önce süren paket bitsin.'); return; }
+    paketSuruyor = true;
+    yap(`${s.ad} deneme tahtası hazırlanıyor`, () => cagir('tahtaDene', { lId: s.lId, cId: s.cId }).then(() => true)).finally(() => { paketSuruyor = false; })
+      .then((t) => { if (t) mesaj('Deneme tahtası ayrı bir pencerede açılıyor. Orada «Kur» de ve karekodu telefonunla okut.'); });
+  };
+  const kaldir = (s) => {
+    const b = el('button', { class: 'sade', onclick: () => {
+      if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Emin misin?'; setTimeout(() => { delete b.dataset.emin; b.textContent = 'Bağlantıyı kaldır'; }, 4000); return; }
+      arkada(() => cagir('cihazKaldir', { lId: s.lId, cId: s.cId }).then(() => true)).then((t) => { if (t) mesaj(`${s.ad} bağlantısı kaldırıldı. «${s.cihazAd}» internete bağlanınca kapanır.`); });
+    } }, 'Bağlantıyı kaldır');
+    return b;
+  };
+  const hal = (s) => (!s.no ? 'Bu düzeyin içeriği yok' : s.hal === 'kurulu' ? `Bağlı bilgisayar: ${s.cihazAd}` : s.eksik ? `Önce eksik olan (yaklaşık ${boy(Math.round(s.eksik))}) iner, sonra flaşa yazılır` : 'İçeriği inmiş, yeniden inmez');
   return [el('h1', {}, 'Hangi sınıf için?'),
     el('p', {}, 'Bu bilgisayara inmiş olan kitap, etkinlik ve belgeler o sınıf için paketlenir. Tahtadaki uygulama yalnız o sınıfı açar, yalnız o sınıfın listesini saklar ve internet varken siteyle eşitlenir.'),
     el('div', { class: 'secenek' }, 'Sınıftaki bilgisayar:', el('label', {}, win, 'Windows'), el('label', {}, par, 'Pardus')),
+    kodSatiri(),
     ...(K.length ? K.flatMap((k) => [el('h2', {}, k.ad), ...k.siniflar.map((s) => el('div', { class: 'satir' }, el('span', { class: 'no n' + s.no }, s.no ? String(s.no) : '–'),
       el('div', {}, el('b', {}, s.ad), el('small', {}, hal(s))),
-      !s.no || s.hal === 'kurulu' ? null : el('button', { onclick: () => hazirla(s) }, 'Flaşa yaz')))])
-      : [el('p', {}, 'Sitede henüz sınıfın yok. Önce sitede kurumunu ve sınıflarını ekle.')])];
+      ...(!s.no ? [] : [s.hal === 'kurulu' ? kaldir(s) : null, ozet.deneme ? el('button', { class: 'sade', onclick: () => dene(s) }, 'Burada dene') : null,
+        el('button', { onclick: () => hazirla(s) }, 'Flaşa yaz')])))])
+      : [el('p', {}, 'Sitede henüz sınıfın yok. Önce sitede kurumunu ve sınıflarını ekle.')]),
+    ...(ozet.tahtaVar ? [el('h2', {}, 'Deneme tahtası'), el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Bu bilgisayardaki deneme tahtası'), el('small', {}, 'Silince penceresi kapanır, kapladığı yer boşalır.')),
+      el('button', { class: 'sade', onclick: () => yap('Siliniyor', () => cagir('tahtaSil')) }, 'Sil'))] : [])];
 }
 
 function sifreSor() {

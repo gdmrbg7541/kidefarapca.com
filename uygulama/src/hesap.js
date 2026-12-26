@@ -34,7 +34,8 @@ function sar(o) {
 }
 
 class Hesap {
-  constructor(getir) { this.getir = getir; this.jeton = null; }
+  constructor(getir) { this.getir = getir; this.jeton = null; this.kol = { cihaz: ['uygulamaCihaz', ''], ayar: ['uygulamaAyar', ''] }; }   // koleksiyon ve kimlik öneki (deneme.js değiştirir)
+  _yol(tur, id) { const [k, on] = this.kol[tur]; return `${k}/${on}${id}`; }
 
   async _iste(url, secenek) {
     let y;
@@ -99,17 +100,17 @@ class Hesap {
   }
 
   /* --- cihaz kayıtları: uygulamaCihaz/{uid}__ana ve {uid}__{lId}__{cId} --- */
-  cihaz(id) { return this.oku('uygulamaCihaz/' + encodeURIComponent(id)); }
+  cihaz(id) { return this.oku(this._yol('cihaz', encodeURIComponent(id))); }
   async cihazlar(uid) {
     const L = await this._json(FS + KOK + ':runQuery', { structuredQuery: {
-      from: [{ collectionId: 'uygulamaCihaz' }],
+      from: [{ collectionId: this.kol.cihaz[0] }],
       where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: uid } } }, limit: 200
     } }, await this._yetki());
-    return L.filter((x) => x.document).map((x) => ({ id: decodeURIComponent(x.document.name.split('/').pop()), ...belgeCoz(x.document) }));
+    return L.filter((x) => x.document).map((x) => ({ id: decodeURIComponent(x.document.name.split('/').pop()).slice(this.kol.cihaz[1].length), ...belgeCoz(x.document) }));
   }
   async _yaz(id, alanlar, yeni, maske) {
     const yazma = {
-      update: { name: KOK + '/uygulamaCihaz/' + id, fields: sar(alanlar) },
+      update: { name: `${KOK}/${this._yol('cihaz', id)}`, fields: sar(alanlar) },
       currentDocument: { exists: !yeni },
       updateTransforms: [{ fieldPath: 'son', setToServerValue: 'REQUEST_TIME' }]
     };
@@ -118,11 +119,12 @@ class Hesap {
     await this._json(FS + KOK + ':commit', { writes: [yazma] }, await this._yetki());
   }
   /* Sınıf şifresi (özeti): uygulamaAyar/{uid} — site de aynı belgeyi yazar. */
-  sifreOku(uid) { return this.oku('uygulamaAyar/' + uid); }
+  sifreOku(uid) { return this.oku(this._yol('ayar', uid)); }
   async sifreYaz(uid, o) {
-    await this._json(FS + KOK + ':commit', { writes: [{ update: { name: KOK + '/uygulamaAyar/' + uid, fields: sar(o) }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }] }, await this._yetki());
+    await this._json(FS + KOK + ':commit', { writes: [{ update: { name: `${KOK}/${this._yol('ayar', uid)}`, fields: sar(o) }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }] }, await this._yetki());
   }
   cihazAc(id, alanlar) { return this._yaz(id, alanlar, true); }
+  /* cihaz '' = sınıf boşa çıkar: oradaki uygulama internete bağlanınca kapanır, paket yeniden kurulabilir */
   cihazBagla(id, cihaz, cihazAd, isletim) { return this._yaz(id, { cihaz, cihazAd, isletim }, false, ['cihaz', 'cihazAd', 'isletim']); }
 }
 

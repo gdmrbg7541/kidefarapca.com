@@ -11,19 +11,70 @@ const VERI = JSON.stringify({ kurumlar: { K1: { name: 'Deneme Okulu' } }, levelO
 const BELGE = { role: 'admin', name: 'Deneme Hoca', email: 'ali@ornek.com', userData: VERI };
 const cevap = (g, durum = 200) => new Response(JSON.stringify(g), { status: durum, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
 const kisi = () => cevap({ users: [{ localId: 'ali', email: BELGE.email, lastLoginAt: String(Date.now()), createdAt: '1', providerUserInfo: [] }] });
+const izinYok = () => cevap({ error: { status: 'PERMISSION_DENIED' } }, 403);
+
+/* ORTAK (dosya yolu) verilmişse iki uygulama aynı «bulutu» kullanır: yöneticinin global belgeleri ve karekod oturumları (deneme/tahta.js).
+   Kurallar yayınlanmamış gibi davranır, uygulama* koleksiyonlarına izin yoktur. */
+const ORTAK = process.env.ORTAK, ortak = () => { try { return JSON.parse(fs.readFileSync(ORTAK, 'utf8')); } catch (e) { return { belge: {}, qr: {} }; } };
+const degistir = (f) => { const o = ortak(), s = f(o); fs.writeFileSync(ORTAK, JSON.stringify(o)); return s; };
+function bulut(u, govde) {
+  if (u.hostname.endsWith('cloudfunctions.net')) {
+    if (!govde) return new Response(null, { status: 204, headers: { 'access-control-allow-origin': 'https://kidefarapca.com', 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'POST' } });
+    const is = u.pathname.slice(1), v = JSON.parse(govde).data || {};
+    return cevap({ result: degistir((o) => {
+      if (is === 'qrOturumBaslat') { o.qr.ABCDEFGHJK = 'bekliyor'; return { oturumId: 'ABCDEFGHJK', gizli: 'g', dogrulama: 'K7M2', omurSn: 120 }; }
+      if (is === 'qrOturumBilgi') return { durum: o.qr[v.oturumId] || 'yok', cihaz: 'Deneme', dogrulama: 'K7M2', kalanSn: 100 };
+      if (is === 'qrOturumOnayla') { o.qr[v.oturumId] = 'onayli'; return { durum: 'onayli' }; }
+      return { durum: o.qr[v.oturumId] || 'yok', jeton: o.qr[v.oturumId] === 'onayli' ? 'ozel' : undefined };
+    }) });
+  }
+  if (u.hostname !== 'firestore.googleapis.com' || !/documents(:|\/(global|uygulama))/.test(u.pathname)) return null;
+  const belge = (ad, f) => ({ name: 'projects/p/databases/(default)/documents/global/' + ad, fields: f });
+  if (/documents\/uygulama/.test(u.pathname)) return izinYok();
+  if (u.pathname.endsWith(':runQuery')) {
+    return govde.includes('"uygulama') ? izinYok() : cevap(Object.entries(ortak().belge).filter(([ad]) => ad.startsWith('uygulamaCihaz~')).map(([ad, f]) => ({ document: belge(ad, f) })));
+  }
+  if (u.pathname.endsWith(':commit')) {
+    const y = JSON.parse(govde).writes[0], ad = y.update.name.split('/').pop();
+    if (!y.update.name.includes('/global/')) return izinYok();
+    degistir((o) => { o.belge[ad] = { ...o.belge[ad], ...y.update.fields }; }); return cevap({});
+  }
+  const ad = decodeURIComponent(u.pathname.split('/').pop()), f = ortak().belge[ad];
+  return f ? cevap(belge(ad, f)) : cevap({ error: { status: 'NOT_FOUND' } }, 404);
+}
+/* GitHub: site deposu buradaki dosyalar, öbürleri tek sayfa */
+const SURUM = 'a'.repeat(40);
+const yuru = (k, on = '') => fs.readdirSync(k, { withFileTypes: true }).flatMap((d) => (d.isFile() ? [on + d.name] : d.isDirectory() && (on || ['hesap', 'sistem'].includes(d.name)) ? yuru(path.join(k, d.name), on + d.name + '/') : []));
+const dosya = (depo, yol) => (depo === 'kidefarapca.com' ? fs.readFileSync(path.join(KOK, yol)) : Buffer.from('<!doctype html><title>Deneme</title>'));
+async function github(u) {
+  const m = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  if (u.pathname.endsWith('/info/refs')) return new Response(`003f${SURUM} refs/heads/main\n`);
+  if (u.hostname === 'raw.githubusercontent.com') return new Response(dosya(m[1], m.slice(3).join('/')));
+  if (u.hostname === 'codeload.github.com') {
+    const z = new (require('yazl').ZipFile)(), L = [];
+    for (const yol of yuru(KOK)) z.addBuffer(dosya(m[1], yol), 'depo-1/' + yol, { compress: false });
+    z.end(); for await (const p of z.outputStream) L.push(p);
+    return new Response(Buffer.concat(L));
+  }
+  if (u.hostname !== 'api.github.com') return null;
+  return cevap({ tree: (m[2] === 'kidefarapca.com' ? yuru(KOK) : ['index.html']).map((yol) => {
+    const g = dosya(m[2], yol); return { type: 'blob', path: yol, size: g.length, sha: require('crypto').createHash('sha1').update(`blob ${g.length}\0`).update(g).digest('hex') };
+  }) });
+}
 const jeton = () => cevap({ id_token: JETON, access_token: JETON, refresh_token: 'y', user_id: 'ali', expires_in: '3600' });
 
 function hesap(url, govde) {
   const u = new URL(url);
   if (u.hostname === 'securetoken.googleapis.com') return jeton();
   if (/accounts:lookup|getAccountInfo/.test(u.pathname)) return kisi();
+  if (/signInWithCustomToken|verifyCustomToken/.test(u.pathname)) return cevap({ idToken: JETON, refreshToken: 'y', expiresIn: '3600' });
   if (/signInWithPassword|verifyPassword/.test(u.pathname)) {
     return JSON.parse(govde).password === 'dogru' ? cevap({ idToken: JETON, refreshToken: 'y', expiresIn: '3600', localId: 'ali', email: BELGE.email, registered: true }) : cevap({ error: { code: 400, message: 'INVALID_PASSWORD' } }, 400);
   }
   if (u.pathname.endsWith('/kullanicilar/ali')) return cevap({ name: 'x/ali', fields: Object.fromEntries(Object.entries(BELGE).map(([k, v]) => [k, { stringValue: v }])) });
-  return null;
+  return ORTAK ? bulut(u, govde) : null;
 }
-net.fetch = async (url, s = {}) => { const c = typeof url === 'string' && hesap(url, s.body); if (c) return c; throw new TypeError('deneme: internet yok'); };
+net.fetch = async (url, s = {}) => { const c = typeof url === 'string' && (hesap(url, s.body) || (ORTAK && await github(new URL(url)))); if (c) return c; throw new TypeError('deneme: internet yok ' + String(url.url || url).slice(0, 90)); };
 
 /* sitedeki Firestore: yalnız öğretmenin kendi belgesi okunur */
 const BULUT = `;(() => { const P = firebase.firestore.DocumentReference.prototype, V = ${JSON.stringify(BELGE)}, S = { exists: true, id: 'ali', data: () => V, get: (k) => V[k], metadata: {} };
