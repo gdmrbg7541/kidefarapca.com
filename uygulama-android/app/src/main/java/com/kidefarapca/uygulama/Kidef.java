@@ -180,8 +180,8 @@ public class Kidef extends Application {
             @Override public void ilerledi(long i, long t) { ilerle(i, t); }
             @Override public boolean iptalMi() { return iptal; }
         });
-        Set<String> s = istenen();
-        if (s.removeAll(paketler)) istenenYaz(s);
+        /* Güncelleme yalnız arayüzü yeniler: o sürerken basılan bölüm istenmiş kalır, ses ve resmi ardından iner. */
+        if (!ad.equals("guncelleme")) vazgec(ad);
         if (ad.equals("guncelleme") && L.contains(Paketler.CEKIRDEK)) ana.post(() -> { for (Dinleyici d : dinleyiciler) d.siteYenilendi(); });
         haber();
         for (String id : L) onbellek.onHazirla(depo, depo.liste(id), kayit.getString("tarayici", "Mozilla/5.0 (Linux; Android 14) Chrome/120.0 Mobile Safari/537.36"));
