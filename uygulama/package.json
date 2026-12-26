@@ -94,6 +94,5 @@
       "onlyLoadAppFromAsar": true,
       "enableCookieEncryption": true
     }
-  },
-  "kidefDeneme": true
+  }
 }

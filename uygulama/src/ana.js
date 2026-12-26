@@ -6,13 +6,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Uygulama } = require('./uygulama');
+const { DenemeHesap } = require('./deneme');
 const { Kitaplik } = require('./kitaplik');
 const { kitapSun } = require('./kitapsun');
 const { SiteOnbellek, yedekle } = require('./siteonbellek');
 const { siteAynasi } = require('./siteayna');
 const Simge = require('./simge');
 const A = require('./ayar');
-const DENEME = !!require('../package.json').kidefDeneme;     // bkz. deneme.js
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'kidef', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 app.setName('Kidef Arapça');
@@ -317,7 +317,7 @@ async function tahtaSil() {
 }
 /* Flaşa yazılacak paketin aynısı deneme klasörüne yazılır, sonra «tahta» açılır */
 async function tahtaDene(s) {
-  if (TAHTA || !DENEME) throw new Error('Deneme tahtası ana bilgisayardan açılır.');
+  if (TAHTA || !u.deneme) throw new Error('Deneme tahtası ana bilgisayardan açılır.');
   await tahtaSil();
   await u.sinifPaketi({ ...s, isletimler: [] }, path.join(TAHTA_YERI, 'paket'), (yazi, p) => gonder('paket', { yazi, p }), await bosYer());
   calistir('--tahta-dene');
@@ -438,7 +438,7 @@ app.on('before-quit', () => { kapaniyor = true; });
 app.whenReady().then(() => {
   const veri = app.getPath('userData');
   u = new Uygulama({
-    ...(DENEME && { deneme: true, hesap: new (require('./deneme').DenemeHesap)((url, s) => net.fetch(url, s), sifreliDepo(path.join(veri, 'deneme.bin'))) }),
+    hesap: new DenemeHesap((url, s) => net.fetch(url, s), sifreliDepo(path.join(veri, 'deneme.bin'))),
     getir: (url, s) => net.fetch(url, s), kitaplik: new Kitaplik(path.join(veri, 'kitaplar'), (url, s) => net.fetch(url, s)),
     depo: sifreliDepo(path.join(veri, 'kayit.bin')), makine: makineKimligi() + (TAHTA ? '|tahta' : ''), bilgisayarAdi: TAHTA ? 'Deneme tahtası' : os.hostname(),
     isletim: process.platform === 'win32' ? 'windows' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => { gonder('ozet'); if (u) { kilitUygula(); indirmeYay(); } }
