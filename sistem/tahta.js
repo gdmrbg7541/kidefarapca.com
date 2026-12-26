@@ -3200,6 +3200,7 @@
       }
       SK.et.f = CERCEVE; SK.et.u = CEK.siteAdresi(adresAl(w)) || SK.et.u;
       SK.G.bak(SK.a, w);
+      CEK.evGizle(d);
     }
     if (CIHAZ === 'tahta') { isaretSifirla(); setTimeout(function () { isaretDegerlendir(); gorusYaz(true); }, 350); }   /* lazer · mercek: yeni sayfada baştan; bu sayfanın işareti geldiyse görünür */
     else if (IA.arac) {                                        /* kumanda başka sayfaya geçti */

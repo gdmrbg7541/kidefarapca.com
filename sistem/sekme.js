@@ -294,6 +294,7 @@
       return (n ? n + ' · ' : '') + (ad || kd('ks.kitap', 'Kitap'));
     }
     if (!ad && /\/defter\.html\?okl=/.test(t.u)) { var p = new URL(t.u, KOK).searchParams; n = sinifAdi(p.get('okl') + '|' + p.get('okc')); return yerAd(YER[3]) + (n ? ' · ' + n : ''); }
+    if (!ad && /\/index\.html\?(?=.*\bsinif=)(?=.*\bsube=)/.test(t.u)) return sinifAdi(sinifAl({ u: t.u }));      /* başlığı gelmeden arkaya geçen sınıf adsız kalmasın */
     return ad;
   }
   /* sınıfın devamı: önce defteri, sonra kitapları (açılış sırasıyla) */
@@ -1027,12 +1028,33 @@
     return { el: el, ciz: ciz, menu: menuAc };
   }
 
+  /* ANA SAYFA TUŞLARI SEKMEDE GİZLİ (Geylani, 26.12.2026: "artık flipbook ve diğer html lerde anasayfaya giden sol köşedeki tuşlara
+     gerek kalmadı index sekmeleri sayesinde, bu ikonları kodda gizle"): sekmedeki sayfanın ana sayfaya dönen köşe tuşu görünmez, yerini
+     çubuktaki ana sayfa sekmesi ve sekmenin çarpısı tutar. Tuşlar sayfaların kodunda durur; sekme çubuğu olmayan yerde (doğrudan açılan
+     adres, canlı ders) görünür. Oyunun içinden menüye dönen tuşa dokunulmaz: ikikidijital'inki yalnız menüdeyken gizlenir. */
+  var EV_STIL = ['#ksDon', '[data-kidef-home]', '[onclick^="return kidefGeriDon("]', '[onclick^="return kidefAnasayfa("]', '[onclick^="return kidefGeri("]',
+    '[onclick="kidefGeriIndex()"]', '[onclick="kdGeri()"]', '[onclick="COFF.disariCik()"]', '[onclick="BIY.geriDon()"]', '[onclick*="biyGeriDon("]', '[onclick^="return ycGeri("]',
+    '.ys-ana', '.dz-ev', '.kc-ev', '.oh-ev', '#renkler-home-btn', '#listelerim-home-ico', '#ayEv', 'a.home-link[href^="https://kidefarapca.com"]',
+    'a[href="index.html"][data-i18n-title^="nav.anasayfa"]', '#start-back-button', '#home-button.top-left-button', '#back-from-start-btn',
+    'body:not(:has(#screen-arena.active)) #home-btn[onclick*="ikikiGeri"]',                /* bu ikisi oyunun içinde menüye döndürür */
+    'body:has(#rules-screen:not(.hidden)) > #back-btn',
+    '[onclick*="navAnaSayfa"]'                                                             /* alfabe: kumandayı yandaki ok da açar */
+  ].map(function (x) { return x + '{display:none!important}'; }).join('');               /* ayrı kurallar: «:has» bilmeyen eski tarayıcıda öbürleri çalışsın */
+  function evGizle(d) {
+    if (!d || d.getElementById('ksEvGizle')) return;
+    if (!d.documentElement) { d.addEventListener('DOMContentLoaded', function () { evGizle(d); }); return; }      /* sayfa daha yeni geliyor */
+    var s = d.createElement('style');
+    var y = d.location.pathname, ek = /\/kelimecarki\.html$/.test(y) ? '#kc-back' : /\/kitap\//.test(y) ? '' : 'a.geri[href="index.html"]';      /* aynı tuş sarf.html'de oyun menüsüne, kitabın araçlarında kitaba döner: orada kalır */
+    s.id = 'ksEvGizle'; s.textContent = EV_STIL + (ek ? ek + '{display:none!important}' : '');
+    (d.head || d.documentElement).appendChild(s);
+  }
+
   window.KidefSekmeCekirdek = {
     EN_COK: EN_COK, CANLI_EN: CANLI_EN, cubuk: cubukKur, tam: TAM, gecmis: gecmisYap, siteAdresi: siteAdresi, anasayfaMi: anasayfaMi,
     adKisalt: adKisalt, yeniId: yeniId, YENI: 'yenisekme.html', ogrenciMi: ogrenciMi, ogretmenMi: ogretmenMi, okulGor: okulGor, sabitAd: sabitAd, okulAc: okulAc, gruplar: GRUP, stil: stilKur, YER: YER, aileDiz: aileDiz,
     kurumlar: kurumlar, kurumYolu: kurumYolu, kurumSuz: kurumSuz, yerSim: yerSim, kurumRenk: kurumRenk,
     KITAP: KITAP, kitapBag: kitapBag, sinifliKitap: sinifliKitap, ayniKitap: ayniKitap, sayfaAd: sayfaAd, acilis: acilis,
-    sonSinif: sonSinif, defterMi: defterMi, defterYolu: defterYolu, defterGecir: defterGecir
+    sonSinif: sonSinif, defterMi: defterMi, defterYolu: defterYolu, defterGecir: defterGecir, evGizle: evGizle
   };
 
   /* =================================================================
@@ -1557,6 +1579,7 @@
     var u = w.location.pathname + w.location.search + w.location.hash;
     if (anasayfaMi(u)) { setTimeout(function () { if (t.f && t.f.contentWindow === w) { kapat(t.id); sec('ana'); } }, 0); return true; }   /* «Ana sayfa» = ana sekme */
     t.u = u; G.bak(t.id, w);
+    evGizle(d);
     /* geri.js ve kitaplar «yeni sekmede mi açıldım» diye opener'a bakar */
     try { w.opener = (bul(t.acan) && bul(t.acan).f) ? bul(t.acan).f.contentWindow : window; } catch (e) { }
     try { w.close = function () { setTimeout(function () { kapat(t.id); }, 0); }; } catch (e) { }
