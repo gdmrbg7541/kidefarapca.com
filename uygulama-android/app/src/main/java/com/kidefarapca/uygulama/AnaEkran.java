@@ -99,11 +99,11 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             String surum = getIntent().getStringExtra("deneme_surum");
             if (surum != null) Surum.adres = surum;
             ara = getIntent().getLongExtra("deneme_ara", 0);
-            String haber = getIntent().getStringExtra("deneme_bildirim");      // sunucudan gelmiş gibi, 5 sn sonra
+            String haber = getIntent().getStringExtra("deneme_bildirim");      // sunucudan gelmiş gibi, 20 sn sonra
             if (haber != null) {
                 Map<String, String> v = new HashMap<>();
                 v.put("uid", "deneme"); v.put("tur", haber); v.put("baslik", "Yeni öğretmen kaydı"); v.put("metin", "Ayşe Yılmaz onayını bekliyor.");
-                u.ana.postDelayed(() -> Bildirim.goster(u, v), 5000);
+                u.ana.postDelayed(() -> Bildirim.goster(u, v), 20000);
             }
         }
         u.saatIsle();
