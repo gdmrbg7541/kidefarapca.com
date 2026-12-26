@@ -18,6 +18,9 @@ async function gitOzeti(dosya) {
   await pipeline(fs.createReadStream(dosya), h);
   return h.digest('hex');
 }
+async function ayni(dosya, d) {
+  try { return (await fsp.stat(dosya)).size === d.boyut && (await gitOzeti(dosya)) === d.ozet; } catch (e) { return false; }
+}
 function guvenli(kok, yol) {
   const tam = path.resolve(kok, ...yol.split('/'));
   if (tam !== kok && !tam.startsWith(kok + path.sep)) throw new Error('Geçersiz dosya yolu: ' + yol);
@@ -143,15 +146,18 @@ class Kitaplik {
     const ertele = (secim && secim.ertele) || (() => false);
     if (surum === eski.surum && eski.secim === secimAd && Object.keys(eski.bekleyen || {}).every(ertele)) return 0;
     const hepsi = await this._agac(depo, son), agac = secim && secim.sec ? hepsi.filter((d) => secim.sec(d.yol)) : hepsi, yeni = this._yer(depo) + '.yeni';
-    const degisen = agac.filter((d) => eski.dosyalar[d.yol] !== d.ozet), gerek = degisen.filter((d) => !ertele(d.yol));
+    /* Kayıtta olmayan ama diskte aynısı duran dosya yeniden inmez: yerleştirme yarıda kesilmiş ya da kayıt kaybolmuş olabilir */
+    const degisen = [];
+    await sirala(agac.filter((d) => eski.dosyalar[d.yol] !== d.ozet), 8, async (d) => { sinyal.throwIfAborted(); if (!(await ayni(guvenli(this._yer(depo), d.yol), d))) degisen.push(d); });
+    const gerek = degisen.filter((d) => !ertele(d.yol));
     const bekleyen = Object.fromEntries(degisen.filter((d) => ertele(d.yol)).map((d) => [d.yol, d.boyut]));
-    const tam = async (d) => { try { return (await gitOzeti(guvenli(yeni, d.yol))) === d.ozet; } catch (e) { return false; } };
+    const tam = (d) => ayni(guvenli(yeni, d.yol), d);
 
     const boyut = (L) => L.reduce((a, d) => a + d.boyut, 0), toplam = boyut(gerek);
     let eksik = [];
     await sirala(gerek, 8, async (d) => { sinyal.throwIfAborted(); if (!(await tam(d))) eksik.push(d); });
-    if (eksik.length > 400 && boyut(eksik) > boyut(hepsi) / 2) {   // ilk kurulum: tek dosyada indir
-      const zip = this._yer(depo) + '.zip';
+    const zip = this._yer(depo) + '.zip', yarim = fs.existsSync(zip);   // zip yarım kaldıysa baştan inmesin, dosyalar tek tek insin (kaldığı yerden sürer)
+    if (!yarim && eksik.length > 400 && boyut(eksik) > boyut(hepsi) / 2) {   // ilk kurulum: tek dosyada indir
       let inen = 0;
       const say = new Transform({ transform(p, _, c) { inen += p.length; ilerle(Math.min(0.9, 0.9 * inen / toplam), { inen, toplam }); c(null, p); } });
       const y = await this._al(`https://codeload.github.com/${SAHIP}/${depo}/zip/${surum}`, { signal: sinyal });
@@ -178,7 +184,7 @@ class Kitaplik {
     for (const d of agac) if (!(d.yol in bekleyen)) dosyalar[d.yol] = d.ozet; else if (d.yol in eski.dosyalar) dosyalar[d.yol] = eski.dosyalar[d.yol];
     for (const d of gerek) await tasi(guvenli(yeni, d.yol), guvenli(yer, d.yol));
     for (const yol of Object.keys(eski.dosyalar)) if (!(yol in dosyalar)) await fsp.rm(guvenli(yer, yol), { force: true });
-    await fsp.rm(yeni, { recursive: true, force: true });
+    for (const y of [yeni, zip]) await fsp.rm(y, { recursive: true, force: true });
     await this._kaydet(depo, { surum, secim: secimAd, zaman: Date.now(), dosyalar, bekleyen });
     ilerle(1);
     return gerek.length;
