@@ -96,7 +96,7 @@
       if (alt) alt.classList.toggle('yan-bos', !!yan && !!ilerleme.children.length);
     }
 
-    var genis = window.matchMedia('(min-width: 760px) and (min-height: 521px)');   /* MOBİL MENÜ: yatay telefonda yan çubuk yok */
+    var genis = window.matchMedia('(min-width: 760px) and (min-height: 521px), (min-width: 560px) and (max-height: 520px)');   /* YATAY TELEFON (26.12.2026): orada da masaüstünün sol menüsü */
     yerlestir(genis.matches);
     var dinle = function (e) { yerlestir(e.matches); window.dispatchEvent(new Event('resize')); };
     if (genis.addEventListener) genis.addEventListener('change', dinle);
@@ -1289,10 +1289,6 @@
       /* düğme rengi: kitaptema.css'teki --tr/--trz düzeni (yan çubukta yazı + simge bu renkte,
          etkinken dolu; dar ekranda öbür .tus'lar gibi yalnız simge) */
       '.ust .araclar #tHataBildir{--tr:#DB2777;--trz:rgba(219,39,119,.11)}',
-      /* telefonda (<520 px) üst şerit dolu: düğme alt şeritte, kaydırıcının sağında durur */
-      '.alt #tHataBildir{--tr:#DB2777;--trz:rgba(219,39,119,.11);order:9;flex:0 0 38px;color:#DB2777}',
-      '.alt #tHataBildir:hover{background:rgba(219,39,119,.11);color:#DB2777}',
-      '.alt #tHataBildir.aktif{background:#DB2777;color:#fff}',
       /* perde ve panel */
       '.hb-perde{position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;background:rgba(31,36,48,.42);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .22s}',
       '.hb-perde.acik{opacity:1;pointer-events:auto}',
@@ -1362,17 +1358,6 @@
     b.innerHTML = IK_BILDIR + '<span class="yan-et">Hata bildir</span>';
     ar.appendChild(b);
     dugme = b;
-    /* telefonda üst şeritte yer yok (Kidef'te en sağdaki düğme ekran dışına düşüyordu):
-       500 px altında düğme alt şeride, kaydırıcının yanına geçer; geniş ekranda yan çubukta */
-    var kucuk = window.matchMedia ? window.matchMedia('(max-width: 519px)') : null;
-    function yerles() {
-      var alt = $('.alt');
-      if (kucuk && kucuk.matches && alt) {
-        if (b.parentNode !== alt) alt.appendChild(b);
-      } else if (b.parentNode !== ar) ar.appendChild(b);
-    }
-    yerles();
-    if (kucuk) { if (kucuk.addEventListener) kucuk.addEventListener('change', yerles); else if (kucuk.addListener) kucuk.addListener(yerles); }
     /* sonradan eklenen düğmeler (Ders, Yardım…) altına binmesin: yan çubukta bu en altta kalır */
     if (window.MutationObserver) {
       new MutationObserver(function () { if (b.parentNode === ar && ar.lastElementChild !== b) ar.appendChild(b); })
@@ -1636,9 +1621,10 @@
    MOBİL MENÜ (10.12.2026) — öğretmen: «Flipbookların menüsünü mobil için elden geçir, taşıyorlar daha kompakt
    ve akordiyon sistemi kullanabilirsin».
    Telefonda (dar ya da yatay-alçak ekran: kitapyan.js «genis» değilse) html'e «mobil» sınıfı konur:
-     · üst çubuk: kitap adı · İçindekiler · Ders · Menü (≡)
-     · Menü → çekmece, iki akordiyon bölümü: «Araçlar» (bütün araç düğmeleri, yazılı) ve
-       «Sayfaya git» (ünite düğmeleri, sayfaya git); biri açılınca öbürü kapanır
+     · üst çubuk: Menü (≡) · kitap adı
+     · Menü → soldan açılan çekmece (26.12.2026, öğretmen: «mobil dikeyde tüm menü soldan açılır menü olsun, akordiyon sistem
+       kullanalım, bi akordiyon açılınca diğeri kapansın»): «İçindekiler» (listenin kendisi) · «Araçlar» · «Sayfaya git»
+     · yatay telefonda çekmece yok: masaüstünün sol menüsü, ekran boyuna sığacak küçüklükte (kitapyan.css sonu)
      · alt çubuk tek sıra: sayfa · kaydıraç · ileri / geri
    Düğmeler taşınır, kopyalanmaz (dinleyicileri yerinde); geniş ekrana dönünce eski yerlerine gider.
    Sonradan eklenen düğmeler (Ders, Kalem, Basit mod…) .araclar'a girdiği için çekmecede kendiliğinden görünür.
@@ -1646,16 +1632,19 @@
 (function () {
   'use strict';
   var H = document.documentElement;
-  var SORGU = '(min-width: 760px) and (min-height: 521px)';
+  var SORGU = '(min-width: 760px) and (min-height: 521px), (min-width: 560px) and (max-height: 520px)';
+  /* İÇİNDEKİLER SİMGESİ (26.12.2026) — öğretmen: «içindekiler svg si ile menü benzer tasarım olmuş»: üç çizgi yerine içinde liste olan kapalı kitap */
+  var IK_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5v-13A2.5 2.5 0 0 1 6.5 3z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/><path d="M8.6 7.2h.01M11.4 7.2h4.4M8.6 11.4h.01M11.4 11.4h4.4"/></svg>';
   var IK = {
     menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
     kapat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    ic: IK_IC,
     arac: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>',
     gez: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h6.5a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4z"/><path d="M20 5.5h-6.5a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2H20z"/></svg>',
     ok: '<svg class="mm-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
   };
   var ANAHTAR = 'kitap_mmBolum';
-  var M = null;                     /* kurulunca: {ust, araclar, cek, ort, hizli, dugme, yer:{}} */
+  var M = null;                     /* kurulunca: {ust, araclar, cek, ort, dugme, yer:{}} */
 
   function yerTut(el) { return { el: el, anne: el.parentNode, komsu: el.nextSibling }; }
   function geriKoy(k) {
@@ -1678,18 +1667,29 @@
       var a = s.dataset.b === ad; s.classList.toggle('acik', a);
       s.querySelector('.mm-bas').setAttribute('aria-expanded', a ? 'true' : 'false');
     });
+    if (ad === 'ic') icTazele();
     if (kaydet) { try { localStorage.setItem(ANAHTAR, ad || ''); } catch (e) { } }
   }
-  function cekmece(ac) {
+  /* İÇİNDEKİLER ÇEKMECEDE: açık sayfanın işaretini kitabın kendi «İçindekiler» düğmesi koyar; düğmeye basılır, açtığı pencere
+     aynı anda kapanır (telefonda pencere zaten boş, liste çekmecede) */
+  var icIs = false;
+  function icTazele() {
+    var t = document.getElementById('tIcindekiler'); if (!t || icIs) return;
+    icIs = true; try { t.click(); } finally { icIs = false; }
+  }
+  function icBasildi() {
+    if (!H.classList.contains('mobil')) return;
+    var x = document.querySelector('#pIcindekiler [data-kapat]'); if (x) x.click();
+    if (!icIs) { icIs = true; try { cekmece(true, 'ic'); } finally { icIs = false; } }
+  }
+  function cekmece(ac, bol) {
     if (!M) return;
     H.classList.toggle('mm-acik', !!ac);
     M.dugme.setAttribute('aria-expanded', ac ? 'true' : 'false');
-    M.dugme.innerHTML = (ac ? IK.kapat : IK.menu) + '<span>Menü</span>';
     if (ac) {
-      var son = null; try { son = localStorage.getItem(ANAHTAR); } catch (e) { }
+      var son = bol || null; if (!son) try { son = localStorage.getItem(ANAHTAR); } catch (e) { }
       if (son === null) son = 'arac';
       bolumAc(son || null, false);
-      M.cek.scrollTop = 0;
     }
   }
   /* EKRANI ÇEVİR (21.12.2026) — öğretmen: «telefonu çevirme özelliğinden bağımsız olarak yatay veya dikey kullanabilelim».
@@ -1710,7 +1710,7 @@
     if (!b) { b = document.createElement('div'); b.className = 'mm-don-bilgi'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
     b.textContent = t; b.classList.add('gor'); clearTimeout(b._z); b._z = setTimeout(function () { b.classList.remove('gor'); }, 3200);
   }
-  function donKur(ust) {
+  function donKur(kap) {
     if (!donVar()) return;
     var d = document.createElement('button'); d.type = 'button'; d.className = 'tus mm-don';
     d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="15" rx="1.8" transform="rotate(-90 12 12)"/><path d="M4.5 8.5a8 8 0 0 1 6-5.2"/><path d="M8.6 2.2l1.9 1.1-1.1 1.9"/><path d="M19.5 15.5a8 8 0 0 1-6 5.2"/><path d="M15.4 21.8l-1.9-1.1 1.1-1.9"/></svg><span>Çevir</span>';
@@ -1724,45 +1724,61 @@
         .then(function () { setTimeout(function () { yazi(); try { window.dispatchEvent(new Event('resize')); } catch (e) { } }, 300); })
         .catch(function () { donBilgi('Bu tarayıcı ekranı çeviremiyor. Telefonun «otomatik döndür» ayarını açıp telefonu çevirin.'); });
     });
-    ust.appendChild(d);
+    kap.appendChild(d);
   }
   function kur() {
     var ust = document.querySelector('.ust'), araclar = ust && ust.querySelector('.araclar');
     if (!ust || !araclar) return false;
-    var hizli = document.createElement('div'); hizli.className = 'mm-hizli';
+    var tic = araclar.querySelector('#tIcindekiler'), tics = tic && tic.querySelector('svg');
+    if (tics) tics.outerHTML = IK_IC;
+    if (tic) tic.addEventListener('click', icBasildi);
     var dugme = document.createElement('button'); dugme.type = 'button'; dugme.className = 'tus mm-dugme';
     dugme.setAttribute('aria-label', 'Menü'); dugme.title = 'Menü'; dugme.setAttribute('aria-expanded', 'false');
     dugme.innerHTML = IK.menu + '<span>Menü</span>';
     var cek = document.createElement('div'); cek.className = 'mm-cekmece'; cek.setAttribute('role', 'dialog'); cek.setAttribute('aria-label', 'Menü');
+    var cb = document.createElement('div'); cb.className = 'mm-cbas';
+    var ca = document.createElement('b'), mb = ust.querySelector('.marka b'); ca.textContent = (mb && mb.textContent.trim()) || 'Menü';
+    var ck = document.createElement('button'); ck.type = 'button'; ck.setAttribute('aria-label', 'Menüyü kapat'); ck.innerHTML = IK.kapat;
+    ck.addEventListener('click', function () { cekmece(false); });
+    cb.appendChild(ca); cb.appendChild(ck); cek.appendChild(cb);
+    if (document.getElementById('tocListe')) cek.appendChild(bolum('ic', 'İçindekiler', IK.ic));
     cek.appendChild(bolum('arac', 'Araçlar', IK.arac));
     cek.appendChild(bolum('gez', 'Sayfaya git', IK.gez));
     var ort = document.createElement('div'); ort.className = 'mm-ort';
-    ust.appendChild(hizli); donKur(ust); ust.appendChild(dugme); ust.appendChild(cek);
+    donKur(araclar); ust.appendChild(dugme); ust.appendChild(cek);
     document.body.appendChild(ort);
-    M = { ust: ust, araclar: araclar, cek: cek, ort: ort, hizli: hizli, dugme: dugme, yer: {} };
+    M = { ust: ust, araclar: araclar, cek: cek, ort: ort, dugme: dugme, yer: {} };
     dugme.addEventListener('click', function () { cekmece(!H.classList.contains('mm-acik')); });
     ort.addEventListener('click', function () { cekmece(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && H.classList.contains('mm-acik')) cekmece(false); });
     /* araç seçilince çekmece kapansın (yakınlaştırma ± açık kalır) */
     cek.addEventListener('click', function (e) {
       var b = e.target.closest('.tus, .git-tus');
-      if (!b || b.classList.contains('mm-dugme') || b.closest('.yan-zoom')) return;
+      if (!b || b.classList.contains('mm-dugme') || b.id === 'tIcindekiler' || b.closest('.yan-zoom')) return;
       setTimeout(function () { cekmece(false); }, 60);
     });
+    /* içindekilerden bir yere gidilince de kapansın; ünite başlığı yalnız alt listesini açıyorsa çekmece kalır */
+    cek.addEventListener('click', function (e) {
+      var l = e.target.closest('#tocListe button, #tocListe a'); if (!l) return;
+      if (l.classList.contains('tunite') && l.getAttribute('data-git') !== 'kapak') {
+        var k = document.getElementById('kaydiracInput'), s = k && k.value;
+        setTimeout(function () { if (k && k.value !== s) cekmece(false); }, 120);
+      } else setTimeout(function () { cekmece(false); }, 60);
+    }, true);
     var git = document.getElementById('gitInput');
     if (git) git.addEventListener('keydown', function (e) { if (e.key === 'Enter') setTimeout(function () { cekmece(false); }, 60); });
     return true;
   }
-  /* taşınacaklar: [seçici, hedef] — hedef: 'hizli' | 'arac' | 'gez' */
-  var TASI = [['#tIcindekiler', 'hizli'], ['.araclar', 'arac'], ['.git', 'gez']];
-  function govde(ad) { return M.cek.querySelector('.mm-bolum[data-b="' + ad + '"] .mm-govde'); }
+  /* taşınacaklar: [seçici, hedef bölüm] */
+  var TASI = [['#tocListe', 'ic'], ['.araclar', 'arac'], ['.git', 'gez']];
+  function govde(ad) { return M.cek.querySelector('.mm-bolum[data-b="' + ad + '"] > .mm-govde'); }
   function yerlestir() {
     if (!M) return;
     var mob = H.classList.contains('mobil');
     TASI.forEach(function (t) {
       var el = t[0] === '.araclar' ? M.araclar : document.querySelector(t[0]);
       if (!el) return;
-      var hedef = t[1] === 'hizli' ? M.hizli : govde(t[1]);
+      var hedef = govde(t[1]); if (!hedef) return;
       if (mob) {
         if (el.parentNode === hedef) return;
         if (!M.yer[t[0]] || (el.parentNode !== M.yer[t[0]].anne)) M.yer[t[0]] = yerTut(el);   /* şimdiki (geniş) yeri */
@@ -1821,7 +1837,7 @@
 (function () {
   'use strict';
   var H = document.documentElement;
-  var T0 = Date.now(), A = null, altYer = null, bek = 0;
+  var T0 = Date.now(), A = null, bek = 0;
   function altSerit() {
     if (A) return A;
     A = document.createElement('div'); A.className = 'ua-alt'; A.setAttribute('aria-label', 'Sayfa çubuğu');
@@ -1835,9 +1851,10 @@
     if (g) {
       /* ilk / son uç düğmeleri (uygulama.js «HIZLI UÇLAR») .yan-ilerleme içinde kurulur: önce onlar gelsin */
       if (k.parentNode !== a && !k.querySelector('.kz-uc') && Date.now() - T0 < 6000) { setTimeout(zamanla, 300); return H.classList.contains('ua-alt-var'); }
-      if (k.parentNode !== a) { altYer = { anne: k.parentNode, komsu: k.nextSibling }; a.appendChild(k); }
-    } else if (k.parentNode === a && altYer && altYer.anne && altYer.anne.isConnected) {
-      if (altYer.komsu && altYer.komsu.parentNode === altYer.anne) altYer.anne.insertBefore(k, altYer.komsu); else altYer.anne.appendChild(k);
+      if (k.parentNode !== a) a.appendChild(k);
+    } else {                                            /* telefon: alt çubuktaki yerine (26.12.2026: çevirince üst çubukta kalıyordu) */
+      var kd = document.querySelector('.kaydirac');
+      if (kd && !kd.contains(k) && !k.contains(kd)) kd.insertBefore(k, kd.firstChild);
     }
     return g;
   }
@@ -1851,6 +1868,22 @@
     }
   }
   function genis() { return H.classList.contains('yanli') && !H.classList.contains('mobil'); }
+  /* YATAY TELEFON (26.12.2026): masaüstünün sol menüsü, alçak ekrana sığan küçüklükte; hep ince durur, en alttaki sayfa numarasına
+     (ya da boş yerine) basınca yazılı açılır, o sırada sayfa çubuğu da görünür. Biçim kitapyan.css sonunda. */
+  var YT = window.matchMedia('(min-width: 560px) and (max-height: 520px)');
+  function yatayKur() {
+    var ust = document.querySelector('.ust'), se = document.getElementById('sayfaEt'), b = document.querySelector('.yan-sf');
+    if (!ust || !se) return;
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'yan-sf'; b.title = 'Menüyü aç / kapat'; b.setAttribute('aria-label', b.title);
+      b.innerHTML = '<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l8 8-8 8"/></svg>';
+      b.addEventListener('click', function () { if (H.classList.contains('yan-gecici')) gecKapat(); else gecAc(); });
+      ust.appendChild(b);
+      var yaz = function () { b.firstChild.textContent = se.textContent.split(/[\/–-]/)[0].trim(); };   /* iki sayfa açıkken ilki: ince şeride sığsın */
+      yaz(); try { new MutationObserver(yaz).observe(se, { childList: true, characterData: true, subtree: true }); } catch (e) { }
+    }
+    if (YT.matches && !H.classList.contains('dar') && !H.classList.contains('yan-gecici')) H.classList.add('dar');
+  }
   function yerles() {
     bek = 0;
     var ar = document.querySelector('.ust .araclar'); if (!ar) return;
@@ -1858,8 +1891,8 @@
     modDugme();
     var kb = document.getElementById('tKalem');      /* sol menüde Kalem'in de yazısı olsun */
     if (kb && !kb.querySelector('.yan-et')) { var ks = document.createElement('span'); ks.className = 'yan-et'; ks.textContent = 'Kalem'; kb.appendChild(ks); }
-    if (g) otoKur();
-    if (H.classList.contains('yan-gecici') && !ustte && !kz) sonra(300);
+    if (g) { otoKur(); yatayKur(); }
+    if (H.classList.contains('yan-gecici') && !ustte && !kz && !YT.matches) sonra(300);
     if (!g && H.classList.contains('yan-gecici')) { H.classList.remove('yan-gecici'); H.classList.add('dar'); }
     var av = altYerles(g);
     gitYerles(av);
@@ -1874,6 +1907,7 @@
   function gecAc() {
     if (!genis() || !H.classList.contains('dar')) return;
     clearTimeout(kz); H.classList.add('yan-gecici'); H.classList.remove('dar'); dugmeYazi('Açık tut');
+    if (YT.matches) setTimeout(cizgiCiz, 0);          /* sayfa çubuğu şimdi göründü: bölgeler ölçülsün */
   }
   function gecKapat() {
     clearTimeout(kz); kz = 0;
@@ -1893,11 +1927,11 @@
     });
     ust.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.tus, .git-tus');
-      if (!b || !H.classList.contains('yan-gecici') || b.id === 'tKalem' || b.closest('.yan-zoom')) return;
+      if (!b || !H.classList.contains('yan-gecici') || (b.id === 'tKalem' && !YT.matches) || b.closest('.yan-zoom')) return;
       if (!ustte) sonra(250);
     });
     document.addEventListener('pointerdown', function (e) {
-      if (H.classList.contains('yan-gecici') && !e.target.closest('.ust, .kk-serit, [class*="panel"], [role="dialog"]')) gecKapat();
+      if (H.classList.contains('yan-gecici') && !(YT.matches && e.target.closest('.ua-alt')) && !e.target.closest('.ust, .kk-serit, [class*="panel"], [role="dialog"]')) gecKapat();
     }, true);
     /* «Açık tut» / «Daralt» düğmesi */
     document.addEventListener('click', function (e) {

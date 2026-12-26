@@ -1899,7 +1899,8 @@
       CK.sayi = true; CK.hedef = inp; ckCihazKapat(inp);
       ckCiz(); CK.el.hidden = false;
       var r = inp.getBoundingClientRect(), k = CK.el, en = k.offsetWidth, boy = k.offsetHeight;
-      var x = Math.max(4, Math.min(window.innerWidth - en - 4, r.right - en)), y = Math.max(4, r.top - boy - 10);
+      var x = Math.max(4, Math.min(window.innerWidth - en - 4, r.right - en)), y = r.top - boy - 10;
+      if (y < 4) y = r.bottom + 10 + boy <= window.innerHeight - 4 ? r.bottom + 10 : 4;   /* üstte yer yoksa kutunun altında (26.12.2026): telefonda kutuyu örtüyordu */
       k.style.left = Math.round(x) + 'px'; k.style.top = Math.round(y) + 'px';
       try { inp.select(); } catch (e) { }
     }
