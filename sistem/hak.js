@@ -234,12 +234,13 @@
   function sekmesiAcik(y) {
     try { return window.KidefSekme.liste().some(function (t) { return decodeURIComponent(new URL(t.u, location.href).pathname) === y; }); } catch (e) { return false; }
   }
+  /* «Sunum listesi» küçük bir düğme: sayılır ama üstüne sayı konmaz (aynı sayaç yanındaki kartta görünür) */
   function misafirRozetler() {
     var m = misafirMi();
     if (!m) { [].forEach.call(document.querySelectorAll('.kh-rozet[data-kh="misafir"]'), function (r) { r.remove(); }); return; }
     [].forEach.call(document.querySelectorAll(MISAFIR_KART), function (el) {
       var y = misafirAnahtar(el), r = el.querySelector(':scope > .kh-rozet');
-      if (y && !(r && r.getAttribute('data-kh') !== 'misafir')) rozetCiz(rozetYeri(el, 'misafir'), misafirKalan(y));
+      if (y && !el.classList.contains('sk-tum') && !(r && r.getAttribute('data-kh') !== 'misafir')) rozetCiz(rozetYeri(el, 'misafir'), misafirKalan(y));
     });
   }
   function misafirPencere(ad) {
