@@ -30,7 +30,8 @@ if (location.origin === 'https://kidefarapca.com' && window === window.top) {   
   if (o && !o.girisModu) contextBridge.exposeInMainWorld('KIDEF_UYGULAMA', { tur: o.tur, sinif: o.sinif, girisli, uygulamaAc: () => ipcRenderer.send('uygulama-ac'),
     simge: () => ipcRenderer.sendSync('simge'), simgeSec: (ad) => ipcRenderer.invoke('simge-sec', ad) });
   if (o && (o.girisModu || girisli)) contextBridge.executeInMainWorld({
-    func: (girisModu, girdi, cikti) => {
+    func: (girisModu, girdi, cikti, karekod) => {
+      if (karekod) window.KIDEF_TAHTA_KURULUM = true;                 // karekodun altında kısa kod da yazılır (hesap/qrgiris.js)
       let vardi = false;
       const bekle = setInterval(() => {
         if (!window.firebase || !firebase.apps || !firebase.apps.length || !firebase.auth) return;
@@ -45,8 +46,9 @@ if (location.origin === 'https://kidefarapca.com' && window === window.top) {   
       if (girisModu) window.addEventListener('load', () => setTimeout(() => {
         if (window.firebase && firebase.auth().currentUser) return;
         if (typeof window.showLoginModal === 'function') window.showLoginModal();
+        if (karekod) setTimeout(() => { if (typeof window.qrGirisAc === 'function') window.qrGirisAc(); }, 250);      // sınıf kurulumu: karekod hemen gelsin
       }, 300));
     },
-    args: [o.girisModu || '', (y) => ipcRenderer.send('site-girdi', y), () => ipcRenderer.send('site-cikti')]
+    args: [o.girisModu || '', (y) => ipcRenderer.send('site-girdi', y), () => ipcRenderer.send('site-cikti'), !!o.karekod]
   });
 }

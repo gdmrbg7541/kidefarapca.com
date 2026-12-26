@@ -58,7 +58,8 @@ function goster(ad) {
         const n = await panoda(`[...document.querySelectorAll('button')].filter((x) => /[0-9] [MG]B/.test(x.textContent) && x.getClientRects().length).length`);
         console.log(`${tur}. giriş: indirme ekranında ${n} seçenek`);
         if (!(n > 5)) throw new Error('indirme seçenekleri çıkmadı');
-        await panoda(`document.getElementById('kapat') ? document.getElementById('kapat').click() : document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await dur(800); cek('kapandi');
+        await panoda(`document.getElementById('kapat') ? document.getElementById('kapat').click() : document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`).catch(() => {});   // kapanan sayfanın cevabı gelmeyebilir
+        await dur(800); cek('kapandi');
       }
       if (tur === 4) {
         /* sınıfa basınca açılma süresi: ilk ikisi hazır bekleyen sayfayla, sonuncusu beklemeden */

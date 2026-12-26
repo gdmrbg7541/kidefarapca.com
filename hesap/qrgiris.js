@@ -526,6 +526,9 @@
             '    <div class="qr-kutu" id="qrKutu"></div>' +
             '    <div class="qr-kod-satir">Doğrulama kodu <b id="qrDogrulama">' + kacis(qrDurum.dogrulama) + '</b>' +
             '    <small>Telefonunda da bu kod yazmalı.</small></div>' +
+            /* SINIF UYGULAMASI KURULUMU (26.12.2026): telefon yoksa bu kod ana bilgisayardaki uygulamaya yazılır */
+            (window.KIDEF_TAHTA_KURULUM ? '    <div class="qr-kod-satir">Ya da ana bilgisayara yaz <b id="qrKisaKod" style="letter-spacing:1px;margin-left:0">' +
+                kacis(qrDurum.oturumId.replace(/(.{5})(?=.)/g, '$1-')) + '</b></div>' : '') +
             '    <div class="qr-sayac" id="qrSayac"></div>' +
             '  </div>' +
             '</div>' +

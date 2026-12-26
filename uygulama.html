@@ -34,7 +34,7 @@
 
 <section id="benim" hidden>
 <h2>Sınıf bilgisayarlarım</h2>
-<p class="not">Kilitliyken kitap açık kalır; sınıf listeleri ve notlar şifre ister. Kilit bir dakika içinde uygulanır.</p>
+<p class="not">Kilitliyken kitap açık kalır; sınıf listeleri ve notlar şifre ister. Kilit bir dakika içinde uygulanır. Bağlantısını kaldırdığın bilgisayar internete bağlanınca kapanır.</p>
 <div id="liste"></div>
 <form id="sifre" class="satir">
   <div>Sınıf şifresi<small id="sifreNot">Sınıftaki uygulamada site bu şifreyle açılır. 4 ile 8 rakam.</small></div>
@@ -53,22 +53,24 @@
 
 <h2>Sınıfındaki bilgisayar</h2>
 <ol>
-<li>Ana bilgisayarındaki uygulamada «Sınıf seç» de, sınıfını bul ve paketi flaşa yaz.</li>
-<li>Flaştaki uygulamayı sınıf bilgisayarına kur, aynı hesapla giriş yap.</li>
-<li>Uygulama paketi bulur ve yalnız o sınıfın kitabını açar.</li>
+<li>Ana bilgisayarındaki uygulamada sınıfını bul, «Flaşa yaz» de.</li>
+<li>Flaşı sınıf bilgisayarına tak, içindeki uygulamayı kur. Uygulama sınıfını kendisi bulur, «Kur» de.</li>
+<li>Çıkan karekodu telefonunla okut ve onayla. Telefonun yoksa altındaki kodu ana bilgisayarındaki uygulamaya yaz. Tahtada şifre yazmazsın.</li>
+<li>Uygulama yalnız o sınıfı açar. Flaş başka bilgisayarda senin onayın olmadan çalışmaz.</li>
 <li>Site de uygulamanın içinde açılır. Sınıfta notları ve listeleri korumak için bir sınıf şifresi koy.</li>
 </ol>
 
 <h2>Bilmen gerekenler</h2>
 <ul>
 <li>Uygulama ayda bir kez yeniden giriş ister. Kitaplar silinmez, girince kaldığın yerden sürer.</li>
-<li>Her sınıf bir bilgisayara kurulur. Bilgisayar değişirse siteden bize yaz, hakkını sıfırlayalım.</li>
+<li>Her sınıf tek bilgisayarda açılır. Başka bilgisayara kurarsan eskisi kapanır; bağlantıyı bu sayfadan da kaldırabilirsin.</li>
+<li>Ana bilgisayarın değişirse siteden bize yaz, hakkını sıfırlayalım.</li>
 <li>Windows ilk açılışta «Bilinmeyen yayıncı» uyarısı gösterebilir: «Ek bilgi», sonra «Yine de çalıştır» de.</li>
 </ul>
 </main>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-<script src="sistem/uygulama.js?v=b910f53f"></script>
+<script src="sistem/uygulama.js?v=057c40f2"></script>
 </body>
 </html>

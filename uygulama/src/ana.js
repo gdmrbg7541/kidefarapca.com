@@ -1,6 +1,6 @@
 'use strict';
 const { app, BrowserWindow, Menu, Tray, WebContentsView, dialog, ipcMain, nativeImage, net, protocol, safeStorage, session, shell } = require('electron');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -17,16 +17,21 @@ const DENEME = !!require('../package.json').kidefDeneme;     // bkz. deneme.js
 protocol.registerSchemesAsPrivileged([{ scheme: 'kidef', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 app.setName('Kidef Arapça');
 if (app.isPackaged) app.setPath('userData', path.join(app.getPath('appData'), 'kidef-arapca'));   // güncellemede ve kaldırmada yerinde kalır
+/* Tahta denemesi (Geylani, 26.12.2026: «kendi cihazımda başka cihaza kurmuş gibi denemek istiyorum»): aynı program, ayrı veri klasörü
+   ve ayrı bilgisayar kimliğiyle ikinci kez açılır; hiç kurulmamış bir sınıf bilgisayarı gibi davranır. Bkz. tahtaDene. */
+const TAHTA = process.argv.includes('--tahta-dene'), TAHTA_BITIR = process.argv.includes('--tahta-bitir');
+const TAHTA_YERI = app.getPath('userData') + '-tahta';
+if (TAHTA || TAHTA_BITIR) app.setPath('userData', TAHTA_YERI);
 /* Uygulamanın içine dışarıdan bağlanan ya da şifreli bağlantıyı gevşeten seçeneklerle açılmaz (Geylani, 25.12.2026: «uygulamanın
    açılıp verilerin çalınmaması için gerekli önlemleri alalım»). Kod ve Node seçenekleri package.json › electronFuses ile kapalıdır. */
 const YASAK = ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk', 'js-flags', 'ignore-certificate-errors',
   'ignore-certificate-errors-spki-list', 'host-rules', 'host-resolver-rules', 'disable-web-security', 'load-extension', 'user-data-dir'];
 if (app.isPackaged && YASAK.some((s) => app.commandLine.hasSwitch(s))) app.exit(0);
-if (!app.requestSingleInstanceLock()) app.exit(0);
+if (!app.requestSingleInstanceLock() || TAHTA_BITIR) app.exit(0);
 
 const simge = () => nativeImage.createFromPath(Simge.resim(Simge.secili()));
 const GIZLI = process.argv.includes('--gizli');            // bilgisayar açılışında arka planda başlar
-let u, pencere, pano = null, sitePencere, tepsi, kapaniyor = false, siteKullanici = null, girisModu = null;
+let u, pencere, pano = null, sitePencere, tepsi, kapaniyor = false, siteKullanici = null, girisModu = null, karekod = false, tahtaPaketi = '';
 
 function makineKimligi() {
   try {
@@ -52,10 +57,12 @@ const ustPencere = () => (pano ? sitePencere : pencere);
 
 /* --- pencereler --- */
 function disari(url) { if (/^https?:/.test(url)) shell.openExternal(url); }
+const denemeAdi = (w) => { if (TAHTA) { w.setTitle('DENEME TAHTASI'); w.on('page-title-updated', (e, ad) => { e.preventDefault(); w.setTitle('DENEME TAHTASI · ' + ad); }); } };
 function anaPencere() {
   if (pencere && !pencere.isDestroyed()) { pencere.show(); pencere.focus(); return; }
   pencere = new BrowserWindow({ width: 1100, height: 760, minWidth: 720, minHeight: 540, icon: simge(), title: 'Kidef Arapça', backgroundColor: '#f6f8fb',
     webPreferences: { devTools: !app.isPackaged, preload: path.join(__dirname, 'onyukleme.js'), sandbox: true, spellcheck: false } });
+  denemeAdi(pencere);
   pencere.loadFile(path.join(__dirname, '..', 'arayuz', 'index.html'));
   pencere.webContents.on('will-navigate', (e) => e.preventDefault());
   pencere.webContents.setWindowOpenHandler(({ url }) => { disari(url); return { action: 'deny' }; });
@@ -74,7 +81,7 @@ function icerikPenceresi(url, bolme, iceride, onyukleme, ek) {
     c.on('will-navigate', (e, y) => { if (!iceride(y)) { e.preventDefault(); disari(y); } });
     c.on('did-create-window', (x) => kur(x.webContents));
   };
-  kur(w.webContents);
+  denemeAdi(w); kur(w.webContents);
   w.maximize(); w.show(); w.loadURL(url);
   return w;
 }
@@ -160,8 +167,10 @@ function sitePenceresi() {
   });
 }
 /* Giriş sitenin kendi giriş penceresidir (Geylani: «giriş sayfası sitedekiyle aynı olsun»). kim: ogretmen | ogrenci */
-function girisAc(kim) {
+/* qr: sınıf paketi kuruluyor, giriş sayfası doğrudan karekodla açılır */
+function girisAc(kim, qr) {
   siteKapat();
+  karekod = !!qr; if (!qr) tahtaPaketi = '';
   girisModu = kim === 'ogrenci' ? 'ogrenci' : 'ogretmen';
   sitePenceresi();
   if (pencere && !pencere.isDestroyed()) pencere.hide();
@@ -169,7 +178,7 @@ function girisAc(kim) {
 const siteden = (olay) => { const c = olay.senderFrame; return !!c && !c.parent && new URL(c.url || A.SITE).origin === new URL(A.SITE).origin; };
 ipcMain.on('site-oturum', (olay) => {
   if (!siteden(olay)) { olay.returnValue = null; return; }
-  if (girisModu) { olay.returnValue = { girisModu }; return; }
+  if (girisModu) { olay.returnValue = { girisModu, karekod }; return; }
   const rol = u.kayit.rol, kim = rol && rol.tur === 'sinif' ? { tur: 'sinif', sinif: rol.id.split('__').slice(1) } : { tur: rol ? rol.tur : 'site' };
   olay.returnValue = u.siteGirisli() && siteKullanici ? { ...kim, ...siteKullanici } : kim;
 });
@@ -190,7 +199,8 @@ ipcMain.on('site-girdi', async (olay, yenileme) => {
     await u.gir(yenileme, bekle);
     if (w.isDestroyed()) { u.cikis(); return; }
     girisModu = null;
-    if (u.siteGirisli()) {                                   // site aynı pencerede sürer
+    if (tahtaPaketi) { siteKapat(); anaPencere(); gonder('ozet'); }   // kurulum uygulamanın sayfasında kendiliğinden sürer
+    else if (u.siteGirisli()) {                                   // site aynı pencerede sürer
       await siteKullaniciAl();
       w.loadURL(A.SITE + u.siteYolu());
       if (kim !== 'ogrenci') await paketVarsaAc();
@@ -230,8 +240,8 @@ async function siteYedekle() {
 /* --- arayüzün çağırdığı işler --- */
 const bosYer = async () => { const { bavail, bsize } = await fs.promises.statfs(app.getPath('userData')); return bavail * bsize; };
 const ISLER = {
-  ozet: () => ({ ...u.ozet(), surum: app.getVersion() }),
-  girisAc,
+  ozet: () => ({ ...u.ozet(), surum: app.getVersion(), tahtaPaketi, tahta: TAHTA, tahtaVar: !TAHTA && fs.existsSync(TAHTA_YERI) }),
+  girisAc: (kim) => girisAc(kim),
   cikis: () => { siteKapat(); u.cikis(); },
   anaYap: () => u.anaYap(),
   kitapIndir: (no) => u.kitapIndir(Number(no)),
@@ -265,8 +275,24 @@ const ISLER = {
     const c = await dialog.showOpenDialog(ustPencere(), { title: 'Sınıf paketinin klasörünü seç', properties: ['openDirectory'] });
     return c.canceled ? [] : Uygulama.paketAra([c.filePaths[0]]);
   },
-  async paketKur(yer) {
-    await u.paketKur(String(yer), (p) => gonder('paket', { yazi: 'Kuruluyor', p }));
+  /* Sınıf kurulumu: karekod → telefonda onay → kurulum. Giriş yapılmışsa doğrudan kurulur. */
+  tahtaKur(yer) { tahtaPaketi = String(yer); if (!u.girisli()) girisAc('ogretmen', true); },
+  paketDurum: (yer) => u.paketDurum(String(yer)),
+  tahtaVazgec() { tahtaPaketi = ''; },
+  /* Telefon yoksa tahtadaki kısa kod ana bilgisayara yazılır; onay penceresi sitenin kendisidir (qrgiris.js) */
+  async tahtaOnay(kod) {
+    const k = String(kod).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-Z0-9]{10}$/.test(k)) throw new Error('Kod 10 harf ve rakamdan oluşur. Tahtadaki gibi yaz.');
+    if (!u.acikMi() || u.kayit.rol.tur !== 'ana') throw new Error('Onay yalnız ana bilgisayardan verilir.');
+    await siteAc();
+    if (!sitePencere || !await sitePencere.webContents.executeJavaScript(`typeof qrOnayAc === 'function' ? (qrOnayAc('${k}'), true) : false`)) throw new Error('Site henüz açılmadı. Birkaç saniye sonra yeniden dene.');
+    panoKapat(); pencereGizle();
+  },
+  cihazKaldir: (s) => u.cihazKaldir(s),
+  tahtaDene, tahtaSil,
+  async paketKur(yer, tasi) {
+    await u.paketKur(String(yer), (p) => gonder('paket', { yazi: 'Kuruluyor', p }), !!tasi);
+    tahtaPaketi = '';
     siteKapat();                                             // site bundan sonra yalnız bu sınıfı açar
     if (u.siteGirisli()) { await siteAc(); pencereGizle(); }
   },
@@ -278,7 +304,26 @@ ipcMain.handle('kidef', async (olay, ad, ...veri) => {
   if (!sayfalar().includes(olay.sender) || !Object.hasOwn(ISLER, ad)) return { hata: 'Geçersiz istek' };
   try { return { sonuc: await ISLER[ad](...veri) }; } catch (e) { return { hata: e.message || String(e) }; }
 });
+/* --- tahta denemesi --- */
+const calistir = (ek) => spawn(process.env.APPIMAGE || process.execPath, [...(app.isPackaged ? [] : process.argv.slice(1).filter((a) => !a.startsWith('--remote-debugging'))), ek], { detached: true, stdio: 'ignore' }).unref();
+async function tahtaSil() {
+  if (TAHTA || !fs.existsSync(TAHTA_YERI)) return;
+  calistir('--tahta-bitir');                               // açıksa kapanır
+  for (let i = 0; ; i++) {
+    await new Promise((r) => setTimeout(r, 1500));
+    try { await fs.promises.rm(TAHTA_YERI, { recursive: true, force: true }); if (!fs.existsSync(TAHTA_YERI)) return; } catch (e) { }
+    if (i > 12) throw new Error('Deneme tahtası kapanmadı. Penceresini kapatıp yeniden dene.');
+  }
+}
+/* Flaşa yazılacak paketin aynısı deneme klasörüne yazılır, sonra «tahta» açılır */
+async function tahtaDene(s) {
+  if (TAHTA || !DENEME) throw new Error('Deneme tahtası ana bilgisayardan açılır.');
+  await tahtaSil();
+  await u.sinifPaketi({ ...s, isletimler: [] }, path.join(TAHTA_YERI, 'paket'), (yazi, p) => gonder('paket', { yazi, p }), await bosYer());
+  calistir('--tahta-dene');
+}
 function suruculer() {
+  if (TAHTA) return [path.join(TAHTA_YERI, 'paket')];
   if (process.platform === 'win32') return 'DEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((h) => h + ':\\').filter((y) => fs.existsSync(y));
   const L = ['/mnt'];
   for (const k of ['/media', '/run/media']) {
@@ -317,6 +362,7 @@ ipcMain.on('indirme-iptal', (olay, no) => { if (gostergeli(olay.senderFrame)) { 
 let sonYoklama = 0;
 async function siteYenile() {
   sonYoklama = Date.now();
+  if (TAHTA && !u.kayit.rol) return;                       // içerik paketten gelecek
   try {
     await u.siteEsitle(true);
     const L = await u.guncelle();
@@ -324,6 +370,8 @@ async function siteYenile() {
   } catch (e) { if (e.kod !== 'iptal') console.warn('İçerik yoklaması:', e.message); }
 }
 app.on('browser-window-focus', () => { if (u && Date.now() - sonYoklama > 2 * 60e3) siteYenile(); });
+/* sınıfın bağlantısı kaldırıldı ya da süre doldu: açık site kapanır */
+function oturumDustu() { if (!u.girisli() && siteKullanici) { siteKapat(); anaPencere(); } }
 let suren = null;
 function arkaPlan() {
   if (!suren) suren = (async () => {
@@ -337,7 +385,7 @@ function arkaPlan() {
   return suren;
 }
 function acilistaBasla() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || TAHTA) return;
   if (process.platform === 'win32') { app.setLoginItemSettings({ openAtLogin: true, args: ['--gizli'] }); return; }
   const yer = path.join(app.getPath('appData'), 'autostart');
   fs.mkdirSync(yer, { recursive: true });
@@ -362,7 +410,7 @@ function gizliceKur() {
   yenidenAc();
 }
 function kendiniGuncelle() {
-  if (!app.isPackaged || (process.platform === 'linux' && !process.env.APPIMAGE)) return;   // .deb yönetici şifresi ister
+  if (!app.isPackaged || TAHTA || (process.platform === 'linux' && !process.env.APPIMAGE)) return;   // .deb yönetici şifresi ister
   const { autoUpdater } = require('electron-updater');
   if (!guncelleyici) {
     guncelleyici = autoUpdater;
@@ -384,7 +432,7 @@ function kendiniGuncelle() {
 function ac() {
   if (girisModu && sitePencere) sitePencere.show(); else if (u.siteGirisli()) siteAc().then(paketVarsaAc); else anaPencere();
 }
-app.on('second-instance', ac);
+app.on('second-instance', (o, argv) => { if (argv.includes('--tahta-bitir')) { app.exit(0); return; } ac(); });
 app.on('window-all-closed', () => { if (!tepsi) app.quit(); });
 app.on('before-quit', () => { kapaniyor = true; });
 app.whenReady().then(() => {
@@ -392,7 +440,7 @@ app.whenReady().then(() => {
   u = new Uygulama({
     ...(DENEME && { deneme: true, hesap: new (require('./deneme').DenemeHesap)((url, s) => net.fetch(url, s), sifreliDepo(path.join(veri, 'deneme.bin'))) }),
     getir: (url, s) => net.fetch(url, s), kitaplik: new Kitaplik(path.join(veri, 'kitaplar'), (url, s) => net.fetch(url, s)),
-    depo: sifreliDepo(path.join(veri, 'kayit.bin')), makine: makineKimligi(), bilgisayarAdi: os.hostname(),
+    depo: sifreliDepo(path.join(veri, 'kayit.bin')), makine: makineKimligi() + (TAHTA ? '|tahta' : ''), bilgisayarAdi: TAHTA ? 'Deneme tahtası' : os.hostname(),
     isletim: process.platform === 'win32' ? 'windows' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => { gonder('ozet'); if (u) { kilitUygula(); indirmeYay(); } }
   });
   const kitap = session.fromPartition('persist:kitap');
@@ -414,7 +462,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   try {
     tepsi = new Tray(simge().resize({ width: 22, height: 22 }));
-    tepsi.setToolTip('Kidef Arapça');
+    tepsi.setToolTip(TAHTA ? 'Deneme tahtası' : 'Kidef Arapça');
     tepsi.setContextMenu(Menu.buildFromTemplate([{ label: 'Kidef Arapça’yı aç', click: ac }, { label: 'Kapat', click: () => app.quit() }]));
     tepsi.on('click', ac);
   } catch (e) { tepsi = null; }
@@ -422,12 +470,12 @@ app.whenReady().then(() => {
   fs.rmSync(SESSIZ(), { force: true });
   if (!sessiz || !tepsi) ac();
   acilistaBasla();
-  setTimeout(() => Simge.kisayollar(), 8000);              // güncelleme kısayolu yenilemiş olabilir
+  if (!TAHTA) setTimeout(() => Simge.kisayollar(), 8000);              // güncelleme kısayolu yenilemiş olabilir
   arkaPlan(); siteYenile(); kendiniGuncelle();
   setInterval(siteYenile, A.SITE_YOKLAMA);
-  setInterval(() => { u.saatIsle(); siteYedekle(); if (!u.girisli() && siteKullanici) { siteKapat(); anaPencere(); } gizliceKur(); }, 15 * 60e3);
+  setInterval(() => { u.saatIsle(); siteYedekle(); oturumDustu(); gizliceKur(); }, 15 * 60e3);
   setInterval(indirmeYay, 700);
   setInterval(() => { if (u.kilit.bostaMi()) u.kilit.kilitle(); }, 15e3);
-  setInterval(() => { if (BrowserWindow.getAllWindows().some((w) => w.isVisible())) u.kilitYokla().catch((e) => console.warn('Kilit:', e.message)); }, A.KILIT_YOKLAMA);
+  setInterval(() => { if (BrowserWindow.getAllWindows().some((w) => w.isVisible())) u.kilitYokla().then(oturumDustu).catch((e) => console.warn('Kilit:', e.message)); }, A.KILIT_YOKLAMA);
   setInterval(() => { arkaPlan(); kendiniGuncelle(); }, A.ESITLEME_ARASI + crypto.randomInt(600e3));   // tahtalar aynı anda sormasın
 });
