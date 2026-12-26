@@ -1,2 +1,2 @@
-Kitapları ve etkinlikleri indirme, bu dönem destek veren öğretmenlere açıldı
-Desteğin onaylanınca uygulamayı yeniden açman yeter, indirme tuşları kendiliğinden gelir
+Ekran kapalıyken de sesli bildirim: öğrenci istekleri, mesajlar, ödevler ve site duyuruları
+Hangi bildirimin, hangi saatlerde geleceğini profilindeki «Bildirimler» bölümünden seçersin

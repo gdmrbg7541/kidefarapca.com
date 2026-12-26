@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sitenin Firebase projesi (kidefarapca-98f9c); bildirimler için. google_app_id Firebase konsolunda bu uygulama eklenince verilir;
+     boşken bildirim kurulmaz, uygulamanın gerisi çalışır. Bunlar gizli değildir: her uygulama paketinde açık durur. -->
+<resources>
+    <string name="google_app_id" translatable="false"></string>
+    <string name="google_api_key" translatable="false">AIzaSyBGIQPJ_Bjm5I3-QmrrGpLR5MqmG3S5F8w</string>
+    <string name="gcm_defaultSenderId" translatable="false">503317118211</string>
+    <string name="project_id" translatable="false">kidefarapca-98f9c</string>
+</resources>

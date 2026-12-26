@@ -16,6 +16,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.os.Message;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -51,7 +52,9 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Tek ekran: site. Uygulamaya özgü her şey siteye kopru.js ile eklenir. */
@@ -96,8 +99,15 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             String surum = getIntent().getStringExtra("deneme_surum");
             if (surum != null) Surum.adres = surum;
             ara = getIntent().getLongExtra("deneme_ara", 0);
+            String haber = getIntent().getStringExtra("deneme_bildirim");      // sunucudan gelmiş gibi, 5 sn sonra
+            if (haber != null) {
+                Map<String, String> v = new HashMap<>();
+                v.put("uid", "deneme"); v.put("tur", haber); v.put("baslik", "Yeni öğretmen kaydı"); v.put("metin", "Ayşe Yılmaz onayını bekliyor.");
+                u.ana.postDelayed(() -> Bildirim.goster(u, v), 5000);
+            }
         }
         u.saatIsle();
+        if (b == null) dokunulan(getIntent());
         web = yeniWeb();
         kok.addView(web);
         cubuklar();
@@ -280,6 +290,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     @Override public void onRequestPermissionsResult(int k, String[] a, int[] s) {
         super.onRequestPermissionsResult(k, a, s);
         if (k == IZIN && izinBekleyen != null) { izinVer(izinBekleyen); izinBekleyen = null; }
+        if (k == BILDIRIM) bildirimDegisti();
     }
     @Override protected void onActivityResult(int k, int s, Intent v) {
         super.onActivityResult(k, s, v);
@@ -297,10 +308,16 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     private void mesaj(JSONObject m, JavaScriptReplyProxy sayfa) throws JSONException {
         switch (m.optString("t")) {
             case "dinle":
-                sayfalar.remove(sayfa); sayfalar.add(sayfa);
-                if (sayfalar.size() > 8) sayfalar.remove(0);
+                sayfaEkle(sayfa);
                 sayfa.postMessage(u.durum().toString());
                 break;
+            case "bildirim":
+                sayfaEkle(sayfa);
+                sayfa.postMessage(Bildirim.durum(u).toString());
+                Bildirim.hazirla(u);
+                break;
+            case "bildirimIzin": bildirimIzni(m.optBoolean("ilk")); break;
+            case "bildirimAcildi": Bildirim.acilacak = ""; break;
             case "oturum": u.oturum(m.getString("uid"), m.getString("jeton")); break;
             case "cikti": u.cikti(); break;
             case "temizlendi": u.kayit.edit().remove("temizle").apply(); betikYenile(); break;
@@ -324,6 +341,40 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             case "kaydet": dosyalar.parca(m); break;
             case "yazdir": dosyalar.yazdir(m.getString("html"), m.getString("adres"), m.optString("ad"), sunucu, kok); break;
             default: Log.w(Kidef.TAG, "Bilinmeyen ileti");
+        }
+    }
+    private void sayfaEkle(JavaScriptReplyProxy sayfa) {
+        sayfalar.remove(sayfa); sayfalar.add(sayfa);
+        if (sayfalar.size() > 8) sayfalar.remove(0);
+    }
+
+    /* ---------------- bildirimler (Bildirim.java, sitede sistem/bildirim.js) ---------------- */
+    /** Bildirime dokunuldu: hangi sayfanın açılacağını site bilir. */
+    private void dokunulan(Intent i) {
+        String tur = i.getStringExtra("bildirim");
+        if (tur == null) return;
+        i.removeExtra("bildirim");
+        Bildirim.acilacak = tur;
+        bildirimDegisti();
+    }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); dokunulan(i); }
+    @Override public void bildirimDegisti() {
+        try {
+            String s = Bildirim.durum(u).toString();
+            for (JavaScriptReplyProxy p : sayfalar) p.postMessage(s);
+        } catch (JSONException e) { throw new IllegalStateException(e); }
+    }
+    /** ilk: giriş yapınca bir kez kendiliğinden sorulur; ayardaki düğmede izin kapatılmışsa telefonun bildirim ayarı açılır. */
+    private void bildirimIzni(boolean ilk) {
+        if (Bildirim.izinVar(this)) { bildirimDegisti(); return; }
+        boolean soruldu = u.kayit.contains("bildirimSoruldu");
+        if (Build.VERSION.SDK_INT >= 33 && (!soruldu || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) && !ilk)) {
+            u.kayit.edit().putBoolean("bildirimSoruldu", true).apply();
+            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, BILDIRIM);
+        } else if (!ilk) {
+            Intent i = Build.VERSION.SDK_INT >= 26 ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
+                : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null));
+            try { startActivity(i); } catch (ActivityNotFoundException e) { Toast.makeText(this, "Telefonun ayarlarından Kidef Arapça bildirimlerini aç.", Toast.LENGTH_LONG).show(); }
         }
     }
     private static List<String> idler(JSONObject m) throws JSONException {
@@ -374,7 +425,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
         else if (w != web) pencereKapat(w);
         else moveTaskToBack(true);
     }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); u.saatIsle(); yokla(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); u.saatIsle(); yokla(); bildirimDegisti(); }
     @Override protected void onPause() { u.ana.removeCallbacks(yokla); okuyucu.sus(); if (web != null) web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
     @Override protected void onStop() {
         super.onStop();
