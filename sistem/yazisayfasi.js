@@ -3392,8 +3392,10 @@
             '<div class="ys-kl-ust"><svg viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true">' +
               '<path vector-effect="non-scaling-stroke" d="M196 12C186 30 170 30 162 14C156 30 142 30 136 14C130 32 112 32 100 20C80 4 40 6 5 24"/></svg>' +
               '<b class="ys-kl-deger"></b></div>' +
+            '<div class="ys-kl-sira" dir="ltr"><button type="button" class="ys-kl-ok" data-y="-1" tabindex="-1" title="Biraz ince" aria-label="Biraz ince"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>' +
             '<div class="ys-kl-ray" role="slider" tabindex="0" dir="ltr" aria-label="Kalem kalınlığı" title="Kalınlık — sürükle ya da çizgide bir yere bas">' +
               '<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9L100 3V17L0 11Z"/></svg><i></i></div>' +
+            '<button type="button" class="ys-kl-ok" data-y="1" tabindex="-1" title="Biraz kalın" aria-label="Biraz kalın"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button></div>' +
             '<div class="ys-kl-uc" dir="ltr"><span></span><span></span></div></div>';
     }
     function mmYaz(v, hane) { return v.toFixed(hane).replace('.', ',') + ' mm'; }
@@ -3418,9 +3420,30 @@
         kalinlikGuncelle();
     }
     var _kl = null, KL_PAY = 15;                                      /* çizginin iki ucundaki pay: topun yarısı (px) */
+    /* İNCE AYAR OKLARI (26.12.2026, Geylani: "0.10 ile 2 mm arasında hassas geçiş yapabilmek için ileri geri
+       ok olsun en sağ ve en solda"): kalem 0,05 mm, hat kalemi 0,1 mm; basılı tutunca ilerler. */
+    var _okZ = 0;
+    function kalinlikAdim(y) {
+        var a = T.uc === 'h' ? 0.1 : 0.05, v = kalMm();
+        kalinlikKoy((y > 0 ? Math.floor(v / a + 1.001) : Math.ceil(v / a - 1.001)) * a);      /* adımın katına oturur */
+    }
+    function kalinlikOkBas(b) {
+        var y = +b.getAttribute('data-y');
+        var don = function (z) { _okZ = setTimeout(function () { if (!UI || !T) return; kalinlikAdim(y); don(90); }, z); };
+        var bitir = function () {
+            clearTimeout(_okZ);
+            ['pointerup', 'pointercancel', 'blur'].forEach(function (o) { window.removeEventListener(o, bitir, true); });
+            if (T) tercihKaydet();
+        };
+        clearTimeout(_okZ);
+        ['pointerup', 'pointercancel', 'blur'].forEach(function (o) { window.addEventListener(o, bitir, true); });
+        if (T.arac !== 'kalem') { T.arac = 'kalem'; aracGuncelle(); }
+        kalinlikAdim(y); don(420);
+    }
     function kalinlikBas(e) {
         if (!UI || !T || !e.target || !e.target.closest) return;
-        var r = e.target.closest('.ys-kl-ray');
+        var r = e.target.closest('.ys-kl-ray'), ok = e.target.closest('.ys-kl-ok');
+        if (ok) { if (e.pointerType !== 'mouse' || e.button === 0) { e.preventDefault(); kalinlikOkBas(ok); } return; }
         if (!r) {
             /* pencerenin dışına basınca kapanır; dokunuş yutulmaz (kâğıttaysa yazı başlar) */
             if (kalpenAcik() && !UI.kalpen.contains(e.target) && !e.target.closest('[data-renk]')) kalpenKapat();
@@ -3611,7 +3634,7 @@
         /* v29: kalınlık çizgisi seçiliyken ok tuşları kalınlığı değiştirir */
         if (e.target && e.target.closest && e.target.closest('.ys-kl-ray')) {
             var yn = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-            if (yn) { kalinlikKoy(kalMm() + yn * (T.uc === 'h' ? 0.1 : 0.05)); tercihKaydet(); e.preventDefault(); return; }
+            if (yn) { kalinlikAdim(yn); tercihKaydet(); e.preventDefault(); return; }
         }
         var k = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { e.preventDefault(); geriAl(); return; }
@@ -5391,13 +5414,18 @@
             '.ys-kl-ust svg{flex:1 1 auto; min-width:0; height:34px; overflow:visible;}',
             '.ys-kl-ust path{fill:none; stroke:var(--kl-renk); stroke-linecap:round; stroke-linejoin:round;}',
             '.ys-kl-deger{flex:none; min-width:76px; text-align:end; font-size:1.05rem; font-weight:900; color:#2C3E50; font-variant-numeric:tabular-nums;}',
-            '.ys-kl-ray{position:relative; height:46px; cursor:pointer; touch-action:none; border-radius:12px; outline:none;}',
+            '.ys-kl-sira{display:flex; align-items:center; gap:2px;}',
+            '.ys-kl-ok{flex:none; display:flex; align-items:center; justify-content:center; width:38px; height:42px; padding:0; border:0; border-radius:12px;',
+            '  background:#F2F5F9; color:#2C3E50; cursor:pointer; touch-action:none;}',
+            '.ys-kl-ok:hover{background:#E4EAF1;} .ys-kl-ok:active{background:#16A085; color:#fff;}',
+            '.ys-kl-ok svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; pointer-events:none;}',
+            '.ys-kl-ray{flex:1 1 auto; min-width:0; position:relative; height:46px; cursor:pointer; touch-action:none; border-radius:12px; outline:none;}',
             '.ys-kl-ray:focus-visible{box-shadow:0 0 0 2px #16A085;}',
             '.ys-kl-ray svg{position:absolute; left:15px; right:15px; top:13px; width:calc(100% - 30px); height:20px; pointer-events:none;}',
             '.ys-kl-ray path{fill:var(--kl-renk); opacity:.32;}',
             '.ys-kl-ray i{position:absolute; top:50%; left:calc(15px + (100% - 30px) * var(--kl-o)); width:30px; height:30px; margin:-15px 0 0 -15px;',
             '  box-sizing:border-box; border-radius:50%; background:var(--kl-renk); border:3px solid #fff; box-shadow:0 2px 8px rgba(15,23,42,.35); pointer-events:none;}',
-            '.ys-kl-uc{display:flex; justify-content:space-between; padding:0 4px; font-size:.76rem; font-weight:800; color:#6B7685;}',
+            '.ys-kl-uc{display:flex; justify-content:space-between; padding:0 44px; font-size:.76rem; font-weight:800; color:#6B7685;}',
             '#ysKutu .ys-perde .ys-cpop{position:static; display:flex; flex-wrap:wrap; gap:5px; margin:0; padding:6px; border-radius:14px;',
             '  background:#F2F5F9; box-shadow:none; animation:none;}',
             '#ysKutu .ys-perde .ys-cpop .ys-cet{display:none;}',                 /* v22: rakamlar tek sırada */
