@@ -1739,6 +1739,8 @@ html.ds-ders .ds-ebd > .ds-yon.aktif { background: rgba(250, 204, 21, .14); box-
   animation: dsOdakGir .35s ease-out both; }
 .yuz > .ds-odak.ds-odak-ust { box-shadow: 0 6px 14px -6px rgba(15, 23, 42, .25); }
 .yuz > .ds-odak.ds-odak-alt { box-shadow: 0 -6px 14px -6px rgba(15, 23, 42, .25); }
+html.ds-odakli .yuz > .ds-ebd { z-index: 20; }   /* SÜTUN ODAĞI: yönerge çerçevesi yan örtünün altında kalıp kesilmez */
+.yuz > .ds-odak.ds-odak-yan { box-shadow: 0 0 14px -6px rgba(15, 23, 42, .25); }
 .yuz > .ds-odak.ds-odak-tam { background: rgba(241, 245, 249, .985); }
 @keyframes dsOdakGir { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .yuz > .ds-odak { animation: none; } }
