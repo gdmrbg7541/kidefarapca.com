@@ -233,7 +233,7 @@
   html.yanli.dar { --yan: var(--yan-dar); }
   html.yanli .yan-ilerleme .konum { font-size: 13px; }
   html.yanli .yan-ilerleme .kaydirac .sayac { font-size: 15px; font-weight: 700; }
-  html.yanli.dar .kz-ok, html.yanli.dar .kz-uniteler { display: none; }
+  html.yanli.dar .kz-ok { display: none; }
 }
 .kz-cubuk { display: flex; align-items: center; gap: 6px; width: 100%; }
 .kz-cubuk input[type=range] { flex: 1 1 auto !important; width: auto !important; min-width: 0; height: 12px !important; border-radius: 99px; cursor: pointer;
@@ -246,11 +246,6 @@
 .kz-ok:active { transform: scale(.94); }
 .kz-ok:disabled { opacity: .35; cursor: default; }
 .kz-ok svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.kz-uniteler { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; margin-top: 2px; }
-.kz-uniteler button { flex: 1 1 0; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 9px; border: 1px solid rgba(31, 36, 48, .14);
-  background: #fff; color: #4B5563; font: 700 12.5px/1 inherit; cursor: pointer; touch-action: manipulation; }
-.kz-uniteler button.kz-soz { flex: 2 1 0; }
-.kz-uniteler button.acik { background: #16A085; border-color: #16A085; color: #fff; }
 /* SES ŞERİDİ SAYFAYI ÖRTMEZ · İLK / SON · YAKINLAŞMADAN ÇIKIŞ · KİTAP KALINLIĞI (25.11.2026) */
 html.kz-calar .sahne { bottom: var(--kz-alt) !important; transition: bottom .25s ease; }
 .kz-dugmeler { display: flex; width: 100%; }
@@ -282,10 +277,6 @@ html.ds-ders .kz-uzak { display: none !important; }
 /* YAN ÇUBUK ŞIK (25.11.2026) — ünite yazısı · sayfa çubuğu en altta · şık İleri / Geri */
 .yan-ilerleme .kz-alt { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(31, 36, 48, .08); }
 .yan-ilerleme .kz-alt #sayfaEt { text-align: center; }
-.kz-uniteler button:not(.kz-soz) { height: 40px !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 4px !important; }
-.kz-uniteler button b { font-size: 14px; font-weight: 700; line-height: 1; }
-.kz-uniteler button small { display: block; font-size: 7.5px; font-weight: 600; line-height: 1; letter-spacing: .5px; text-transform: uppercase; opacity: .7; }
-.kz-uniteler button.kz-soz { height: 40px !important; }
 .kz-dugmeler { gap: 8px !important; }
 .kz-dugmeler .kz-ok { flex-direction: row !important; height: 42px !important; gap: 6px !important; border: 0 !important; border-radius: 13px !important;
   background: linear-gradient(180deg, #1DB99A 0%, #129276 100%) !important; color: #fff !important; font-size: 14px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: .2px;
@@ -522,8 +513,6 @@ html.mobil .mm-govde .araclar .tus.pasif { opacity: .45; }
 html.mobil .mm-govde .araclar .yan-zoom { display: none !important; }
 
 /* «Ünite ve sayfa» */
-html.mobil .mm-govde > .kz-uniteler { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin: 0 0 10px; }
-html.mobil .mm-govde > .kz-uniteler button { height: 44px; font-size: 14px; }
 html.mobil .mm-govde > .git { display: flex !important; align-items: center; gap: 8px; color: #4B5563; font-size: 13.5px; }
 html.mobil .mm-govde > .git label { flex: 1; }
 html.mobil .mm-govde > .git input { width: 86px; height: 42px; font-size: 16px; text-align: center; border-radius: 10px; border: 1.5px solid #D5DBE3; background: #fff; color: #1F2430; }
@@ -810,7 +799,7 @@ html.yanli:not(.mobil) .ua-alt > .git .git-tus { width: 36px; height: 36px; bord
   /* alt çubuk: yalnız sayfa numarası, şeridin dibinde */
   html.mobil footer.alt { left: 0; right: auto; bottom: 0; width: var(--yt-en); height: 46px !important; padding: 0 !important;
     background: transparent; border: 0; box-shadow: none; justify-content: center; }
-  html.mobil footer.alt .kz-cubuk, html.mobil footer.alt .kz-dugmeler, html.mobil footer.alt .kz-uniteler { display: none !important; }
+  html.mobil footer.alt .kz-cubuk, html.mobil footer.alt .kz-dugmeler { display: none !important; }
   html.mobil footer.alt .kaydirac { justify-content: center; }
   html.mobil footer.alt #sayfaEt { min-width: 0; width: var(--yt-en); font-size: 11.5px; line-height: 1.15; white-space: normal; word-break: break-word; }
   /* Menü çekmecesi: şeridin yanında, tam boy */

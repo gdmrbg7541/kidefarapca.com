@@ -546,8 +546,7 @@
   }
   if (!s && !(SON > 1)) setTimeout(function () { tost('Sayfa çevirmek için sayfanın kenarına dokunun, parmakla sürükleyin ya da oklara basın', 4200); }, 700);
 
-  /* SAYFA ÇUBUĞU OKLARI + ÜNİTE DÜĞMELERİ (25.11.2026) — öğretmen: "sayfa ilerleme çubuğunun orada da ileri geri tuşu
-     olsun". Çubuğun iki yanında geri / ileri (basılı tutunca sürer); altında ünite düğmeleri. */
+  /* SAYFA ÇUBUĞU OKLARI (25.11.2026): telefonda alt çubukta geri / ileri (basılı tutunca sürer). Ünite düğmeleri 26.12.2026'da kalktı. */
   (function () {
     var inp = $('#kaydiracInput'); if (!inp || inp.parentNode.classList.contains('kz-cubuk')) return;
     var sar = document.createElement('div'); sar.className = 'kz-cubuk';
@@ -571,29 +570,13 @@
     var dz = document.createElement('div'); dz.className = 'kz-dugmeler';
     dz.appendChild(ileri); dz.appendChild(geri);
     sar.parentNode.insertBefore(dz, sar.nextSibling);
-    var U = (K.uniteler || []).filter(function (x) { return x && x.bas; });
-    if (U.length) {
-      var ub = document.createElement('div'); ub.className = 'kz-uniteler';
-      U.forEach(function (x) {
-        if (!x.no && !/s[öo]zl[üu]k/i.test(x.ad || '')) return;
-        var b = document.createElement('button'); b.type = 'button';
-        b.textContent = x.no ? String(x.no) : 'Sözlük'; if (!x.no) b.className = 'kz-soz';
-        b.title = x.no ? x.no + '. Ünite: ' + x.ad + ' (s. ' + x.bas + ')' : x.ad + ' (s. ' + x.bas + ')';
-        b.dataset.bas = x.bas; b.dataset.son = x.son;
-        b.addEventListener('click', function () { sayfayaGit(+x.bas); });
-        ub.appendChild(b);
-      });
-      dz.parentNode.insertBefore(ub, dz.nextSibling);
-      function isaretle() {
-        var d = sonDurum; if (!d) return;
-        var pr = basili(d.aktif), pr2 = d.sol ? basili(d.sol) : pr;
-        [].forEach.call(ub.children, function (b) { var a = +b.dataset.bas, s = +b.dataset.son; b.classList.toggle('acik', (pr >= a && pr <= s) || (pr2 >= a && pr2 <= s)); });
-        geri.disabled = !!d.ilk; ileri.disabled = !!d.son;
-      }
-      inp.addEventListener('input', isaretle);
-      try { new MutationObserver(isaretle).observe($('#sayfaEt'), { childList: true, characterData: true, subtree: true }); } catch (e) { }
-      setTimeout(isaretle, 300);
+    function isaretle() {
+      var d = sonDurum; if (!d) return;
+      geri.disabled = !!d.ilk; ileri.disabled = !!d.son;
     }
+    inp.addEventListener('input', isaretle);
+    try { new MutationObserver(isaretle).observe($('#sayfaEt'), { childList: true, characterData: true, subtree: true }); } catch (e) { }
+    setTimeout(isaretle, 300);
   })();
 
   /* SES ŞERİDİ SAYFAYI ÖRTMEZ (25.11.2026) — öğretmen: "aşağıdaki ses şeridi sayfayı engellemesin, ekran çözünürlüğü hd olan
@@ -629,8 +612,7 @@
   })();
 })();
 
-/* YAN ÇUBUK ŞIK (25.11.2026) — öğretmen: "ünite 1-4 rakamlarının altında çok küçük bi şekilde ünite yazsın, ilerleme çizgisi
-   daralt tuşunun üstünde olsun, ileri geri tuşları daha şık olsun" */
+/* YAN ÇUBUK (25.11.2026): sayfa çubuğu ve sayaç tek kutuda (.kz-alt) */
 (function () {
   function kur() {
     var yi = document.querySelector('.yan-ilerleme'), c = yi && yi.querySelector('.kz-cubuk'), s = yi && yi.querySelector('#sayfaEt');
@@ -638,9 +620,6 @@
     var alt = document.createElement('div'); alt.className = 'kz-alt';
     if (s) alt.appendChild(s);
     alt.appendChild(c); yi.appendChild(alt);                         /* sayfa çubuğu en altta: Daralt'ın üstü */
-    [].forEach.call(yi.querySelectorAll('.kz-uniteler button:not(.kz-soz)'), function (b) {
-      var n = b.textContent; b.innerHTML = '<b>' + n + '</b><small>ünite</small>';
-    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(kur, 0); }); else setTimeout(kur, 0);
 })();
