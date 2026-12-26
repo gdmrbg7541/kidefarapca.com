@@ -11,7 +11,7 @@ const EN_BUYUK = 25 * 1024 * 1024, BEKLE = 12000, TAZE = 7 * 864e5;
 const KITAPLIK = new Set(['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net']);
 
 class SiteOnbellek {
-  constructor(kok, getir) { this.kok = kok; this.getir = getir; }
+  constructor(kok, getir, bekle = BEKLE) { this.kok = kok; this.getir = getir; this.bekle = bekle; }
   /* Sürüm damgası (?v=, ?t=) ve sayfa parametreleri kopyayı değiştirmez; yazı tipi adreslerinde parametre içeriktir. */
   anahtar(url) {
     const u = new URL(url), a = /^fonts\./.test(u.hostname) ? u.href : u.origin + u.pathname.replace(/\/$/, '/index.html');
@@ -26,8 +26,15 @@ class SiteOnbellek {
       const k = await this.oku(istek.url, { 'cache-control': 'max-age=86400' });
       if (k) { this._tazele(istek).catch(() => { }); return k; }
     }
-    let y = null;
-    try { y = await Promise.race([this.getir(istek), new Promise((_, r) => setTimeout(() => r(new Error('süre')), BEKLE))]); } catch (e) { }
+    /* Ağ yavaşsa kopya yalnız sayfanın istediği sürümse verilir; yoksa beklenir. Eskiden süre dolunca betik hiç gelmiyor ya da eski
+       kopyası geliyordu: 8. sınıf kitabı büyük indirme sürerken eski görünümle, kalemsiz açıldı (Geylani, 26.12.2026). */
+    const ag = this.getir(istek).catch(() => this.getir(istek)).catch(() => null);
+    let y = await Promise.race([ag, new Promise((r) => setTimeout(r, this.bekle, 'süre'))]);
+    if (y === 'süre') {
+      const k = await this.oku(istek.url, null, true);
+      if (k) return k;
+      y = await ag;
+    }
     if (!y || y.status >= 500) return (await this.oku(istek.url)) || y || Response.error();
     if (y.status === 200 && Number(y.headers.get('content-length') || 0) <= EN_BUYUK) this._sakla(istek.url, y.clone()).catch(() => { });
     return y;
@@ -46,9 +53,11 @@ class SiteOnbellek {
     await fsp.writeFile(gecici, Buffer.concat([bas, g]));
     await fsp.rename(gecici, yer);
   }
-  async oku(url, ek) {
+  /* tutan: adresteki sürüm damgası (?v=, içerik md5'inin başı) kopyayla tutmuyorsa null */
+  async oku(url, ek, tutan) {
     try {
-      const d = await fsp.readFile(this.anahtar(url)), i = d.indexOf(10);
+      const d = await fsp.readFile(this.anahtar(url)), i = d.indexOf(10), v = /[?&]v=([0-9a-f]{8})\b/.exec(url);
+      if (tutan && v && crypto.createHash('md5').update(d.subarray(i + 1)).digest('hex').slice(0, 8) !== v[1]) return null;
       return new Response(d.subarray(i + 1), { headers: { 'content-type': JSON.parse(d.subarray(0, i)).tur, 'access-control-allow-origin': '*', ...ek } });
     } catch (e) { return null; }
   }

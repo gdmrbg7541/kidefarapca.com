@@ -261,6 +261,22 @@ test('site sayfası internetsiz de açılır, damga kopyayı değiştirmez', asy
   assert.equal((await o.ver(new Request('https://kidefarapca.com/yok.js'))).type, 'error');
 });
 
+test('ağ yavaşken kitabın betiği düşmez, eski kopya yeni sayfaya karışmaz; sayfa betiklerinden sonra yerleşir', async () => {
+  const { SiteOnbellek } = require('../src/siteonbellek'), dur = (ms) => new Promise((r) => setTimeout(r, ms));
+  let govde = 'yeni', sure = 60, hata = 0;
+  const o = new SiteOnbellek(klasor(), async () => { await dur(sure); if (hata-- > 0) throw new TypeError('ağ'); return new Response(govde); }, 20);
+  const md = (x) => crypto.createHash('md5').update(x).digest('hex').slice(0, 8), al = async (v) => { const y = await o.ver(new Request('https://kidefarapca.com/kitap/8/kitapzoom.js?v=' + v)); return y.type === 'error' ? 'HATA' : y.text(); };
+  assert.equal(await al(md('yeni')), 'yeni', 'kopya yokken süre dolsa da beklenir'); await dur(30);
+  govde = 'daha yeni'; assert.equal(await al(md('daha yeni')), 'daha yeni', 'eski kopya verilmez'); await dur(30);
+  sure = 400; assert.equal(await al(md('daha yeni')), 'daha yeni', 'damgası tutan kopya beklemeden'); sure = 1;
+  govde = 'son'; hata = 1; assert.equal(await al(md('son')), 'son', 'kopan bağlantı bir kez daha denenir'); await dur(30);
+  hata = 9; assert.equal(await al('00000000'), 'son', 'internet yoksa eldeki kopya');
+  const s = new Sunucu(), u = await s.ana(), sira = []; s.dosyalar = { 'a.html': '1', 'b.js': '2', 'c.css': '3' };
+  const eski = fs.promises.rename; fs.promises.rename = async (a, b) => { if (/\.(html|js|css)$/.test(b)) sira.push(path.basename(b)); return eski(a, b); };
+  try { await u.siteEsitle(true); } finally { fs.promises.rename = eski; }
+  assert.deepEqual(sira, ['b.js', 'c.css', 'a.html']);
+});
+
 test('sınıf açılışı internet beklemez: kitaplıklar kopyadan, damgası tutan betik sayfa belleğinden', async () => {
   const { SiteOnbellek } = require('../src/siteonbellek');
   let n = 0;
