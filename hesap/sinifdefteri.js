@@ -371,7 +371,19 @@
   }
 
   /* ------------------------------------------------------------------ çizim */
-  function ciz() {
+  /* çizilen içerik: başka sekmede değiştiyse (hesap/listelerim.js › llVeriGeldi) defter yerinden oynamadan yeniden çizilir */
+  var _imza = '';
+  function imza() {
+    var s = sube() || {}, v = seviye() || {};
+    return JSON.stringify([LID(), CID(), s.name, s.defter, s.planStatus, s.stayedPoint, v.planText]);
+  }
+  function tazele() {
+    var p = el(PANEL);
+    if (!p || !p.classList.contains('active') || imza() === _imza) return;
+    ciz(true);
+  }
+
+  function ciz(yerinde) {
     stilKur();
     var kap = el(PANEL);
     if (!kap) return;
@@ -490,10 +502,11 @@
     h += '<div id="sdYazdir" aria-hidden="true"></div>';
 
     kap.innerHTML = h;
+    _imza = imza();
     baglar(kap);
 
     /* bugünün haftası varsa oraya kaydır */
-    if (simdi) {
+    if (simdi && !yerinde) {
       var hedef = el('sdH' + simdi);
       if (hedef && hedef.scrollIntoView) {
         try { hedef.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {}
@@ -503,6 +516,8 @@
 
   /* --------------------------------------------------------------- olaylar */
   function baglar(kap) {
+    if (kap.__sdBag) return;                /* kutu aynı kalır: her çizimde yeniden bağlanırsa her iş birkaç kez yapılır */
+    kap.__sdBag = 1;
     kap.addEventListener('change', function (e) {
       var t = e.target;
       if (!t) return;
@@ -676,7 +691,8 @@
 
   window.KidefSinifDefteri = {
     SEKME: SEKME,
-    ciz: ciz,
+    ciz: function () { ciz(); },
+    tazele: tazele,
     ac: function () { try { switchTab(SEKME); } catch (e) {} },
     haftaBul: haftaBul,
     buHafta: buHafta,
