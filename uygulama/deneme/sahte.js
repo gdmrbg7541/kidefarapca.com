@@ -13,9 +13,9 @@ const cevap = (g, durum = 200) => new Response(JSON.stringify(g), { status: duru
 const kisi = () => cevap({ users: [{ localId: 'ali', email: BELGE.email, lastLoginAt: String(Date.now()), createdAt: '1', providerUserInfo: [] }] });
 const izinYok = () => cevap({ error: { status: 'PERMISSION_DENIED' } }, 403);
 
-/* ORTAK (dosya yolu) verilmişse iki uygulama aynı «bulutu» kullanır: yöneticinin global belgeleri ve karekod oturumları (deneme/tahta.js).
+/* ORTAK (dosya yolu) verilmişse iki uygulama aynı «bulutu» kullanır ve GitHub da taklit edilir: yöneticinin global belgeleri ve karekod oturumları (deneme/tahta.js).
    Kurallar yayınlanmamış gibi davranır, uygulama* koleksiyonlarına izin yoktur. */
-const ORTAK = process.env.ORTAK, ortak = () => { try { return JSON.parse(fs.readFileSync(ORTAK, 'utf8')); } catch (e) { return { belge: {}, qr: {} }; } };
+const ORTAK = process.env.ORTAK || path.join(process.env.VERI, 'ortak.json'), ortak = () => { try { return JSON.parse(fs.readFileSync(ORTAK, 'utf8')); } catch (e) { return { belge: {}, qr: {} }; } };
 const degistir = (f) => { const o = ortak(), s = f(o); fs.writeFileSync(ORTAK, JSON.stringify(o)); return s; };
 function bulut(u, govde) {
   if (u.hostname.endsWith('cloudfunctions.net')) {
@@ -72,9 +72,9 @@ function hesap(url, govde) {
     return JSON.parse(govde).password === 'dogru' ? cevap({ idToken: JETON, refreshToken: 'y', expiresIn: '3600', localId: 'ali', email: BELGE.email, registered: true }) : cevap({ error: { code: 400, message: 'INVALID_PASSWORD' } }, 400);
   }
   if (u.pathname.endsWith('/kullanicilar/ali')) return cevap({ name: 'x/ali', fields: Object.fromEntries(Object.entries(BELGE).map(([k, v]) => [k, { stringValue: v }])) });
-  return ORTAK ? bulut(u, govde) : null;
+  return bulut(u, govde);
 }
-net.fetch = async (url, s = {}) => { const c = typeof url === 'string' && (hesap(url, s.body) || (ORTAK && await github(new URL(url)))); if (c) return c; throw new TypeError('deneme: internet yok ' + String(url.url || url).slice(0, 90)); };
+net.fetch = async (url, s = {}) => { const c = typeof url === 'string' && (hesap(url, s.body) || (process.env.ORTAK && await github(new URL(url)))); if (c) return c; throw new TypeError('deneme: internet yok ' + String(url.url || url).slice(0, 90)); };
 
 /* sitedeki Firestore: yalnız öğretmenin kendi belgesi okunur */
 const BULUT = `;(() => { const P = firebase.firestore.DocumentReference.prototype, V = ${JSON.stringify(BELGE)}, S = { exists: true, id: 'ali', data: () => V, get: (k) => V[k], metadata: {} };
