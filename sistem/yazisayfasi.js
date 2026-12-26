@@ -265,6 +265,7 @@
      (öntanımlı) · «Dokunduğu çizgiyi sil»; altında «Tüm sayfayı sil». Seçim cihazda kalır (T.silme).
    · Silginin çapı kalem kalınlığından (silgiW): kayıtta 'we' eki; eski çizgilerde SILGI_W.
    · Kalınlık penceresi yalnız zaten seçili olan kaleme basınca açılır.
+   · Yeni defter 8 çizgi ve 0,40 mm kalemle açılır.
    ARAÇLAR: 5 renk kalem · hat kalemi · silgi · kalınlık (0,1-2 mm) · çizgi sayısı
    (2·3·4·5·7) / güzel yazı · geri al, yinele, temizle · sayfalar (ekle,
    kaldır, ileri / geri, kaydırma çubuğu, dikey / yatay) · PDF · tam ekran.
@@ -332,11 +333,14 @@
     var SILGI_W = 28;                          /* v30'dan önceki silgi çizgilerinin eni (kayıtta en yoksa) */
     /* YATAY ÇİZGİLER — seçenekler 2'den 15'e her sayı (26.12.2026, öğretmen:
        "satır sayısı en fazla yediydi, onu 15 kadar arttıralım", "ekranda görünen
-       anlamında"; önce 2·3·4·5·7), yeni defter 5 çizgiyle açılır. Sayı bir ekran
+       anlamında"; önce 2·3·4·5·7), yeni defter YENI_CIZGI (8) çizgiyle açılır. Sayı bir ekran
        boyu (BLOK) içindir; A4 sayfanın bütününde daha çok çizgi olur. 'g' = ARAPÇA GÜZEL YAZI DEFTERİ
        ("arapça yazmayı öğretmek için Arapça güzel yazı defteri olsun o da
        sadece 3 satır olsun"). */
-    var CIZGI_EN_AZ = 2, CIZGI_EN_COK = 15, CIZGI_VARSAYILAN = 5, ESKI_CIZGI = 6;
+    var CIZGI_EN_AZ = 2, CIZGI_EN_COK = 15, CIZGI_VARSAYILAN = 5, ESKI_CIZGI = 6;      /* VARSAYILAN: kayıtta sayı okunamazsa */
+    /* v30 (26.12.2026, Geylani: "defter açıldığında varsayılan satır çizgisi 8, kalem kalınlığı 0.40 mm olsun").
+       Eski varsayılanla kaydedilmiş tercih her cihazda BİR KEZ buna çevrilir (tercihteki vs); sonraki seçim kalır. */
+    var YENI_CIZGI = 8, YENI_MM = 0.4, TERCIH_SURUM = 30;
     var CIZGI_SECENEK = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
     var GUZEL_SATIR = 3, GUZEL_ALT = 22;       /* güzel yazı (eski düzen g3): blok başına satır, alttaki pay (birim) */
     var GUZEL_SATIR_A4 = 8;                    /* yeni düzen (g8, 21.10.2026): A4 sayfada 8 satır, üstte yalnız ust payı */
@@ -1802,6 +1806,7 @@
         stilKur();
         kapat(true);
         var t = tercihOku();
+        if (t.vs !== TERCIH_SURUM) { t.mm = YENI_MM; t.sayi = YENI_CIZGI; if (t.cizgi !== 'g') t.cizgi = YENI_CIZGI; }
         T = { arac: 'kalem', renk: KALEM_SIRA.indexOf(t.renk) >= 0 ? t.renk : 1, kal: t.kal || 'o', mod: t.mod || 'c',
               ky: t.kyer === 'sag' ? 'sag' : 'ust',                                /* kalemlerin yeri: öntanımlı üstte (v21; eski «ky» okunmaz) */
               cizgi: tercihCizgi(t.cizgi), yon: 'd', uc: t.uc === 'h' ? 'h' : 'y',
@@ -1809,7 +1814,7 @@
               sayi: CIZGI_SECENEK.indexOf(+t.sayi) >= 0 ? +t.sayi : null };      /* güzel yazıdan dönünce gelen çizgi sayısı */
         T.mm = kalOturt('y', t.mm, KAL_ESKI[t.kal] || KAL_ESKI.o);                          /* v29: kalınlık (mm); eski düğme seçiminden */
         T.hmm = kalOturt('h', t.hmm, KAL_ESKI[String(t.kal || 'o').toUpperCase()] || KAL_ESKI.O);
-        if (T.sayi == null) T.sayi = T.cizgi === 'g' ? CIZGI_VARSAYILAN : T.cizgi;
+        if (T.sayi == null) T.sayi = T.cizgi === 'g' ? YENI_CIZGI : T.cizgi;
         T.sk = skTercih(t.sk);
         D = kaynak || { id: yeniId(), sinif: sinif, sube: BAGLI ? BAGLI.sube : subeAdi(), tarih: Date.now(), guncelleme: 0,
                         sayfalar: [yeniSayfa('c')], aktif: 0, notId: '', notAd: '', kirli: false, pw: W, ph: A4_BOY,
@@ -3005,10 +3010,10 @@
         soru('Bu sayfa (' + (D.aktif + 1) + '. sayfa) üzerindeki yazılarla birlikte kaldırılsın mı?', 'Kaldır', true, yap);
     }
     function modSec() { /* tek düzen: çizgili defter (çizgi sayısı / güzel yazı: cizgiSec) */ }
-    function tercihKaydet() { tercihYaz({ renk: T.renk, kal: T.kal, mm: T.mm, hmm: T.hmm, mod: T.mod, cizgi: T.cizgi, yon: T.yon, uc: T.uc, silme: T.silme, sayi: T.sayi, sk: T.sk, kyer: T.ky }); }
+    function tercihKaydet() { tercihYaz({ vs: TERCIH_SURUM, renk: T.renk, kal: T.kal, mm: T.mm, hmm: T.hmm, mod: T.mod, cizgi: T.cizgi, yon: T.yon, uc: T.uc, silme: T.silme, sayi: T.sayi, sk: T.sk, kyer: T.ky }); }
     /* yeni defter: son seçilen çizgi sayısı (2-15) ya da güzel yazı;
-       seçenek dışı tercih → 5 */
-    function tercihCizgi(v) { return v === 'g' ? 'g' : (CIZGI_SECENEK.indexOf(+v) >= 0 ? +v : CIZGI_VARSAYILAN); }
+       seçenek dışı tercih → 8 */
+    function tercihCizgi(v) { return v === 'g' ? 'g' : (CIZGI_SECENEK.indexOf(+v) >= 0 ? +v : YENI_CIZGI); }
     /* ÇİZGİ SAYISI / GÜZEL YAZI: defterin kendi ayarı (kaydedilir) ve tercih
        (yeni defterler de böyle başlar). Basılınca (aynı seçenek de olsa)
        defter bugünkü düzene (üstte pay) geçer. */
@@ -3030,7 +3035,7 @@
     function defterTuru(t) {
         if (!D) return;
         if (t === 'g') { cizgiSec('g'); return; }
-        if (D.cizgi === 'g') cizgiSec(T.sayi || CIZGI_VARSAYILAN);
+        if (D.cizgi === 'g') cizgiSec(T.sayi || YENI_CIZGI);
         aracGuncelle();
     }
     function cpopAc() {
@@ -3142,7 +3147,7 @@
         if (UI.cpop) UI.cpop.hidden = D.cizgi === 'g';      /* v22: rakamlar perdede hep açık (çizgiliyken) */
         anahtar('.ys-kysec', T.ky === 'ust');
         var csn = UI.ort.querySelector('.ys-csn');
-        if (csn) csn.textContent = String(D.cizgi === 'g' ? (T.sayi || CIZGI_VARSAYILAN) : D.cizgi);
+        if (csn) csn.textContent = String(D.cizgi === 'g' ? (T.sayi || YENI_CIZGI) : D.cizgi);
         var dz = function (is, kapali) { var b = UI.ort.querySelector('[data-is="' + is + '"]'); if (b) b.disabled = !!kapali; };
         var n = D.sayfalar.length;
         dz('geri', !D.geri.length); dz('ileri', !D.ileri.length); dz('temizle', !s.cizimler.length);
@@ -6357,7 +6362,7 @@
     function bosDefter(sinif, sube) {
         return { id: yeniId(), sinif: String(sinif), sube: String(sube || ''), tarih: Date.now(), guncelleme: 0,
                  sayfalar: [yeniSayfa('c')], aktif: 0, notId: '', notAd: '', kirli: false, pw: W, ph: A4_BOY,
-                 cizgi: YAZI ? 'g' : (T ? T.cizgi : CIZGI_VARSAYILAN), ust: UST_BOSLUK, gsat: GUZEL_SATIR_A4 };
+                 cizgi: YAZI ? 'g' : (T ? T.cizgi : YENI_CIZGI), ust: UST_BOSLUK, gsat: GUZEL_SATIR_A4 };
     }
     function defterDegistir(b) {
         if (!TEK || YAZI || OGR || !UI || !D || !b || !b.sinif || UI.degisiyor) return;
