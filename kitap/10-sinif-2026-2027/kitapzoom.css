@@ -427,7 +427,7 @@ html.kk-acik:not(.kk-gez) .halka { display: none !important; }
    yerine yana kayar (sağdan sola kitapta sağa), arka yüzü düz durur,
    görünmeyen yüzler gizlenir.
    ========================================================================== */
-.sahne.duz .kitap { perspective: none; }
+.sahne.duz .kitap { perspective: none; isolation: isolate; }   /* yaprakların z-index'i kitabın içinde kalsın: 3B kapanınca kalem / araçlar penceresinin üstüne çıkıyorlardı (26.12.2026) */
 .sahne.duz .yaprak { transform-style: flat; }
 .sahne.duz .yaprak.cevrildi { transform: translateX(-100%); }
 .sahne.duz .kitap.rtl .yaprak.cevrildi { transform: translateX(100%); }
