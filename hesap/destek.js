@@ -793,8 +793,7 @@
             imza: anahtar,
             html: '<div class="dst-tesekkur" role="status">' + kalpSvg('dst-ikon') +
                 '<span><b>Son desteğin için teşekkürler.</b> ' +
-                (tutar ? esc(tl(tutar)) + ' · ' : '') + esc(gunYaz(t)) + ' · hesabına işlendi. ' +
-                'Katkınla Kidef gelişiyor, yeni içerikler hazırlanıp yayımlanıyor.</span>' +
+                (tutar ? esc(tl(tutar)) + ' · ' : '') + esc(gunYaz(t)) + ' · hesabına işlendi.</span>' +
                 '<button type="button" data-dst-tesekkur-kapat="' + esc(anahtar) + '" title="Kapat" aria-label="Teşekkür notunu kapat">&times;</button>' +
                 '</div>'
         };
@@ -864,7 +863,6 @@
                 }).join('') : '<span class="dst-dk dst-dk-adsiz"><em>Destek veren meslektaşlarına teşekkürler 💛</em></span>') + '</div></div>';
         }
         var html = '<div class="dst-destekciler">' +
-            '<div class="dst-dk-bas">' + kalpSvg('dst-ikon') + '<b>Destekçiler</b><span>Kidef\'i birlikte ayakta tutan meslektaşların</span></div>' +
             ilk.map(grup).join('') +
             (kalan.length ? '<details class="dst-dk-eski"><summary>Önceki aylar</summary>' + kalan.map(grup).join('') + '</details>' : '') +
             '</div>';
@@ -934,10 +932,7 @@
         var t = e.target && e.target.closest ? e.target.closest('[data-dst-serit="katil"]') : null;
         if (!t) return;
         try { if (typeof window.toggleStudentProfile === 'function') window.toggleStudentProfile(); } catch (x) { }
-        setTimeout(function () {
-            var k = document.getElementById('tpDestek');
-            if (k && k.scrollIntoView) k.scrollIntoView({ behavior: azHareket ? 'auto' : 'smooth', block: 'start' });
-        }, 400);
+        setTimeout(kartAcGoster, 400);
     });
     /* rol giriş sonrasında belirir: 2 sn'de bir bakılır (ucuz: bir değişken) */
     var _seritSayac = 0;
@@ -963,18 +958,30 @@
         s.id = 'dst-stil';
         s.textContent = [
             /* kart */
-            '#tpDestek{margin-bottom:25px; border-left:5px solid #E3A02A; position:relative; overflow:hidden;}',
-            '#tpDestek .dst-bas{display:flex; align-items:center; gap:13px; flex-wrap:wrap; margin-bottom:14px;}',
             '#tpDestek .dst-ikon{flex:none; width:48px; height:48px; overflow:visible;}',
-            '#tpDestek .dst-baslik{flex:1 1 180px; min-width:0;}',
-            '#tpDestek .dst-baslik b{display:block; color:#9A6512; font-size:1.08rem;}',
-            '#tpDestek .dst-baslik span{color:#8A7A66; font-size:.86rem;}',
-            '#tpDestek .dst-canli{margin-inline-start:auto; display:inline-flex; align-items:center; gap:7px;',
-            '  font-size:.78rem; font-weight:800; color:#1E8449; background:#E9F7EF; padding:5px 12px; border-radius:999px;}',
-            '#tpDestek .dst-canli i{width:8px; height:8px; border-radius:50%; background:#27AE60; animation:dstCanli 1.8s infinite;}',
-            '@keyframes dstCanli{0%{box-shadow:0 0 0 0 rgba(39,174,96,.55)}70%{box-shadow:0 0 0 9px rgba(39,174,96,0)}100%{box-shadow:0 0 0 0 rgba(39,174,96,0)}}',
-            '#tpDestek .dst-ust{display:grid; grid-template-columns:minmax(230px,1fr) minmax(270px,1.4fr); gap:14px; align-items:stretch;}',
-            '@media (max-width:760px){#tpDestek .dst-ust{grid-template-columns:1fr;}}',
+            '#tpDestek .dst-ozet{font-size:.78rem; font-weight:800; padding:4px 11px; border-radius:999px; background:#FFF4DE; color:#9A6512; white-space:nowrap;}',
+            '#tpDestek .dst-ozet.tamam{background:#E8F6EF; color:#1E8449;}',
+            '#tpDestek .dst-ozet.ilkay{background:#EEF4FF; color:#1B4F9C;}',
+            '#tpDestek .dst-ozet.kilit{background:#FDEDEC; color:#B03A2E;}',
+            '#tpDestek .dst-ust{display:grid; grid-template-columns:minmax(210px,300px) 1fr; gap:18px; align-items:center;}',
+            '@media (max-width:760px){#tpDestek .dst-ust{grid-template-columns:1fr; gap:12px;}}',
+            /* alttaki kapalı satırlar */
+            '#tpDestek .dst-altlar{margin-top:16px; border-top:1px solid #F0E8DA;}',
+            '#tpDestek .dst-alt{border-bottom:1px solid #F0E8DA;}',
+            '#tpDestek .dst-alt:last-child{border-bottom:0;}',
+            '#tpDestek .dst-alt > summary{display:flex; align-items:center; gap:10px; min-height:46px; padding:4px 6px; cursor:pointer; list-style:none; color:#5B4A2A;}',
+            '#tpDestek .dst-alt > summary::-webkit-details-marker{display:none;}',
+            '#tpDestek .dst-alt > summary b{font-size:.95rem; font-weight:700;}',
+            '#tpDestek .dst-alt > summary span{font-size:.84rem; font-weight:700; color:#B7791F;}',
+            '#tpDestek .dst-alt > summary::after{content:""; margin-inline-start:auto; margin-inline-end:6px; flex:none; width:7px; height:7px; border-right:2px solid #C2A878;',
+            '  border-bottom:2px solid #C2A878; transform:rotate(45deg); transition:transform .2s;}',
+            '#tpDestek .dst-alt[open] > summary::after{transform:rotate(-135deg);}',
+            '#tpDestek .dst-alt-ic{padding:2px 6px 16px;}',
+            '#tpDestek .dst-liste{list-style:none; margin:0; padding:0; display:grid; gap:9px;}',
+            '#tpDestek .dst-liste li{display:flex; gap:9px; align-items:flex-start; font-size:.88rem; line-height:1.5; color:#5B5246;}',
+            '#tpDestek .dst-liste li svg{flex:none; width:20px; height:20px; margin-top:1px; color:#C98A1B;}',
+            '#tpDestek .dst-liste li b{color:#5B4A2A;}',
+            '#tpDestek .dst-top{display:block; margin-top:4px; font-size:.84rem; color:#8A7A66;}',
             '#tpDestek .dst-tutar{background:linear-gradient(160deg,#FFF9EC,#FFF0D2); border:1px solid #F3DDAF;',
             '  border-radius:16px; padding:16px 18px; display:flex; flex-direction:column; justify-content:center; gap:8px;}',
             '#tpDestek .dst-et{font-size:.74rem; font-weight:900; letter-spacing:.6px; color:#B7791F; text-transform:uppercase;}',
@@ -983,24 +990,12 @@
             '#tpDestek .dst-sayi{font-size:.9rem; color:#5B5246;}',
             '#tpDestek .dst-sayi b{color:#1E8449; font-size:1.05rem;}',
             /* 24.10.2026 öğretmen: "profildeki fiyat kısmının isteğe bağlı olduğunu vurgulayalım" */
-            '#tpDestek .dst-istege{display:inline-block; margin-inline-start:6px; padding:2px 9px; border-radius:999px; vertical-align:1px;',
-            '  background:#E9F7EF; color:#1E8449; border:1px solid #BFE5CC; font-size:.72rem; letter-spacing:.2px; text-transform:none;}',
-            '#tpDestek .dst-istege-not{display:block; font-size:.86rem; color:#1E6B45; background:#F1FAF4; border:1px solid #CFEBD9;',
-            '  border-radius:12px; padding:8px 11px; line-height:1.5;}',
-            '#tpDestek .dst-istege-not b{color:#1E8449;}',
             '.dst-cubuk{transform-box:fill-box; transform-origin:bottom; animation:dstBuyu .5s cubic-bezier(.3,1.3,.5,1) both;}',
             '@keyframes dstBuyu{from{transform:scaleY(0)}to{transform:scaleY(1)}}',
             '.dst-artti{animation:dstArtti 2.6s ease-in-out infinite;}',
             '@keyframes dstArtti{0%{opacity:0; transform:translateY(6px)}20%{opacity:1; transform:translateY(0)}75%{opacity:1}100%{opacity:0; transform:translateY(-8px)}}',
             /* 05.11.2026 öğretmen: "profildeki bu yazıyı daha belirgin yap" (pay azalır vurgusu) */
-            '#tpDestek .dst-vurgu{display:flex; gap:10px; align-items:flex-start; margin-top:6px; padding:10px 12px 10px 11px;',
-            '  background:#EAF7EF; border:1px solid #BFE5CC; border-inline-start:4px solid #1E8449; border-radius:12px;',
-            '  font-size:.97rem; font-weight:600; color:#1E5A3C; line-height:1.5;}',
-            '#tpDestek .dst-vurgu b{display:block; font-size:1.05rem; font-weight:900; color:#1E8449; margin-bottom:2px;}',
-            '#tpDestek .dst-vurgu svg{flex:none; width:26px; height:26px; margin-top:2px;}',
-            '#tpDestek .dst-ok{animation:dstOk 1.6s ease-in-out infinite;}',
-            '@keyframes dstOk{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}',
-            '#tpDestek .dst-grafik{background:#fff; border:1px solid #EEE3CF; border-radius:16px; padding:8px 8px 4px; min-width:0;}',
+            '#tpDestek .dst-grafik{background:#fff; border:1px solid #EEE3CF; border-radius:16px; padding:8px 8px 4px; min-width:0; max-width:760px; box-sizing:border-box;}',
             '#tpDestek .dst-grafik-svg{width:100%; min-height:150px;}',
             '#tpDestek .dst-grafik svg{display:block; overflow:visible; max-width:100%;}',
             '#tpDestek .dst-grafik p{margin:2px 8px 4px; font-size:.78rem; color:#8A7A66;}',
@@ -1016,9 +1011,6 @@
             '.dst-para{transform-box:fill-box; animation:dstPara 3.2s ease-in infinite;}',
             '.dst-para.p2{animation-delay:1.6s}',
             '@keyframes dstPara{0%{transform:translateY(4px); opacity:0}18%{opacity:1}100%{transform:translateY(-30px); opacity:0}}',
-            '#tpDestek .dst-aciklama{margin:14px 0 0; padding:12px 15px; background:#FBFAF7; border-radius:12px;',
-            '  color:#5B5246; font-size:.9rem; line-height:1.65;}',
-            '#tpDestek .dst-ben{margin-top:16px; padding-top:14px; border-top:1px dashed #EADFCB;}',
             /* teşekkür şeridi (20.10.2026): son ödemeden sonra 30 gün görünür */
             '#tpDestek .dst-tesekkur{display:flex; align-items:center; gap:10px; margin:0 0 12px; padding:10px 12px 10px 14px;',
             '  border-radius:12px; background:linear-gradient(90deg,#FFF3D6,#FFF9EC); border:1px solid #F3DDAF; color:#6B4E12;',
@@ -1032,14 +1024,9 @@
             /* yıl rozeti (20.10.2026) */
             '.dst-rozet-yil{display:inline-flex; align-items:center; gap:4px; font-size:.74rem; font-weight:800; color:#9A6512;',
             '  background:#FFF1D6; border:1px solid #F3DDAF; border-radius:999px; padding:3px 10px; white-space:nowrap; vertical-align:middle;}',
-            '#tpDestek .dst-baslik .dst-rozet-yil{margin-inline-start:10px;}',
             '#tpKisisel > summary .dst-rozet-yil{margin-inline-start:4px;}',
             /* destekçiler köşesi (kart altı) */
-            '#tpDestek .dst-destekciler{margin-top:16px; padding-top:14px; border-top:1px dashed #EADFCB;}',
-            '#tpDestek .dst-dk-bas{display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;}',
-            '#tpDestek .dst-dk-bas .dst-ikon{width:26px; height:26px;}',
-            '#tpDestek .dst-dk-bas b{color:#9A6512; font-size:.98rem;}',
-            '#tpDestek .dst-dk-bas span{color:#8A94A3; font-size:.84rem;}',
+            '#tpDestek .dst-destekciler{margin:0;}',
             '#tpDestek .dst-dk-ay{margin-top:8px;}',
             '#tpDestek .dst-dk-et{display:block; font-size:.74rem; font-weight:900; letter-spacing:.4px; text-transform:uppercase; color:#A0927E; margin-bottom:6px;}',
             '#tpDestek .dst-dk-ay.bu-ay .dst-dk-et{color:#9A6512;}',
@@ -1076,25 +1063,7 @@
             '@keyframes dstKay{from{transform:translateX(0)} to{transform:translateX(-50%)}}',
             '@media (max-width:640px){ .dst-serit-et span{display:none;} .dst-serit-katil{display:none;} }',
             '@media (prefers-reduced-motion:reduce){ .dst-serit-akis.kayar{animation:none;} }',
-            '#tpDestek .dst-ben-bas{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:11px;}',
-            '#tpDestek .dst-ben-bas b{color:#9A6512; font-size:.98rem;}',
-            '#tpDestek .dst-ben-bas span{color:#8A94A3; font-size:.84rem;}',
-            '#tpDestek .dst-ben-bas .dst-gunluk{display:inline-flex; align-items:center; gap:4px; color:#C0571B; background:#FFF1E6;',
-            '  padding:3px 10px; border-radius:999px; font-weight:800; font-size:.78rem; animation:dstGunluk 2.4s ease-in-out infinite;}',
             '@keyframes dstGunluk{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}',
-            '#tpDestek .dst-ben-ic{display:flex; gap:16px; align-items:center; flex-wrap:wrap;}',
-            '#tpDestek .dst-halka-k{flex:none; width:88px; height:88px;}',
-            '#tpDestek .dst-halka-k svg{width:100%; height:100%; display:block;}',
-            '.dst-halka{animation:dstHalka 1.3s cubic-bezier(.3,.7,.2,1) .35s forwards;}',
-            '@keyframes dstHalka{to{stroke-dashoffset:var(--hedef)}}',
-            '#tpDestek .dst-kutular{display:flex; gap:10px; flex:1 1 320px; flex-wrap:wrap;}',
-            '#tpDestek .dst-k{flex:1 1 115px; background:#fff; border:1px solid #E6EBF2; border-radius:14px; padding:10px 13px;}',
-            '#tpDestek .dst-k b{display:block; font-size:1.28rem; color:#1F2430; font-variant-numeric:tabular-nums; line-height:1.25;}',
-            '#tpDestek .dst-k span{font-size:.72rem; font-weight:900; letter-spacing:.4px; color:#8A94A3; text-transform:uppercase;}',
-            '#tpDestek .dst-k.odenen b{color:#1E8449;}',
-            '#tpDestek .dst-k.kalan b{color:#C0571B;}',
-            '#tpDestek .dst-ipucu{margin:11px 0 0; font-size:.84rem; color:#7A6E5E; line-height:1.55;}',
-            '#tpDestek .dst-fazla{color:#1E8449; font-weight:800;}',
             '#tpDestek .dst-tuslar{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}',
             '.dst-tus{border:0; cursor:pointer; font-family:inherit; font-weight:800; border-radius:12px; padding:11px 20px;',
             '  font-size:.95rem; display:inline-flex; align-items:center; gap:8px; transition:transform .15s, filter .15s;}',
@@ -1104,7 +1073,7 @@
             '.dst-tus.ikinci{background:#FFF4DE; color:#9A6512;}',
             '.dst-tus.ikinci:hover{background:#FDEBC8;}',
             '.dst-tus[disabled]{opacity:.55; cursor:default; transform:none;}',
-            '#tpDestek .dst-bildirimler{margin-top:12px; display:flex; flex-direction:column; gap:6px;}',
+            '#tpDestek .dst-bildirimler{margin:0; display:flex; flex-direction:column; gap:6px;}',
             '.dst-b{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:.86rem; color:#5B5246;',
             '  background:#FBFAF7; border-radius:10px; padding:8px 12px;}',
             '.dst-b b{color:#1F2430;}',
@@ -1119,34 +1088,17 @@
             '  border:1px solid #F3D9B1; border-left:4px solid #E3A02A; border-radius:10px; color:#7A5520; font-size:.84rem; line-height:1.5;}',
             '#tpDestek .dst-d2not svg{flex:none; margin-top:2px; color:#C27C0E;}',
             '#tpDestek .dst-d2not b{color:#9A6512;}',
-            /* 2. DÖNEM KİLİDİ (03.11.2026): kilit notu + «Desteğinle dersin kolaylaşır» listesi */
+            /* 2. DÖNEM KİLİDİ (03.11.2026): kilit notu */
             '#tpDestek .dst-d2not.dst-kilitli{background:#FDEEEA; border-color:#F5C2B6; border-left-color:#D9534F; color:#7A2E22; font-size:.88rem;}',
             '#tpDestek .dst-d2not.dst-kilitli svg{color:#C0392B;}',
             '#tpDestek .dst-d2not.dst-kilitli b{color:#9B2C1F;}',
-            '#tpDestek .dst-kazanc{margin:12px 0 0; padding:13px 15px; border-radius:14px; background:linear-gradient(160deg,#F2FBF7,#E6F6EF); border:1px solid #CDEBDD;}',
-            '#tpDestek .dst-kazanc-bas{display:block; color:#0E6E55; font-size:.96rem; margin-bottom:9px;}',
-            '#tpDestek .dst-kazanc ul{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:9px 16px;}',
-            '#tpDestek .dst-kazanc li{display:flex; gap:9px; align-items:flex-start; font-size:.88rem; line-height:1.5; color:#35524A;}',
-            '#tpDestek .dst-kazanc li svg{flex:none; width:20px; height:20px; margin-top:1px; color:#16A085;}',
-            '#tpDestek .dst-kazanc li b{color:#0E6E55;}',
-            /* KISACA NASIL İŞLER (10.12.2026) */
-            '#tpDestek .dst-kisaca{margin:12px 0 0; padding:13px 15px; border-radius:14px; background:#F5F8FF; border:1px solid #D9E3F7;}',
-            '#tpDestek .dst-kisaca-bas{display:block; color:#2B4A8B; font-size:.96rem; margin-bottom:9px;}',
-            '#tpDestek .dst-kisaca ul{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:8px 16px;}',
-            '#tpDestek .dst-kisaca li{display:flex; gap:9px; align-items:flex-start; font-size:.88rem; line-height:1.5; color:#3D4A63;}',
-            '#tpDestek .dst-kisaca li svg{flex:none; width:20px; height:20px; margin-top:1px; color:#4A6FC4;}',
-            '#tpDestek .dst-kisaca li b{color:#2B4A8B;}',
             '.dst-durgun .dst-cizgi{animation:none; stroke-dashoffset:0;}',
             '.dst-durgun .dst-alan, .dst-durgun .dst-isaret{animation:none; opacity:1;}',
             '.dst-durgun .dst-cubuk{animation:none;}',
-            '.dst-durgun .dst-halka{animation:none; stroke-dashoffset:var(--hedef);}',
             '@media (prefers-reduced-motion: reduce){',
             '  .dst-cizgi{animation:none; stroke-dashoffset:0;} .dst-alan,.dst-isaret{animation:none; opacity:1;}',
-            '  .dst-halka{animation:none; stroke-dashoffset:var(--hedef);} .dst-nabiz,.dst-kalp,.dst-para,.dst-ok,',
-            '  .dst-cubuk,.dst-artti,#tpDestek .dst-canli i,#tpDestek .dst-gunluk{animation:none;}}',
+            '  .dst-nabiz,.dst-kalp,.dst-para,.dst-cubuk,.dst-artti{animation:none;}}',
             /* 22.10.2026: dönemlik sabit pay — dönem çipi, ortak hedef, durum, seçenek kartları */
-            '#tpDestek .dst-donem-cip{color:#9A6512; background:#FFF4DE;}',
-            '#tpDestek .dst-donem-cip svg{flex:none;}',
             '.dst-takvim-tik{stroke-dasharray:10; stroke-dashoffset:10; animation:dstTakvimTik 3s ease-in-out infinite;}',
             '@keyframes dstTakvimTik{0%,15%{stroke-dashoffset:10}40%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:10}}',
             '#tpDestek .dst-buyuk.dst-hediye{font-size:1.75rem; color:#1E8449;}',
@@ -1159,8 +1111,6 @@
             '.dst-yuksel{opacity:0; transform-box:fill-box; animation:dstYuksel 3.2s ease-in 2s infinite;}',
             '.dst-yuksel.y2{animation-delay:3.6s;}',
             '@keyframes dstYuksel{0%{transform:translateY(4px); opacity:0}20%{opacity:1}100%{transform:translateY(-16px); opacity:0}}',
-            '#tpDestek .dst-ben-sag{flex:1 1 300px; min-width:0; display:flex; flex-direction:column; gap:10px;}',
-            '#tpDestek .dst-ben-sag .dst-kutular{flex:0 0 auto;}',
             '#tpDestek .dst-durum{margin:0; font-size:.95rem; color:#4A4336; line-height:1.55;}',
             '#tpDestek .dst-durum b{color:#9A6512;}',
             '#tpDestek .dst-durum.tamam b{color:#1E8449;}',
@@ -1285,9 +1235,8 @@
             '.dst-y-bekleyen{margin:0 0 14px; padding:12px; border:1px solid #F3DDAF; border-radius:12px; background:#FFFBF3;}',
             '.dst-y-bekleyen > b{display:block; color:#9A6512; margin-bottom:9px;}',
             /* 24.10.2026: referans kodu, ortak hedefle açılanlar, hatırlatma */
-            '#tpDestek .dst-ref{margin-top:14px; padding:14px 16px; border:1.5px dashed #E8C98A; border-radius:16px; background:#FFFCF5;}',
+            '#tpDestek .dst-ref{margin:0; padding:2px; max-width:760px;}',
             '#tpDestek .dst-ref-bas{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}',
-            '#tpDestek .dst-ref-et{font-size:.74rem; font-weight:900; letter-spacing:.6px; color:#B7791F; margin-inline-end:4px;}',
             '#tpDestek .dst-ref code{font:900 1.15rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:2px; color:#1F2430;',
             '  background:#fff; border:1.5px solid #EADBC0; border-radius:10px; padding:7px 12px;}',
             '#tpDestek .dst-kucuk{border:0; background:#F3EEE4; color:#6B5B45; border-radius:9px; padding:7px 12px; font-weight:800; cursor:pointer; font-family:inherit;}',
@@ -1352,9 +1301,7 @@
             '@media (max-width:520px){#tpRozet .rz-svg{width:70px; height:70px;} #tpRozet .rz-kart{flex-basis:100%;}}',
             '@media (prefers-reduced-motion:reduce){#tpRozet .rz-kart{animation:none}}',
             /* DESTEK VERİNCE SINIRSIZ (27.10.2026) */
-            '#tpDestek .dst-sz{margin:4px 0 16px; padding:14px 16px; border-radius:16px; background:#FFFCF4; border:1px solid #F3E3C0;}',
-            '#tpDestek .dst-sz-bas{display:flex; align-items:center; gap:8px; margin-bottom:10px; color:#9A6512; font-weight:800;}',
-            '#tpDestek .dst-sz-bas svg{flex:none; width:20px; height:20px;}',
+            '#tpDestek .dst-sz{margin:14px 0 0;}',
             '#tpDestek .dst-sz ul{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:8px;}',
             '#tpDestek .dst-sz li{display:flex; align-items:center; gap:10px; min-width:0; padding:8px 10px; border-radius:12px; background:#fff; border:1px solid #F1E6CF;}',
             '#tpDestek .dst-sz li svg{flex:none; width:22px; height:22px; color:#C98A1B;}',
@@ -1387,13 +1334,6 @@
             '<path d="M25 27.5c1.2-1.6 3-2.1 4.6-1.4" stroke="#FFD9A0" stroke-width="2" fill="none" stroke-linecap="round"/>' +
             '</svg>';
     }
-    function okSvg() {
-        return '<svg viewBox="0 0 24 24" aria-hidden="true"><g class="dst-ok">' +
-            '<circle cx="12" cy="12" r="11" fill="#E8F6EF"/>' +
-            '<path d="M12 6v11M7.5 12.8 12 17.3l4.5-4.5" stroke="#1E8449" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
-            '</g></svg>';
-    }
-
     /* ORTAK HEDEF (22.10.2026; eski "bu ay biriken" gün grafiğinin yerine):
        bu döneme düşen bütün desteklerin dönemin giderine oranı — yalnız
        YÜZDE (tutar ve öğretmen sayısı yok). Altında dönemin zaman çizgisi
@@ -1488,18 +1428,6 @@
         }, 180);
     });
 
-    function halkaSvg(oran, etiket) {
-        var yuzde = Math.round(oran * 100);
-        var hedef = (100 - yuzde).toFixed(1);
-        return '<svg viewBox="0 0 44 44" aria-hidden="true">' +
-            '<circle cx="22" cy="22" r="18" fill="none" stroke="#EEF2F7" stroke-width="5"/>' +
-            (yuzde > 0 ? '<circle class="dst-halka" cx="22" cy="22" r="18" fill="none" stroke="#27AE60" stroke-width="5" stroke-linecap="round"' +
-            ' pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="--hedef:' + hedef + '" transform="rotate(-90 22 22)"/>' : '') +
-            '<text x="22" y="21" text-anchor="middle" font-size="9" font-weight="900" fill="#1F2430">%' + yuzde + '</text>' +
-            '<text x="22" y="30" text-anchor="middle" font-size="5" font-weight="800" fill="#8A94A3">' + esc(etiket || 'BU DÖNEM') + '</text>' +
-            '</svg>';
-    }
-
     /* ------------------------------------------------------------------
        ÖĞRETMEN PROFİLİ KARTI
        ------------------------------------------------------------------ */
@@ -1522,39 +1450,47 @@
     function uzunTarih(d) { return d ? d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : ''; }
 
     /* 22.10.2026: DÖNEMLİK SABİT PAY — «günlük tutar / biriken / kalan» yok.
-       Kartta: bu dönemin desteği (sabit), ortak hedef çubuğu (yalnız yüzde),
-       öğretmenin bu dönemki durumu (destekçi / kısmi / ilk ay), verdikleri. */
+       27.12.2026: KAPALI AKORDİYON, SADE KART — Geylani: "Öğretmen profilindeki beklenen destek kapalı akordiyon olsun ve
+       biraz sadeleştir, çok kalabalık geldi". Kart profildeki öbür bölümler gibi kapalı başlar; başlıkta durum çipi.
+       Açılınca: tutar, öğretmenin durumu, varsa 2. dönem notu ve iki tuş. Kalan her şey (nasıl işler, açılanlar, ortak
+       hedef, referans, ödemeler, destekçiler) altta kapalı satırlarda (altBolum). */
+    function kartBaslik(cip) {
+        return '<summary style="cursor:pointer; display:flex; align-items:center; gap:8px; color:#16A085; font-weight:700; font-size:1.15rem; list-style:none;">' +
+            '<span class="pg-ik" aria-hidden="true">' + kalpSvg('') + '</span><span>Beklenen Destek</span>' +
+            (cip ? '<span class="dst-ozet ' + cip[0] + '">' + esc(cip[1]) + '</span>' : '') +
+            '<span class="acc-chevron" style="margin-left:auto; color:#16A085; transition:transform 0.2s;">▸</span></summary>';
+    }
+    function kartGovde(ic) { return '<div class="dst-govde" style="margin-top:16px; text-align:left;">' + ic + '</div>'; }
+    var _dstAcik = {};                  /* açık bölümler ('kart' = kartın kendisi): profil yeniden çizilince kapanmasın */
+    function altBolum(ad, baslik, ek, ic) {
+        if (!ic) return '';
+        return '<details class="dst-alt" data-dst-b="' + ad + '"' + (_dstAcik[ad] ? ' open' : '') + '><summary><b>' + baslik + '</b>' +
+            (ek ? '<span>' + esc(ek) + '</span>' : '') + '</summary><div class="dst-alt-ic">' + ic + '</div></details>';
+    }
     function kartIcerik() {
         var v = _ben;
-        var bas = '<div class="dst-bas">' + kalpSvg('dst-ikon') +
-            '<div class="dst-baslik"><b>Beklenen Destek</b>' + rozetHtml(v) + '</div>';
-        if (!v) {
-            return { imza: 'yukleniyor', html: bas + '</div><p class="dst-yok">Yükleniyor…</p>' };
-        }
+        if (!v) return { imza: 'yukleniyor', html: kartBaslik() + kartGovde('<p class="dst-yok">Yükleniyor…</p>') };
         if (v.hata || !v.ozet) {
-            return { imza: 'hata', html: bas + '</div><p class="dst-yok">Destek bilgisi şu an alınamadı; biraz sonra yeniden denenecek.</p>' };
+            return { imza: 'hata', html: kartBaslik() + kartGovde('<p class="dst-yok">Destek bilgisi şu an alınamadı; biraz sonra yeniden denenecek.</p>') };
         }
         var oz = v.ozet;
         if (!oz.hazir) {
-            return { imza: 'hazirdegil', html: bas + '</div><p class="dst-yok">Bu dönemin payı belirleniyor; kısa süre içinde burada görünecek.</p>' };
+            return { imza: 'hazirdegil', html: kartBaslik() + kartGovde('<p class="dst-yok">Bu dönemin payı belirleniyor; kısa süre içinde burada görünecek.</p>') };
         }
         /* Öğretmen sayısı ve aylık gider kartta HİÇ yazmaz (19.10.2026: "kaç
            öğretmen olduğu görülmesin ... sayı belli olmasın"). */
         var h = benHesap(v), dn = h.donem;
-        bas += '<span class="dst-canli dst-donem-cip" title="Tutar dönem başında belirlenir, dönem boyunca değişmez">' +
-            takvimSvg() + esc(dn.yilAd + ' · ' + dn.ad) + '</span></div>';
         var bekleyen = (v.bildirimler || []).filter(function (x) { return x.durum === 'bekliyor'; });
         var imza = [h.kisi, h.pay, h.verilen, h.ileri, h.toplam, h.durum, dn.kod,
                     (oz.donem && oz.donem.yuzde), bekleyen.length, (v.bildirimler || []).length].join('|');
         var tsk = tesekkurSeridi(v);
         var kose = destekciKose(oz);
-        imza += '|' + tsk.imza + '|' + kose.imza + '|' + rozetYili(v);
+        imza += '|' + tsk.imza + '|' + kose.imza;
         /* 24.10.2026: referans ve ortak hedef içeriği değişince yeniden çizilsin */
         var refB = (v.belge && v.belge.referans) || {};
         imza += '|' + (refB.kod || '') + ':' + refSayi(refB, yilKodu(dn)) + ':' + h.refD + '|' +
             (oz.hedefIcerik || []).map(function (e) { return e.id + e.y + (e.acildi ? 'a' : ''); }).join(',');
 
-        var ayda = h.pay > 0 ? Math.round(h.pay / DONEM_AY) : 0;
         var tutar = '<div class="dst-tutar">' +
             '<span class="dst-et">Bu dönemin desteği</span>' +       /* 03.11.2026: «İsteğe bağlı» etiketi kalktı (2. dönem kilidi) */
             (h.refD === 'tam'
@@ -1562,52 +1498,34 @@
                 : (h.kisi > 0
                     ? '<span class="dst-buyuk"><span data-dst-say="' + h.kisi + '">' + sayi(h.kisi) + '</span><small>TL</small></span>'
                     : '<span class="dst-buyuk dst-hediye">İlk ayın bizden</span>')) +
-            '<span class="dst-sayi">' + esc(dn.aralik) + ' · ' +
-              (h.refD === 'tam' ? 'kodunla ' + REF_TAM + ' meslektaşın destek verdi · <b>bu öğretim yılı ödenmiş sayılıyor</b>'
-               : (h.refD === 'yarim' ? '<s>' + esc(tl(h.tamKisi)) + '</s> · <b>referansla yarı yarıya</b> · dönem boyunca değişmez'
-               : (h.kisi > 0 && h.kisi < h.pay ? 'dönemin ortasında katıldığın için kalan süreye göre'
-                                               : (h.kisi > 0 ? '<b>dönem boyunca değişmez</b>' : 'desteğin gelecek dönemden başlar')))) +
-              (ayda && h.kisi > 0 ? ' · ayda yaklaşık ' + esc(tl(h.refD === 'yarim' ? Math.ceil(ayda / 2 / 10) * 10 : ayda)) : '') + '</span>' +
-            /* 03.11.2026: «Destek isteğe bağlıdır…» notu kalktı (2. dönem kilidiyle çelişiyordu; «parça parça» cümlesi kartta tek) */
-            '<span class="dst-vurgu">' + okSvg() + '<span><b>Siteye katılan öğretmen arttıkça gelecek dönemin payı azalır.</b> ' +
-              'Meslektaşlarını davet ettikçe herkesin payı küçülür.</span></span>' +
-            '</div>';
-        /* 24.10.2026 öğretmen: "bu açıklamaya gerek yok" — «Her destek çubuğu biraz daha doldurur…» kalktı */
-        var grafik = '<div class="dst-grafik"><div class="dst-grafik-svg" data-dst-grafik></div>' + hedefListe(oz) + '</div>';
+            '<span class="dst-sayi">' + esc(dn.yilAd + ' · ' + dn.ad + ' (' + dn.aralik + ')') +
+              (h.refD === 'yarim' ? '<br><s>' + esc(tl(h.tamKisi)) + '</s> referansla yarı yarıya'
+                : (h.refD !== 'tam' && h.kisi > 0 && h.kisi < h.pay ? '<br>kalan süreye göre hesaplandı' : '')) + '</span></div>';
 
-        /* 23.10.2026 öğretmen: "bu açıklamada yapay zekadan bahsetme, daha çok yayımlama, geliştirme ve emekten bahset" */
-        var aciklama = '<p class="dst-aciklama">Kidef\'teki her materyal, oyun ve sınav, hazırlanmasından yayımlanmasına kadar ' +
-            '<b>yoğun bir öğretmen emeğinin</b> ürünü. Sitenin <b>yayın ve geliştirme giderleri</b> ile bu emek, ' +
-            'siteyi kullanan öğretmenler arasında paylaşılır. Katkın Kidef\'in büyümesini ve yeni içeriklerin hazırlanmasını sağlar.</p>';
-        /* DESTEĞİN KAZANDIRDIKLARI (03.11.2026) — yönetici: "profildeki ödeme bilgilendirme kısmında şu vurgu olsun,
-           derslerin öğretmen adına daha konforlu olması, öğrencilerin uzaktan sadece bi tıkla hangi etkinlik ve puanlı
-           oyunlardaki performansına bakılabileceği vs" */
         var ikK = function (d) {
             return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
         };
-        var kazanc = '<div class="dst-kazanc"><b class="dst-kazanc-bas">Desteğinle dersin kolaylaşır</b><ul>' +
-            '<li>' + ikK('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>') +
-              '<span><b>Daha konforlu dersler:</b> dijital kitap, tahtaya yansıtma, telefondan kumanda, hazır etkinlik ve oyunlar tek ekranda.</span></li>' +
-            '<li>' + ikK('<path d="M4 4v15.5h16"/><path d="M8 14.5l3.4-3.8 3 2.4L19.5 7"/>') +
-              '<span><b>Öğrencilerin uzaktan, tek tıkla:</b> hangi etkinliği yaptıklarını, puanlı oyunlarda nasıl olduklarını görürsün.</span></li>' +
-            '<li>' + ikK('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>') +
-              '<span><b>Hazırlık süren kısalır:</b> sınıf listesi, kura, defter, sınav ve soru hazırlama aynı yerde.</span></li>' +
-            '<li>' + ikK('<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/>') +
-              '<span><b>Verilerin bulutta:</b> hangi cihazdan girersen gir, kaldığın yerden devam edersin.</span></li>' +
-            '</ul></div>';
-
-        /* KISACA NASIL İŞLER (10.12.2026) — yönetici: "ilk ayın ücretsiz olduğunu ve bu bilgileri detaya girmeden özet halde
-           profildeki ücret kısımlarına ekleyelim". Her öğretmene aynı dört satır. */
-        var kisaca = rol() === 'teacher' ? '<div class="dst-kisaca"><b class="dst-kisaca-bas">Kısaca nasıl işler</b><ul>' +
-            '<li>' + ikK('<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9c2 0 5.5 1 5.5-1.5S13.5 5.5 12 9"/>') +
-              '<span><b>İlk ay ücretsiz:</b> kayıt olduğun günden itibaren 30 gün her şey açık.</span></li>' +
+        /* NASIL İŞLER: kuralların tek yeri (10.12.2026 «kısaca nasıl işler» satırları; tutar kuralı ve açıklama buraya katıldı) */
+        var kisaca = '<ul class="dst-liste">' +
+            (rol() === 'teacher' ? '<li>' + ikK('<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9c2 0 5.5 1 5.5-1.5S13.5 5.5 12 9"/>') +
+              '<span><b>İlk ay ücretsiz:</b> kayıt olduğun günden itibaren 30 gün her şey açık.</span></li>' : '') +
             '<li>' + ikK('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>') +
-              '<span><b>Sonra dönemlik sabit pay:</b> dönemin ortasında katıldıysan kalan süreye göre; bir kerede ya da parça parça.</span></li>' +
-            '<li>' + ikK('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') +
-              '<span><b>1. dönem desteği yoksa:</b> 2. dönemde yalnız MEB ders kitapları ve Pratik Sayfalar açık kalır. Aralık ve sonrasında katılanlar muaf.</span></li>' +
-            '<li>' + ikK('<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/>') +
-              '<span><b>Verilerin silinmez:</b> destek gelince her şey kaldığın yerden açılır.</span></li>' +
-            '</ul></div>' : '';
+              '<span><b>Dönemlik sabit pay:</b> 1 Eylül ve 1 Şubat\'ta belirlenir, dönem boyunca değişmez. Bir kerede ya da parça parça ' +
+              'gönderebilirsin; fazlası gelecek döneme sayılır.</span></li>' +
+            '<li>' + ikK('<circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0M19 8v6M16 11h6"/>') +
+              '<span><b>Katılan öğretmen arttıkça</b> gelecek dönemin payı azalır.</span></li>' +
+            (rol() === 'teacher' ? '<li>' + ikK('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') +
+              '<span><b>1. dönem desteği yoksa:</b> 2. dönemde yalnız MEB ders kitapları ve Pratik Sayfalar açık kalır; Kidef Arapça kitabı ve ' +
+              'defter dahil öbür hizmetler kapanır. Verilerin silinmez. Aralık ve sonrasında katılanlar muaf.</span></li>' : '') +
+            '<li>' + ikK('<path d="M12 20.5C6 16.4 3.5 12.6 5.4 9.6c1.6-2.5 4.9-2.3 6.6.3 1.7-2.6 5-2.8 6.6-.3 1.9 3-.6 6.8-6.6 10.9Z"/>') +
+              '<span><b>Desteğin nereye gider:</b> yayın ve geliştirme giderlerine, yeni içeriklerin hazırlanmasına.</span></li></ul>';
+        /* DESTEĞİN KAZANDIRDIKLARI (03.11.2026) — yönetici: "derslerin öğretmen adına daha konforlu olması, öğrencilerin
+           uzaktan sadece bi tıkla hangi etkinlik ve puanlı oyunlardaki performansına bakılabileceği" */
+        var kazanc = '<ul class="dst-liste">' +
+            '<li>' + ikK('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>') +
+              '<span><b>Daha konforlu dersler:</b> dijital kitap, tahta, kumanda, etkinlik ve oyunlar tek ekranda.</span></li>' +
+            '<li>' + ikK('<path d="M4 4v15.5h16"/><path d="M8 14.5l3.4-3.8 3 2.4L19.5 7"/>') +
+              '<span><b>Öğrencilerin tek tıkla:</b> etkinliklerini ve puanlı oyunlardaki durumlarını uzaktan görürsün.</span></li></ul>';
 
         /* kişisel durum — «borç / kalan» kelimesi yok */
         var dy;
@@ -1620,21 +1538,15 @@
             dy = '<b>Bu dönem ' + esc(tl(h.verilen)) + ' destek verdin, teşekkürler.</b> Dönemi tamamlamak istersen ' +
                  esc(tl(h.eksik)) + ' yeterli.';
         } else if (h.durum === 'ilkay') {
-            dy = '<b>İlk ayın bizden.</b> ' + esc(uzunTarih(h.ilkAyBitis)) + ' tarihine kadar destek beklenmiyor; siteyi rahatça tanı.' +
-                 (h.kisi > 0 ? ' Bu dönem için payın ' + esc(tl(h.kisi)) + '.' : ' Desteğin gelecek dönemden başlar.');
+            dy = '<b>İlk ayın bizden.</b> ' + esc(uzunTarih(h.ilkAyBitis)) + ' tarihine kadar destek beklenmiyor.' +
+                 (h.kisi > 0 ? '' : ' Desteğin gelecek dönemden başlar.');
         } else if (h.durum === 'disi') {
             dy = 'Desteğin gelecek dönemden başlar.';
         } else {
-            dy = 'Bu dönem için desteğini bekliyoruz.';      /* 03.11.2026: «bir kerede ya da parça parça» alttaki ipucunda zaten var */
+            dy = 'Bu dönem için desteğini bekliyoruz.';
         }
         if (bekleyen.length) dy += ' <span class="dst-bek">Onay bekleyen bildirimin var; onaylanınca buraya işlenir.</span>';
-        var kutular = h.toplam > 0
-            ? '<div class="dst-kutular">' +
-                '<div class="dst-k odenen"><b data-dst-say="' + h.verilen + '" data-dst-tl="1">' + esc(tl(h.verilen)) + '</b><span>Bu dönem verdiğin</span></div>' +
-                (h.ileri > 0 ? '<div class="dst-k"><b data-dst-say="' + h.ileri + '" data-dst-tl="1">' + esc(tl(h.ileri)) + '</b><span>Gelecek döneme</span></div>' : '') +
-                '<div class="dst-k"><b data-dst-say="' + h.toplam + '" data-dst-tl="1">' + esc(tl(h.toplam)) + '</b><span>Toplam desteğin</span></div>' +
-              '</div>'
-            : '';
+        if (h.toplam > h.verilen) dy += ' <span class="dst-top">Toplam desteğin: ' + esc(tl(h.toplam)) + '</span>';
         /* 2. DÖNEM NOTU (01.11.2026) — öğretmen: "destek vermeyen öğretmenlere site erişimlerinin 2. dönem sadece
            flipbooklara olacağını, defter dahil sitedeki diğer tüm hizmetlere ulaşamayacaklarını belirten küçük bi not
            olsun profillerinde". Yalnız öğretmende ve 1. dönemde (Eylül–Ocak); bu dönem için de gelecek dönem için de
@@ -1647,24 +1559,13 @@
         var dkK = rol() === 'teacher' ? donemKilidi(v, h) : null;
         var d2not = (rol() === 'teacher' && dn.no === 1 && h.kisi > 0 && h.refD !== 'tam' && h.durum !== 'tamam' && h.durum !== 'hazirlaniyor' &&
                      !(h.verilen > 0) && !(h.ileri > 0) && !aralikMuaf(v.belge, dn))      /* ARALIK MUAFİYETİ (10.12.2026) */
-            ? '<p class="dst-d2not" role="note">' + takvimSvg() + '<span><b>Not:</b> Ücretsiz kullanım 1. dönemin sonunda bitiyor. ' +
-              '1. dönem için destek vermezsen 2. dönemde (1 Şubat ' + dn.bit.getFullYear() + ' itibarıyla) yalnız <b>MEB ders kitaplarının flipbookları</b> ' +
-              've Pratik Sayfalar ücretsiz açık kalır; <b>Kidef Arapça kitabı ve defter dahil</b> sitedeki diğer bütün hizmetler kapanır. ' +
-              'Verilerin silinmez; destek verdiğinde kaldığın yerden devam edersin.</span></p>'
+            ? '<p class="dst-d2not" role="note">' + takvimSvg() + '<span>Destek vermezsen <b>1 Şubat ' + dn.bit.getFullYear() +
+              '</b> itibarıyla yalnız MEB ders kitapları ve Pratik Sayfalar açık kalır. Verilerin silinmez.</span></p>'
             : (dkK
               ? '<p class="dst-d2not dst-kilitli" role="note">' + kilitSvg() + '<span><b>Hesabın şu an yalnız MEB ders kitaplarına ve Pratik Sayfalar\'a açık.</b> ' +
-                '1. dönem için desteğin olmadığından 2. dönemde Kidef Arapça kitabı ve defter dahil diğer hizmetler kapalı. Sınıfların, listelerin ve defterin ' +
-                'bulutta duruyor; <b>hiçbiri silinmedi</b>. Destek verip ödemen onaylanınca her şey kaldığın yerden açılır.</span></p>'
+                'Destek verip ödemen onaylanınca her şey kaldığın yerden açılır; hiçbir verin silinmedi.</span></p>'
               : '');
-        var ben = '<div class="dst-ben">' + tsk.html +
-            '<div class="dst-ben-bas"><b>Senin durumun</b><span>' + esc(dn.yilAd + ' · ' + dn.ad + ' (' + dn.aralik + ')') + '</span></div>' +
-            '<div class="dst-ben-ic">' +
-              (h.kisi > 0 ? '<div class="dst-halka-k">' + halkaSvg(h.oran, 'BU DÖNEM') + '</div>' : '') +
-              '<div class="dst-ben-sag"><p class="dst-durum ' + h.durum + '">' + dy + '</p>' + kutular + '</div>' +
-            '</div>' + d2not +                                      /* 2. DÖNEM NOTU */
-            '<p class="dst-ipucu">Tutar her dönemin başında (1 Eylül ve 1 Şubat) bir kez belirlenir, dönem boyunca değişmez. ' +
-              'Bir kerede ya da parça parça gönderebilirsin; fazlası gelecek döneme sayılır.</p>' +
-            refBlok(v, h) +
+        var ben = tsk.html + '<div class="dst-ust">' + tutar + '<div class="dst-sag"><p class="dst-durum ' + h.durum + '">' + dy + '</p>' +
             '<div class="dst-tuslar">' +
               '<button type="button" class="dst-tus ana" onclick="KidefDestek.odemeAc()">' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C6 16.4 3.5 12.6 5.4 9.6c1.6-2.5 4.9-2.3 6.6.3 1.7-2.6 5-2.8 6.6-.3 1.9 3-.6 6.8-6.6 10.9Z"/></svg>' +
@@ -1672,17 +1573,32 @@
               '<button type="button" class="dst-tus ikinci" onclick="KidefDestek.oner()">' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0M19 8v6M16 11h6"/></svg>' +
                 'Meslektaşına öner</button>' +
-            '</div>';
-        var son = (v.bildirimler || []).slice(0, 4);
+            '</div></div></div>' + d2not;
+        var son = (v.bildirimler || []).slice(0, 4), odemeler = '';
         if (son.length) {
-            ben += '<div class="dst-bildirimler">' + son.map(function (b) {
+            odemeler = '<div class="dst-bildirimler">' + son.map(function (b) {
                 return '<div class="dst-b">' + durumCipi(b.durum) +
                     '<b>' + esc(tl(b.tutar)) + '</b><span>' + esc(secimYazi(b)) + '</span>' +
                     '<span style="margin-inline-start:auto; color:#A0927E;">' + esc(saatliYaz(b.tarih)) + '</span></div>';
             }).join('') + '</div>';
         }
-        ben += '</div>';
-        return { imza: imza + (d2not ? (dkK ? '|dk' : '|d2') : ''), html: bas + '<div class="dst-ust">' + tutar + grafik + '</div>' + aciklama + kisaca + kazanc + sinirsizBlok(h, dkK) + ben + kose.html };
+        var yuz = buDonemYuzde(oz);
+        var destekci = h.durum === 'tamam' || h.durum === 'kismi' || h.refD === 'tam';
+        var altlar = '<div class="dst-altlar">' +
+            altBolum('nasil', 'Nasıl işler?', '', kisaca) +
+            altBolum('acilan', destekci ? 'Desteğinle açık olanlar' : 'Destek verince açılanlar', '', kazanc + sinirsizBlok(h, dkK)) +
+            altBolum('hedef', 'Ortak hedef', yuz === null ? '' : '%' + yuz, '<div class="dst-grafik"><div class="dst-grafik-svg" data-dst-grafik></div>' + hedefListe(oz) + '</div>') +
+            altBolum('ref', 'Referans kodun', refB.kod ? refSayi(refB, yilKodu(dn)) + ' / ' + REF_TAM : '', refBlok(v, h)) +
+            altBolum('odeme', 'Ödeme bildirimlerin', '', odemeler) +
+            altBolum('kose', 'Destekçiler', '', kose.html) + '</div>';
+        /* başlıktaki durum çipi: kart kapalıyken görünen tek bilgi */
+        var cip = bekleyen.length ? ['bekle', 'Onay bekliyor']
+            : (dkK ? ['kilit', 'Bazı hizmetler kapalı']
+            : ((h.durum === 'tamam' || h.refD === 'tam') ? ['tamam', 'Bu dönem tamam']
+            : (h.durum === 'kismi' ? ['bekle', tl(h.verilen) + ' verdin']
+            : (h.durum === 'ilkay' ? ['ilkay', 'İlk ayın bizden']
+            : (h.kisi > 0 && h.durum !== 'disi' ? ['pay', tl(h.kisi)] : null)))));
+        return { imza: imza + (d2not ? (dkK ? '|dk' : '|d2') : ''), html: kartBaslik(cip) + kartGovde(ben + altlar) };
     }
 
     /* REFERANS bloğu (destek kartı): kod, Kopyala/Paylaş, 5 adım */
@@ -1702,7 +1618,7 @@
                 : 'Kodunla <b>' + n + '</b> meslektaşın destek verdi. ' + REF_YARIM + ' olunca bu öğretim yılı payın yarıya iner, ' +
                   REF_TAM + ' olunca ödenmiş sayılırsın.');
         return '<div class="dst-ref">' +
-            '<div class="dst-ref-bas"><span class="dst-ref-et">REFERANS KODUN</span><code>' + esc(r.kod) + '</code>' +
+            '<div class="dst-ref-bas"><code>' + esc(r.kod) + '</code>' +
               '<button type="button" class="dst-kucuk" data-dst-ref="kopyala" data-kod="' + esc(r.kod) + '">Kopyala</button>' +
               '<button type="button" class="dst-kucuk" data-dst-ref="paylas" data-kod="' + esc(r.kod) + '">Paylaş</button></div>' +
             '<div class="dst-ref-adim" role="img" aria-label="' + n + ' / ' + REF_TAM + '">' + adim + '</div>' +
@@ -1766,14 +1682,36 @@
         });
     }
 
+    function kartOynat(kart) {          /* sayaç, kart açıkken ve aynı içerik için bir kez oynar */
+        var imza = kart.getAttribute('data-imza') || '';
+        if (!kart.open || imza === _oynatilan || imza.indexOf('|') < 0) return;
+        _oynatilan = imza;
+        sayacOynat(kart);
+    }
     function kartCiz(kart) {
         var r = kartIcerik();
-        var yeni = r.imza !== _oynatilan;
-        kart.classList.toggle('dst-durgun', !yeni);
+        kart.classList.toggle('dst-durgun', r.imza === _oynatilan);
+        kart.setAttribute('data-imza', r.imza);
         kart.innerHTML = r.html;
         sinirsizTazele();
         grafikCiz(kart, false);
-        if (yeni && r.imza.indexOf('|') > 0) { sayacOynat(kart); _oynatilan = r.imza; }
+        kartOynat(kart);
+    }
+    function kartDegisti(e) {           /* toggle kabarcıklanmaz: kartta yakalama aşamasında dinlenir */
+        var kart = e.currentTarget, ad = e.target === kart ? 'kart' : (e.target.getAttribute('data-dst-b') || '');
+        if (!ad) return;
+        _dstAcik[ad] = e.target.open;
+        if (!e.target.open) return;
+        if (ad === 'kart') kartOynat(kart);
+        if (_dstAcik.hedef) grafikCiz(kart, false);        /* kapalıyken genişlik ölçülemez */
+    }
+    /* «Destek ver» yolları (şerit, kilit penceresi, #destek): kart açık gelsin */
+    function kartAcGoster() {
+        _dstAcik.kart = true;
+        var k = document.getElementById('tpDestek');
+        if (!k) return;                                     /* henüz çizilmediyse açık çizilir */
+        k.open = true;
+        if (k.scrollIntoView) k.scrollIntoView({ behavior: azHareket ? 'auto' : 'smooth', block: 'start' });
     }
 
     function profilKontrol() {
@@ -1794,9 +1732,12 @@
         stilKur();
         var kart = document.getElementById('tpDestek');
         if (!kart) {
-            kart = document.createElement('div');
+            kart = document.createElement('details');
             kart.id = 'tpDestek';
-            kart.className = 'glass-card';
+            kart.className = 'glass-card profile-accordion';
+            kart.setAttribute('style', 'margin-bottom:25px; border-bottom:4px solid #E3A02A;');
+            kart.open = !!_dstAcik.kart;
+            kart.addEventListener('toggle', kartDegisti, true);
             var donem = document.getElementById('tpDonem');
             if (donem && donem.parentNode === sec) sec.insertBefore(kart, donem.nextSibling);
             else sec.insertBefore(kart, sec.firstChild);
@@ -1937,18 +1878,16 @@
     function sinirsizBlok(h, dk) {          /* dk: 2. DÖNEM KİLİDİ (03.11.2026) */
         _szH = h;                                                    /* BULUT HİZMETLERİ (03.11.2026) */
         var destekci = h.durum === 'tamam' || h.durum === 'kismi' || h.refD === 'tam';
-        var bas = destekci ? 'Destekçi olarak sınırsız açık' : 'Destek verince sınırsız';
         var alt = destekci ? 'Desteğin için teşekkürler.'
             : (h.durum === 'ilkay'
                 ? 'İlk ayında araçlar sınırsız, sonra her birinde 5 deneme hakkın olur; kitap indirme ve canlı ders yalnız destekçilere.'
                 : 'Destek vermeden her aracı 5 kez deneyebilirsin; kitap indirme ve canlı ders yalnız destekçilere.');
         if (dk) alt = 'Hesabın şu an yalnız MEB ders kitaplarına ve Pratik Sayfalar\'a açık: bu kitaplarda kalemi 5 kez deneyebilirsin; öbür araçlar ve bulut hizmetleri desteğinle açılır.';
         else if (!destekci && h.donem && h.donem.no === 1 && h.kisi > 0) alt += ' Bulut hizmetleri 1. dönem açık; destek vermezsen 2. dönemde kapanır, verilerin silinmez.';
-        return '<div class="dst-sz" data-dst-sz><div class="dst-sz-bas"><svg ' + SZ_IK + '><path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1 6-5.2-2.9-5.2 2.9 1-6L3.4 9.3l6-.8z"/></svg>' +
-            '<span>' + esc(bas) + '</span></div><ul>' + SZ.map(function (x) {
+        return '<div class="dst-sz" data-dst-sz><ul>' + SZ.map(function (x) {
                 var d = szDurum(x);
                 return '<li data-oz="' + x.oz + '"' + (x.bulut ? ' data-bulut="1"' : '') + ' data-s="' + d.s + '" title="' + esc(d.t) + '"><svg ' + SZ_IK + '>' + x.ik + '</svg><b>' + esc(x.ad) + '</b><em>' + esc(d.y) + '</em></li>';
-            }).join('') + '</ul><p class="dst-sz-alt">' + esc(alt) + ' Destekçilerin profiline animasyonlu destekçi rozeti gelir; Destekçiler köşesinde ad yazılmaz.</p></div>';
+            }).join('') + '</ul><p class="dst-sz-alt">' + esc(alt) + '</p></div>';
     }
     function sinirsizTazele() {
         var kok = document.querySelector('#tpDestek [data-dst-sz]');
@@ -3560,8 +3499,7 @@
             if (durum('currentView') !== 'student-profile-section' && typeof window.toggleStudentProfile === 'function') window.toggleStudentProfile();
         } catch (x) { }
         setTimeout(function () {
-            var k = document.getElementById('tpDestek');
-            if (k && k.scrollIntoView) k.scrollIntoView({ behavior: azHareket ? 'auto' : 'smooth', block: 'start' });
+            kartAcGoster();
             benimVerim().then(function (v) { if (v && v.ozet && v.ozet.hazir && rol() === 'teacher') odemeAc(); }).catch(function () { });
         }, 600);
     }
