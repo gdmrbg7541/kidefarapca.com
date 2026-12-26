@@ -419,10 +419,19 @@
     '.ks-sira>span:nth-child(2){flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere}',
     '.ks-sira .ks-gk{width:38px;height:44px;background:none}',
     '.ks-sira .ks-gk:disabled{opacity:.3;cursor:default}',
-    '.ks-ac{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;padding:8px;border-radius:12px;background:#fff}.ks-ac:last-child{margin:0}.ks-b .ks-ac .ks-yer:not([aria-pressed=true]){background:var(--t)}',
-    '.ks-ac>b{flex:1 1 100%;min-width:0;line-height:1.2;overflow-wrap:anywhere}.ks-ac small{display:block;font-size:calc(11.5px*var(--ks-yz-ayar,1));font-weight:500;color:#53606E}',
-    '.ks-ac select{flex:1;min-width:0;height:44px;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:12px;padding:0 8px;font:inherit;font-size:max(16px,calc(16px*var(--ks-yz-ayar,1)));color:#0f2a43;background:#fff}',
-    '.ks-ac .ks-yer{flex:none}',
+    /* «SINIF AÇILINCA» (Geylani, 26.12.2026: "yazılar daha küçük ve detaylar çok olsun, overlay daha büyük olabilir"): bölüm açıkken pencere
+       genişler; her sınıf bir satır, sütunlar sekmelerin açılış sırasıdır. Dar ekranda sınıf adı üstte, sütunlar ikişer ikişer. */
+    '.ks-menu.genis{width:min(900px,calc(100vw - 16px))}.ks-menu.genis .ks-bg p{font-size:calc(12.5px*var(--ks-yz-ayar,1))}',
+    '.ks-ac{display:grid;grid-template-columns:minmax(96px,1fr) repeat(4,minmax(0,1.25fr));align-items:stretch;gap:5px;margin:0 0 5px;padding:5px;border-radius:12px;background:#fff;font-size:calc(12.5px*var(--ks-yz-ayar,1));line-height:1.25}.ks-ac:last-child{margin:0}',
+    '.ks-ac>b{align-self:center;min-width:0;padding:0 6px;font-size:calc(14px*var(--ks-yz-ayar,1));overflow-wrap:anywhere}.ks-ac small{display:block;font-size:calc(11px*var(--ks-yz-ayar,1));font-weight:500;color:#53606E}',
+    '.ks-ac.tum{background:none;box-shadow:inset 0 0 0 1.5px var(--r)}',
+    '.ks-b .ks-ac .ks-yer,.ks-ac .ks-hep{display:flex;align-items:center;gap:7px;min-height:44px;min-width:0;box-sizing:border-box;padding:4px 8px;border-radius:9px;font-size:calc(12.5px*var(--ks-yz-ayar,1))!important}',
+    '.ks-b .ks-ac .ks-yer:not([aria-pressed=true]){background:var(--t)}.ks-ac .ks-yer[aria-pressed=true] small{color:#fff}.ks-ac .ks-hep{box-shadow:inset 0 0 0 1.5px #cbd5e1;color:#46535F}.ks-ac span{min-width:0;overflow-wrap:anywhere}',
+    '.ks-ac .ks-yer::before{content:"";flex:none;width:14px;height:14px;box-sizing:border-box;border:1.5px solid #64748b;border-radius:4px;background:#fff}.ks-ac .ks-yer[aria-pressed=true]::before{border-color:#fff;background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 12 12%27%3E%3Cpath d=%27M2 6.4l2.6 2.6L10 3.4%27 fill=%27none%27 stroke=%27%231B5CB8%27 stroke-width=%272.2%27/%3E%3C/svg%3E") center/11px no-repeat}',
+    '.ks-ac .ks-yer[aria-pressed=true]~.ks-hep .ks-ond{display:none}',
+    '.ks-ac select{width:100%;min-width:0;min-height:44px;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:0 5px;font:inherit;color:#0f2a43;background:#fff;text-overflow:ellipsis}.ks-ac select:focus-visible{outline:3px solid #FFC107}',
+    '@supports (-webkit-touch-callout:none){.ks-ac select{font-size:16px}}',      /* iPhone küçük yazılı kutuya dokununca sayfayı büyütür */
+    '@media (max-width:700px){.ks-ac{grid-template-columns:1fr 1fr}.ks-ac>b{grid-column:1/-1;padding:2px 4px}.ks-ac>b small{display:inline;margin-inline-start:8px}}',
     '.ks-tut{flex:none;width:40px;height:44px;display:flex;align-items:center;justify-content:center;color:#64748b;cursor:grab;touch-action:none}',
     '.ks-sira.tasinir{background:#d5efe8;box-shadow:0 6px 18px rgba(15,42,67,.25)}',
     '.ks-yerler{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}',
@@ -902,23 +911,40 @@
           var ad = String((C[c] && C[c].name) || '').trim(), no = 0;
           try { no = window.llSinifSeviyeNo ? window.llSinifSeviyeNo(L, C[c]) : 0; } catch (e) { }
           no = no || +((/\d+/.exec(L.name || '') || /\d+/.exec(ad) || [0])[0]);
-          l.push({ k: s + '|' + c, no: no, kr: kr ? kr.ad : '', ad: /\d/.test(ad) || !L.name ? ad : L.name + ' ' + ad });
+          l.push({ k: s + '|' + c, no: no, kr: kr ? kr.ad : '', ad: /\d/.test(ad) || !L.name ? ad : L.name + ' ' + ad, say: ((C[c] || {}).students || []).length, d: (C[c] || {}).defter || {} });
         });
       });
       return l.sort(function (a, b) { return a.kr.localeCompare(b.kr, 'tr') || a.no - b.no || a.ad.localeCompare(b.ad, 'tr', { numeric: true }); });
     }
     function acilisHtml(a) {
-      return siniflar().map(function (x) {
+      var S = siniflar(), H = 0;                      /* H: bu haftanın numarası (hesap/sinifdefteri.js); tatilde ve tahtada 0 */
+      try { H = window.KidefSinifDefteri.buHafta() || 0; } catch (e) { }
+      return (S.length > 1 ? tumHtml(a, S) : '') + S.map(function (x) {
         var y = a[x.k] || {}, on = [], ob = [];
         KITAP.forEach(function (k) {
           var u = 'kitap/' + k[0] + '/index.html';
           (k[3] || parseInt(k[1], 10) === x.no ? on : ob).push('<option value="' + u + '"' + (y.b === u ? ' selected' : '') + '>' + kac([k[3] || k[1], k[2]].filter(Boolean).join(' · ')) + '</option>');
         });
-        return '<div class="ks-ac" data-c="' + kac(x.k) + '"><b dir="auto">' + kac(x.ad) + (x.kr ? '<small>' + kac(x.kr) + '</small>' : '') + '</b>' +
-          '<button type="button" class="ks-yer" data-km="ackazanim" aria-pressed="' + !!y.k + '" aria-label="' + kac(x.ad + ': ' + kd('ks.kazanim_d', 'Kazanım defteri')) + '">' + svg(SIM_KAZANIM) + '<span>' + kac(kd('ks.kazanim', 'Kazanım')) + '</span></button><select aria-label="' + kac(x.ad + ': ' + kd('ks.kitap', 'Kitap')) + '"><option value="">' + kac(kd('ks.kitapsiz', 'Kitap açılmasın')) + '</option>' + on.join('') +
+        var ks = H && x.d ? x.d[H] && x.d[H].c ? kd('ks.ac_yazildi', '{n}. hafta yazıldı') : kd('ks.ac_yazilmadi', '{n}. hafta yazılmadı') : kd('ks.ac_cikti', 'haftalık öğrenme çıktıları');
+        return '<div class="ks-ac" data-c="' + kac(x.k) + '"><b dir="auto">' + kac(x.ad) + '<small>' + kac((x.kr ? x.kr + ' · ' : '') + kd('ks.ac_ogr', '{n} öğrenci').replace('{n}', x.say)) + '</small></b>' +
+          hucre('ackazanim', y.k, SIM_KAZANIM, kd('ks.kazanim_d', 'Kazanım defteri'), ks.replace('{n}', H), x.ad) +
+          '<span class="ks-hep">' + svg(SIM_SINIF) + '<span>' + kac(kd('ks.ac_liste', 'Sınıf listesi')) + '<small>' + kac(kd('ks.ac_hep', 'hep açılır')) + '<span class="ks-ond">' + kac(kd('ks.ac_onde', ', önde')) + '</span></small></span></span>' +
+          '<select aria-label="' + kac(x.ad + ': ' + kd('ks.kitap', 'Kitap')) + '"><option value="">' + kac(kd('ks.kitapsiz', 'Kitap açılmasın')) + '</option>' + on.join('') +
           '<optgroup label="' + kac(kd('ks.obur_kitap', 'Öbür kitaplar')) + '">' + ob.join('') + '</optgroup></select>' +
-          '<button type="button" class="ks-yer" data-km="acdefter" aria-pressed="' + !!y.d + '" aria-label="' + kac(x.ad + ': ' + yerAd(YER[3])) + '">' + svg(YER[3][3]) + '<span>' + kac(yerAd(YER[3])) + '</span></button></div>';
+          hucre('acdefter', y.d, YER[3][3], yerAd(YER[3]), kd('ks.ac_defter', 'sınıfın yazı defteri'), x.ad) + '</div>';
       }).join('');
+    }
+    function hucre(km, a, sim, ad, alt, sinif) {
+      return '<button type="button" class="ks-yer" data-km="' + km + '" aria-pressed="' + !!a + '" aria-label="' + kac(sinif + ': ' + ad) + '">' + svg(sim) + '<span>' + kac(ad) + '<small>' + kac(alt) + '</small></span></button>';
+    }
+    /* sınıfın kendi kitabı: listede o düzeyin ilk kitabı */
+    function kendiKitabi(x) { var k = KITAP.filter(function (k) { return parseInt(k[1], 10) === x.no; })[0]; return k ? 'kitap/' + k[0] + '/index.html' : ''; }
+    function tumHtml(a, S) {
+      var hep = function (m) { return S.every(function (x) { return (a[x.k] || {})[m]; }); }, ad = kd('ks.ac_tum', 'Bütün sınıflar'), t = kd('ks.ac_tek', 'tek dokunuşla hepsi');
+      return '<div class="ks-ac tum"><b>' + kac(ad) + '<small>' + kac(kd('ks.ac_say', '{n} sınıf').replace('{n}', S.length)) + '</small></b>' + hucre('ackazanim', hep('k'), SIM_KAZANIM, kd('ks.kazanim_d', 'Kazanım defteri'), t, ad) +
+        '<span class="ks-hep">' + svg(SIM_SINIF) + '<span>' + kac(kd('ks.ac_liste', 'Sınıf listesi')) + '<small>' + kac(kd('ks.ac_hep', 'hep açılır')) + '</small></span></span>' +
+        '<select aria-label="' + kac(ad + ': ' + kd('ks.kitap', 'Kitap')) + '"><option value="">' + kac(kd('ks.ac_kitap', 'Kitapları seç…')) + '</option><option value="kendi">' + kac(kd('ks.ac_kendi', 'Her sınıfa kendi kitabı')) + '</option><option value="yok">' + kac(kd('ks.ac_yok', 'Hiçbirinde açılmasın')) + '</option></select>' +
+        hucre('acdefter', hep('d'), YER[3][3], yerAd(YER[3]), t, ad) + '</div>';
     }
     function menuAc() {
       if (menu) return;
@@ -939,7 +965,7 @@
             '<button type="submit">' + kac(kd('ks.kaydet', 'Kaydet')) + '</button></form>' +
           '<details class="ks-yeni"><summary>' + SIM.kareler + '<span></span>' + SIM.asagi + '</summary><div class="ks-yerler"></div></details>' +
           (kullanici() ? '' : '<p style="margin:10px 0 0">' + kac(kd('ks.girissiz', 'Giriş yapmadın: gruplar yalnız bu cihazda durur.')) + '</p>'), liste.length > 0)) +
-        (ogt && siniflar().length ? bolum('acilis', '#1B5CB8', '#E4EEFB', SIM.kapi, kd('ks.acilis', 'Sınıf açılınca'), '<p>' + kac(kd('ks.acilis_ac', 'Sınıfı açtığında seçtiklerin de açılır. Sıra: kazanım defteri, sınıf listesi, kitap, defter. Kazanım defteri seçiliyse önce o görünür.')) + '</p><div class="ks-acilis"></div>') : '') +
+        (ogt && siniflar().length ? bolum('acilis', '#1B5CB8', '#E4EEFB', SIM.kapi, kd('ks.acilis', 'Sınıf açılınca'), '<p>' + kac(kd('ks.acilis_ac', 'Bir sınıfa bastığında seçtiklerin de sekme olarak açılır. Sekmeler buradaki sırayla dizilir. Kazanım defteri seçiliyse önce o görünür, seçili değilse sınıf listesi.')) + '</p><div class="ks-acilis"></div>') : '') +
         (ogt ? bolum('sabit', '#6A3CC0', '#EEE8FB', SIM.igne, kd('ks.sabit', 'Sabit sekmeler'), '<p>' + kac(kd('ks.sabit_ac', 'Seçtiklerin çubukta simge olarak durur, site açılınca arkada hazır beklerler.')) + '</p><div class="ks-yerler ks-sabitler"></div>') +
           (B.duzen ? bolum('duzen', '#A84D08', '#FDEEDC', SIM.dizi, kd('ks.duzen', 'Ana sayfa düzeni'), '<p>' + kac(kd('ks.duzen_ac', 'Kategorileri tutup sürükle ya da oklarla taşı.')) + '</p><div class="ks-sirala"></div>' +
             '<button type="button" class="ks-satir" data-km="asil">' + SIM.yenile + kac(kd('ks.asil', 'Sitenin kendi sırasına dön')) + '</button>') : '') : '') +
@@ -957,6 +983,7 @@
       var hata = menu.querySelector('.ks-hata'), kb = menu.querySelector('[data-kb]');
       menu.addEventListener('toggle', function (e) {
         var b = e.target;
+        if (menu && b.getAttribute('data-b') === 'acilis') menu.classList.toggle('genis', b.open);
         if (!menu || !b.open || !b.classList.contains('ks-b')) return;
         [].forEach.call(menu.querySelectorAll('.ks-b[open]'), function (x) { if (x !== b) x.open = false; });
         b.scrollIntoView({ block: 'nearest' });
@@ -999,14 +1026,40 @@
       yeniCiz();
       var ak = menu.querySelector('.ks-acilis'), acBek = 0;
       function acilisCiz() { if (ak && !acBek && !ak.contains(document.activeElement)) ak.innerHTML = acilisHtml(GRUP.yerel().a); }
-      function acilisKaydet(d) {
+      function acilisKaydet(d, km) {
+        if (d.classList.contains('tum')) { acilisTum(km, d); return; }
         var k = d.getAttribute('data-c'), y = { b: d.querySelector('select').value, d: basili('acdefter'), k: basili('ackazanim') };
         function basili(m) { return d.querySelector('[data-km="' + m + '"]').getAttribute('aria-pressed') === 'true' ? 1 : 0; }
         if (hata) hata.textContent = '';
+        acilisYaz(function (a) { a[k] = y; }, function () {                       /* üstteki «Bütün sınıflar» satırı da güncel kalsın */
+          var a = GRUP.yerel().a, S = siniflar();
+          [['ackazanim', 'k'], ['acdefter', 'd']].forEach(function (m) {
+            var b = ak.querySelector('.tum [data-km="' + m[0] + '"]');
+            if (b) b.setAttribute('aria-pressed', S.every(function (x) { return !!(a[x.k] || {})[m[1]]; }));
+          });
+        });
+      }
+      function acilisYaz(f, bitti) {
         acBek++;
-        GRUP.degistir(function (v) { v.a[k] = y; return v; }).then(function () { acBek--; }, function () {
+        GRUP.degistir(function (v) { f(v.a); return v; }).then(function () { acBek--; if (bitti && ak.isConnected) bitti(); }, function () {
           acBek--; if (!ak.isConnected) return;
           ak.innerHTML = acilisHtml(GRUP.yerel().a); olmadi(); hata.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      /* bütün sınıflara birden: düğmenin yeni hâli ya da kitap seçimi */
+      function acilisTum(km, d) {
+        var S = siniflar(), m = km === 'ackazanim' ? 'k' : 'd', b = km && d.querySelector('[data-km="' + km + '"]'), ac = b && b.getAttribute('aria-pressed') === 'true' ? 1 : 0, s = d.querySelector('select').value;
+        if (!km && !s) return;
+        if (hata) hata.textContent = '';
+        acilisYaz(function (a) {
+          S.forEach(function (x) {
+            var y = a[x.k] = a[x.k] || { b: '', d: 0, k: 0 };
+            if (km) y[m] = ac; else y.b = s === 'kendi' ? kendiKitabi(x) || y.b : '';
+          });
+        }, function () {
+          var o = ak.contains(document.activeElement);
+          ak.innerHTML = acilisHtml(GRUP.yerel().a);
+          if (o) ak.querySelector('.tum ' + (km ? '[data-km="' + km + '"]' : 'select')).focus({ preventScroll: true });
         });
       }
       acilisCiz();
@@ -1097,7 +1150,7 @@
             return v;
           }).then(yerler, function () { olmadi(); yerler(); if (hata) hata.scrollIntoView({ block: 'nearest' }); });
         }
-        else if (is === 'acdefter' || is === 'ackazanim') { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); acilisKaydet(b.closest('.ks-ac')); }
+        else if (is === 'acdefter' || is === 'ackazanim') { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); acilisKaydet(b.closest('.ks-ac'), is); }
         else if (is === 'uygac' && g) { gAcik = gAcik === id ? '' : id; grupCiz(); }
         else if (is === 'uyg') {
           var x = { u: b.getAttribute('data-u'), ad: b.getAttribute('data-ad') }, koy = b.getAttribute('aria-pressed') !== 'true', kutu = b.closest('[data-g]'), gid = kutu && kutu.getAttribute('data-g');
