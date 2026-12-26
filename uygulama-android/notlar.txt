@@ -1,2 +1,2 @@
-Sitedeki değişiklikler uygulama açıkken kendiliğinden geliyor
-Giriş kutusu açılış canlandırmasını beklemeden açılıyor
+Kitapları ve etkinlikleri indirme, bu dönem destek veren öğretmenlere açıldı
+Desteğin onaylanınca uygulamayı yeniden açman yeter, indirme tuşları kendiliğinden gelir

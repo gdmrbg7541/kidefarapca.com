@@ -182,9 +182,15 @@ public class DepoTest {
         assertTrue("saat geri alınsa da", Hak.sureDoldu(g, g, g + 30 * gun));
         assertFalse("giriş yok", Hak.sureDoldu(0, g, 0));
         assertEquals(1, Hak.kalanGun(g, g + 29 * gun, 0));
-        assertTrue(Hak.indirebilir("admin"));
-        assertFalse(Hak.indirebilir("teacher"));
-        assertFalse(Hak.indirebilir(""));
+        assertTrue(Hak.indirebilir("admin", 0, g));
+        assertTrue("destek veren", Hak.indirebilir("teacher", g + gun, g));
+        assertFalse("destek yok", Hak.indirebilir("teacher", 0, g));
+        assertFalse("destek bitti", Hak.indirebilir("teacher", g, g + gun));
+        assertFalse(Hak.indirebilir("student", g + gun, g));
+        assertFalse(Hak.indirebilir("", g + gun, g));
+        assertEquals(1_800_000_000_000L, Hak.an("2027-01-15T08:00:00.250Z"));
+        assertEquals(1_800_000_000_000L, Hak.an("2027-01-15T08:00:00Z"));
+        assertEquals(0, Hak.an(""));
     }
     @Test public void hakYoksaYalnizSiteAcilir() throws IOException {
         d.esitle(Arrays.asList("site", "k5"), SESSIZ);

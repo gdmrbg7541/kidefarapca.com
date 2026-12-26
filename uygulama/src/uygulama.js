@@ -19,7 +19,7 @@ const PAKET = 'kidef-paket.json', ICERIK = 'kidef-icerik.zip';
 const dosyaAdi = (s) => String(s).replace(/[^\p{L}\p{N} ._-]+/gu, '-').replace(/[ .]+$/, '').trim().slice(0, 40) || 'Sinif';
 
 class Uygulama {
-  /* o: { hesap (yalnız deneme sürümünde), getir, kitaplik, depo: {oku, yaz}, makine, bilgisayarAdi, isletim, saat, kurulumKlasoru, haber } */
+  /* o: { hesap (deneme.js: yönetici ve öğretmen), getir, kitaplik, depo: {oku, yaz}, makine, bilgisayarAdi, isletim, saat, kurulumKlasoru, haber } */
   constructor(o) {
     Object.assign(this, { saat: Date.now, haber() { } }, o);
     this.hesap = this.hesap || new Hesap(this.getir);
@@ -36,6 +36,8 @@ class Uygulama {
     this.indirmeler = new Indirmeler(this.saat, () => this.haber());
     this.kilit = new Kilit({ oku: () => this.kayit, yaz: (d) => this._yaz(d), saat: this.saat });
   }
+  /* yönetici: kayıtları deneme yerindedir, «Burada dene» yalnız onda görünür */
+  get deneme() { return !!this.kayit.uid && !!this.hesap.yoneticiMi && this.hesap.yoneticiMi(this.kayit.uid); }
   get cihaz() { return crypto.createHash('sha256').update(this.kayit.rastgele + '|' + this.makine).digest('hex'); }
   _yaz(d) { Object.assign(this.kayit, d); this.depo.yaz(this.kayit); this.haber(); }
   durum() { return lisans.durum(this.kayit, this.saat()); }

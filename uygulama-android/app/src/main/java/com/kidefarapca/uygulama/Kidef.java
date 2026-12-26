@@ -70,14 +70,17 @@ public class Kidef extends Application {
     }
 
     /* ---------------- giriş ve hak ---------------- */
-    boolean kitapAcik() { return Hak.indirebilir(kayit.getString("rol", "")) && !Hak.sureDoldu(kayit.getLong("giris", 0), System.currentTimeMillis(), kayit.getLong("sonGorulen", 0)); }
+    boolean kitapAcik() {
+        long t = System.currentTimeMillis(), son = kayit.getLong("sonGorulen", 0);
+        return Hak.indirebilir(kayit.getString("rol", ""), kayit.getLong("hakBit", 0), Hak.simdi(t, son)) && !Hak.sureDoldu(kayit.getLong("giris", 0), t, son);
+    }
 
     /** Zaman ilerlesin; ay dolduysa giriş silinsin. → az önce dolduysa true */
     boolean saatIsle() {
         long t = Hak.simdi(System.currentTimeMillis(), kayit.getLong("sonGorulen", 0));
         kayit.edit().putLong("sonGorulen", t).apply();
         if (!Hak.sureDoldu(kayit.getLong("giris", 0), t, t)) return false;
-        kayit.edit().remove("uid").remove("rol").remove("giris").putBoolean("temizle", true).apply();
+        kayit.edit().remove("uid").remove("rol").remove("hakBit").remove("giris").putBoolean("temizle", true).apply();
         haber();
         return true;
     }
@@ -86,24 +89,32 @@ public class Kidef extends Application {
         if (!uid.matches("[A-Za-z0-9_-]{1,128}")) return;
         if (!uid.equals(kayit.getString("uid", ""))) {
             long t = System.currentTimeMillis();
-            kayit.edit().putString("uid", uid).remove("rol").putLong("giris", t).putLong("sonGorulen", t).apply();
+            kayit.edit().putString("uid", uid).remove("rol").remove("hakBit").putLong("giris", t).putLong("sonGorulen", t).apply();
         }
         ag.execute(() -> {
             try {
-                HttpURLConnection c = Depo.ac("https://firestore.googleapis.com/v1/projects/kidefarapca-98f9c/databases/(default)/documents/kullanicilar/" + uid + "?mask.fieldPaths=role");
-                c.setRequestProperty("Authorization", "Bearer " + jeton);
-                int kod = c.getResponseCode();
-                if (kod != 200) { Depo.bosalt(c); throw new IOException("Rol okunamadı: " + kod); }
-                JSONObject f = new JSONObject(new String(Depo.hepsi(c.getInputStream()), StandardCharsets.UTF_8)).optJSONObject("fields");
-                JSONObject r = f == null ? null : f.optJSONObject("role");
-                if (uid.equals(kayit.getString("uid", ""))) kayit.edit().putString("rol", r == null ? "" : r.optString("stringValue")).apply();
+                JSONObject r = alan(jeton, "kullanicilar/" + uid + "?mask.fieldPaths=role", "role");
+                if (r == null) throw new IOException("Rol okunamadı");
+                String rol = r.optString("stringValue");
+                /* hak kaydı yoksa destek yoktur; kurallar yayınlanmadıysa da okunamaz */
+                JSONObject h = "teacher".equals(rol) ? alan(jeton, "uygulamaHak/" + uid, "bit") : null;
+                if (uid.equals(kayit.getString("uid", ""))) kayit.edit().putString("rol", rol).putLong("hakBit", h == null ? 0 : Hak.an(h.optString("timestampValue"))).apply();
                 haber();
             } catch (IOException | JSONException e) { Log.w(TAG, "Oturum: " + e.getMessage()); }
         });
     }
+    /** Firestore belgesinin bir alanı; belge yoksa ya da okuma izni yoksa null, ağ ve sunucu hatasında IOException */
+    private static JSONObject alan(String jeton, String yol, String ad) throws IOException, JSONException {
+        HttpURLConnection c = Depo.ac("https://firestore.googleapis.com/v1/projects/kidefarapca-98f9c/databases/(default)/documents/" + yol);
+        c.setRequestProperty("Authorization", "Bearer " + jeton);
+        int kod = c.getResponseCode();
+        if (kod != 200) { Depo.bosalt(c); if (kod == 403 || kod == 404) return null; throw new IOException("Hesap okunamadı: " + kod); }
+        JSONObject f = new JSONObject(new String(Depo.hepsi(c.getInputStream()), StandardCharsets.UTF_8)).optJSONObject("fields");
+        return f == null ? null : f.optJSONObject(ad);
+    }
     void cikti() {
         if (!kayit.contains("uid") || BuildConfig.DEBUG && "deneme".equals(kayit.getString("uid", ""))) return;
-        kayit.edit().remove("uid").remove("rol").remove("giris").apply();
+        kayit.edit().remove("uid").remove("rol").remove("hakBit").remove("giris").apply();
         haber();
     }
 

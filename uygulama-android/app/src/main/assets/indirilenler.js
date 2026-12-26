@@ -85,7 +85,7 @@ function ciz(d) {
       if (onay === p.id) { not = 'Cihazdan silinsin mi?'; yazi = 'Evet, sil'; is = () => { onay = ''; A.yolla({ t: 'sil', ids: [p.id] }); }; }
       else { yazi = 'Sil'; is = () => { onay = p.id; ciz(son); setTimeout(() => { if (onay === p.id) { onay = ''; ciz(son); } }, 5000); }; }
     } else if (p.izin) { not = 'İndirilmedi'; yazi = mb(p.mb * 1e6); indirme = true; is = () => indir([p]); }
-    else not = d.girisli ? 'İndirme öğretmenlere yakında açılacak' : 'İndirmek için önce giriş yap';
+    else not = d.girisli ? 'Bu dönem destek veren öğretmenlere açık' : 'İndirmek için önce giriş yap';
     s.not.textContent = not; cubukYaz(s.cubuk, d, simdi); tusYaz(s.tus, yazi, is, ad, indirme);
   }
   for (const [no, g] of GRUP) {

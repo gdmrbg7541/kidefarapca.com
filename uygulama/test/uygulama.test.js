@@ -12,7 +12,6 @@ const { kitapSun } = require('../src/kitapsun');
 const { seviyeNo } = require('../src/siniflar');
 const A = require('../src/ayar');
 const { DenemeHesap } = require('../src/deneme');
-const { Hesap } = require('../src/hesap');
 const { Indirmeler } = require('../src/indirmeler');
 const { siteAynasi } = require('../src/siteayna');
 
@@ -338,27 +337,39 @@ test('deneme sürümü: kurallar yayınlanmadan çalışır, kayıtlar bilgisaya
   const s = new Sunucu(), kapali = async (url, o) => (/uygulama(Hak|Cihaz|Ayar)/.test(url + ((o && o.body) || '')) ? new Response('{"error":{"status":"PERMISSION_DENIED"}}', { status: 403 }) : s.getir(url, o));
   let sakli = null; const depo = { oku: () => sakli && JSON.parse(sakli), yaz: (x) => { sakli = JSON.stringify(x); } };
   s.kisiler.ali.role = 'admin';
-  const u = s.bilgisayar('ev'); u.deneme = true; u.hesap = new DenemeHesap(kapali, depo);
+  const u = s.bilgisayar('ev'); u.hesap = new DenemeHesap(kapali, depo);
   await u.gir('y-ali'); await u.anaYap(); await u.sifreKur('4821'); await u.kitapIndir(5);
   u.hesap = new DenemeHesap(kapali, depo); await u.tazele();
   assert.equal(u.durum(), 'acik'); assert.equal(u.ozet().sifreVar, true);
   const yer = await u.sinifPaketi(PAKET, klasor(), null, 1e11);
   const acikYazi = fs.readFileSync(path.join(yer, 'kidef-paket.json'), 'utf8');
   for (const x of ['ali', u.kayit.sifre.ozet, u.kayit.sifre.tuz]) assert.ok(!acikYazi.includes(x), 'pakette kimlik ve şifre özeti açık durmaz');
-  const tahta = (ad) => { let k = null; const t = s.bilgisayar(ad); t.deneme = true; t.hesap = new DenemeHesap(kapali, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
+  const tahta = (ad) => { let k = null; const t = s.bilgisayar(ad); t.hesap = new DenemeHesap(kapali, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
   const t1 = tahta('t1'); await t1.gir('y-ali'); await t1.paketKur(yer); await t1.tazele();
   assert.equal(t1.durum(), 'acik'); assert.equal(t1.siteGirisli(), false); t1.kilit.dene('4821'); assert.equal(t1.siteGirisli(), true);
   const t2 = tahta('t2'); await t2.gir('y-ali'); await assert.rejects(t2.paketKur(yer), /«t1» bilgisayarına kurulmuş/);
-  const t3 = tahta('t3'); await t3.gir('y-veli'); assert.equal(t3.durum(), 'site', 'yönetici olmayana yalnız site');
+  const t3 = tahta('t3'); await t3.gir('y-veli'); assert.equal(t3.durum(), 'hakYok', 'kurallar yayınlanmadan öğretmene yalnız site'); assert.equal(t3.siteGirisli(), true); assert.equal(t3.ozet().deneme, false);
   assert.deepEqual(s.cihazlar, {});
-  u.deneme = false; u.hesap = new Hesap(s.getir); await u.tazele();
-  assert.equal(u.durum(), 'rolYok'); await u.anaYap();
-  assert.equal(u.ozet().kitaplar.find((k) => k.no === 5).hazir, true);
+  u.hesap = new DenemeHesap(s.getir, depo); await u.tazele();
+  assert.equal(u.durum(), 'acik', 'kurallar yayınlanınca yöneticinin bilgisayarı kurulu kalır'); assert.equal(u.ozet().deneme, true);
+});
+
+test('destek veren öğretmen: hakkı ve kayıtları asıl koleksiyonlarda; destek yoksa ya da biterse yalnız site', async () => {
+  const s = new Sunucu(), kur = (ad) => { let k = null; const t = s.bilgisayar(ad); t.hesap = new DenemeHesap(s.getir, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
+  const u = kur('ev'); await u.gir('y-ali'); assert.equal(u.durum(), 'rolYok'); await u.anaOl(); await u.parcaKur(['k5'], true, 1e11);
+  assert.equal(u.durum(), 'acik'); assert.equal(u.ozet().deneme, false); assert.deepEqual(Object.keys(s.cihazlar), ['ali__ana']);
+  const u2 = kur('ev2'); await u2.gir('y-ali'); await assert.rejects(u2.anaYap(), /için kullanılmış/);
+  const yer = await u.sinifPaketi(PAKET, klasor(), null, 1e11), t = kur('t1'); assert.ok(s.cihazlar.ali__L1__a);
+  await t.gir('y-ali'); await t.paketKur(yer); assert.equal(s.cihazlar.ali__L1__a.cihazAd, 't1');
+  await u.cihazKaldir(PAKET); await t.kilitYokla(); assert.equal(t.girisli(), false);
+  assert.ok(!s.istekler.some((x) => x.includes('/global/')), 'öğretmen yönetici belgelerine bakmaz');
+  s.hak.ali = 0; await u.tazele(); assert.equal(u.durum(), 'hakYok'); assert.equal(u.siteGirisli(), true);
+  await assert.rejects(u.kitapIndir(6), /ana bilgisayar/);
 });
 
 test('deneme sürümü: sınıf kayıtları yöneticinin global belgelerinde, bilgisayardaki eski kayıt oraya taşınır', async () => {
   const s = new Sunucu(); s.kisiler.ali.role = 'admin'; s.kapali = true;
-  const kur = (ad, k) => { const t = s.bilgisayar(ad); t.deneme = true; t.hesap = new DenemeHesap(s.getir, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
+  const kur = (ad, k) => { const t = s.bilgisayar(ad); t.hesap = new DenemeHesap(s.getir, { oku: () => k, yaz: (x) => { k = x; } }); return t; };
   const u = kur('ev', { cihaz: { ali__L1__b: { uid: 'ali', tur: 'sinif', lId: 'L1', cId: 'b', cihaz: '', ad: '5-B' } }, sifre: {} });
   await u.gir('y-ali'); await u.anaYap();
   await u.siniflar(); assert.deepEqual(Object.keys(s.cihazlar), ['uygulamaCihaz~ali__L1__b'], 'ana bilgisayar kaydı bilgisayarda kalır');
