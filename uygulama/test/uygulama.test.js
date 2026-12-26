@@ -394,3 +394,21 @@ test('ilk sürümlerden kalan kayıtla ekran açılır, çıkıştan sonra da', 
   v.kayit.siteBiten = null; v.cikis();
   assert.equal(v.ozet().durum, 'girisYok');
 });
+
+/* Geylani, 26.12.2026: «her güncellemede önceden indirdiğim 5. sınıf klasörü neden bir daha iniyor» */
+test('yerleştirme yarıda kalırsa ya da kayıt kaybolursa inmiş dosya yeniden inmez', async () => {
+  const s = new Sunucu(), k = s.bilgisayar('ev').kitaplik, depo = 'meb5.sinif', inen = () => s.istekler.filter((x) => x.includes('raw.githubusercontent')).length;
+  const kaydet = k._kaydet;
+  k._kaydet = async () => { throw new Error('uygulama kapandı'); };
+  await assert.rejects(k.esitle(depo));
+  k._kaydet = kaydet;
+  const ilk = inen();
+  assert.equal(ilk, 3);
+  await k.esitle(depo);
+  assert.equal(inen(), ilk);
+  s.dosyalar['kitap/ses.mp3'] = 'yeni ses';
+  k.kayitlar.set(depo, null); fs.rmSync(k._kayitYolu(depo));
+  await k.esitle(depo);
+  assert.equal(inen(), ilk + 1);
+  assert.equal(fs.readFileSync(k.dosya(depo, 'kitap/ses.mp3'), 'utf8'), 'yeni ses');
+});
