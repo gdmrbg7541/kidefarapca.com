@@ -2805,7 +2805,14 @@
       kkSonYaz(o.s, [b[0], b[1]], rr);
       kkSilCizZamanla(o.s);
     }
-    function kkSilgiYaricap(e) { return e && e.pointerType === 'mouse' ? 14 : 24; }   /* ekranda piksel */
+    /* SİLGİ KALEM UCUNA GÖRE (26.12.2026) — Geylani: «silginin boyutu kalemin ucuna göre otomatik değişsin, flipbookta da aynı şekilde».
+       Çap (mm, sayfada): kalem 0,1 → 2,4 · 0,9 → 5,6 · 2 → 10; fosforlu 5-14. Defterdeki silgiW ile aynı. Uzaktan bakarken de
+       tutulabilsin diye ekranda en az 10 piksel, parmakta 20. */
+    function kkSilgiMm() { return kkKalTur() === 'f' ? 2 + 1.5 * KK.fmm : 2 + 4 * KK.mm; }
+    function kkSilgiYaricap(e, en) {                                 /* ekranda piksel; en: sayfanın ekrandaki eni */
+      if (!en) { var yz = kkYuz(kkGorunen()[0]); en = yz ? yz.getBoundingClientRect().width : 0; }
+      return Math.max(kkSilgiMm() * KK_MM * en / KK_EN, e && e.pointerType === 'touch' ? 20 : 10) / 2;
+    }
     function kkSilgiBasla(e) {
       KK.sil = { id: e.pointerId, son: null, once: {}, rp: kkSilgiYaricap(e) };
       KK.seritR = kkSeritKutu();

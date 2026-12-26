@@ -258,6 +258,13 @@
    okunur görür (defter.html?izle=1 → sistem/defterizle.js). Perdede «Öğrenciler: Görsün | Görmesin» ve «Öğrenci
    görünümü». Genel defter, Yazı Çalışması ve öğrencinin kendi defteri gönderilmez. Başka cihazın gönderdiği defterin
    üstüne sormadan yazılmaz. Ayrıntı: aşağıda «SINIF DEFTERİ BULUTTA».
+   DEFTER v30 (26.12.2026, Geylani: "defterde de silgiye dokunduğu yeri sil özelliği ekleyelim,
+   ayrıca silginin boyutu kalemin ucuna göre otomatik değişsin", "defterde kaleme ilk basışta
+   boyut çıkmasın ikinci basışta çıksın"):
+   · Seçili silgiye ikinci basışta flipbooktaki gibi iki seçenek: «Dokunduğu yeri sil»
+     (öntanımlı) · «Dokunduğu çizgiyi sil»; altında «Tüm sayfayı sil». Seçim cihazda kalır (T.silme).
+   · Silginin çapı kalem kalınlığından (silgiW): kayıtta 'we' eki; eski çizgilerde SILGI_W.
+   · Kalınlık penceresi yalnız zaten seçili olan kaleme basınca açılır.
    ARAÇLAR: 5 renk kalem · hat kalemi · silgi · kalınlık (0,1-2 mm) · çizgi sayısı
    (2·3·4·5·7) / güzel yazı · geri al, yinele, temizle · sayfalar (ekle,
    kaldır, ileri / geri, kaydırma çubuğu, dikey / yatay) · PDF · tam ekran.
@@ -322,7 +329,7 @@
     var MM = 1000 / 210;                       /* 1 mm kaç birim (A4 eni 210 mm) */
     var KAL_MM = { y: [0.1, 2], h: [2, 5] };   /* yuvarlak uç · hat kalemi */
     var KAL_ESKI = { i: 0.5, o: 0.9, k: 1.7, I: 2.1, O: 3.4, K: 5 };   /* eski düğme seçimi → mm */
-    var SILGI_W = 28;
+    var SILGI_W = 28;                          /* v30'dan önceki silgi çizgilerinin eni (kayıtta en yoksa) */
     /* YATAY ÇİZGİLER — seçenekler 2'den 15'e her sayı (26.12.2026, öğretmen:
        "satır sayısı en fazla yediydi, onu 15 kadar arttıralım", "ekranda görünen
        anlamında"; önce 2·3·4·5·7), yeni defter 5 çizgiyle açılır. Sayı bir ekran
@@ -563,11 +570,18 @@
     /* v29: çizginin kendi kalınlığı. o: tuvalin ölçeği (piksel / birim) — 0,1 mm gibi çok ince
        çizgi ekranda silikleşmesin: bir pikselden ince çizilmez (küçük resimde en çok 1,2 birim) */
     function cizgiW(c, o) {
-        if (c.s) return SILGI_W;
+        if (c.s) return c.w || SILGI_W;
         if (!c.w) return kalinlikW(c.k);
         return o > 0 ? Math.max(c.w, Math.min(1 / o, 1.2)) : c.w;
     }
     function kalMm() { return T.uc === 'h' ? T.hmm : T.mm; }
+    /* v30: silginin çapı (birim) kalem ucundan: 0,1 mm → 2,4 mm · 0,9 mm → 5,6 mm · 2 mm → 10 mm; hat
+       kaleminde 7-14,5 mm. Flipbooktaki kkSilgiMm ile aynı. Uzaktan bakarken de tutulabilsin diye
+       ekranda en az 10 piksel, parmakta 20. */
+    function silgiW(tur) {
+        var mm = T.uc === 'h' ? 2 + 2.5 * T.hmm : 2 + 4 * T.mm;
+        return Math.round(Math.min(100, Math.max(mm * MM, (tur === 'touch' ? 20 : 10) / (UI.cssOlcek || 1))) * 10) / 10;
+    }
     function kalOturt(uc, v, yedek) {
         var a = KAL_MM[uc]; v = +v;
         if (!(v > 0)) v = yedek;
@@ -859,7 +873,12 @@
     function ince32(v) { return Math.round(v * 32) / 32; }
     function ekKodla(c) {
         var s = '';
-        if (c.w && !c.s) {
+        if (c.s) {                                                    /* v30: silginin eni, 0,1 birim */
+            if (!c.w) return s;
+            var e = Math.max(1, Math.min(1023, Math.round(c.w * 10)));
+            return ' we' + String.fromCharCode(95 + (e >> 5), 95 + (e & 31));
+        }
+        if (c.w) {
             var q = Math.max(1, Math.min(1023, Math.round(c.w / 0.03)));
             s += ' wk' + String.fromCharCode(95 + (q >> 5), 95 + (q & 31));
         }
@@ -875,9 +894,14 @@
         }
         return s;
     }
-    function ekCoz(c, t) {                                            /* t: 'wa…' · 'wk…' · 'wh…' · 'wi…' */
-        if (!c || c.s) return;
+    function ekCoz(c, t) {                                            /* t: 'wa…' · 'wk…' · 'wh…' · 'wi…' · silgide 'we…' */
+        if (!c) return;
         var tur = t.charAt(1), i, q;
+        if (c.s) {
+            q = ((t.charCodeAt(2) - 95) << 5) + (t.charCodeAt(3) - 95);
+            if (tur === 'e' && t.length === 4 && q > 0 && q < 1024) c.w = q / 10;
+            return;
+        }
         if (tur === 'a') { genislikEkle(c, t); return; }
         if (tur === 'k') {
             q = ((t.charCodeAt(2) - 95) << 5) + (t.charCodeAt(3) - 95);
@@ -1537,7 +1561,17 @@
             '.ys-silsor button{border:0; background:#C0392B; color:#fff; border-radius:10px; padding:11px 16px; font-family:inherit;',
             '  font-weight:800; font-size:.95rem; display:flex; align-items:center; gap:8px; cursor:pointer; white-space:nowrap;}',
             '.ys-silsor button:hover{background:#A93226;}',
-            '.ys-silsor svg{width:20px; height:20px;}',
+            '.ys-silsor svg{width:20px; height:20px; flex:none;}',
+            /* v30: silgi seçenekleri */
+            '.ys-silsor.secenek{width:282px; max-width:calc(100% - 16px); box-sizing:border-box; display:flex; flex-direction:column; gap:4px;}',
+            '.ys-silsor .ys-sm{background:transparent; color:#2C3E50; text-align:start; padding:9px 11px;}',
+            '.ys-silsor .ys-sm:hover{background:#F1F5F9;}',
+            '.ys-silsor .ys-sm svg{width:24px; height:24px;}',
+            '.ys-silsor .ys-sm span{display:flex; flex-direction:column; line-height:1.25;}',
+            '.ys-silsor .ys-sm small{font-size:.78rem; font-weight:600; color:#6B7685; margin-top:2px;}',
+            '.ys-silsor .ys-sm[aria-checked="true"]{background:#E7F6F1; color:#0E7A62;}',
+            '.ys-silsor .ys-sm[aria-checked="true"] small{color:#3E8F7B;}',
+            '.ys-silsor.secenek [data-is="tumSil"]{justify-content:center; margin-top:3px;}',
             '.ys-sahne{position:relative; flex:1 1 auto; display:flex; align-items:center; justify-content:center; padding:0; min-height:0;}',
             '.ys-kagit{position:relative; background:#fff;}',
             '.ys-kagit canvas{position:absolute; inset:0; width:100%; height:100%;}',
@@ -1704,6 +1738,8 @@
        ------------------------------------------------------------------ */
     var IK = {
         kalem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 4.8l4 4L8.4 19.6 3.6 20.4l.8-4.8z"/><path d="M13.6 6.4l4 4"/></svg>',
+        silYer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h5.2M15.8 12H21"/><circle cx="12" cy="12" r="3.4"/></svg>',
+        silCizgi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 15.5c2.6-5.4 5.4-5.4 8 0s5.4 5.4 8 0"/><path d="M18.5 4.5l-4 4M14.5 4.5l4 4"/></svg>',
         silgi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 20.4h11.6"/><path d="M5.2 15.4 14.8 5.8a2 2 0 0 1 2.8 0l2.6 2.6a2 2 0 0 1 0 2.8L12 19.4H8.8l-3.6-3.6a.3.3 0 0 1 0-.4z"/><path d="M9.6 11l5.2 5.2"/></svg>',
         geri: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
         ileri: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
@@ -1769,6 +1805,7 @@
         T = { arac: 'kalem', renk: KALEM_SIRA.indexOf(t.renk) >= 0 ? t.renk : 1, kal: t.kal || 'o', mod: t.mod || 'c',
               ky: t.kyer === 'sag' ? 'sag' : 'ust',                                /* kalemlerin yeri: öntanımlı üstte (v21; eski «ky» okunmaz) */
               cizgi: tercihCizgi(t.cizgi), yon: 'd', uc: t.uc === 'h' ? 'h' : 'y',
+              silme: t.silme === 'c' ? 'c' : 'y',                                  /* v30: silgi dokunduğu yeri / çizgiyi siler */
               sayi: CIZGI_SECENEK.indexOf(+t.sayi) >= 0 ? +t.sayi : null };      /* güzel yazıdan dönünce gelen çizgi sayısı */
         T.mm = kalOturt('y', t.mm, KAL_ESKI[t.kal] || KAL_ESKI.o);                          /* v29: kalınlık (mm); eski düğme seçiminden */
         T.hmm = kalOturt('h', t.hmm, KAL_ESKI[String(t.kal || 'o').toUpperCase()] || KAL_ESKI.O);
@@ -2129,7 +2166,7 @@
         document.removeEventListener('visibilitychange', gorunurlukDegisti);
         var kucuktu = UI && UI.kucuk;
         if (UI && UI.anim) cancelAnimationFrame(UI.anim);
-        _cz = null; _kay = null; _dok = {}; _ray = null;
+        _cz = null; _cs = null; _kay = null; _dok = {}; _ray = null;
         if (_rb) clearTimeout(_rb.z);
         if (RA) { clearTimeout(RA.z); hyDurdur(RA.a); }
         _rb = null; RA = null; _raSol = null; _raTok++;          /* v24 */
@@ -2268,7 +2305,6 @@
     }
     function olcekKoy() {
         UI.olcek = UI.cssOlcek * UI.dpr;
-        UI.iz.style.width = UI.iz.style.height = (SILGI_W * UI.cssOlcek) + 'px';
     }
     /* YAKINLAŞMA (v27): UI.yak kat (1 = sayfanın bütün eni … YAK_EN_COK). Pencerenin
        solu UI.cx (birim). Tuvalin boyu değişmez, yalnız ölçek değişir: yazı her
@@ -2569,6 +2605,9 @@
         var r = UI.kagit.getBoundingClientRect();
         UI.iz.style.left = (e.clientX - r.left) + 'px';
         UI.iz.style.top = (e.clientY - r.top) + 'px';
+        /* v30: çapı kalem ucuna göre; silerken o hareketin çapı değişmez */
+        var w = _cs ? _cs.c.w : (_cz && _cz.c.s ? _cz.c.w : silgiW(e.pointerType));
+        UI.iz.style.width = UI.iz.style.height = (w * UI.cssOlcek).toFixed(1) + 'px';
     }
     function kalemBas(e) {
         silSorKapat();
@@ -2592,6 +2631,7 @@
                 while (ek-- > 0 && D.sayfalar.length > 1 && bosMu(D.sayfalar.slice(-1))) D.sayfalar.pop();   /* v27: ilk parmağın açtığı boş sayfa da */
                 sayfaCiz();
             }
+            if (_cs) cizgiSilBitir(false);                       /* v30: ikinci parmak: silinen çizgiler geri gelir */
             if (_rb) { clearTimeout(_rb.z); _rb = null; }        /* v24: bekleyen rehber dokunuşu da */
             var o0 = e.pointerType === 'touch' ? dokunOrt() : [e.clientX, e.clientY];
             /* v24: kalem kullanılırken parmakla rehber harfe TEK dokunuş da yazılışı açar */
@@ -2606,19 +2646,98 @@
         var p = nokta(e);
         if (dikeyMi() && p[1] < 0) return;                  /* 1. sayfanın üstündeki gri pay */
         /* hangi sayfa? kâğıdın ötesine yazılırsa (yatayda solda, dikeyde altta) kâğıt o kadar uzar */
+        /* kalemin silgi ucu (button 5 / buttons 32) da siler */
+        var silgiMi = T.arac === 'silgi' || (e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32)));
         var j = sayfaNo(p), eklenen = Math.max(0, j + 1 - D.sayfalar.length);
+        if (silgiMi && T.silme === 'c') {                    /* v30: dokunduğu çizgiyi sil */
+            if (_cs || eklenen) return;
+            cizgiSilBasla(e, j, p);
+            if (T.arac === 'silgi') { izKonum(e); UI.iz.classList.add('gor'); }
+            return;
+        }
         if (eklenen) {
             while (j >= D.sayfalar.length) D.sayfalar.push(yeniSayfa('c'));
             D.kirli = true;
         }
-        /* kalemin silgi ucu (button 5 / buttons 32) da siler */
-        var silgiMi = T.arac === 'silgi' || (e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32)));
         /* v24: koyu rehber harfe basınca çizgi hemen başlamaz: kalkarsa o harfin
            yazılışı yerinde oynar, sürüklenir ya da basılı kalırsa yazı olur */
         if (!silgiMi && rehberBekle(e, j, p)) return;
         kalemBaslat(e.pointerId, j, p, silgiMi, e);
         _cz.ek = eklenen;
         if (T.arac === 'silgi') { izKonum(e); UI.iz.classList.add('gor'); }
+    }
+    /* DOKUNDUĞU ÇİZGİYİ SİL (v30): silginin değdiği çizgi bütünüyle kalkar. Yer silgisiyle silinmiş
+       (görünmeyen) kısma değmek saymaz. Bir hareketin sildikleri tek geri al adımıdır; hiç çizgi
+       silinmediyse silginin değdiği silik yazı silinir (silgiSilik). */
+    var _cs = null;
+    function cizgiSilBasla(e, j, p) {
+        var kay = yerelKay(j), x = p[0] + kay[0], y = p[1] + kay[1];
+        yFark();
+        _cs = { id: e.pointerId, j: j, kay: kay, onceki: D.sayfalar[j].cizimler, sildi: false,
+                c: { r: 0, k: 'o', s: 1, w: silgiW(e.pointerType), p: [x, y] } };
+        cizgiSilAdim(x, y, x, y);
+    }
+    function cizgiSilOynat(e) {
+        var L = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+        (L.length ? L : [e]).forEach(function (ev) {
+            var q = nokta(ev), p = _cs.c.p, n = p.length, x = q[0] + _cs.kay[0], y = q[1] + _cs.kay[1];
+            if (x === p[n - 2] && y === p[n - 1]) return;
+            p.push(x, y);
+            cizgiSilAdim(p[n - 2], p[n - 1], x, y);
+        });
+    }
+    function cizgiSilAdim(ax, ay, bx, by) {
+        var sy = D.sayfalar[_cs.j], L = sy && sy.cizimler, r = _cs.c.w / 2;
+        if (!L || !L.length) return;
+        var kalan = L.filter(function (c, i) { return c.s || !cizgiDegdi(L, i, ax, ay, bx, by, r); });
+        if (kalan.length === L.length) return;
+        if (!kalan.some(function (c) { return !c.s; })) kalan = [];      /* yalnız silgi izi kaldı */
+        sy.cizimler = kalan;
+        _cs.sildi = true; D.kirli = true;
+        sayfaCiz();
+    }
+    function parcaUzak(x, y, ax, ay, bx, by) {
+        var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, t = L2 ? ((x - ax) * dx + (y - ay) * dy) / L2 : 0;
+        t = t < 0 ? 0 : (t > 1 ? 1 : t);
+        dx = ax + t * dx - x; dy = ay + t * dy - y;
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+    function cizgiDegdi(L, i, ax, ay, bx, by, r) {
+        var c = L[i], p = c.p, n = p.length / 2, w = cizgiW(c, UI.olcek), s = Math.max(r, w / 2), adim = Math.max(0.5, r / 4);
+        var x0 = Math.min(ax, bx) - s, x1 = Math.max(ax, bx) + s, y0 = Math.min(ay, by) - s, y1 = Math.max(ay, by) + s;
+        var degdi = function (x, y) {
+            return x >= x0 && x <= x1 && y >= y0 && y <= y1 && parcaUzak(x, y, ax, ay, bx, by) <= s && !silinmisMi(L, i, x, y);
+        };
+        if (degdi(p[0], p[1])) return true;
+        for (var k = 1; k < n; k++) {
+            var px = p[2 * k - 2], py = p[2 * k - 1], x = p[2 * k], y = p[2 * k + 1];
+            if (Math.max(px, x) < x0 || Math.min(px, x) > x1 || Math.max(py, y) < y0 || Math.min(py, y) > y1) continue;
+            var m = Math.min(2000, Math.max(1, Math.ceil(Math.max(Math.abs(x - px), Math.abs(y - py)) / adim)));
+            for (var t = 1; t <= m; t++) if (degdi(px + (x - px) * t / m, py + (y - py) * t / m)) return true;
+        }
+        return false;
+    }
+    /* i. çizginin (x, y) noktasını sonradan geçen bir yer silgisi sildi mi? */
+    function silinmisMi(L, i, x, y) {
+        for (var k = i + 1; k < L.length; k++) {
+            var z = L[k];
+            if (!z.s) continue;
+            var p = z.p, ic = cizgiW(z) / 2 + 0.6;                    /* 0,6: kayıttaki yuvarlama */
+            if (p.length < 4 && parcaUzak(x, y, p[0], p[1], p[0], p[1]) <= ic) return true;
+            for (var q = 2; q + 1 < p.length; q += 2) if (parcaUzak(x, y, p[q - 2], p[q - 1], p[q], p[q + 1]) <= ic) return true;
+        }
+        return false;
+    }
+    function cizgiSilBitir(tamam) {
+        var S = _cs, sy = S && D && D.sayfalar[S.j];
+        _cs = null;
+        if (!sy) return;
+        if (!tamam) { if (S.sildi) { sy.cizimler = S.onceki; sayfaCiz(); ySayfaGonder(S.j); } return; }
+        if (!S.sildi) { silgiSilik(S.j, S.c); return; }
+        D.geri.push({ t: 'cizgiSil', j: S.j, onceki: S.onceki, sonra: sy.cizimler.slice() });
+        D.ileri = [];
+        ySayfaGonder(S.j);
+        aracGuncelle();
     }
     function kalemBaslat(id, j, p, silgiMi, ev) {
         var kay = yerelKay(j), of = sayfaOfset(j);
@@ -2630,7 +2749,8 @@
                 /* v26 DOĞAL KALEM: süzgeç (silgi süzülmez), olağan hız, bastırma, noktalar arası en az (birim) */
                 tur: tur, f: dkSuzgec(silgiMi ? '' : tur), hiz0: dkHiz0(tur), baski: false, fk: null, hizlar: [],
                 adim: Math.max(0.05, (DK_ADIM[tur] || 0.5) / (UI.cssOlcek || 1)) };
-        if (!silgiMi) _cz.c.w = Math.round(Math.round(w / 0.03) * 3) / 100;      /* v29: kayıttaki adım */
+        if (silgiMi) _cz.c.w = silgiW(tur);                                       /* v30 */
+        else _cz.c.w = Math.round(Math.round(w / 0.03) * 3) / 100;      /* v29: kayıttaki adım */
         if (ev) _cz.f.ekle(ev.clientX, ev.clientY, ev.timeStamp || 0);
         if (!silgiMi && !hatMi(kal)) _cz.c.b = [dkBaskili(ev) ? dkOran(_cz, ev) : (_cz.fk = 0.9)];
         var ctx = UI.ust.getContext('2d');
@@ -2664,6 +2784,7 @@
             if (Math.abs(e.clientX - _rb.x) + Math.abs(e.clientY - _rb.y) < 9) return;
             rehberYaz();                                         /* sürükleniyor: yazı başlar */
         }
+        if (_cs && e.pointerId === _cs.id) { e.preventDefault(); cizgiSilOynat(e); return; }      /* v30 */
         if (!_cz || e.pointerId !== _cz.id) return;
         e.preventDefault();
         var olaylar = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e];
@@ -2752,6 +2873,7 @@
             if (e && e.type !== 'pointercancel') rehberOynat(rb.j, rb.s, true);
             return;
         }
+        if (_cs && (!e || e.pointerId === _cs.id)) { cizgiSilBitir(true); return; }      /* v30 */
         if (!_cz || (e && e.pointerId !== _cz.id)) return;
         var cz = _cz, c = cz.c, j = cz.j;
         _cz = null;
@@ -2788,6 +2910,7 @@
         if (!sy) return;
         if (a.t === 'ekle') { D.ileri.push({ t: 'ekle', j: a.j, c: sy.cizimler.pop() }); }
         else if (a.t === 'silik' || a.t === 'silikSil') { silikGeri(a, sy); return; }
+        else if (a.t === 'cizgiSil') { D.ileri.push(a); sy.cizimler = a.onceki.slice(); D.kirli = true; sayfaCiz(); ySayfaGonder(a.j); return; }      /* v30 */
         else if (a.t === 'temizle') { D.ileri.push({ t: 'temizle', j: a.j, onceki: a.onceki }); sy.cizimler = a.onceki.slice(); }
         D.kirli = true; sayfaCiz();
         yIslem('g', a.j);
@@ -2800,6 +2923,7 @@
         if (!sy) return;
         if (a.t === 'ekle') { sy.cizimler.push(a.c); D.geri.push({ t: 'ekle', j: a.j }); }
         else if (a.t === 'silik' || a.t === 'silikSil') { silikIleri(a, sy); return; }
+        else if (a.t === 'cizgiSil') { D.geri.push(a); sy.cizimler = a.sonra.slice(); D.kirli = true; sayfaCiz(); ySayfaGonder(a.j); return; }      /* v30 */
         else if (a.t === 'temizle') { D.geri.push({ t: 'temizle', j: a.j, onceki: sy.cizimler.slice() }); sy.cizimler = []; }
         D.kirli = true; sayfaCiz();
         yIslem('i', a.j);
@@ -2881,7 +3005,7 @@
         soru('Bu sayfa (' + (D.aktif + 1) + '. sayfa) üzerindeki yazılarla birlikte kaldırılsın mı?', 'Kaldır', true, yap);
     }
     function modSec() { /* tek düzen: çizgili defter (çizgi sayısı / güzel yazı: cizgiSec) */ }
-    function tercihKaydet() { tercihYaz({ renk: T.renk, kal: T.kal, mm: T.mm, hmm: T.hmm, mod: T.mod, cizgi: T.cizgi, yon: T.yon, uc: T.uc, sayi: T.sayi, sk: T.sk, kyer: T.ky }); }
+    function tercihKaydet() { tercihYaz({ renk: T.renk, kal: T.kal, mm: T.mm, hmm: T.hmm, mod: T.mod, cizgi: T.cizgi, yon: T.yon, uc: T.uc, silme: T.silme, sayi: T.sayi, sk: T.sk, kyer: T.ky }); }
     /* yeni defter: son seçilen çizgi sayısı (2-15) ya da güzel yazı;
        seçenek dışı tercih → 5 */
     function tercihCizgi(v) { return v === 'g' ? 'g' : (CIZGI_SECENEK.indexOf(+v) >= 0 ? +v : CIZGI_VARSAYILAN); }
@@ -2939,7 +3063,7 @@
         if (!!UI.dikey === dik) { aracGuncelle(); return; }
         var j = D.aktif;
         if (UI.anim) { cancelAnimationFrame(UI.anim); UI.anim = 0; }
-        _cz = null; _kay = null; _dok = {}; _ray = null;
+        _cz = null; _cs = null; _kay = null; _dok = {}; _ray = null;
         UI.dikey = dik;
         UI.kutu.classList.toggle('dikey', dik);
         UI.rayAnahtar = '';
@@ -3108,15 +3232,21 @@
         soru((i + 1) + '. sayfa üzerindeki yazılarla birlikte silinsin mi?', 'Sil', true, yap);
     }
 
-    /* ---------------- «Tüm sayfayı sil» sorusu ---------------- */
-    function silSorAc(btn) {
+    /* ---------------- «Tüm sayfayı sil» sorusu; silgide (secenek) silme biçimi de (v30) ---------------- */
+    function silSorAc(btn, secenek) {
         silSorKapat();
-        if (!sayfa().cizimler.length) { bildir((sayfa().silik || []).length ? 'Kalemle yazılan yok — silik yazı «Silik yazı» penceresinden kaldırılır' : 'Sayfa zaten boş'); return; }
+        if (!secenek && !sayfa().cizimler.length) { bildir((sayfa().silik || []).length ? 'Kalemle yazılan yok — silik yazı «Silik yazı» penceresinden kaldırılır' : 'Sayfa zaten boş'); return; }
         var d = document.createElement('div');
-        d.className = 'ys-silsor';
+        d.className = 'ys-silsor' + (secenek ? ' secenek' : '');
         d.setAttribute('role', 'dialog');
-        d.innerHTML = '<button type="button" data-is="tumSil">' + IK.temizle + '<span>' +
-            ((sayfa().silik || []).length ? 'Yazıları sil (silik yazı kalır)' : 'Tüm sayfayı sil') + '</span></button>';
+        d.setAttribute('aria-label', secenek ? 'Silgi seçenekleri' : 'Sayfayı sil');
+        d.innerHTML = (secenek ? [['y', IK.silYer, 'Dokunduğu yeri sil', 'Çizgi bölünür, gerisi kalır'],
+                                  ['c', IK.silCizgi, 'Dokunduğu çizgiyi sil', 'Çizginin tamamı silinir']].map(function (x) {
+                return '<button type="button" class="ys-sm" data-is="silme" data-v="' + x[0] + '" role="radio" aria-checked="' + (T.silme === x[0]) + '">' +
+                    x[1] + '<span>' + x[2] + '<small>' + x[3] + '</small></span></button>';
+            }).join('') : '') +
+            (sayfa().cizimler.length ? '<button type="button" data-is="tumSil">' + IK.temizle + '<span>' +
+                ((sayfa().silik || []).length ? 'Yazıları sil (silik yazı kalır)' : 'Tüm sayfayı sil') + '</span></button>' : '');
         UI.kutu.appendChild(d);
         var k = UI.kutu.getBoundingClientRect(), r = btn.getBoundingClientRect();
         var w = d.offsetWidth, h = d.offsetHeight, x, y;
@@ -3241,12 +3371,12 @@
         UI.renkBas = b;                                          /* ardından gelen click pencereyi bir daha açıp kapatmasın */
         renkSec(b);
     }
-    /* v29: kaleme basınca kalınlık penceresi açılır; açıkken aynı kaleme basınca kapanır */
+    /* v30: ilk basış kalemi seçer; seçili kaleme ikinci basış kalınlık penceresini açar, bir daha basınca kapanır */
     function renkSec(b) {
-        var r = +b.getAttribute('data-renk'), ayni = r === T.renk && T.arac === 'kalem' && kalpenAcik();
+        var r = +b.getAttribute('data-renk'), ayni = r === T.renk && T.arac === 'kalem';
         T.renk = r; T.arac = 'kalem';
         tercihKaydet();
-        if (ayni) kalpenKapat(); else kalpenAc(b);
+        if (ayni && !kalpenAcik()) kalpenAc(b); else kalpenKapat();
         aracGuncelle();
     }
     /* ---------------- KALINLIK (v29) ----------------
@@ -3410,11 +3540,16 @@
         else if (is === 'hyKip') hyKipSec(b.getAttribute('data-v'));
         else if (is === 'hyHiz') hyHizSec(b.getAttribute('data-v'));
         else if (is === 'silgi') {
-            /* seçili silgiye İKİNCİ kez basınca: «Tüm sayfayı sil» */
-            if (T.arac === 'silgi') silSorAc(b);
+            /* seçili silgiye İKİNCİ kez basınca: silme biçimi ve «Tüm sayfayı sil» */
+            if (T.arac === 'silgi') silSorAc(b, true);
             else { T.arac = 'silgi'; aracGuncelle(); }
         }
         else if (is === 'kalem') { T.arac = 'kalem'; aracGuncelle(); }
+        else if (is === 'silme') {                                   /* v30 */
+            T.silme = b.getAttribute('data-v') === 'c' ? 'c' : 'y';
+            tercihKaydet(); silSorKapat();
+            bildir(T.silme === 'c' ? 'Silgi: dokunduğu çizgiyi siler' : 'Silgi: dokunduğu yeri siler');
+        }
         else if (is === 'tumSil') { silSorKapat(); temizle(); bildir('Sayfa silindi — geri almak için ↶'); }
         else if (is === 'silik') silikAcKapa();
         else if (is === 'pdf') pdfIndir();
@@ -4510,7 +4645,7 @@
         return [x0, s.y - s.b * ust, x0 + w, s.y + s.b * alt];
     }
     function silgiVurulan(sy, c) {
-        var L = sy && sy.silik, p = c && c.p, r = SILGI_W / 2, adim = SILGI_W / 4, sonuc = [];
+        var L = sy && sy.silik, p = c && c.p, w = cizgiW(c), r = w / 2, adim = w / 4, sonuc = [];
         if (!L || !L.length || !p || !p.length) return sonuc;
         L.forEach(function (s, i) {
             if (!s || !s.t) return;
@@ -4529,7 +4664,7 @@
        silgiler dahil) silginin kutusunda yeniden çizilir, silginin izi kadarı kalır. */
     function silgiMurekkep(sy, c) {
         try {
-            var p = c.p, r = SILGI_W / 2 + 2, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, q;
+            var p = c.p, sw = cizgiW(c), r = sw / 2 + 2, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, q;
             if (!sy.cizimler.length) return false;
             for (q = 0; q + 1 < p.length; q += 2) {
                 x0 = Math.min(x0, p[q]); x1 = Math.max(x1, p[q]); y0 = Math.min(y0, p[q + 1]); y1 = Math.max(y1, p[q + 1]);
@@ -4543,9 +4678,9 @@
             var m = document.createElement('canvas'); m.width = w; m.height = h;
             var mc = m.getContext('2d');
             mc.setTransform(1, 0, 0, 1, -x0, -y0);
-            mc.lineCap = 'round'; mc.lineJoin = 'round'; mc.lineWidth = SILGI_W; mc.strokeStyle = '#000'; mc.fillStyle = '#000';
+            mc.lineCap = 'round'; mc.lineJoin = 'round'; mc.lineWidth = sw; mc.strokeStyle = '#000'; mc.fillStyle = '#000';
             mc.beginPath();
-            if (p.length < 4) { mc.arc(p[0], p[1], SILGI_W / 2, 0, Math.PI * 2); mc.fill(); }
+            if (p.length < 4) { mc.arc(p[0], p[1], sw / 2, 0, Math.PI * 2); mc.fill(); }
             else { mc.moveTo(p[0], p[1]); for (q = 2; q + 1 < p.length; q += 2) mc.lineTo(p[q], p[q + 1]); mc.stroke(); }
             ctx.globalCompositeOperation = 'destination-in';
             ctx.drawImage(m, 0, 0);
@@ -5044,7 +5179,7 @@
                 '<button type="button" class="ys-t" data-is="geri" title="Geri al (Ctrl+Z)" aria-label="Geri al">' + IK.geri + '</button>' +
                 '<button type="button" class="ys-t" data-is="ileri" title="Yinele (Ctrl+Y)" aria-label="Yinele">' + IK.ileri + '</button>' +
                 '<i class="ys-gara"></i>' +
-                '<button type="button" class="ys-t" data-is="silgi" title="Silgi (S) — seçiliyken bir daha basınca: Tüm sayfayı sil" aria-label="Silgi">' + IK.silgi + '</button>' +
+                '<button type="button" class="ys-t" data-is="silgi" title="Silgi (S) — yine basınca: dokunduğu yeri ya da çizgiyi sil, tüm sayfayı sil" aria-label="Silgi">' + IK.silgi + '</button>' +
                 '<button type="button" class="ys-t" data-is="temizle" title="Sayfayı sil" aria-label="Sayfayı sil">' + IK.temizle + '</button>' +
               '</span>' +
               yan('ust') +
@@ -6207,7 +6342,7 @@
         if (UI.panel) UI.panel.classList.remove('acik');
         [].forEach.call(UI.ort.querySelectorAll('.ys-soru-ort,.ys-son'), function (x) { x.remove(); });
         if (UI.anim) { cancelAnimationFrame(UI.anim); UI.anim = 0; }
-        _cz = null; _kay = null; _dok = {};
+        _cz = null; _cs = null; _kay = null; _dok = {};
         if (_rb) { clearTimeout(_rb.z); _rb = null; }
         dkTahminGizle();
         if (UI.kagit) UI.kagit.classList.remove('suruk');
