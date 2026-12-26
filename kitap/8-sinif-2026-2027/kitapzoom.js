@@ -5348,7 +5348,8 @@
     function dsCvVurguKatman(s, a, j, ac, i, m) {                      /* dsKatmanlar: kendi adımında vurgu; geçince hepsi açık */
       var y = kkYuz(s); if (!y || !a || a.t !== 'cevap') return;
       var md = dsCvMod(a), o = y.querySelector('.ds-cvd[data-cvd="' + j + '"]');
-      if (md && ac && (j === i || (j < i && dsCvEtkinJ(s, i) === j)) && m != null && !dsIzleyen()) { if (!o) dsCvVurguKur(s, a, j); dsCvUygula(s, j); return; }
+      var uz = dsIzleyen() ? pnCv(s, j) : null;                        /* CEVAPLAR BİRLİKTE (26.12.2026): izlerken liderde açılanlar */
+      if (md && ac && (j === i || (j < i && dsCvEtkinJ(s, i) === j)) && m != null && (uz || !dsIzleyen())) { if (!o) dsCvVurguKur(s, a, j); if (uz) DS_CVA[s + ':' + j] = uz; dsCvUygula(s, j); return; }
       if (o && o.parentNode) o.parentNode.removeChild(o);
       if (md && ac) { var L = dsCvL(s, j), n = dsCvN(a); for (var b = 0; b < n; b++) if (L.indexOf(b) < 0) L.push(b); dsCvUygula(s, j); }
     }
@@ -5638,7 +5639,7 @@
       if (dsRk(a)) { k.classList.add('ds-rk'); k.style.setProperty('--rk', dsRk(a)); if (!rkGecer(a && a.rk)) k.classList.add('ds-rkv'); }   /* CEVAP RENGİ */
       k.innerHTML = (cz ? '<svg class="cv-cizgi" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + cz + '</svg>' : '') + h;
       DS_CVA[y.getAttribute('data-sayfa') + ':' + j] = [];               /* CEVAP VURGU: yeni kurulan cevap kapalı (vurgulu kipte) */
-      if (dsCvVurguMu(a) && !dsIzleyen()) [].forEach.call(k.querySelectorAll('[data-bs]'), function (e) { e.classList.add('ds-kapali'); });
+      if (dsCvVurguMu(a) && (!dsIzleyen() || pnCv(0, 0))) [].forEach.call(k.querySelectorAll('[data-bs]'), function (e) { e.classList.add('ds-kapali'); });
       else [].forEach.call(k.querySelectorAll('[data-bs]'), function (e) { e.classList.add('ds-ciz'); });   /* hepsi birden: yazılarak / çizilerek gelir */
       y.appendChild(k);
       return true;
@@ -5666,7 +5667,7 @@
     }
     function dsKlCiz() {                                               /* derste olmayan yazılı cevaplar sayfanın üstünde */
       var kitap = flip && flip.kitap; if (!kitap) return;
-      var gor = !!(dsVeri() && dsYetki() && !dsIzleyen()), K = gor ? dsKlOku() : {}, AN = Object.keys(K);
+      var gor = !!(dsVeri() && dsYetki() && !dsIzleyen()), K = gor ? dsKlOku() : (dsVeri() && dsYetki() && pnKlOku()) || {}, AN = Object.keys(K);   /* izlerken: liderde yazılı kalanlar */
       [].forEach.call(kitap.querySelectorAll('.yuz[data-sayfa]'), function (yz) {
         var s = +yz.getAttribute('data-sayfa'), o = yz.querySelector(':scope > .ds-kalem-kap'), P = [], imza = '', L = null;
         AN.forEach(function (k) {
@@ -5740,7 +5741,7 @@
       } catch (x) { }
       return r;
     };
-    dsCvUygula = function (s, j) { var r = dsCvUygula0.apply(this, arguments); try { dsKlKaydet(s, j); } catch (x) { } return r; };
+    dsCvUygula = function (s, j) { var r = dsCvUygula0.apply(this, arguments); try { dsKlKaydet(s, j); } catch (x) { } pnHemen(); return r; };
     dsTemizle = function () { var r = dsTemizle0.apply(this, arguments); try { dsKlCiz(); } catch (x) { } return r; };
     dsEbCiz = function () { var r = dsEbCiz0.apply(this, arguments); try { dsKlCiz(); } catch (x) { } return r; };
     setInterval(function () { try { dsKlCiz(); } catch (x) { } }, 1500);
@@ -7436,7 +7437,7 @@
         else for (var q = 0; q < ni; q++) { var o = document.createElement('i'); if (q < DS.m) o.className = 'acik'; nk.appendChild(o); }
         ad.appendChild(nk);
       }
-      if (a && !bitti && dsCvMod(a) && !izle) {                     /* CEVAP VURGU: açılan / toplam cevap */
+      if (a && !bitti && dsCvMod(a) && (!izle || pnCv(0, 0))) {                     /* CEVAP VURGU: açılan / toplam cevap */
         var nc = document.createElement('span'); nc.className = 'ds-im sayi'; nc.title = 'Açılan cevap';
         nc.textContent = dsCvL(DS.s, DS.i).length + '/' + dsCvN(a); ad.appendChild(nc);
       }
@@ -7898,6 +7899,7 @@
           var a = o._a, s = o._s, j = o._j, I = o.querySelectorAll('i'); if (!a) return;
           var kc = !!(DS_KC && DS_KC.j === j && +DS_KC.s === +s), src = kc ? DS_KC.src : o._vs;
           if (!(a.vk || (src && a.vk !== 0))) { [].forEach.call(I, function (e) { e.classList.remove('dv-sakli'); }); return; }
+          if (dsIzleyen()) { [].forEach.call(I, function (e) { e.classList.add('dv-sakli'); }); return; }   /* sesin kısmı liderde: sıra burada bilinmez */
           var P = src ? ksKisimlar(src) : [], bit = kc && DS_KC.bit != null ? DS_KC.bit : -1, bek = kc && bit >= 0 && !dsKcTamam(bit);
           var Kq = kc ? dsKisimK(ksAnah(DS_KC.src)) : null, tq = Kq && Kq.el ? (+Kq.el.currentTime || 0) : -1;   /* VURGU ZAMANI (30.11.2026) */
           var vjk = Kq && Kq.tkj != null && Kq.el && !Kq.el.ended ? +Kq.tkj : -1;   /* DOKUNMA SARIYLA (06.12.2026) */
@@ -8498,10 +8500,10 @@
     };
     /* ---------- tahta ---------- */
     function dsGc() { return BASIT_GEC && BASIT_GEC.s === DS.s ? (BASIT_GEC.son ? 2 : 1) : 0; }   /* basitte «Sunum» / etkinlik sonu cevapları: adımlar tam liste */
-    function dsAnlik() { return DS.aktif ? { a: 1, s: DS.s, i: DS.i, m: DS.m, gc: dsGc() } : null; }
+    function dsAnlik() { return DS.aktif ? { a: 1, s: DS.s, i: DS.i, m: DS.m, gc: dsGc(), tb: DS.taban } : null; }
     function dsGonder() {
       if (!TK || !TK.k || !tkLider()) return;
-      try { TK.k.gonder(DS.aktif ? { t: 'ds', a: 1, s: DS.s, i: DS.i, m: DS.m, gc: dsGc() } : { t: 'ds', a: 0 }); } catch (e) { }
+      try { TK.k.gonder(DS.aktif ? { t: 'ds', a: 1, s: DS.s, i: DS.i, m: DS.m, gc: dsGc(), tb: DS.taban } : { t: 'ds', a: 0 }); } catch (e) { }
     }
     function dsGelen(m) {
       if (!m || tkLider()) return;
@@ -8520,6 +8522,7 @@
         }
       }
       if (!dsAdimlar(s).length) s = 0;                          /* liderde adımsız sayfa: çubuk gizli */
+      if (m.tb != null) { if (!DS.aktif || DS.s !== s || gd) DS.tabanSonra = +m.tb; else DS.taban = +m.tb; }   /* yönergeden açılan etkinlik: öncekiler burada da kapalı */
       if (!DS.aktif) { DS.aktif = true; dsBarKur(); dsSayfaKur(s, i, false, mm); dsTusGuncelle(); return; }
       if (DS.s !== s || gd) { dsSayfaKur(s, i, false, mm); return; }
       if (s && i === DS.i && i >= 0 && i < dsAdimlar(s).length) { dsIsaretAdim(mm, false); return; }   /* aynı adım: yalnız işaret */
@@ -8534,6 +8537,8 @@
        İzlerken pencere kendiliğinden açılmaz ve bu cihazın kendi modu / ayarı değişmez (BASIT_UZ).
        ileti: tn = tanıtım sahnesi (-1 kapalı), md = mod penceresi (0 | 1 | 2: ilk soru), sc = bu kitapta seçilmiş mod, ak = «Bir daha
        açılmasın», w = açık öbür pencereler, kp = kalem şeridi (k | a | y; '' kapalı), ms = {m, ba, sa} mod ve ayarları.
+       CEVAPLAR BİRLİKTE (26.12.2026): izleyen, vurgulu cevap adımının bütün cevaplarını birden açıyordu; artık liderde açılanlar kadar.
+       cv = [sayfa, adım, açık birimler] | 0 · kl = {p: açık sayfalar, k: o sayfalarda yazılı kalan cevaplar}. cv'siz eski lider: hepsi açık.
        -------------------------------------------------------------- */
     var PN = { son: '', g: null, z: 0, imza: '', bek: {}, canli: false };
     var PN_PEN = [                                                     /* [seçici, kapatma düğmesi (pencerenin içinde), dışarıdaysa kapsayıcı] */
@@ -8552,20 +8557,53 @@
       pnAciklar().forEach(function (x) { w[x.k] = 1; });
       return {
         tn: T && T.sahne ? T.sahne() : -1, md: M ? M.acik() : 0, sc: M ? M.secili() : '', ak: T && T.acma && T.acma() ? 1 : 0, w: Object.keys(w).join('|'),
-        kp: !KK.acik ? '' : KK.klavyeKip ? 'y' : KK.aracKip ? 'a' : 'k', ms: { m: basitSecim(), ba: basitTercih(), sa: sunumTercih() }
+        kp: !KK.acik ? '' : KK.klavyeKip ? 'y' : KK.aracKip ? 'a' : 'k', cv: pnCvAnlik(), kl: pnKlAnlik(), ms: { m: basitSecim(), ba: basitTercih(), sa: sunumTercih() }
       };
+    }
+    function pnCvAnlik() {
+      try { if (!DS.aktif || DS.i < 0) return 0; var L = dsAdimlar(DS.s), j = dsCvEtkinJ(DS.s, DS.i); return L[j] && dsCvMod(L[j]) ? [DS.s, j, dsCvL(DS.s, j).slice()] : 0; } catch (e) { return 0; }
+    }
+    function pnKlAnlik() {
+      var r = { p: kkGorunen().slice(), k: {} };
+      try { var K = dsKlOku(); Object.keys(K).forEach(function (k) { if (r.p.indexOf(+k.split(':')[0]) >= 0) r.k[k] = K[k]; }); } catch (e) { }
+      return r;
+    }
+    function pnCv(s, j) {                                              /* izlerken bu adımda liderde açık birimler; eski lider: null */
+      var g = PN && PN.g, c = g && g.cv; if (!g || c === undefined) return null;
+      return c && +c[0] === +s && +c[1] === +j && c[2] ? c[2].slice() : [];
+    }
+    function pnKlOku() { return PN && PN.g && PN.g.kl && dsIzleyen() ? PN.g.kl.k : null; }
+    function pnHemen() { if (PN && TK && TK.k) { clearTimeout(PN.z); PN.z = setTimeout(pnBak, 0); } }
+    function pnCevapUygula() {
+      try {
+        var c = PN.g && PN.g.cv;
+        if (c && DS.aktif && DS.s === +c[0] && dsCvEtkinJ(DS.s, DS.i) === +c[1] && dsCvL(DS.s, +c[1]).join() !== (c[2] || []).join()) { dsKatmanlar(DS.s, dsAdimlar(DS.s), DS.i, DS.m); dsBarYaz(); }
+        dsKlCiz();
+      } catch (e) { }
+    }
+    function pnDevral(g) {                                             /* kontrol bu cihaza geçti: yazılı cevaplar ve açılanlar buradan sürer */
+      try {
+        if (g.kl && g.kl.p) {
+          var K = dsKlOku();
+          Object.keys(K).forEach(function (k) { if (g.kl.p.indexOf(+k.split(':')[0]) >= 0) delete K[k]; });
+          for (var k in g.kl.k) K[k] = g.kl.k[k];
+          dsKlCiz();
+        }
+        if (g.cv !== undefined && DS.aktif && DS.i >= 0 && DS.i < dsAdimlar(DS.s).length) { dsKatmanlar(DS.s, dsAdimlar(DS.s), DS.i, DS.m); dsKcVurguGoster(); }
+      } catch (e) { }
     }
     function pnModUygula(ms) {
       if (!ms || typeof ms !== 'object') return;
       var once = JSON.stringify([basitAcik(), basitTercih(), sunumTercih()]);
       BASIT_UZ = { m: ms.m === 'basit' || ms.m === 'sunum' ? ms.m : '', ba: ms.ba || {}, sa: ms.sa || {} };
       if (once === JSON.stringify([basitAcik(), basitTercih(), sunumTercih()])) return;
-      try { basitTercihUygula(); dsTusGuncelle(); if (DS.aktif && DS.s) dsSayfaKur(DS.s, DS.i, false, DS.m); } catch (e) { }
+      try { basitTercihUygula(); dsTusGuncelle(); if (DS.aktif && DS.s) { DS.tabanSonra = DS.taban; dsSayfaKur(DS.s, DS.i, false, DS.m); } } catch (e) { }
     }
     function pnGelen(m) {
       if (!m || tkLider()) return;
       PN.g = m; PN.canli = true;
       pnModUygula(m.ms);
+      pnCevapUygula();
       pnUygula();
     }
     function pnUygula() {                                              /* izleyen: liderin pencereleri */
@@ -8590,7 +8628,7 @@
       if (!TK || !TK.k) return;
       var d = tkDurum(); if (!d || !d.oturum) return;
       if (!d.lider) { PN.son = ''; if (PN.g) pnUygula(); return; }
-      if (PN.g) { PN.g = null; PN.bek = {}; try { dsTusGuncelle(); if (DS.aktif) dsBarYaz(); } catch (e) { } }   /* kontrol bu cihaza geçti */
+      if (PN.g) { var pg = PN.g; PN.g = null; PN.bek = {}; pnDevral(pg); try { dsTusGuncelle(); if (DS.aktif) dsBarYaz(); } catch (e) { } }   /* kontrol bu cihaza geçti */
       var m = pnAnlik(), s = JSON.stringify(m); if (s === PN.son) return;
       m.t = 'pn';
       try { if (TK.k.gonder(m)) PN.son = s; } catch (e) { }
