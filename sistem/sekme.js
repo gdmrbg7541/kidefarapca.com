@@ -186,6 +186,20 @@
     YER.forEach(function (y2) { if (!b && y2[0].indexOf('yenisekme') && siteAdresi(kok(y2[0])).split('?')[0] === p) b = y2; });
     return b ? svg(b[3]) : /yenisekme/.test(p) ? SIM.arti : svg(SIM_SAYFA);
   }
+  /* telefonda sekme yazısız olduğu için sınıfın adı simgenin, kapının levhasının içinde yazar: 8-A ile 8-B karışmasın */
+  function kisaAd(ad) {
+    if (ad.length <= 6) return ad;
+    var m = /^\D{0,3}(\d{1,2})(?!\d).*?[\s\-\/.]([A-Za-zÇĞİÖŞÜçğıöşü])$/.exec(ad);
+    return m ? m[1] + '-' + m[2] : ad.slice(0, 6).trim();
+  }
+  function snfSim(ad, obur) {                         /* obur: açık öbür sınıfların adları; kısası aynı çıkarsa sonu da yazılır */
+    var k = kisaAd(ad);
+    if (obur.some(function (x) { return x !== ad && kisaAd(x) === k; })) k = ad.length > 8 ? ad.slice(0, 3) + '…' + ad.slice(-3) : ad;
+    var w = Math.max(28, Math.round(k.length * 7.4 + 13));
+    return '<svg class="ks-snf" viewBox="0 0 ' + w + ' 26" style="width:' + w + 'px" aria-hidden="true"><path fill="#8A5232" stroke="#5C3418" stroke-width="1.4" d="M3 24V3.5A1.5 1.5 0 0 1 4.5 2h' + (w - 9) + 'A1.5 1.5 0 0 1 ' + (w - 3) + ' 3.5V24z"/><path stroke="#5C3418" stroke-width="1.6" d="M1 24h' + (w - 2) + '"/>' +
+      '<path fill="#FFF6E3" stroke="none" d="M5 4.4h' + (w - 10) + 'v13.6H5z"/><circle cx="' + (w - 7) + '" cy="21" r="1.2" fill="#FFC107" stroke="none"/>' +
+      '<text x="' + w / 2 + '" y="15.6" text-anchor="middle" direction="ltr" font-size="12.5" font-weight="700" fill="#0f2a43" stroke="none">' + kac(k) + '</text></svg>';
+  }
   function yerAd(y) { return kd(y[2], y[1]); }
   /* HER KURUMA BİR SINIFLARIM (Geylani, 24.12.2026: "eğer iki kurum varsa iki Sınıflarım sekmesi açılabilsin, açılan sınıf diğer bi
      kuruma aitse sınıf ve defterler ilgili kurumun yanında olsun"). İlk kurum index.html?okul=1, öbürleri …&kurum=<id>. Sekme kurumun
@@ -451,6 +465,7 @@
     '[dir=rtl] .ks-arti{margin:0 0 4px auto!important}',
     '.ks-arti:hover{background:rgba(255,255,255,.35)!important}',
     '.ks-arti[hidden]{visibility:hidden;display:block;width:0}',
+    '.ks-snf{display:none}',
     '.ks-dugler{display:flex;gap:inherit;flex:none}',
     '.ks-dug{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;padding:0 10px!important;margin-bottom:4px!important;border-radius:9px;background:rgba(255,255,255,.42)!important;white-space:nowrap}',
     '.ks-dug:hover{background:rgba(255,255,255,.65)!important}',
@@ -468,6 +483,7 @@
     '@media ' + DAR + '{.ks-cubuk{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:56px;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}.ks-cubuk::-webkit-scrollbar{display:none}',
     ' .ks-liste{display:contents}.ks-sekme{min-width:0;max-width:none}.ks-sekme.ana{inset-inline-start:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));z-index:2}',
     ' .ks-sekme .ks-ad,.ks-sekme:not(.etkin) .ks-kapat{display:none}.ks-sekme:not(.ana) .ks-sec{justify-content:center;padding:0 13px!important}.ks-sekme.etkin:not(.ana):not(.adli) .ks-sec{padding-inline:13px 4px!important}',
+    ' .ks-sekme.adlisim .ks-sec svg:not(.ks-snf){display:none}.ks-sekme .ks-sec .ks-snf{display:block;height:26px;opacity:1}',
     ' .ks-dugler{position:relative;padding-inline:9px 6px}.ks-dugler::before{content:"";position:absolute;inset-inline-start:1px;top:6px;bottom:10px;width:2px;border-radius:1px;background:rgba(15,42,67,.45)}',
     ' .ks-dug.cik{border-radius:10px 10px 0 0;margin-bottom:0!important;position:sticky;inset-inline-end:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));z-index:2}}',
     '.ks-cerceve{position:fixed;left:0;top:var(--ks-y,42px);width:100%;height:calc(100% - var(--ks-y,42px));border:0;background:#fff;z-index:2400;display:block}',
@@ -803,6 +819,7 @@
       });
       /* yan yana iki sekme aynı kurumun ailesinden mi */
       var no = l.map(function (t, i) { return A[i] ? (A[i] === 'defter' ? SAH[i].krn : t.krn) || 0 : -1; });
+      var SN = l.map(function (t, i) { return A[i] === 'sinif' && !kazanimMi(t) ? sinifAdi(sinifAl(t)) || t.snfAd || t.ad || '' : ''; });
       function bitisik(i, j) { return !!A[i] && !!A[j] && no[i] === no[j]; }
       [].forEach.call(L.children, function (d) { eski[d.getAttribute('data-id')] = d; });
       l.forEach(function (t, i) {                     /* düğümler korunur: sabit sekmenin büyüyüp küçülmesi canlanır */
@@ -815,9 +832,9 @@
           [].forEach.call(d.children, function (b) { b.setAttribute('data-id', t.id); });
         }
         d.className = 'ks-sekme' + (i ? '' : ' ana') + (et ? ' etkin' : '') + (t.uyku ? ' uyku' : '') + (t.sabit ? ' sabit' : '') + (kucuk ? ' kucuk' : '') + (t.adli ? ' adli' : '') +
-          (A[i] === 'sinif' ? ' sinif' : '') + (bitisik(i, i - 1) || bitisik(i, i + 1) ? ' aile' + (bitisik(i, i - 1) ? '' : ' aile-ilk') + (bitisik(i, i + 1) ? '' : ' aile-son') : '');
+          (A[i] === 'sinif' ? ' sinif' : '') + (SN[i] ? ' adlisim' : '') + (bitisik(i, i - 1) || bitisik(i, i + 1) ? ' aile' + (bitisik(i, i - 1) ? '' : ' aile-ilk') + (bitisik(i, i + 1) ? '' : ' aile-son') : '');
         if (no[i] > 1) d.style.setProperty('--ks-cati', kurumRenk(no[i])); else d.style.removeProperty('--ks-cati');
-        var b = d.firstChild, sim = i ? yerSim(t.u, t.krn) : '', ic = i ? sim + '<span class="ks-ad" dir="auto">' + kac(ad) + '</span>' : SIM.ev;
+        var b = d.firstChild, sim = i ? yerSim(t.u, t.krn) + (SN[i] ? snfSim(SN[i], SN.filter(Boolean)) : '') : '', ic = i ? sim + '<span class="ks-ad" dir="auto">' + kac(ad) + '</span>' : SIM.ev;
         if (b.__ic !== ic) {
           if (b.__ic && i && b.__sim === sim) b.lastChild.textContent = ad; else b.innerHTML = ic;
           b.__ic = ic; b.__sim = sim;
