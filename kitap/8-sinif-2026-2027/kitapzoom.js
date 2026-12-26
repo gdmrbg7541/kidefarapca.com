@@ -3200,8 +3200,10 @@
       return '<div class="kk-kl"><div class="kk-kl-ust"><svg viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true">' +
         '<path vector-effect="non-scaling-stroke" d="M196 12C186 30 170 30 162 14C156 30 142 30 136 14C130 32 112 32 100 20C80 4 40 6 5 24"/></svg>' +
         '<b class="kk-kl-deger"></b></div>' +
+        '<div class="kk-kl-sira" dir="ltr"><button type="button" class="kk-kl-ok" data-y="-1" tabindex="-1" title="Biraz ince" aria-label="Biraz ince"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>' +
         '<div class="kk-kl-ray" role="slider" tabindex="0" dir="ltr" aria-label="Kalınlık" title="Kalınlık: sürükle ya da çizgide bir yere bas">' +
         '<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9L100 3V17L0 11Z"/></svg><i></i></div>' +
+        '<button type="button" class="kk-kl-ok" data-y="1" tabindex="-1" title="Biraz kalın" aria-label="Biraz kalın"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button></div>' +
         '<div class="kk-kl-uc" dir="ltr"><span></span><span></span></div></div>';
     }
     function kkKalGuncelle() {
@@ -3227,7 +3229,27 @@
       kkKalGuncelle();
     }
     var kkKl = null, KK_KL_PAY = 15;                                 /* çizginin iki ucundaki pay: topun yarısı (px) */
+    /* İNCE AYAR OKLARI (26.12.2026) — Geylani: «0.10 ile 2 mm arasında hassas geçiş yapabilmek için ileri geri ok olsun en sağ ve en solda».
+       Kalem 0,05 mm, fosforlu 0,1 mm; basılı tutunca ilerler. */
+    var kkOkZ = 0;
+    function kkKalAdim(y) {
+      var f = kkKalTur() === 'f', a = f ? 0.1 : 0.05, v = f ? KK.fmm : KK.mm;
+      kkKalKoy((y > 0 ? Math.floor(v / a + 1.001) : Math.ceil(v / a - 1.001)) * a);      /* adımın katına oturur */
+    }
+    function kkKalOkBas(b) {
+      var y = +b.getAttribute('data-y'), don = function (z) { kkOkZ = setTimeout(function () { kkKalAdim(y); don(90); }, z); };
+      var bitir = function () {
+        clearTimeout(kkOkZ);
+        ['pointerup', 'pointercancel', 'blur'].forEach(function (o) { window.removeEventListener(o, bitir, true); });
+        kkTercihYaz(); kkImlec();
+      };
+      clearTimeout(kkOkZ);
+      ['pointerup', 'pointercancel', 'blur'].forEach(function (o) { window.addEventListener(o, bitir, true); });
+      kkKalAdim(y); don(420);
+    }
     function kkKalBas(e) {
+      var ok = e.target && e.target.closest && e.target.closest('.kk-kl-ok');
+      if (ok) { if (e.pointerType !== 'mouse' || e.button === 0) { e.preventDefault(); kkKalOkBas(ok); } return; }
       var r = e.target && e.target.closest && e.target.closest('.kk-kl-ray');
       if (!r || kkKl || (e.pointerType === 'mouse' && e.button !== 0)) return;
       e.preventDefault();
@@ -3249,7 +3271,7 @@
       var y = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
       if (!y || !e.target || !e.target.closest || !e.target.closest('.kk-kl-ray')) return;
       e.preventDefault(); e.stopPropagation();
-      if (kkKalTur() === 'f') kkKalKoy(KK.fmm + y * 0.1); else kkKalKoy(KK.mm + y * 0.05);
+      kkKalAdim(y);
       kkTercihYaz(); kkImlec();
     }
     window.addEventListener('keydown', kkKalTus, true);
