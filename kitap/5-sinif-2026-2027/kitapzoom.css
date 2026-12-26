@@ -2444,3 +2444,14 @@ html:not(.yanli) header.ust { visibility: hidden; animation: kzUstGec 0s linear 
 #tocListe.ik-liste .ders .sim.cift { font-size: 13px; }
 @media (max-width: 600px) { #tocListe.ik-liste .tkonular, #tocListe.ik-liste.tk-akordiyon .tkonular { margin-left: 8px; padding-left: 8px; } #tocListe.ik-liste .tunite, #tocListe.ik-liste.tk-akordiyon .tunite.tk-sus { gap: 12px; } }
 /* İÇİNDEKİLER GÖRSELLERİ SON */
+
+/* YÖNERGE ÇERÇEVESİ TELEFONDA İNCE (26.12.2026) — öğretmen: «mobilde yönerge sarı kutuların çerçevesi çok kalın olmuş»:
+   kalınlıklar masaüstü sayfasına göreydi, telefonda sayfa küçük kaldığı için kutuyu boğuyordu */
+@media (max-width: 620px), (max-height: 520px) {
+  .ds-ebd > .ds-yon { box-shadow: 0 0 0 1px rgba(234, 179, 8, .6), 0 0 5px rgba(250, 204, 21, .3); }
+  .ds-ebd > .ds-yon:hover { box-shadow: 0 0 0 1px rgba(234, 179, 8, .85), 0 0 7px rgba(250, 204, 21, .45); }
+  html.ds-ders .ds-ebd > .ds-yon.aktif:not(.kisimli) { outline-width: 1.5px; outline-offset: -.5px; box-shadow: 0 0 0 3px rgba(245, 158, 11, .25); }
+  .ksv-perde > .ks-vurgu { outline-width: 1.5px; outline-offset: -.5px; box-shadow: 0 0 0 3px rgba(245, 158, 11, .25); }
+  @keyframes dsYonBelir { 50% { background: rgba(250, 204, 21, .34); box-shadow: 0 0 0 1.5px rgba(234, 179, 8, .9), 0 0 9px rgba(250, 204, 21, .5); } }
+  @keyframes ksVurguNabiz { to { box-shadow: 0 0 0 5px rgba(245, 158, 11, .10); } }
+}
