@@ -1559,7 +1559,16 @@ function llVeriGeldi(metin) {
     data = JSON.parse(metin);
     try { renderSidebar(); } catch (e) { }
     try { if (curLId && curCId && data.levels[curLId] && data.levels[curLId].classes[curCId]) renderStudents(); } catch (e) { }
+    try { if (window.KidefSinifDefteri) KidefSinifDefteri.tazele(); } catch (e) { }
     try { if (window.KidefSiniflarim) window.KidefSiniflarim.ciz(); } catch (e) { }
+}
+/* SINIF BİRDEN ÇOK SEKMEDE (26.12.2026): sınıf listesi ile kazanım defteri ayrı sayfalardır, ikisi de listenin tamamını yazar. Birinin
+   yazdığı öbürüne hemen geçer; yoksa sonra kaydeden, ötekinin yazdığını eski kopyasıyla ezer. */
+window.addEventListener('storage', function (e) { if (e.key === 'schoolData' && e.newValue) llVeriGeldi(e.newValue); });
+var LL_YAZIM = 'kidefSonYazim';
+/* bu hesap az önce (sayfa buluttan okumaya başlamadan 10 sn öncesinden beri) bu cihazda kayıt yaptı mı: buluttan gelen kopya eski olabilir */
+function llYeniYazildi(uid, bas) {
+    try { var y = JSON.parse(localStorage.getItem(LL_YAZIM) || 'null'); return !!y && y.u === uid && y.t > bas - 10000; } catch (e) { return false; }
 }
 function llEsitIsi(uid) {
     var ref = db.collection('kullanicilar').doc(uid), giden = localStorage.getItem('schoolData'), sahip = null, yerel = null, asil = null;
@@ -1620,7 +1629,6 @@ function llEsitle() {
 if (llUygulamaMi()) {
     window.addEventListener('online', function () { setTimeout(llEsitle, 1500); });
     window.addEventListener('focus', llEsitle);
-    window.addEventListener('storage', function (e) { if (e.key === 'schoolData' && e.newValue) llVeriGeldi(e.newValue); });
     setInterval(function () { if (localStorage.getItem(LL_BEKLEYEN)) llEsitle(); }, 60e3);
     setInterval(function () { if (!document.hidden) llEsitle(); }, 5 * 60e3);
 }
@@ -1676,6 +1684,7 @@ function save() {
             return;
         }
         if (llUygulamaMi()) { llEsitle(); return; }          /* 25.12.2026: birleştirerek yazar, internetsizken bekletir */
+        try { localStorage.setItem(LL_YAZIM, JSON.stringify({ u: user.uid, t: Date.now() })); } catch (e) { }
         const _giden = JSON.stringify(data);
         db.collection("kullanicilar").doc(user.uid).set({
             userData: _giden,
@@ -6881,6 +6890,7 @@ function verileriGetir(uid) {
     // Sayfa yenilendiğinde eski ID'leri temizle ki taze veri yüklensin
     curLId = null; 
     curCId = null;
+    const _okumaBas = Date.now();
 
     db.collection("kullanicilar").doc(uid).get()
     .then((doc) => {
@@ -6926,6 +6936,8 @@ function verileriGetir(uid) {
             try { localStorage.setItem('schoolData_yedek', JSON.stringify({ t: Date.now(), uid: uid, veri: bulut })); } catch (e) { }
             data = llBirlestir(_asil, yerel, bulut);
             geriYukle = true;
+        } else if (bGercek && yGercek && !llUygulamaMi() && llYeniYazildi(uid, _okumaBas)) {
+            data = yerel;                                     /* başka sekmede az önce kaydedildi, buluta o sekme yazıyor (26.12.2026) */
         } else if (bGercek) {
             data = bulut;
             console.log("Bulut verileri başarıyla senkronize edildi! 🔄");

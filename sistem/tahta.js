@@ -2815,7 +2815,7 @@
     if (yeni) skAcilis(t);
     return t;
   }
-  /* yeni açılan sınıfın kitabı ve defteri de sekme olur (sistem/sekme.js › acilis); dokununca yüklenir */
+  /* yeni açılan sınıfın kazanım defteri, kitabı ve defteri de sekme olur (sistem/sekme.js › acilis); dokununca yüklenir. Kazanım defteri öne gelir */
   function skAcilis(t) {
     var a = CEK.acilis(t), d = null;
     if (!a) return;
@@ -2826,6 +2826,7 @@
       if (d && d.id !== SK.a) { d.dsnf = a.k; d.sonZ = SIMDI(); }
     }
     if (a.kitap && (d = skAc(a.kitap, '', true))) d.sonZ = SIMDI();
+    if (a.kazanim && (d = skAc(a.kazanim, '', true))) { d.sonZ = SIMDI(); d.acan = t.id; if (SK.a === t.id) skLiderGec(d.id); }
     skYayinla();
   }
   function skKapat(id) {

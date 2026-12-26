@@ -67,6 +67,20 @@
         } catch (e) { return null; }
     }
 
+    /* KAZANIM DEFTERİ SEKMESİ (26.12.2026, sistem/sekme.js › kazanimMi): adreste bolum=kazanim varsa sınıfın yalnız haftalık öğrenme
+       çıktıları (hesap/sinifdefteri.js, #tab12) görünür; sınıfın sekme çubuğu ve rapor dili gizlidir, sınıf listesi yandaki sekmededir. */
+    var BOLUM = /[?&]bolum=kazanim(&|$)/.test(location.search) ? 'kazanim' : '';
+    function bolumStil() {
+        document.documentElement.classList.toggle('sb-kazanim', !!BOLUM);
+        if (!BOLUM || document.getElementById('sbKazanimStil')) return;
+        var s = document.createElement('style');
+        s.id = 'sbKazanimStil';
+        s.textContent = 'html.sb-kazanim #ll-root #content .tabs, html.sb-kazanim #mrp-dil{ display:none !important; }';
+        (document.head || document.documentElement).appendChild(s);
+    }
+    function bolumAcikMi() { return !!document.querySelector('#tab12.active .sd-izgara'); }
+    function bolumAc() { try { if (BOLUM && !bolumAcikMi() && typeof switchTab === 'function') switchTab(12); } catch (e) { } }
+
     /* Bir sınıfın adresi — anasayfadaki kartlar bunu kullanıyor. */
     function adres(lId, cId) {
         return 'index.html?sinif=' + encodeURIComponent(lId) +
@@ -144,6 +158,7 @@
     function sekmeAdi(ad) {
         try {
             /* sınıf yokken «Ana sayfa · kidefarapca.com» (21.10.2026) */
+            if (ad && BOLUM) ad = 'Kazanım · ' + ad;
             var yeni = (ad ? ad + ' · ' : 'Ana sayfa · ') + SITE_ADI;
             if (document.title !== yeni) document.title = yeni;
         } catch (e) { }
@@ -449,7 +464,8 @@
             var ipucu = document.getElementById('ll-select-hint');
             if (ipucu && getComputedStyle(ipucu).display !== 'none') return false;
             var cubuk = document.querySelector('#content .tabs');
-            if (cubuk && getComputedStyle(cubuk).display === 'none') return false;
+            if (!BOLUM && cubuk && getComputedStyle(cubuk).display === 'none') return false;
+            if (BOLUM && !document.querySelector('#tab12.active')) return false;
             /* Panellerden biri açık mı: yer tutucu hepsinin "active"ini
                siliyor, selectClass ise panel açmıyor. Çubuk görünüp altı
                boş kalabiliyordu. */
@@ -500,6 +516,7 @@
                 if (!document.querySelector('#content .tab-panel.active') &&
                     typeof switchTab === 'function') switchTab(0);
             } catch (e) { }
+            bolumAc();
         } catch (e) {
             try { console.warn('sınıf bağlantısı:', e && e.message); } catch (x) { }
         }
@@ -575,9 +592,10 @@
                 if (!a || !a.lId || !a.cId) return;
                 var yeniAd = kayitliAd(a);
                 if (yeniAd) sekmeAdi(yeniAd.ad);
+                if (basarili) bolumAc();
                 var su = parametre();
                 if (su && su.lId === a.lId && su.cId === a.cId) return;
-                history.replaceState(null, '', adres(a.lId, a.cId) + location.hash);
+                history.replaceState(null, '', adres(a.lId, a.cId) + (BOLUM ? '&bolum=' + BOLUM : '') + location.hash);
             } catch (e) { }
         }, 1000);
     }
@@ -586,6 +604,7 @@
 
     var hedef = parametre(), basladi = false;
     if (hedef) {
+        bolumStil();
         var bilgi = kayitliAd(hedef);
         if (bilgi) {
             /* Sınıf bu tarayıcıda kayıtlı: hem perde hem başlıksız sekme.
@@ -609,7 +628,7 @@
     /* HAZIR SAYFA BAŞKA SINIFA GEÇER (26.12.2026, sistem/sekme.js › YEDEK): arkada yüklenmiş bu sayfa, basılan sınıfı perdesiz ve
        yeniden yüklenmeden gösterir. Sayfa daha yükleniyorsa açacağı sınıf değişir, açılış ekranında onun adı yazar.
        → geçildi mi (hayırsa sınıf olağan yoldan açılır) */
-    function gec(lId, cId) {
+    function gec(lId, cId, bolum) {
         var h = { lId: lId, cId: cId }, b = kayitliAd(h);
         if (!hedef || !b) return false;
         if (basladi) {
@@ -619,9 +638,10 @@
             if (!hazirMi(h)) return false;
         } else if (!window.KidefAcilis) return false;
         hedef = h;
+        BOLUM = bolum || ''; bolumStil();
         window.__kidefYedek = false;                 /* bundan sonra öğretmenin açtığı sınıftır: son sınıf olarak yazılır */
         basligiGizle(); sekmeAdi(b.ad);
-        try { history.replaceState(null, '', adres(lId, cId)); } catch (e) { }
+        try { history.replaceState(null, '', adres(lId, cId) + (BOLUM ? '&bolum=' + BOLUM : '')); } catch (e) { }
         if (!basladi) { KidefAcilis.tut(b.ad, b.kurum); return true; }
         if (!basarili) perdeAc(b);
         ac(h);
