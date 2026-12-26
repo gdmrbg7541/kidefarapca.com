@@ -368,6 +368,27 @@ test('yenilik: arayüz kendiliğinden iner, inmiş bölümün ağır dosyası so
   await u.yenilikIndir(); assert.equal(await oku(ses), 'yeni ses'); assert.deepEqual(u.yenilikler(), []);
 });
 
+test('süren indirme sırasında istenen bölüm inmeden «indi» sayılmaz, yanlış güncelleme uyarısı çıkmaz', async () => {
+  const s = new Sunucu(), u = await s.ana(), Y = { k7: 'kitap/7-sinif-2027-2028/a.mp3', b9: 'dosyalar/9-sinif/a.pdf', m10: 'kitapetkinlikleri/10/karekod/a.mp4' };
+  const var_ = () => Object.keys(Y).filter((p) => siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + Y[p])));
+  s.dosyalar = { 'index.html': 'ana', ...Object.fromEntries(Object.values(Y).map((y) => [y, y])) };
+  await Promise.all([u.siteEsitle(true), ...Object.keys(Y).map((p) => u.parcaKur([p], true, 1e11))]);
+  assert.deepEqual(var_(), Object.keys(Y)); assert.deepEqual(u.yenilikler(), []);
+  await u.siteEsitle(true); assert.deepEqual(u.yenilikler(), []);
+  s.dosyalar[Y.b9] = 'yeni belge'; await u.siteEsitle(true); assert.equal(u.yenilikler().length, 1);
+  await Promise.all([u.siteEsitle(true), u.yenilikIndir()]); assert.deepEqual(u.yenilikler(), [], 'arka denetim sürerken basınca da iner');
+});
+
+test('önceki sürümün «indi» sandığı bölümler sorulmadan tamamlanır', async () => {
+  const s = new Sunucu(), u = await s.ana(), yol = 'kitapetkinlikleri/10/karekod/a.mp4', b = { tam: false, siniflar: [], parcalar: ['k10', 'm10'] };
+  s.dosyalar = { 'index.html': 'ana', [yol]: 'x'.repeat(2e8 / 100) }; await u.siteEsitle(true);
+  Object.assign(u.kayit, { siteIstek: b, siteBiten: b, eksikDenetim: undefined });
+  const eski = u.kitaplik.esitle; let n = 0; u.kitaplik.esitle = function (...a) { n++; return eski.apply(this, a); };
+  const P = require('../src/parcalar'), mb = P.BOYUT.m10; P.BOYUT.m10 = 3;
+  try { await u.siteEsitle(true); } finally { P.BOYUT.m10 = mb; }
+  assert.ok(siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + yol))); assert.deepEqual(u.yenilikler(), []); assert.deepEqual(u.kayit.siteBiten, b);
+});
+
 test('simge: sekiz seçeneğin dosyaları uygulamada ve sitede var, Pardus kaydında yalnız simge değişir', () => {
   const Module = require('module'), yukle = Module._load;
   Module._load = function (ad, ...x) { return ad === 'electron' ? { app: { getPath: () => os.tmpdir(), isPackaged: false }, shell: {} } : yukle.call(this, ad, ...x); };

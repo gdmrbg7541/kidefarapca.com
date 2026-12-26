@@ -168,8 +168,8 @@ class Uygulama {
   _sorar() { return !!this.kayit.rol && this.kayit.rol.tur === 'ana'; }
   /* → bekleyen yenilikler: [{ ad, boyut }] */
   yenilikler() {
-    if (!this._sorar() || !this.acikMi()) return [];
-    const T = new Map(), K = P.kume(this.siteIstek), ekle = (ad, b) => T.set(ad, (T.get(ad) || 0) + b);
+    if (!this._sorar() || !this.acikMi() || !this.kayit.eksikDenetim) return [];        // eksik bölüm denetlenmeden açılışta uyarı çıkmasın
+    const T = new Map(), K = P.kume(this.kayit.siteBiten), ekle = (ad, b) => T.set(ad, (T.get(ad) || 0) + b);
     for (const depo of [A.SITE_DEPO, ...A.MATERYAL_DEPOLARI]) for (const [yol, b] of Object.entries((this.kitaplik.kayit(depo) || {}).bekleyen || {})) { const p = P.parca(depo, yol); if (K.has(p)) ekle(P.ad(p), b); }
     for (const [no, depo] of Object.entries(A.SINIFLAR)) for (const b of Object.values((this.kitaplik.kayit(depo) || {}).bekleyen || {})) ekle(`Arapça ${no} (ayrı kitap kopyası)`, b);
     return [...T].map(([ad, boyut]) => ({ ad, boyut }));
@@ -177,6 +177,8 @@ class Uygulama {
   async yenilikIndir() {
     this._anaSart();
     this.siteErtele = 0;
+    const suren = this.indirmeler.L.find((x) => x.no === 'site');       // arka denetim sürüyorsa bitsin, yoksa basış ona katılıp boşa gider
+    if (suren) await suren.soz.catch(() => { });
     await this.siteEsitle(false, true);
     for (const [no, depo] of Object.entries(A.SINIFLAR)) if (Object.keys((this.kitaplik.kayit(depo) || {}).bekleyen || {}).length) await this._kitapEsitle(Number(no), false);
   }
@@ -207,24 +209,39 @@ class Uygulama {
   get siteIstek() { return { tam: false, siniflar: [], parcalar: [], ...this.kayit.siteIstek }; }
   async siteEsitle(gizli, hepsi) {
     if (this.kuruluyor || (gizli && this.siteErtele > this.saat())) return 0;
-    const istek = this.siteIstek, L = siteSecimi(istek, !hepsi && this._sorar() ? P.kume(this.kayit.siteBiten) : undefined);
+    let onarildi = false;
     try {
-      const n = await this.indirmeler.yap('site', hepsi ? 'İndirdiklerinin yenisi' : this._siteAdi(istek), gizli, async (bildir, sinyal) => {
+      const n = await this.indirmeler.yap('site', hepsi ? 'İndirdiklerinin yenisi' : this._siteAdi(this.siteIstek), gizli, async (bildir, sinyal) => {
+        /* istek işin içinde okunur ve «bitti» kaydını işin kendisi yazar: süren işe katılan yeni istek inmeden inmiş sayılmasın */
+        const istek = this.siteIstek, L = siteSecimi(istek, !hepsi && this._sorar() ? P.kume(this.kayit.siteBiten) : undefined);
         let n = 0;
         for (const [i, x] of L.entries()) {
           const ek = L.length > 1 ? ` (${i + 1}/${L.length})` : '';
           n += await this.kitaplik.esitle(x.depo, (p, b) => bildir(p, { ...b, ek }), sinyal, x.sec && x);
         }
+        const eksik = this.kayit.eksikDenetim ? [] : this._hicInmeyen(istek);
+        onarildi = eksik.length > 0;
+        const biten = onarildi ? { tam: false, siniflar: [], parcalar: [...P.kume(istek)].filter((p) => !eksik.includes(p)) } : istek;
+        if (!this.kayit.eksikDenetim || JSON.stringify(this.kayit.siteBiten) !== JSON.stringify(biten)) this._yaz({ siteBiten: biten, eksikDenetim: true });
         return n;
       });
-      if (JSON.stringify(this.kayit.siteBiten) !== JSON.stringify(istek)) this._yaz({ siteBiten: istek });
-      return n;
+      return onarildi ? n + await this.siteEsitle(gizli) : n;
     } catch (e) {
       if (e.name !== 'AbortError') throw e;
       this.siteErtele = this.saat() + 6 * 3600e3;          // iptal edilen indirme hemen yeniden başlamasın
       await this._siteIste({ tam: false, siniflar: [], parcalar: [], ...this.kayit.siteBiten });
       throw new HesapHatasi('Site indirmesi iptal edildi.', 'iptal');
     }
+  }
+  /* deneme.55 ve öncesi, indirme sürerken istenen bölümü inmeden «indi» yazıyordu; o bölümler bir kez aranır ve sorulmadan tamamlanır
+     (Geylani, 26.12.2026: her şeyi yeni indirmişken «Güncelleme var (2.500 MB)» çıktı) */
+  _hicInmeyen(istek) {
+    const T = {};
+    for (const { depo } of siteSecimi(istek)) {
+      const k = this.kitaplik.kayit(depo) || {};
+      for (const [yol, b] of Object.entries(k.bekleyen || {})) if (!Object.hasOwn(k.dosyalar, yol)) { const p = P.parca(depo, yol); T[p] = (T[p] || 0) + b; }
+    }
+    return Object.keys(T).filter((p) => T[p] > 0.1 * P.yer([p]));
   }
   /* göstergede görünen ad: henüz inmemiş parçalar */
   _siteAdi(istek) {
