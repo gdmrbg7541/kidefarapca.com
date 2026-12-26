@@ -529,9 +529,17 @@
       });
       /* KALEM MENÜSÜ DÜZENİ (25.11.2026): yan çubukta değil, Kalem ayarlarında */
     })();
+    /* DOKUNUŞ ÖLÇÜSÜ: en çok 10 piksel, 600 ms. Süre olayın kendi saatinden (timeStamp): cihaz o an meşgulse geç işlenen dokunuş uzun sayılmaz. */
+    function dokunusMu(e, d, uz, sure) {
+      var gecen = d.ts > 0 && e.timeStamp >= d.ts ? e.timeStamp - d.ts : Date.now() - d.t;
+      return Math.hypot(e.clientX - d.x, e.clientY - d.y) <= (uz || 10) && gecen <= (sure || 600);
+    }
+    /* YÖNERGEYE BASIŞ KAYBOLMAZ (26.12.2026, Padlet 9/4 s.186 «soruya basınca ekran büyümüyor»): parmak yönergenin üstünde biraz
+       kayınca ya da uzun basınca dokunuş sürükleme sayılıyor, yönerge sararıyor ama etkinlik açılmıyordu. */
+    function yonergeyeBasti(e, d) { return dokunusMu(e, d, 24, 1500) && !!dsYonAltta(d.x, d.y); }
     sahne.addEventListener('pointerdown', function (e) {
       if (panelAcik() || !kkGezinir(e) || e.button > 0 || e.isPrimary === false) { bolgeDokun = null; return; }
-      bolgeDokun = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, h: bolgeHedefi(e) };
+      bolgeDokun = { x: e.clientX, y: e.clientY, t: Date.now(), ts: e.timeStamp, id: e.pointerId, h: bolgeHedefi(e) };
     });
     kok.addEventListener('pointerup', function (e) {
       var d = bolgeDokun;
@@ -539,10 +547,10 @@
       bolgeDokun = null;
       if (panelAcik()) return;
       if (dsDokunma(e, d)) return;                             /* ders modu: dokunma = sonraki adım (12. bölüm) */
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || Date.now() - d.t > 600) return; // sürükleme
+      if (!dokunusMu(e, d) && !yonergeyeBasti(e, d)) return; // sürükleme
       if (Date.now() - sonBolge < CIFT_ARALIK) return;                       // çift tıklamanın ikincisi
       if (!e.target.closest(YOKSAY) && !kkYanki(e)) {                       /* YÖNERGE VURGUSU (03.11.2026): yönergeye dokununca ders o etkinliğin BAŞINDAN; */
-        var yn0 = dsYonAltta(e.clientX, e.clientY);                          /* etkinliğin içi dersi ortasından açmaz (eski «dokun ders aç» kalktı) */
+        var yn0 = dsYonAltta(d.x, d.y);                          /* etkinliğin içi dersi ortasından açmaz (eski «dokun ders aç» kalktı) */
         if (yn0 && basitSayfa(yn0.s) && basitTercih().yon !== 'odak') {   /* BASİT MOD AYARLARI: yönergeye dokununca */
           if (basitTercih().yon === 'yaklas') { basitYaklas(yn0.s, yn0.g); sonBolge = Date.now(); return; }
           yn0 = null;                                                     /* «hiçbir şey»: sayfa her zamanki gibi */
@@ -8212,7 +8220,7 @@
     function dsKisimEtkinlikte(kp, cv) { return kp.s === cv.s && dsEtkSesleri(cv.s, cv.g).indexOf(ksAnah(kp.src)) >= 0; }
     function dsDokunma(e, d) {
       if (!DS.aktif || !dsAdimlar(DS.s).length) return false;     /* adımsız sayfada dokunma her zamanki gibi */
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || Date.now() - d.t > 600) return true;   /* sürükleme: büyütme de yapma */
+      if (!dokunusMu(e, d) && !yonergeyeBasti(e, d)) return true;   /* sürükleme: büyütme de yapma */
       if (e.target.closest && e.target.closest(YOKSAY + ',.ds-bar,.ds-cevap')) return true;
       if (kkYanki(e) || dsIzleyen()) return true;
       if (Date.now() - DS.sonTik < 350) return true;
