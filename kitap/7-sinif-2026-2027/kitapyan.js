@@ -1694,9 +1694,12 @@
   }
   /* EKRANI ÇEVİR (21.12.2026) — öğretmen: «telefonu çevirme özelliğinden bağımsız olarak yatay veya dikey kullanabilelim».
      Telefonda düğme: tam ekrana geçip ekranı yatay / dikey kilitler (Screen Orientation API; Android Chrome, Samsung İnternet…).
-     iPhone / iPad tarayıcıları kilidi desteklemediği için orada düğme yok. Tam ekrandan çıkınca kilit de kalkar. */
+     iPhone / iPad tarayıcıları kilidi desteklemediği için orada düğme yok. Tam ekrandan çıkınca kilit de kalkar.
+     26.12.2026 (öğretmen: «uygulamada kaldır, sadece sitede ve sadece mobil dikeyden yataya çevirmek için olacak»): Android uygulamasında
+     (tarayıcı kimliğinde «KidefArapca/») hiç kurulmaz; sitede yalnız telefon dikken görünür. */
   function donVar() {
     var ua = navigator.userAgent || '';
+    if (/\bKidefArapca\//.test(ua)) return false;
     if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return false;
     var el = document.documentElement;
     return !!(window.screen && screen.orientation && screen.orientation.lock && (el.requestFullscreen || el.webkitRequestFullscreen));
@@ -1713,14 +1716,15 @@
   function donKur(kap) {
     if (!donVar()) return;
     var d = document.createElement('button'); d.type = 'button'; d.className = 'tus mm-don';
-    d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="15" rx="1.8" transform="rotate(-90 12 12)"/><path d="M4.5 8.5a8 8 0 0 1 6-5.2"/><path d="M8.6 2.2l1.9 1.1-1.1 1.9"/><path d="M19.5 15.5a8 8 0 0 1-6 5.2"/><path d="M15.4 21.8l-1.9-1.1 1.1-1.9"/></svg><span>Çevir</span>';
-    function yazi() { var y = donYatayMi(); d.title = y ? 'Dikey kullan' : 'Yatay kullan'; d.setAttribute('aria-label', d.title); }
+    d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="15" rx="1.8" transform="rotate(-90 12 12)"/><path d="M4.5 8.5a8 8 0 0 1 6-5.2"/><path d="M8.6 2.2l1.9 1.1-1.1 1.9"/><path d="M19.5 15.5a8 8 0 0 1-6 5.2"/><path d="M15.4 21.8l-1.9-1.1 1.1-1.9"/></svg><span>Yatay çevir</span>';
+    d.title = 'Yatay kullan'; d.setAttribute('aria-label', d.title);
+    function yazi() { d.hidden = donYatayMi(); }
     yazi();
     window.addEventListener('resize', yazi);
     d.addEventListener('click', function () {
-      var hedef = donYatayMi() ? 'portrait' : 'landscape', el = document.documentElement, tam = document.fullscreenElement || document.webkitFullscreenElement;
+      var el = document.documentElement, tam = document.fullscreenElement || document.webkitFullscreenElement;
       var gir = tam ? Promise.resolve() : Promise.resolve((el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }));
-      gir.then(function () { return screen.orientation.lock(hedef); })
+      gir.then(function () { return screen.orientation.lock('landscape'); })
         .then(function () { setTimeout(function () { yazi(); try { window.dispatchEvent(new Event('resize')); } catch (e) { } }, 300); })
         .catch(function () { donBilgi('Bu tarayıcı ekranı çeviremiyor. Telefonun «otomatik döndür» ayarını açıp telefonu çevirin.'); });
     });

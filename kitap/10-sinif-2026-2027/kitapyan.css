@@ -788,7 +788,7 @@ html.yanli:not(.mobil) .ua-alt > .git .git-tus { width: 36px; height: 36px; bord
 #pVideo.kv-sesli .video-alan::after { content: attr(data-baslik); position: absolute; left: 0; right: 0; top: 64%; text-align: center; font-size: clamp(18px, 3.4vh, 34px); font-weight: 600; line-height: 1.2; color: #7c2d12; pointer-events: none; }
 
 /* EKRANI ÇEVİR (21.12.2026; 26.12.2026: üst çubukta değil, çekmecedeki «Araçlar»da): telefonda yatay / dikey */
-html:not(.mobil) .mm-don { display: none !important; }
+html:not(.mobil) .mm-don, .mm-don[hidden] { display: none !important; }
 .mm-don-bilgi { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%) translateY(8px); z-index: 2147483000; max-width: min(92vw, 420px);
   background: #1F2430; color: #fff; font-size: 14px; line-height: 1.35; padding: 10px 14px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25);
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: center; }
@@ -875,18 +875,6 @@ html:not(.mobil) .mm-don { display: none !important; }
   html #pIcindekiler #tocListe .tkonu { break-inside: avoid; }
   html .hb-panel .hb-durum { padding: 6px 8px; gap: 6px; }
 
-  /* mod seçimi: her kartta canlandırma küçük ve solda, yazı yanında; düğme hep görünür */
-  html .ua-mod-pen { padding: 8px; }
-  html .ua-mod-kutu { width: min(900px, 100%); max-height: calc(100dvh - 16px); padding: 6px 12px 10px; }
-  html .ua-mod-ust { font-size: 18px; margin-bottom: 6px; } html .ua-mod-x { width: 38px; height: 38px; }
-  html .ua-mod-kartlar { gap: 10px; }
-  html .ua-mk { display: grid; grid-template-columns: 34% minmax(0, 1fr); column-gap: 12px; align-content: start; padding: 8px 10px; }
-  html .ua-mk > * { grid-column: 1 / -1; }
-  html .ua-mk > .ua-mk-sahne { grid-column: 1; grid-row: 1 / 3; align-self: start; }
-  html .ua-mk > .ua-mk-bas { grid-column: 2; margin: 0; font-size: 17px; } html .ua-mk-bas em { font-size: 12px; padding: 2px 7px; }
-  html .ua-mk > ul { grid-column: 2; margin: 2px 0; padding-left: 16px; font-size: 14px; line-height: 1.35; }
-  html .ua-mk > .ua-mk-dg { position: sticky; bottom: 0; min-height: 40px; font-size: 16px; align-self: end; }
-
   /* «Kitabı tanıyın»: canlandırma solda, yazı ve başlıklar sağda */
   html .ftk-pen { padding: 8px; }
   html .ftk-kutu { width: min(920px, 100%); max-height: calc(100dvh - 16px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -922,4 +910,58 @@ html:not(.mobil) .mm-don { display: none !important; }
   html .kz-klavye:not(.kz-sayi) .kz-np .kz-kl-sira { display: contents; }
   html .kz-klavye:not(.kz-sayi) .kz-kl-t.kz-np-t { min-height: 36px; margin: 0; }
   html .tost { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; }
+}
+/* MOD SEÇİMİ TELEFONDA KOMPAKT (26.12.2026) — öğretmen: «animasyonlu menüde çok büyük svg'ler, mobil dikeyde üstte basit mod altta sunum modu,
+   dikey scrolla gerek kalmayacak kadar kompakt olsun»: canlandırma küçük ve solda, yazı yanında; ayarlar yalnız açık olan modun kartında
+   (öbürününki o moda geçince görünür); «Açık» düğmesi yok, onu kartın rozeti söyler. */
+@media (max-width: 620px) and (min-height: 521px), (max-width: 559px), (max-height: 520px) {
+  html .ua-mod-pen { padding: 8px; }
+  html .ua-mod-kutu { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 6px 12px 8px; box-sizing: border-box; }
+  html .ua-mod-ust { font-size: 18px; margin-bottom: 4px; }
+  html .ua-mod-x { flex: none; width: 38px; height: 38px; }
+  html .ua-mod-kartlar { gap: 8px; }
+  html .ua-mk { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; align-content: start; padding: 8px 10px; }
+  html .ua-mk > * { grid-column: 1 / -1; }
+  html .ua-mk > .ua-mk-sahne { grid-column: 1; grid-row: 1 / 3; align-self: center; padding: 3px 0; }
+  html .ua-mk > .ua-mk-bas { grid-column: 2; margin: 0; font-size: 17px; }
+  html .ua-mk-bas svg { width: 20px; height: 20px; }
+  html .ua-mk-bas em { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+  html .ua-mk > ul { grid-column: 2; margin: 0; padding-left: 16px; font-size: 13.5px; line-height: 1.3; }
+  html .ua-mk > p, html .ua-mk > .ua-mk-dg:disabled, html .ua-mk > .ua-ba-pasif { display: none; }
+  html .ua-mk > .ua-mk-dg { min-height: 40px; font-size: 16px; margin: 0; align-self: end; }
+  html .ua-mk > .ua-mk-uyari { margin: 0; padding: 4px 8px; font-size: 12.5px; line-height: 1.3; align-items: center; }
+  html .ua-mk > .ua-ba { margin: 0; padding-top: 6px; }
+  html .ua-ba .ua-ba-alt { margin: 0 0 3px; line-height: 1.2; }
+  html .ua-ba .ua-ba-sec { min-height: 36px; font-size: 14px; }
+  html .ua-mod-kutu .ua-ba-sat { min-height: 34px; padding: 0; font-size: 14px; line-height: 1.2; }
+  html .ua-mod-pen .kz-tz { margin: 6px 2px 0; padding-top: 4px; }
+  html .ua-mod-pen .kz-tz .ua-ba-sat > span small { font-size: 12px; margin: 0; }
+  html .ua-mod-alt { margin-top: 4px; font-size: 12px; line-height: 1.25; }
+}
+/* yatay telefon: iki kart yan yana; açık olan, ayarları iki sütuna sığsın diye daha geniş */
+@media (min-width: 560px) and (max-height: 520px) {
+  html .ua-mod-kutu { width: min(900px, 100%); }
+  html .ua-mod-kartlar { display: flex; align-items: stretch; }
+  html .ua-mk { flex: 1 1 0; min-width: 0; }
+  html .ua-mod-pen:not(.ua-mod-ilk) .ua-mk-acik { flex-grow: 1.45; }
+  html .ua-mk > .ua-ba:not(.ua-sa):not(.ua-ba-pasif) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; column-gap: 16px; }
+  html .ua-ba:not(.ua-sa) > .ua-ba-odak { grid-column: 2; grid-row: 1 / 5; }
+}
+/* boyu kısa ekran: notlar gizlenir, satırlar alçalır; en kısasında maddelerin yerini tek satır alır */
+@media (max-width: 620px) and (max-height: 700px), (max-height: 420px) {
+  html .ua-mod-kutu { padding-bottom: 6px; }
+  html .ua-mod-x { width: 34px; height: 34px; }
+  html .ua-mod-pen:not(.ua-mod-ilk) .ua-mod-alt, html .ua-mod-pen .kz-tz .ua-ba-sat > span small { display: none; }
+  html .ua-ba .ua-ba-sec { min-height: 32px; }
+  html .ua-mod-kutu .ua-ba-sat { min-height: 30px; }
+  html .ua-mk > .ua-mk-dg { min-height: 38px; }
+}
+@media (max-width: 620px) and (max-height: 610px), (max-height: 350px) {
+  html .ua-mk { grid-template-columns: 62px minmax(0, 1fr); row-gap: 5px; padding: 6px 10px; }
+  html .ua-mk > ul { display: none; }
+  html .ua-mk > p { display: block; grid-column: 2; margin: 0; font-size: 13.5px; line-height: 1.2; }
+}
+@media (min-width: 560px) and (max-height: 320px) {
+  html .ua-mod-pen { padding: 3px 8px; }
+  html .ua-mod-kutu { max-height: calc(100vh - 6px); max-height: calc(100dvh - 6px); padding-top: 2px; }
 }
