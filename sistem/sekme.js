@@ -20,7 +20,8 @@
         · Ctrl/⌘/Shift/orta tuş, PDF, başka siteler, küçük pencere (width=)
           eskisi gibi tarayıcıda açılır.
         · Aynı anda en çok CANLI_EN sayfa bellekte; fazlası UYUR (adresi
-          durur, dokununca yeniden açılır). En çok EN_COK sekme.
+          durur, dokununca yeniden açılır). En çok EN_COK sekme. Açılmış
+          sekmeler arkada yüklenir, geçince beklenmez (arkadaYukle).
         · Sayfanın «Geri»si ve window.close()'u sekmeyi kapatır; telefonun
           geri tuşu ana sayfaya döner.
    3) Sekmenin içindeki sayfa: sistem/kapi.js <head>'de kendini tanıtır
@@ -58,10 +59,10 @@
   if (window.KidefSekmeCekirdek) return;
 
   var EN_COK = 10, GRUP_EN = 20, SABIT_EN = 12;
-  var CANLI_EN = (function () {
-    var m = +navigator.deviceMemory || 8;
-    return m <= 4 ? 3 : navigator.deviceMemory >= 8 && navigator.hardwareConcurrency >= 8 ? 6 : 4;
-  })();
+  /* CANLI_EN: bellekte duran sayfa sınırı (4 GB'ta bir sınıfın kazanım defteri, listesi, kitabı ve defteri + hazır bekleyen sınıf sığar).
+     HAZIR_EN: henüz açılmamış sabit sekmeler ancak bu kadar sayfa varken önceden yüklenir. */
+  var BELLEK = +navigator.deviceMemory || 0, GUCLU = BELLEK >= 8 && navigator.hardwareConcurrency >= 8;
+  var CANLI_EN = BELLEK && BELLEK <= 2 ? 3 : BELLEK < 8 ? 5 : GUCLU ? 9 : 7, HAZIR_EN = BELLEK && BELLEK <= 4 ? 3 : GUCLU ? 6 : 4;
   var PROJE = 'kidefarapca-98f9c';
   var KOK = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '');                /* index.html ve tahta.html sitenin kökünde */
 
@@ -1447,10 +1448,18 @@
     ciz(); arkadaYukle(y);
   }
   function uyut(t) { if (t.g === 'okul') okulTasi(null); t.g = ''; t.yt = null; if (t.f) { var f = t.f; t.f = null; G.sil(t.id); f.remove(); } }
-  function yerAc() {                                  /* bellekte en çok CANLI_EN sayfa: en uzun süredir bakılmayan uyur */
-    var c = SK.filter(function (t) { return t.f && !t.g && t.id !== ETKIN; }).sort(function (a, b) { return (a.son || 0) - (b.son || 0); });
-    while (c.length && c.length + 1 > CANLI_EN) uyut(c.shift());
+  /* bellekte en çok CANLI_EN sayfa. t'ye yer açılır: önce hiç açılmamış sabit sekme, sonra hazır sınıf sayfası, sonra en uzun süredir
+     bakılmayan uyur. arkada: t arkada yüklenecek, ondan yeni bakılmış sekme uyutulmaz → yer var mı */
+  function yerAc(t, arkada) {
+    var c = SK.filter(function (x) { return x.f && !x.g && x !== t && x.id !== ETKIN; }).sort(function (a, b) { return (acilmamis(b) - acilmamis(a)) || (a.son || 0) - (b.son || 0); });
+    while (canli() + (t.f ? 0 : 1) > CANLI_EN) {
+      if (YEDEK && !(c[0] && acilmamis(c[0]))) { yedekSil(); continue; }
+      if (!c[0] || (arkada && !acilmamis(c[0]) && (c[0].son || 0) >= (t.son || 0))) return false;
+      uyut(c.shift());
+    }
+    return true;
   }
+  function acilmamis(t) { return t.p && !t.acik ? 1 : 0; }
   function sec(id) {
     var t = bul(id), once = bul(ETKIN);
     if (!t) return;
@@ -1462,7 +1471,7 @@
     document.documentElement.classList.toggle('ks-onde', t !== ANA);
     if (t !== ANA) {
       if (!t.f) cerceveAc(t);
-      if (!t.g) yerAc();
+      if (!t.g) yerAc(t);
       t.f.classList.remove('gizli');
       if (t.g === 'okul') okulTasi(t); else if (t.yt) t.yt.tazele();
       try { t.f.focus({ preventScroll: true }); } catch (e) { }
@@ -1565,15 +1574,16 @@
   }
   /* HAZIR BEKLEYENLER (Geylani, 24.12.2026: "ayarlardan hazır sekmeleri seçince index açıldığında o sekmeler arkaplanda açılsın,
      hazırda dursun"): sabit sekmelerin sayfaları tek tek arkada yüklenir, çubukta simge kalır. Öndeki sayfaya her zaman yer
-     bırakılır (CANLI_EN - 1); sığmayanın ve zayıf cihazın dosyaları yalnız indirilir (onYukle). */
+     bırakılır (HAZIR_EN - 1); sığmayanın ve zayıf cihazın dosyaları yalnız indirilir (onYukle). */
   var HAZ = 0, OGE = null, YEDEK = null;
   function zayif() { var b = navigator.connection || {}; return b.saveData || /2g/.test(b.effectiveType || '') || document.documentElement.classList.contains('dusuk-guc'); }
   function canli() { return SK.filter(function (x) { return x.f && !x.g; }).length + (YEDEK ? 1 : 0); }
   function hazirla(ms) {
     clearTimeout(HAZ);
     HAZ = setTimeout(function () {
+      if (ARKA_IS) return;                                                         /* önce açılmış sekmeler; onlar bitince yeniden çağrılır */
       if (yedekKur()) return;
-      if (!ogretmenMi() || zayif() || canli() >= CANLI_EN - 1) return;
+      if (!ogretmenMi() || zayif() || canli() >= HAZIR_EN - 1) return;
       var t = SK.filter(function (x) { return x.p && !x.f && !gomuTur(x.u) && x.id !== ETKIN; })[0];
       if (!t) return;
       cerceveAc(t); ciz();
@@ -1667,22 +1677,30 @@
   function grupAc(l) {
     var T = l.map(function (x) { return ac(x.u, { ad: x.ad, arkada: true }); }), ilk = T[0];
     if (!ilk) return;
+    T.forEach(function (t) { t.son = Date.now(); });
     sec(ilk.id);
     if (AY.tam !== false) TAM.ac().catch(function () { });
     arkadaYukle(T);
   }
-  /* hazır beklesinler: güçlü cihazda öbür sayfalar sırayla arkada yüklenir */
+  /* AÇILMIŞ SEKME HAZIR BEKLER (Geylani, 26.12.2026: "açılmış olan bi sekmeye girince biraz zaman alıyor, direkt açılsın … açılmış olan
+     sekmeler zaten uygulamalarda hazır olmalı"): sınıfla ya da grupla açılan ve yenilemede geri gelen sekmeler sırayla arkada yüklenir,
+     biri bitince öbürü başlar. Eskiden 4 GB bellekli cihazda hiç yüklenmiyor, sayfa ilk basışta açılıyordu. Yalnız 2 GB ve altında yapılmaz. */
+  var ARKA = [], ARKA_IS = false;
   function arkadaYukle(T) {
-    if (CANLI_EN < 4 || document.documentElement.classList.contains('dusuk-guc')) return;
-    T = T.slice();
-    (function yukle() {
-      setTimeout(function () {
-        var t = null;
-        while (T.length && !t) { t = T.shift(); if (t.f || SK.indexOf(t) < 0) t = null; }
-        if (!t || SK.filter(function (x) { return x.f && !x.g; }).length >= CANLI_EN) return;
-        cerceveAc(t); t.son = t.son || 1; ciz(); yukle();
-      }, 2500);
-    })();
+    if (navigator.deviceMemory <= 2) return;
+    T.forEach(function (t) { if (ARKA.indexOf(t) < 0) ARKA.push(t); });
+    if (!ARKA_IS) { ARKA_IS = true; arkaSira(300, 40); }
+  }
+  function arkaSira(ms, bekle) {                      /* bekle: öndeki sayfa yüklenirken en çok kaç kez beklenir */
+    setTimeout(function () {
+      var o = bul(ETKIN), t = null, bitti = 0;
+      if (bekle > 0 && o && o.f && !o.g && o.f.classList.contains('yukleniyor')) { arkaSira(250, bekle - 1); return; }
+      while (ARKA.length && !t) { t = ARKA.shift(); if (t.f || SK.indexOf(t) < 0 || !yerAc(t, true)) t = null; }
+      if (!t) { ARKA_IS = false; hazirla(); return; }
+      cerceveAc(t); ciz();
+      var sonra = function () { if (!bitti) { bitti = 1; arkaSira(200, 40); } };
+      t.f.addEventListener('load', sonra); setTimeout(sonra, t.g ? 0 : 8000);
+    }, ms);
   }
   /* sekmedeki sayfa açıldı: <head>'de sistem/kapi.js çağırır; kapısız sayfada çerçevenin load olayı */
   /* sayfanın kendi «tam ekran» düğmesi: bütün site tam ekran olur, çubuk (ve çıkış) görünür kalır */
@@ -1944,7 +1962,7 @@
         yerelYaz('kidefSekmeAyar', AY);
       }
     });
-    /* sayfa yenilendi: sekmeler yerinde (yalnız öndeki hemen yüklenir) */
+    /* sayfa yenilendi: sekmeler yerinde (öndeki hemen, öbürleri arkada yüklenir) */
     try {
       var nt = (performance.getEntriesByType('navigation')[0] || {}).type, k = JSON.parse(sessionStorage.getItem('kidefSekmeler') || 'null');
       if (KABUKTA && sessionStorage.getItem('kidefYenile')) nt = 'reload';
@@ -1954,6 +1972,7 @@
         ITILDI = !!(history.state && history.state.kidefSekme);
         k.l.slice(0, EN_COK + SABIT_EN + 10).forEach(function (x) { var u = siteAdresi(x.u); if (u) SK.push({ id: String(x.id), u: u, ad: String(x.ad || ''), isim: x.isim || '', p: x.p ? siteAdresi(x.p) || '' : '', acik: x.acik, snf: x.snf, snfK: x.snfK || '', snfAd: x.snfAd || '', krn: +x.krn || 0, dsnf: x.dsnf || '', bag: x.bag || '', acan: x.snf ? '' : 'ana', f: null, son: +x.son || 0 }); });
         if (k.a !== 'ana' && bul(k.a)) sec(k.a);
+        arkadaYukle(SK.filter(function (t) { return t !== ANA && t.id !== ETKIN && !acilmamis(t); }).sort(function (a, b) { return b.son - a.son; }));
       }
     } catch (e) { }
     gorunumBagla(); window.addEventListener('load', gorunumBagla);
