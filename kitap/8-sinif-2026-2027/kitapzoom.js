@@ -18,7 +18,7 @@
 
    NE YAPAR
    --------
-   · Yakınlaştırma %100–%500, imlecin/parmağın olduğu noktaya doğru.
+   · Yakınlaştırma %100–%700, imlecin/parmağın olduğu noktaya doğru.
    · ÇİFT SAYFADA 6 BÖLGE: açık iki sayfa 6 bölgeye ayrılır (her sayfada 3
      satır). Bir bölgeye tek dokunuş onu ekranı dolduracak kadar büyütür;
      büyükken tek dokunuş küçültür. Akıllı tahtada en çok işe yarayan özellik.
@@ -115,6 +115,7 @@
       '.nokta,[data-git],.html-sayfa a,button,a,input,select,.panel,.kk-palet,.kk-ipucu,.kk-serit,.kk-ayar,.dk,.zs-c';   /* .dk: dokunma alanı (15. bölüm); .zs-c: zaman şeridi çerçevesi (17. bölüm) */
 
     var ENAZ = 1, ENCOK = ayar.encok || 5;
+    var ELCOK = ayar.elcok || Math.max(7, ENCOK);   /* ELLE EN ÇOK %700 (26.12.2026) — öğretmen: «%500 den 700 çıksın defterden fazla olsun». Parmak, düğme, tekerlek ve kumandadan gelen görünüm ELCOK'a, kendiliğinden yakınlaşma (bölge, sunum adımı) eskisi gibi ENCOK'a (%500) kadar */
     /* AKICI PINCH (24.10.2026): kitabın veri.js'inde pinch: 'akici' ise iki
        parmakla yakınlaşma parmakları birebir izler (5. bölüm). Pilot: 8. sınıf. */
     var AKICI = (ayar.pinch || (kok.KITAP_VERI && kok.KITAP_VERI.pinch)) === 'akici';
@@ -237,7 +238,7 @@
       if (engelli()) return;
       if (sunumElleKapali()) return;       /* SUNUMDA ELLE YAKINLAŞMA YOK */               /* Sınıf Ekranı: görünüm kumandadan gelir */
       atalet(false);                       /* fırlatılmış sayfa durur (5. bölüm) */
-      yeni = Math.max(ENAZ, Math.min(ENCOK, yeni));
+      yeni = Math.max(ENAZ, Math.min(ELCOK, yeni));
       var r = sahne.getBoundingClientRect();
       if (mx == null) { mx = r.width / 2; my = r.height / 2; }
       var kx = mx - r.width / 2, ky = my - r.height / 2;
@@ -649,30 +650,30 @@
        · Başta 8 piksellik pay: parmak titremesi büyütmez (08.10.2026'da
          kademeli pinch'e geçilmesinin sebebi buydu).
        · Bırakınca en yakın kademeye yumuşakça oturur (%100 150 200 300 400
-         500); + ve − düğmeleri ve trackpad de bu kademelerle. Sınırın ötesine
+         500 600 700); + ve − düğmeleri ve trackpad de bu kademelerle. Sınırın ötesine
          biraz esner, bırakınca geri gelir.
        · İkinci parmak inince ilk parmağın yaprak çevirmesi ve bölge dokunuşu
          iptal: kıstırma sayfa çevirmez, bölge büyütmez.
        · Bir parmak kalınca o parmakla gezinme sürer. */
-    var KADEMELER = [1, 1.5, 2, 3, 4, 5];
+    var KADEMELER = [1, 1.5, 2, 3, 4, 5, 6, 7];
     var pinchAktif = false, PK = null, pkKare = 0, dokunan = {}, tekerZ = 0;
     function kademe(o) {
       var en = ENAZ, fark = Infinity;
       KADEMELER.forEach(function (k) {
-        if (k < ENAZ || k > ENCOK) return;
+        if (k < ENAZ || k > ELCOK) return;
         var d = Math.abs(Math.log(o / k));
         if (d < fark) { fark = d; en = k; }
       });
       return en;
     }
     function komsuKademe(o, yon) {
-      var L = KADEMELER.filter(function (k) { return k >= ENAZ && k <= ENCOK; });
-      if (yon > 0) { for (var i = 0; i < L.length; i++) if (L[i] > o * 1.02) return L[i]; return ENCOK; }
+      var L = KADEMELER.filter(function (k) { return k >= ENAZ && k <= ELCOK; });
+      if (yon > 0) { for (var i = 0; i < L.length; i++) if (L[i] > o * 1.02) return L[i]; return ELCOK; }
       for (var j = L.length - 1; j >= 0; j--) if (L[j] < o / 1.02) return L[j];
       return ENAZ;
     }
     function lastik(o) {                                 /* sınırın ötesinde direnç */
-      if (o > ENCOK) return ENCOK * Math.pow(o / ENCOK, 0.35);
+      if (o > ELCOK) return ELCOK * Math.pow(o / ELCOK, 0.35);
       if (o < ENAZ) return ENAZ * Math.pow(o / ENAZ, 0.35);
       return o;
     }
@@ -1143,7 +1144,7 @@
       var g = tkSayfa1x(p), W = sahne.clientWidth, H = sahne.clientHeight;
       if (!g || !W || !H) return;
       var vw = Math.max(0.02, sayi(m.fw, 1)) * g.en, vh = Math.max(0.02, sayi(m.fh, 1)) * g.boy;
-      var o = Math.max(ENAZ, Math.min(ENCOK, Math.min(W / vw, H / vh)));
+      var o = Math.max(ENAZ, Math.min(ELCOK, Math.min(W / vw, H / vh)));
       var px = g.x + sayi(m.fx, 0.5) * g.en, py = g.y + sayi(m.fy, 0.5) * g.boy;
       z.o = o; z.x = (W / 2 - px) * o; z.y = (H / 2 - py) * o;
       sinirla(); zUygula(true);
@@ -11563,7 +11564,7 @@
       var g = tkSayfa1x(m.p), W = sahne.clientWidth, H = sahne.clientHeight;
       if (!g || !W || !H) return;
       var vw = Math.max(0.02, sayi(m.fw, 1)) * g.en, vh = Math.max(0.02, sayi(m.fh, 1)) * g.boy;
-      var o = Math.max(ENAZ, Math.min(ENCOK, Math.min(W / vw, H / vh)));
+      var o = Math.max(ENAZ, Math.min(ELCOK, Math.min(W / vw, H / vh)));
       var px = g.x + sayi(m.fx, 0.5) * g.en, py = g.y + sayi(m.fy, 0.5) * g.boy;
       z.o = o; z.x = (W / 2 - px) * o; z.y = (H / 2 - py) * o;
       sinirla(); zUygula(false);
