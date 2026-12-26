@@ -2289,13 +2289,18 @@ html.ds-ders .ds-ebd > .ds-yon.zgizli { display: none; }
 .kk-kl-ust svg { flex: 1 1 auto; width: 0; min-width: 0; height: 34px; overflow: visible; }
 .kk-kl-ust path { fill: none; stroke: var(--kl-renk, #1E5BD8); stroke-linecap: round; stroke-linejoin: round; }
 .kk-kl-deger { flex: none; min-width: 70px; text-align: end; font-size: 16px; font-weight: 800; color: #2C3E50; font-variant-numeric: tabular-nums; }
-.kk-kl-ray { position: relative; height: 46px; cursor: pointer; touch-action: none; border-radius: 12px; outline: none; }
+.kk-kl-sira { display: flex; align-items: center; gap: 2px; }
+.kk-kl-ok { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 42px; padding: 0; border: 0; border-radius: 12px; background: rgba(15,23,42,.07); color: #2C3E50; cursor: pointer; touch-action: none; }
+.kk-kl-ok:hover { background: rgba(15,23,42,.13); }
+.kk-kl-ok:active { background: #16A085; color: #fff; }
+.kk-kl-ok svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.kk-kl-ray { flex: 1 1 auto; min-width: 0; position: relative; height: 46px; cursor: pointer; touch-action: none; border-radius: 12px; outline: none; }
 .kk-kl-ray:focus-visible { box-shadow: 0 0 0 2px #16A085; }
 .kk-kl-ray svg { position: absolute; left: 15px; top: 13px; width: calc(100% - 30px); height: 20px; pointer-events: none; }
 .kk-kl-ray path { fill: var(--kl-renk, #1E5BD8); opacity: .35; }
 .kk-kl-ray i { position: absolute; top: 50%; left: calc(15px + (100% - 30px) * var(--kl-o, .4)); width: 30px; height: 30px; margin: -15px 0 0 -15px; box-sizing: border-box;
   border-radius: 50%; background: var(--kl-renk, #1E5BD8); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(15, 23, 42, .35); pointer-events: none; }
-.kk-kl-uc { display: flex; justify-content: space-between; padding: 0 4px; font-size: 12px; font-weight: 700; color: #6B7685; }
+.kk-kl-uc { display: flex; justify-content: space-between; padding: 0 42px; font-size: 12px; font-weight: 700; color: #6B7685; }
 .kk-ay-kal { padding: 2px 7px 6px; }
 /* daha menüsü */
 .kk-silmenu.kk-dahamenu { width: 262px; }
