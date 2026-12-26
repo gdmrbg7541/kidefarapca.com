@@ -7,7 +7,7 @@ app.setPath('userData', process.env.VERI);
 const KOK = path.join(__dirname, '..', '..'), FB = path.dirname(require.resolve('firebase/package.json'));
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const JETON = [b64({ alg: 'none' }), b64({ sub: 'ali', user_id: 'ali', aud: 'kidefarapca-98f9c', iss: 'https://securetoken.google.com/kidefarapca-98f9c', auth_time: 1, iat: 1, exp: 4e9, firebase: { sign_in_provider: 'password' } }), 'x'].join('.');
-const VERI = JSON.stringify({ kurumlar: { K1: { name: 'Deneme Okulu' } }, levelOrder: ['L1'], levels: { L1: { name: '5. Sınıflar', kurumId: 'K1', classes: { a: { name: '5-A', students: [] } } } } });
+const VERI = JSON.stringify({ kurumlar: { K1: { name: 'Deneme Okulu' } }, levelOrder: ['L1'], levels: { L1: { name: '5. Sınıflar', kurumId: 'K1', classes: { a: { name: '5-A', students: [] }, b: { name: '5-B', students: [] }, c: { name: '5-C', students: [] } } } } });
 const BELGE = { role: 'admin', name: 'Deneme Hoca', email: 'ali@ornek.com', userData: VERI };
 const cevap = (g, durum = 200) => new Response(JSON.stringify(g), { status: durum, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
 const kisi = () => cevap({ users: [{ localId: 'ali', email: BELGE.email, lastLoginAt: String(Date.now()), createdAt: '1', providerUserInfo: [] }] });

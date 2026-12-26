@@ -257,6 +257,21 @@ test('site sayfası internetsiz de açılır, damga kopyayı değiştirmez', asy
   assert.equal((await o.ver(new Request('https://kidefarapca.com/yok.js'))).type, 'error');
 });
 
+test('sınıf açılışı internet beklemez: kitaplıklar kopyadan, damgası tutan betik sayfa belleğinden', async () => {
+  const { SiteOnbellek } = require('../src/siteonbellek');
+  let n = 0;
+  const kok = klasor(), o = new SiteOnbellek(kok, async () => { n++; return new Response('k' + n); }), al = async (u) => (await o.ver(new Request(u))).text();
+  const F = 'https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js', bekle = () => new Promise((r) => setTimeout(r, 60));
+  assert.equal(await al(F), 'k1'); await bekle(); assert.equal(await al(F), 'k1'); assert.equal(n, 1);
+  for (const a of fs.readdirSync(kok)) fs.utimesSync(path.join(kok, a), 1, 1);
+  assert.equal(await al(F), 'k1'); await bekle(); assert.equal(await al(F), 'k2', 'haftada bir arkada yenilenir'); assert.equal(n, 2);
+  await al('https://kidefarapca.com/a.js'); await bekle(); await al('https://kidefarapca.com/a.js'); assert.equal(n, 4, 'sitenin kendi dosyası hep yenisiyle');
+  const { siteAynasi } = require('../src/siteayna'), yer = path.join(klasor(), 'a.js'); fs.writeFileSync(yer, 'yeni');
+  const K = { kayit: () => ({ dosyalar: { 'a.js': 'x' } }), dosya: () => yer };
+  const damga = crypto.createHash('md5').update('yeni').digest('hex').slice(0, 8), c = (v) => siteAynasi(K, new Request('https://kidefarapca.com/a.js?v=' + v)).headers.get('cache-control');
+  assert.match(c(damga), /immutable/); assert.equal(c('00000000'), 'no-cache', 'tutmayan damga saklanmaz');
+});
+
 test('internetsiz değişiklik buluttakiyle birleşir (sitedeki llBirlestir)', () => {
   const kaynak = fs.readFileSync(path.join(__dirname, '../../hesap/listelerim.js'), 'utf8');
   const bas = kaynak.indexOf('function llBirlestir'), son = kaynak.indexOf('function llEsitlendi');

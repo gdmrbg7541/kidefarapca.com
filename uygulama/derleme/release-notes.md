@@ -1,3 +1,4 @@
+- Sınıfa basınca sınıf hemen açılır; zayıf internette de sitenin kitaplıkları bilgisayardaki kopyadan gelir.
 - İndirdiğin bölümler, indirme ya da yerleştirme yarıda kesilse bile baştan inmez; yalnız eksik ve değişen dosyalar iner.
 - Bazı bilgisayarlarda uygulamanın boş açılması, giriş yapılamaması ve indirme seçeneklerinin görünmemesi düzeltildi.
 - Sitedeki ve kitaplardaki değişiklikler en geç 10 dakikada kendiliğinden algılanır.

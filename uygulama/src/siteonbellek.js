@@ -5,7 +5,10 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const { SITE_ALANLARI } = require('./ayar');
-const EN_BUYUK = 25 * 1024 * 1024, BEKLE = 12000;
+const EN_BUYUK = 25 * 1024 * 1024, BEKLE = 12000, TAZE = 7 * 864e5;
+/* Başka sunuculardan gelen kitaplık ve yazı tipleri (Firebase, simgeler): sürümleri adreslerinde yazılıdır, içerikleri değişmez.
+   Saklanan kopya internet beklenmeden verilir, haftada bir arkada yenilenir (Geylani, 26.12.2026: sınıfa basınca hızlı açılsın). */
+const KITAPLIK = new Set(['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net']);
 
 class SiteOnbellek {
   constructor(kok, getir) { this.kok = kok; this.getir = getir; }
@@ -19,11 +22,20 @@ class SiteOnbellek {
   }
   async ver(istek) {
     if (!this.uygun(istek)) return this.getir(istek);
+    if (KITAPLIK.has(new URL(istek.url).hostname)) {
+      const k = await this.oku(istek.url, { 'cache-control': 'max-age=86400' });
+      if (k) { this._tazele(istek).catch(() => { }); return k; }
+    }
     let y = null;
     try { y = await Promise.race([this.getir(istek), new Promise((_, r) => setTimeout(() => r(new Error('süre')), BEKLE))]); } catch (e) { }
     if (!y || y.status >= 500) return (await this.oku(istek.url)) || y || Response.error();
     if (y.status === 200 && Number(y.headers.get('content-length') || 0) <= EN_BUYUK) this._sakla(istek.url, y.clone()).catch(() => { });
     return y;
+  }
+  async _tazele(istek) {
+    if (Date.now() - (await fsp.stat(this.anahtar(istek.url))).mtimeMs < TAZE) return;
+    const y = await this.getir(istek);
+    if (y.status === 200) await this._sakla(istek.url, y);
   }
   async _sakla(url, y) {
     const g = Buffer.from(await y.arrayBuffer());
@@ -34,10 +46,10 @@ class SiteOnbellek {
     await fsp.writeFile(gecici, Buffer.concat([bas, g]));
     await fsp.rename(gecici, yer);
   }
-  async oku(url) {
+  async oku(url, ek) {
     try {
       const d = await fsp.readFile(this.anahtar(url)), i = d.indexOf(10);
-      return new Response(d.subarray(i + 1), { headers: { 'content-type': JSON.parse(d.subarray(0, i)).tur, 'access-control-allow-origin': '*' } });
+      return new Response(d.subarray(i + 1), { headers: { 'content-type': JSON.parse(d.subarray(0, i)).tur, 'access-control-allow-origin': '*', ...ek } });
     } catch (e) { return null; }
   }
 }
