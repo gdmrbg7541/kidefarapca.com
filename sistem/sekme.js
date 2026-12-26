@@ -1472,7 +1472,7 @@
       }
       t = yedekAl(u) || { id: yeniId(), u: u, f: null, son: 0 };
       t.ad = adKisalt(s.ad) || sayfaAd({ u: u }, ''); t.isim = isim; t.acan = ETKIN;
-      if (t.f) { t.f.title = t.ad || 'Sekme'; hazirla(); }
+      if (t.f) { adAl(t, t.f.contentWindow); hazirla(); }                          /* hazır sayfanın adı bu sınıfsa ad değişmez, haber de gelmez: buradan okunur */
       SK.push(t);
     }
     okulAc(SK, t, function (a, ad) { var o = { id: yeniId(), u: a, ad: ad, isim: '', acan: 'ana', f: null, son: 0 }; SK.push(o); return o; });
