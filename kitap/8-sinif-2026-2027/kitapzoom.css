@@ -1790,6 +1790,7 @@ html.ds-ders .zOk-yukari, html.ds-ders .zOk-asagi { display: none !important; }
 
 /* YAZI ŞEFFAF (30.11.2026): «sf» yazı cevabı — beyaz zemin yok, kitaptaki harfi örtmez */
 .ds-vek .cv-yaz.cv-seffaf { background: transparent; }
+.ds-vek .cv-yaz.cv-sag { justify-items: start; padding-inline-start: .5cqw; }   /* CEVAP SATIRI SAĞDAN BAŞLAR (26.12.2026) */
 
 /* DERS ÇUBUĞU KIRMIZI (30.11.2026): «Sayfa bitti» çubuğu ve kapat düğmesi kırmızı dolgu, beyaz yazı */
 .ds-bar.ds-bitti { background: #D32F2F; color: #fff; box-shadow: 0 10px 30px rgba(160, 20, 20, .4); }
@@ -1836,22 +1837,23 @@ html.ds-gecbek .ks-oyn { animation: dsGecYan .9s ease-in-out infinite alternate;
 .ds-vek .cv-hrk text { fill: #D3121A; font-family: 'Arakom', 'Amiri', 'Harmattan', serif; font-weight: 700; stroke: #fff; stroke-width: .5; paint-order: stroke; }
 
 /* EŞLEŞTİRME RENKLİ (01.12.2026): her eş ayrı renk (cevap rengi seçilmişse o) */
+/* EŞLEŞTİRME RENKLERİ (26.12.2026, Padlet 7/5 s.137): kırmızı ve turuncu yok — basılı örnek kırmızı, ikisi de birbirine yakın görünüyordu */
 .ds-vek:not(.ds-rk) .cv-cizgi path.es-0, .ds-vek.ds-rkv .cv-cizgi path.es-0 { stroke: #1747A6; }
 .ds-vek:not(.ds-rk) .cv-es.es-0, .ds-vek.ds-rkv .cv-es.es-0 { border-color: #1747A6; }
-.ds-vek:not(.ds-rk) .cv-cizgi path.es-1, .ds-vek.ds-rkv .cv-cizgi path.es-1 { stroke: #D3121A; }
-.ds-vek:not(.ds-rk) .cv-es.es-1, .ds-vek.ds-rkv .cv-es.es-1 { border-color: #D3121A; }
+.ds-vek:not(.ds-rk) .cv-cizgi path.es-1, .ds-vek.ds-rkv .cv-cizgi path.es-1 { stroke: #854D0E; }
+.ds-vek:not(.ds-rk) .cv-es.es-1, .ds-vek.ds-rkv .cv-es.es-1 { border-color: #854D0E; }
 .ds-vek:not(.ds-rk) .cv-cizgi path.es-2, .ds-vek.ds-rkv .cv-cizgi path.es-2 { stroke: #0E8A3E; }
 .ds-vek:not(.ds-rk) .cv-es.es-2, .ds-vek.ds-rkv .cv-es.es-2 { border-color: #0E8A3E; }
-.ds-vek:not(.ds-rk) .cv-cizgi path.es-3, .ds-vek.ds-rkv .cv-cizgi path.es-3 { stroke: #C2410C; }
-.ds-vek:not(.ds-rk) .cv-es.es-3, .ds-vek.ds-rkv .cv-es.es-3 { border-color: #C2410C; }
-.ds-vek:not(.ds-rk) .cv-cizgi path.es-4, .ds-vek.ds-rkv .cv-cizgi path.es-4 { stroke: #7C3AED; }
-.ds-vek:not(.ds-rk) .cv-es.es-4, .ds-vek.ds-rkv .cv-es.es-4 { border-color: #7C3AED; }
-.ds-vek:not(.ds-rk) .cv-cizgi path.es-5, .ds-vek.ds-rkv .cv-cizgi path.es-5 { stroke: #0E7490; }
-.ds-vek:not(.ds-rk) .cv-es.es-5, .ds-vek.ds-rkv .cv-es.es-5 { border-color: #0E7490; }
-.ds-vek:not(.ds-rk) .cv-cizgi path.es-6, .ds-vek.ds-rkv .cv-cizgi path.es-6 { stroke: #BE185D; }
-.ds-vek:not(.ds-rk) .cv-es.es-6, .ds-vek.ds-rkv .cv-es.es-6 { border-color: #BE185D; }
-.ds-vek:not(.ds-rk) .cv-cizgi path.es-7, .ds-vek.ds-rkv .cv-cizgi path.es-7 { stroke: #854D0E; }
-.ds-vek:not(.ds-rk) .cv-es.es-7, .ds-vek.ds-rkv .cv-es.es-7 { border-color: #854D0E; }
+.ds-vek:not(.ds-rk) .cv-cizgi path.es-3, .ds-vek.ds-rkv .cv-cizgi path.es-3 { stroke: #7C3AED; }
+.ds-vek:not(.ds-rk) .cv-es.es-3, .ds-vek.ds-rkv .cv-es.es-3 { border-color: #7C3AED; }
+.ds-vek:not(.ds-rk) .cv-cizgi path.es-4, .ds-vek.ds-rkv .cv-cizgi path.es-4 { stroke: #0891B2; }
+.ds-vek:not(.ds-rk) .cv-es.es-4, .ds-vek.ds-rkv .cv-es.es-4 { border-color: #0891B2; }
+.ds-vek:not(.ds-rk) .cv-cizgi path.es-5, .ds-vek.ds-rkv .cv-cizgi path.es-5 { stroke: #BE185D; }
+.ds-vek:not(.ds-rk) .cv-es.es-5, .ds-vek.ds-rkv .cv-es.es-5 { border-color: #BE185D; }
+.ds-vek:not(.ds-rk) .cv-cizgi path.es-6, .ds-vek.ds-rkv .cv-cizgi path.es-6 { stroke: #475569; }
+.ds-vek:not(.ds-rk) .cv-es.es-6, .ds-vek.ds-rkv .cv-es.es-6 { border-color: #475569; }
+.ds-vek:not(.ds-rk) .cv-cizgi path.es-7, .ds-vek.ds-rkv .cv-cizgi path.es-7 { stroke: #65A30D; }
+.ds-vek:not(.ds-rk) .cv-es.es-7, .ds-vek.ds-rkv .cv-es.es-7 { border-color: #65A30D; }
 
 /* VİDEO SOLDAN SAĞA (01.12.2026): videonun çubuğu soldan sağa */
 .ks-alan.ks-ltr .ks-dolu { left: 0; right: auto; }
