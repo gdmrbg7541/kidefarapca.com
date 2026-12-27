@@ -1158,3 +1158,15 @@ html.kc-sade .kcv-tus-oynat:hover { filter: none; }
 /* Zâid harflerin uçuşu DERSİN KENDİSİDİR — sade'de de kalır, yalnız
    yolu kısalır ve iz bırakan solgunlaştırma sadeleşir. */
 html.kc-sade .kcv-kart.oynat .kcv-dus { animation-duration: .72s; }
+
+/* 27.12.2026: telefon yatayda geri tuşu ilk kökün, oklar kitabın üstüne binmez;
+   iki sayfa birden ekrana sığar. */
+@media (max-height: 500px) and (orientation: landscape) {
+    #kc-screen { padding-top: 8px; padding-bottom: 6px; }
+    .kc-baslik { display: none; }
+    .kc-kap { margin: 0 auto; }
+    .kc-ustsatir { padding: 0 180px 0 58px; }
+    .kc-govde { padding-left: 60px; }
+    .kc-oklar { left: 0; }
+    .kc-kitap { --kc-hb: min(7rem, 17vh); }
+}

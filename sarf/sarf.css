@@ -1995,3 +1995,25 @@ a.back-btn.kidef-siteye:hover { color: #fff; }
         filter: drop-shadow(0 8px 12px rgba(18,32,64,.45)) brightness(1.1);
     }
 }
+
+/* 27.12.2026: TELEFON YATAY. Kelime sütunundaki ✕ kesilmez, yenile düğmesi son
+   kelimenin üstüne binmez; Kökten Görsele'de kökler başlığın altına iner. */
+@media (max-height: 500px) and (orientation: landscape) {
+    .g2-kelimeler { padding: 12px 0 6px 12px; margin-right: 62px; }
+    #game1-screen { justify-content: flex-start; }
+    .g1-wrap { padding-top: 50px; }
+    .g1-title { font-size: 1.35rem; }
+    .g1-root-bar { flex-wrap: nowrap; gap: 6px; margin-bottom: 8px; padding-right: 0; }
+    .g1-root-bar-chip { font-size: 1.05rem; padding: 3px 10px; border-width: 2px; }
+    .g1-circle { width: min(92vw, 720px); aspect-ratio: auto; height: 288px; }
+    .g1-cell { width: 104px; min-height: 84px; border-radius: 16px; }
+    .g1-root-chip, .g1-ghost { width: 92px; height: 92px; font-size: 1.6rem; }
+    .g1-cell .g1-emoji { font-size: 2.1rem; }
+    .g1-cell.solved .g1-emoji { font-size: 1.3rem; }
+    .g1-word-ar { font-size: 1.1rem; }
+    .g1-pick-hint { font-size: 1.3rem; }
+}
+/* Dikeyde makinenin cam kabı sol kenardan taşmasın. */
+@media (max-width: 820px) and (orientation: portrait) {
+    .g2-fabrika { width: min(86vw, 520px); left: 3vw; }
+}

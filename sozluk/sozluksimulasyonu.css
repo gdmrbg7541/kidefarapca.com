@@ -376,9 +376,6 @@
             padding: 0;
            font-weight: 700; /* Daha kalın olması için */
            line-height: 1.4; /* Satırlar birbirine girmesin */
-.full-turkish-sentence-container {
-        font-size: 9vmin; /* Masaüstünde devasa boyutta görünür */
-    }
         }
         
         .full-turkish-sentence-container.visible {
@@ -835,16 +832,6 @@
             box-sizing: border-box;
         }
 
-        /* YENİ: Dikey Mod (Portrait) Uyarısı */
-        @media (orientation: portrait) {
-            .aspect-ratio-wrapper {
-                display: none; /* Oyunu gizle */
-            }
-            #orientation-warning {
-                display: flex; /* Uyarıyı göster */
-            }
-        }
-
         /*
          * YENİ: YATAY MOD KÜÇÜLTME (SADECE TELEFONLAR)
          * Cihaz yatay çevrildiğinde VE yüksekliği 600px'den az ise
@@ -1013,3 +1000,86 @@
 .modal-body .ip-ornek li, #start-rules-container .ip-ornek li { line-height: 1.9; }
 /* Arapça parça: yalıtılmış ada (bdi zaten isolate eder, yön açıkça rtl) */
 .ip-ar { font-family: 'Harmattan', 'arakom', serif; font-size: 1.45em; direction: rtl; }
+
+/* 27.12.2026: kutu ekrandan taşmasın. */
+.game-container { box-sizing: border-box; }
+.sentence-display-area, .prompt-container { box-sizing: border-box; }
+
+/* 27.12.2026: TELEFON DİKEY. Eskiden "yatay çevirin" uyarısı çıkıyordu; artık
+   oyun dikeyde de oynanır. Ölçüler parmağa göre (en az 36 piksel). */
+@media (orientation: portrait) {
+    .aspect-ratio-wrapper { width: 100vw; height: 100dvh; }
+    .game-container { border: 0; border-radius: 0; padding: 10px 6px; }
+    .header { flex-wrap: wrap; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; }
+    .header h1 { font-size: clamp(1.05rem, 4.6vw, 2rem); }
+    .header-buttons { gap: 8px; width: 100%; }
+    #back-btn { width: 40px; height: 40px; line-height: 40px; font-size: 1.4rem; border-radius: 10px; margin-right: auto; }
+    #joker-btn, #hint-btn { font-size: clamp(.9rem, 3.6vw, 1.5rem); padding: 9px 14px; border-radius: 10px; }
+    .level-selector { gap: 6px; margin-bottom: 8px; }
+    .level-selector button { flex: 1 1 0; min-width: 0; margin: 0; padding: 9px 2px; font-size: clamp(.74rem, 3.1vw, 1.3rem); border-radius: 8px; }
+    .main-content-area { padding-top: 8px; overflow-y: auto; }
+    .cumle-satir { gap: 6px; }
+    .sentence-display-area { padding: 12px 6px; min-height: 0; margin-bottom: 12px; }
+    .word-pair { margin: 0 4px 4px; }
+    .arabic-word { font-size: clamp(1.7rem, 7.6vw, 3.6rem); padding: 0 4px; }
+    .turkish-translation { font-size: clamp(.86rem, 3.6vw, 1.7rem); }
+    .full-turkish-sentence-container { font-size: clamp(1.3rem, 6vw, 2.8rem); }
+    .input-area { gap: 14px; flex: 1 1 auto; justify-content: flex-start; }
+    .input-wrapper { height: auto; }
+    #user-input { width: 46vw; font-size: clamp(1.7rem, 7.5vw, 3rem); padding: 6px; }
+    #submit-btn { width: 50px; height: 50px; line-height: 1; font-size: 1.6rem; margin-left: 10px; border-radius: 12px; }
+    .keyboard { gap: 10px; }
+    .keyboard-row { gap: 8px; flex-wrap: wrap; }
+    .keyboard button { width: clamp(42px, 12.6vw, 76px); height: clamp(42px, 12.6vw, 76px); font-size: clamp(1.5rem, 7vw, 2.8rem); }
+    .keyboard .key-next, .keyboard .key-backspace { font-size: clamp(1.3rem, 6vw, 2.4rem); }
+    #start-rules-container { padding: 12px; }
+    #start-rules-container h3 { font-size: 1.2rem; }
+    #start-rules-container ul { padding-left: 18px; }
+    #start-rules-container li { font-size: clamp(1rem, 4vw, 1.6rem); line-height: 1.55; margin-bottom: 8px; }
+    #start-rules-container li code { font-size: 1.15em; }
+    #start-btn { font-size: 1.3rem; padding: 12px 40px; border-radius: 12px; margin-top: 12px; }
+    #guess-prompt p { font-size: clamp(1.1rem, 5vw, 2rem); margin-bottom: 12px; }
+    #guess-prompt-btn { width: 68px; height: 68px; line-height: 1; font-size: 2rem; }
+    .modal-body h3 { font-size: 1.2rem; }
+    .modal-body li { font-size: 1rem; line-height: 1.55; }
+    .modal-body li code { font-size: 1.15em; }
+    #hint-modal .close-btn { font-size: 2rem; }
+    #error-modal-body { font-size: 1.05rem; }
+    #error-modal-close { font-size: 1rem; padding: 10px 24px; }
+}
+
+/* TELEFON YATAY: düğmeler ve yazılar basılabilir boyda. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .aspect-ratio-wrapper { width: 100vw; height: 100dvh; }
+    .game-container { padding: 4px 6px; border: 0; }
+    .header { padding-bottom: 3px; margin-bottom: 3px; }
+    .header h1 { font-size: 1rem; }
+    .header-buttons { gap: 8px; }
+    #back-btn { width: 32px; height: 32px; line-height: 32px; font-size: 1.2rem; }
+    #joker-btn, #hint-btn { font-size: .85rem; padding: 6px 12px; }
+    .level-selector button { font-size: .82rem; padding: 4px 14px; }
+    .sentence-display-area { margin: 0 0 4px; padding: 2px 6px; min-height: 0; }
+    .arabic-word { font-size: 1.5rem; line-height: 1.3; }
+    .turkish-translation { font-size: .85rem; margin-bottom: 2px; }
+    .full-turkish-sentence-container { font-size: 1.4rem; }
+    .input-wrapper { height: 34px; }
+    #user-input { font-size: 1.3rem; padding: 0 4px; width: 150px; height: 32px; box-sizing: border-box; }
+    .content-wrapper hr { display: none; }
+    .level-selector { margin: 0; }
+    #main-content-area { padding-top: 0; }
+    #cumle-satir { margin: 0; }
+    #submit-btn { width: 32px; height: 32px; line-height: 1; font-size: 1.3rem; margin-left: 8px; }
+    .keyboard { gap: 5px; }
+    .keyboard-row { gap: 6px; }
+    .keyboard button { width: 34px; height: 34px; font-size: 1.35rem; }
+    .keyboard .key-next, .keyboard .key-backspace { font-size: 1.2rem; }
+    #start-rules-container li { font-size: .95rem; line-height: 1.45; margin-bottom: 4px; }
+    #start-rules-container h3 { font-size: 1rem; }
+    #start-btn { font-size: 1.05rem; padding: 7px 34px; margin-top: 6px; }
+    #guess-prompt p { font-size: 1.1rem; margin-bottom: 6px; }
+    #guess-prompt-btn { width: 50px; height: 50px; line-height: 1; font-size: 1.6rem; }
+    .modal-content { margin: 4% auto; max-width: 620px; }
+    .modal-body h3 { font-size: 1.1rem; }
+    .modal-body li { font-size: .92rem; line-height: 1.45; }
+    #error-modal-body, #error-modal-close { font-size: 1rem; }
+}

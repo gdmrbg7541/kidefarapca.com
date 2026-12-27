@@ -351,6 +351,7 @@ function loadQuestion() {
     document.getElementById('options-container').style.display = 'flex';
     document.getElementById('result-container').style.display = 'none';
     
+    document.getElementById('prev-btn').disabled = currentIdx === 0;
     nextBtn.disabled = true;
     nextBtn.classList.remove('pulse-active');
 
@@ -425,6 +426,8 @@ function nextQuestion() {
     if (currentIdx < questions.length) {
         loadQuestion();
     } else {
+        document.getElementById('progress-bar').style.width = '100%';
+        document.querySelector('.control-bar').style.display = 'none';
         document.querySelector('.content-scroll-area').innerHTML = `
             <div style="text-align:center; padding:50px;">
                 <h1 style="color:var(--success)">Tebrikler!</h1>

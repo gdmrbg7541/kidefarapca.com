@@ -381,3 +381,17 @@
                 min-height: 80px;
             }
         }
+
+/* 27.12.2026: telefonda çerçeve kalkar, etkinlik ekranın tamamını kullanır. */
+@media (max-width: 600px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+    body.fullscreen .activity-container, body:not(.fullscreen) .activity-container {
+        width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; box-shadow: none;
+    }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .header { padding: 5px 12px; gap: 8px; flex-wrap: nowrap; }
+    .header h1 { flex-basis: auto; font-size: 1.05em; white-space: nowrap; }
+    #sure-secici { font-size: 1em; padding: 4px 8px; }
+    .nav-btn { padding: 6px 5px; font-size: .98em; }
+    .aktivite-penceresi { padding: 8px 14px; }
+}

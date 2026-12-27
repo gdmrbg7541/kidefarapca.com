@@ -1481,11 +1481,6 @@ function updateInstruction() {
         currentQuestions = questionsDB[year] || [];
         userAnswers = {};
         filterCategory('all');
-        if(examMode) stopExam(false);
-const questionCard = document.createElement('div');
-questionCard.className = 'question-card';
-questionCard.id = `q-${question.id}`;
-window.addEventListener('scroll', updateInstruction);
     }
 
    function filterCategory(category) {
@@ -1504,22 +1499,21 @@ window.addEventListener('scroll', updateInstruction);
 
     const filtered = category === 'all' 
         ? currentQuestions 
-        : currentQuestions.filter(q => q.type === category);
+        // 'gramer' etiketli sorular da Dilbilgisi sekmesinde görünür
+        : currentQuestions.filter(q => (q.type === 'gramer' ? 'dilbilgisi' : q.type) === category);
 
-    // Açıklama Güncelleme Mantığı
-    if (filtered.length > 0) {
-        // 'all' seçilse bile ilk sorunun ID'sine göre açıklamayı göster
-        updateInstruction(filtered[0].id);
-    } else {
+    // Soru yoksa boş ekran yerine sebebini yaz
+    if (filtered.length === 0) {
         document.getElementById('sticky-instruction').style.display = 'none';
+        container.innerHTML = '<p class="bos-liste">' + (currentQuestions.length
+            ? 'Bu bölümde soru yok.'
+            : 'Bu yılın soruları yakında eklenecek.') + '</p>';
+        return;
     }
 
-    // --- BURASI KRİTİK: Açıklamayı güncelle ---
-    // Eğer kategori seçildiyse listedeki ilk sorunun ID'sine göre yönergeyi getir
-    updateInstruction(filtered[0].id);
-    
-    // Soruları ekrana bas
+    // Soruları ekrana bas, sonra görünen sorunun yönergesini göster
     filtered.forEach(q => renderQuestionCard(q, container));
+    updateInstruction();
 }
 
    function renderQuestionCard(q, container) {

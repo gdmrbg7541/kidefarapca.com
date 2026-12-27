@@ -2374,7 +2374,7 @@
            tamamını kullanıyor. Genişlik tek yerden: --as-en. */
         #p6 { height: 100%; }
         .as-sar {
-            --as-en: min(1560px, 96vw);
+            --as-en: min(1560px, 100%);
             height: 100%; overflow-y: auto; overflow-x: hidden;
             padding: 12px 10px 20px; box-sizing: border-box;
             -webkit-overflow-scrolling: touch;
@@ -3023,3 +3023,26 @@ body.nav-kenar:not(.nav-kapali) #navKol svg { transform: rotate(180deg); }
             .hz-o-ar { font-size: 1.2rem; }
             .hd-ac-ok { width: 34px; height: 34px; font-size: 1.2rem; }
         }
+
+/* 27.12.2026: ALFABE SINAVI, telefon. Soru kutuları sağdan kesilmesin (genişlik artık
+   kapsayıcıya göre); yatayda soru ve cevaplar kaydırmadan sığsın. */
+.as-bar, .as-ust, .as-metin, .as-ipucu, .as-kelimekutu, .as-siklar, .as-esalan { box-sizing: border-box; max-width: 100%; }
+@media (max-height: 500px) and (orientation: landscape) {
+    .as-sar { padding: 4px 8px 8px; }
+    .as-bar { height: 5px; margin-bottom: 4px; }
+    .as-ust { margin-bottom: 3px; }
+    .as-no { font-size: 1rem; }
+    .as-tipad { font-size: .82rem; padding: 2px 10px; }
+    .as-metin { font-size: 1.5rem; padding: 4px 12px; margin-bottom: 6px; border-radius: 12px; }
+    .as-ipucu { font-size: .85rem; margin-bottom: 4px; }
+    .as-esalan { width: 100%; gap: 0 26px; }
+    .as-sutun { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .as-es { font-size: 2.1rem; }
+    .as-sik { min-height: 62px; padding: 6px 12px; }
+    .as-siklar { gap: 8px; }
+    .as-h { font-size: 2.2rem; } .as-uclu { font-size: 2rem; } .as-bic-b { font-size: 2.4rem; }
+    .as-kelime { font-size: 2.3rem; } .as-kelimekutu { padding: 4px 10px; margin-bottom: 6px; }
+    .as-mark { width: 32px; height: 32px; font-size: 1.05rem; border-radius: 9px; }
+    .as-geri-bildirim, .as-alt { margin-top: 6px; }
+    .as-alt .as-t { padding: 6px 16px; }
+}

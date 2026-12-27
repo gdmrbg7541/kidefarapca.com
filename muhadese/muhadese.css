@@ -903,3 +903,12 @@ html.dusuk-guc .ik-balon .ik-nokta { opacity: 1; }
     .lh-tus { padding: 6px 11px; font-size: .78rem; }
     .lh-not { display: none; }
 }
+
+/* 27.12.2026: telefonda geri tuşu yukarıdan kesilmez, sekmeler başlığa binmez. */
+@media (max-width: 680px) {
+    .home-btn, .home-btn:active { transform: none; }
+    .home-btn { top: 10px; left: 10px; width: 40px; height: 40px; }
+    header { padding: 16px 16px 18px; }
+    header h1 { font-size: 1.15rem; }
+    .kat-sekme { margin-top: 10px; }
+}

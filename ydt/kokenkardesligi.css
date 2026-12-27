@@ -141,3 +141,16 @@ h1 {
     color: #4a5568;
     line-height: 1.5;
 }
+
+/* 27.12.2026: telefonda her kelime bir kart olur, üçüncü sütun kesilmez. */
+@media (max-width: 640px) {
+    .header-container { margin-bottom: 12px; }
+    h1 { font-size: 1.15rem; padding: 0 52px; }
+    table, tbody, tr, td { display: block; width: auto; }
+    table { border-spacing: 0; }
+    thead { display: none; }
+    tr { background: #fff; border-radius: 12px; margin-bottom: 10px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    td, .arabic { padding: 2px 0 !important; border: 0; background: none; }
+    .arabic { font-size: 1.9rem !important; }
+    .turkish { font-size: 1.05rem; }
+}

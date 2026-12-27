@@ -748,6 +748,11 @@ function cekimListesi(kok, babNo, tip) {
     const anaVezin = babVezinleri[babNo][tip];
     const refId = (tip === 'mazi' ? MAZI_REF : tip === 'muzari' ? MUZ_REF : EMIR_REF)[babNo];
     let list = VerbGenerator.generateVerbList(kok, babNo, tip, anaVezin, refId) || [];
+    // Motor bazı sigalarda açıklama kutusu (nesne) döndürür: ses olayı kutusu
+    // atlanır, örnek cümle kutusundan yalnız fiil alınır.
+    list = list
+        .map(w => typeof w === 'string' ? w : ((w && w.ar && !w.ar.includes('<')) ? w.ar.split(' ')[0] : ''))
+        .filter(Boolean);
     list = list.slice(0, tip === 'emir' ? 6 : 14).map(sarfTemizle);
 
     // Nakıs müennes müfred emir düzeltmesi (اِنْسَ -> اِنْسَيْ)

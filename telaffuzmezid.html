@@ -225,6 +225,19 @@
         top: 55% !important; 
     }
 }
+/* 27.12.2026: uzun bab adları ve çekimler telefonda kenardan taşmasın. */
+@media screen and (max-width: 600px) {
+    .verb-table { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .verb-table .cell { font-size: 1.25rem !important; min-width: 0; white-space: nowrap; }
+    #screen-play { padding: 12px 0; }
+    #screen-bap .grid-3, #screen-fiil .grid-3 { gap: 10px; }
+    .bap-btn { font-size: clamp(1rem, 5vw, 1.5rem); min-width: 0; padding: 4px; }
+    #screen-bap { padding: 12px; }
+}
+@media screen and (max-height: 450px) and (orientation: landscape) {
+    .bap-btn { font-size: 1.4rem; }
+    .screen { padding: 8px 12px; }
+}
 </style>
 
 </head>
@@ -279,7 +292,7 @@ let countInterval;
 
     const baps = ["İf'âl", "Tef'îl", "Mufâale", "İftiâl", "İnfiâl", "Tefe'ül", "Tefâül", "İstif'âl", "İf'illâl"];
     const verbs = { "İf'âl": ["أَخْرَجَ", "أَرْسَلَ", "أَنْزَلَ", "أَعْلَمَ", "أَكْرَمَ"], "Tef'îl": ["عَلَّمَ", "سَبَّحَ", "قَدَّمَ", "فَعَّلَ", "كَذَّبَ"], "Mufâale": ["جَاهَدَ", "قَاتَلَ", "سَافَرَ", "بَارَكَ", "نَادَى"], "İftiâl": ["اِجْتَمَعَ", "اِتَّبَعَ", "اِخْتَلَفَ", "اِقْتَرَبَ", "اِسْتَمَعَ"], "İnfiâl": ["اِنْكَسَرَ", "اِنْفَجَرَ", "اِنْقَلَبَ", "اِنْصَرَفَ", "اِنْفَتَحَ"], "Tefe'ül": ["تَعَلَّمَ", "تَذَكَّرَ", "تَكَلَّمَ", "تَقَبَّلَ", "تَوَكَّلَ"], "Tefâül": ["تَبَارَكَ", "تَعَاوَنَ", "تَسَاءَلَ", "تَبَاعَدَ", "تَصَافَحَ"], 
-"İstif'âl": ["اِسْتَخْرَجَ", "اِسْتَغْفَرَ", "اِسْتَقْبَلَ", "اِسْتَعْلَمَ", "اِسْتَنْصَرَ"], "İf'illâl": ["اِحْمَرَّ", "اِصْفَرَّ", "اِخضَرَّ", "اِبْيَضَّ", "اِسْوَدَّ"] };
+"İstif'âl": ["اِسْتَخْرَجَ", "اِسْتَغْفَرَ", "اِسْتَقْبَلَ", "اِسْتَعْلَمَ", "اِسْتَنْصَرَ"], "İf'illâl": ["اِحْمَرَّ", "اِصْفَرَّ", "اِخْضَرَّ", "اِبْيَضَّ", "اِسْوَدَّ"] };
 
    const verbData = {
     "أَخْرَجَ": [
@@ -299,7 +312,7 @@ let countInterval;
     ],
     "أَعْلَمَ": [
         /* MAZİ */ "أَعْلَمَ", "أَعْلَمَا", "أَعْلَمُوا", "أَعْلَمَتْ", "أَعْلَمَتَا", "أَعْلَمْنَ", "أَعْلَمْتَ", "أَعْلَمْتُمَا", "أَعْلَمْتُمْ", "أَعْلَمْتِ", "أَعْلَمْتُمَا", "أَعْلَمْتُنَّ", "أَعْلَمْتُ", "أَعْلَمْنَا", "أَعْلَمْنَا",
-        /* MUZARİ */ "يُعْلِمُ", "يُعْلِمَانِ", "يُكْلِمُونَ", "تُعْلِمُ", "تُعْلِمَانِ", "يُعْلِمْنَ", "تُعْلِمُ", "تُعْلِمَانِ", "تُعْلِمُونَ", "تُعْلِمِينَ", "تُعْلِمَانِ", "تُعْلِمْنَ", "أُعْلِمُ", "نُعْلِمُ", "نُعْلِمُ",
+        /* MUZARİ */ "يُعْلِمُ", "يُعْلِمَانِ", "يُعْلِمُونَ", "تُعْلِمُ", "تُعْلِمَانِ", "يُعْلِمْنَ", "تُعْلِمُ", "تُعْلِمَانِ", "تُعْلِمُونَ", "تُعْلِمِينَ", "تُعْلِمَانِ", "تُعْلِمْنَ", "أُعْلِمُ", "نُعْلِمُ", "نُعْلِمُ",
         /* EMİR */ "أَعْلِمْ", "أَعْلِمَا", "أَعْلِمُوا", "أَعْلِمِي", "أَعْلِمَا", "أَعْلِمْنَ"
     ],
     "أَكْرَمَ": [
@@ -501,18 +514,18 @@ let countInterval;
         /* EMİR */ "اِصْفَرَّ", "اِصْفَرَّا", "اِصْفَرُّوا", "اِصْفَرِّي", "اِصْفَرَّا", "اِصْفَرَرْنَ"
     ],
     "اِخْضَرَّ": [
-        /* MAZİ */ "اِخْضَرَّ", "اِخْضَرَّا", "اِخْضَرُّوا", "اِخْضَرَّتْ", "اِخْضَرَّتَا", "اِخْضَرَرْنا", "اِخْضَرَرْتَ", "اِخْضَرَرْتُمَا", "اِخْضَرَرْتُمْ", "اِخْضَرَرْتِ", "اِخْضَرَرْتُمَا", "اِخْضَرَرْتُنَّ", "اِخْضَرَرْتُ", "اِخْضَرَرْنَا", "اِخْضَرَرْنَا",
-        /* MUZARİ */ "يَخْضَرُّ", "يَخْضَرَّانِ", "يَخْضَرُّونَ", "تَخْضَرُّ", "تَخْضَرَّانِ", "يَخْضَرِرْنَ", "تَخْضَرُّ", "تَخْضَرَّانِ", "تَخْضَرُّونَ", "تَخْضَرِّينَ", "تَخْضَرَّانِ", "يَخْضَرِرْنَ", "أَخْضَرُّ", "نَخْضَرُّ", "نَخْضَرُّ",
+        /* MAZİ */ "اِخْضَرَّ", "اِخْضَرَّا", "اِخْضَرُّوا", "اِخْضَرَّتْ", "اِخْضَرَّتَا", "اِخْضَرَرْنَ", "اِخْضَرَرْتَ", "اِخْضَرَرْتُمَا", "اِخْضَرَرْتُمْ", "اِخْضَرَرْتِ", "اِخْضَرَرْتُمَا", "اِخْضَرَرْتُنَّ", "اِخْضَرَرْتُ", "اِخْضَرَرْنَا", "اِخْضَرَرْنَا",
+        /* MUZARİ */ "يَخْضَرُّ", "يَخْضَرَّانِ", "يَخْضَرُّونَ", "تَخْضَرُّ", "تَخْضَرَّانِ", "يَخْضَرِرْنَ", "تَخْضَرُّ", "تَخْضَرَّانِ", "تَخْضَرُّونَ", "تَخْضَرِّينَ", "تَخْضَرَّانِ", "تَخْضَرِرْنَ", "أَخْضَرُّ", "نَخْضَرُّ", "نَخْضَرُّ",
         /* EMİR */ "اِخْضَرَّ", "اِخْضَرَّا", "اِخْضَرُّوا", "اِخْضَرِّي", "اِخْضَرَّا", "اِخْضَرَرْنَ"
     ],
     "اِبْيَضَّ": [
         /* MAZİ */ "اِبْيَضَّ", "اِبْيَضَّا", "اِبْيَضُّوا", "اِبْيَضَّتْ", "اِبْيَضَّتَا", "اِبْيَضَضْنَ", "اِبْيَضَضْتَ", "اِبْيَضَضْتُمَا", "اِبْيَضَضْتُمْ", "اِبْيَضَضْتِ", "اِبْيَضَضْتُمَا", "اِبْيَضَضْتُنَّ", "اِبْيَضَضْتُ", "اِبْيَضَضْنَا", "اِبْيَضَضْنَا",
-        /* MUZARİ */ "يَبْيَضُّ", "يَبْيَضَّانِ", "يَبْيَضُّونَ", "تَبْيَضُّ", "تَبْيَضَّanِ", "يَبْيَضِضْنَ", "تَبْيَضُّ", "تَبْيَضَّانِ", "تَبْيَضُّونَ", "تَبْيَضِّينَ", "تَبْيَضَّانِ", "يَبْيَضِضْنَ", "أَبْيَضُّ", "نَبْيَضُّ", "نَبْيَضُّ",
+        /* MUZARİ */ "يَبْيَضُّ", "يَبْيَضَّانِ", "يَبْيَضُّونَ", "تَبْيَضُّ", "تَبْيَضَّانِ", "يَبْيَضِضْنَ", "تَبْيَضُّ", "تَبْيَضَّانِ", "تَبْيَضُّونَ", "تَبْيَضِّينَ", "تَبْيَضَّانِ", "تَبْيَضِضْنَ", "أَبْيَضُّ", "نَبْيَضُّ", "نَبْيَضُّ",
         /* EMİR */ "اِبْيَضَّ", "اِبْيَضَّا", "اِبْيَضُّوا", "اِبْيَضِّي", "اِبْيَضَّا", "اِبْيَضَضْنَ"
     ],
     "اِسْوَدَّ": [
         /* MAZİ */ "اِسْوَدَّ", "اِسْوَدَّا", "اِسْوَدُّوا", "اِسْوَدَّتْ", "اِسْوَدَّتَا", "اِسْوَدَدْنَ", "اِسْوَدَدْتَ", "اِسْوَدَدْتُمَا", "اِسْوَدَدْتُمْ", "اِسْوَدَدْتِ", "اِسْوَدَدْتُمَا", "اِسْوَدَدْتُنَّ", "اِسْوَدَدْتُ", "اِسْوَدَدْنَا", "اِسْوَدَدْنَا",
-        /* MUZARİ */ "يَسْوَدُّ", "يَسْوَدَّانِ", "يَسْوَدُّونَ", "تَسْوَدُّ", "تَسْوَدَّانِ", "يَسْوَدِدْنَ", "تَسْوَدُّ", "تَسْوَدَّانِ", "تَسْوَدُّونَ", "تَسْوَدِّينَ", "تَسْوَدَّانِ", "يَسْوَدِدْنَ", "أَسْوَدُّ", "نَسْوَدُّ", "نَسْوَدُّ",
+        /* MUZARİ */ "يَسْوَدُّ", "يَسْوَدَّانِ", "يَسْوَدُّونَ", "تَسْوَدُّ", "تَسْوَدَّانِ", "يَسْوَدِدْنَ", "تَسْوَدُّ", "تَسْوَدَّانِ", "تَسْوَدُّونَ", "تَسْوَدِّينَ", "تَسْوَدَّانِ", "تَسْوَدِدْنَ", "أَسْوَدُّ", "نَسْوَدُّ", "نَسْوَدُّ",
         /* EMİR */ "اِسْوَدَّ", "اِسْوَدَّا", "اِسْوَدُّوا", "اِسْوَدِّي", "اِسْوَدَّا", "اِسْوَدَدْنَ"
     ]
 
@@ -607,6 +620,9 @@ function startCountdown() {
 }
 
     function startTimer() {
+        isPaused = false;
+        document.getElementById('pause-btn').innerText = '||';
+        document.getElementById('live-total-score').innerText = '100';
         document.getElementById('pause-btn').classList.add('ui-visible');
         document.getElementById('timer-display').classList.add('ui-visible');
         document.getElementById('live-total-score').classList.add('ui-visible');
@@ -654,12 +670,16 @@ function startCountdown() {
     // Navigasyon butonları
     document.getElementById('prev-arr').disabled = (currentStage === 0);
     const rArr = document.getElementById('next-arr');
-    rArr.innerText = (currentStage === 2) ? "✓" : "❯";
+    rArr.innerText = (currentStage === 2 && raceMode) ? "✓" : "❯";
+    // Yarış yokken EMİR son sayfadır, ileri gidilmez
+    rArr.disabled = (currentStage === 2 && !raceMode);
 }
 
     function changeStage(dir) {
         if (currentStage === 2 && dir === 1 && raceMode) { finishRace(); return; }
-        currentStage += dir;
+        const yeni = currentStage + dir;
+        if (yeni < 0 || yeni > 2) return;
+        currentStage = yeni;
         loadTable();
     }
 
@@ -694,19 +714,26 @@ function startCountdown() {
         showScreen('screen-fiil'); 
         
         // 3. Seçili kategoriye ait fiilleri listele
-        showFiils(selectedCat); 
+        showFiils(selectedBap); 
     }
 
     function resetRace() { 
         raceMode = false; 
         clearInterval(timerInterval); 
+        clearInterval(countInterval);
+        document.getElementById('overlay').style.display = 'none';
         elapsedTime = 0; // Yarış sıfırlandığında süreyi de sıfırla
+        errorMemory.clear();
         hideHeaderElements(); 
+        document.getElementById('stage-label').classList.add('ui-visible');
+        document.getElementById('chrono-main').style.display = 'block';
+        document.getElementById('chrono-main').classList.remove('active');
         loadTable(); 
     }
 
     function togglePause() { 
         isPaused = !isPaused; 
+        document.getElementById('pause-btn').innerText = isPaused ? '▶' : '||';
         if (!isPaused) {
             // Duraklatmadan çıkınca süreyi kaldığı yerden devam ettir
             startTime = Date.now() - (elapsedTime * 1000);
@@ -734,7 +761,7 @@ function goBack() {
 
     // 4. Ekran yönlendirmesi
     const active = document.querySelector('.screen.active').id;
-    if (active === 'screen-play') {
+    if (active === 'screen-play' || active === 'screen-result') {
         resetToFiilSelection();
     } else if (active === 'screen-fiil') {
         showScreen('screen-bap');

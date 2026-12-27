@@ -344,6 +344,8 @@ const questionPool = [
     let isAnswered = false;
     const totalQuestionsPerRound = 10;
 
+    let bitisSayaci;
+
     function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
 
     function startGame() {
@@ -351,7 +353,8 @@ const questionPool = [
         currentQIndex = 0;
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('end-screen').classList.add('hidden');
-        currentRoundQs = shuffle([...questionPool]).slice(0, totalQuestionsPerRound);
+        clearTimeout(bitisSayaci);
+        currentRoundQs = shuffle([...questionPool]).slice(0, totalQuestionsPerRound).map(q => ({ ...q }));
         updateScore();
         loadQ();
     }
@@ -385,9 +388,12 @@ const questionPool = [
         qEl.innerText = q.text;
         qEl.classList.remove('voweled-active');
 
-        let wrongs = shuffle([...q.wrongs]).slice(0, 4);
-        let opts = [{t: q.correct, ok: true}, ...wrongs.map(w=>({t:w, ok:false}))];
-        shuffle(opts);
+        // Şıklar soruya bir kez karışır; geri dönünce aynı sırada durur
+        if (!q.siklar) {
+            let wrongs = shuffle([...q.wrongs]).slice(0, 4);
+            q.siklar = shuffle([{t: q.correct, ok: true}, ...wrongs.map(w=>({t:w, ok:false}))]);
+        }
+        const opts = q.siklar;
 
         const topGrid = document.getElementById('top-grid');
         const bottomContainer = document.getElementById('bottom-option-container');
@@ -403,7 +409,7 @@ const questionPool = [
             span.innerText = opt.t;
             btn.appendChild(span);
             
-            btn.onclick = () => check(opt.ok, btn, opts, q);
+            btn.onclick = () => { q.secilen = opt.t; check(opt.ok, btn, opts, q); };
 
             if (index < 4) {
                 topGrid.appendChild(btn);
@@ -412,7 +418,27 @@ const questionPool = [
             }
         });
 
+        // Cevaplanmış soruya dönülünce cevap görünür, puan ve süre yeniden işlemez
+        if (q.cevaplandi) { cevabiGoster(q); return; }
         startTimer(q.text);
+    }
+
+    function cevabiGoster(q) {
+        isAnswered = true;
+        clearInterval(timer);
+        const bar = document.getElementById('timer-bar');
+        bar.style.transition = 'none';
+        bar.style.width = '0%';
+        const qEl = document.getElementById('q-text');
+        qEl.innerText = q.voweled || q.text;
+        qEl.classList.add('voweled-active');
+        document.querySelectorAll('.option-btn').forEach(b => {
+            const yazi = b.innerText.trim();
+            b.style.pointerEvents = 'none';
+            if (yazi === q.correct.trim()) b.classList.add('correct');
+            else if (q.secilen && yazi === q.secilen.trim()) b.classList.add('wrong');
+        });
+        document.getElementById('btn-next').disabled = currentQIndex >= currentRoundQs.length - 1;
     }
 
     function startTimer(text) {
@@ -448,6 +474,7 @@ const questionPool = [
     function check(isCorrect, btn, allOpts, currentQData) {
         if(isAnswered) return;
         isAnswered = true;
+        currentQData.cevaplandi = true;
         clearInterval(timer);
         
         document.getElementById('timer-bar').style.transition = "none";
@@ -479,13 +506,14 @@ const questionPool = [
         if (currentQIndex < currentRoundQs.length - 1) {
             document.getElementById('btn-next').disabled = false;
         } else {
-            setTimeout(endGame, 2000);
+            bitisSayaci = setTimeout(endGame, 2000);
         }
     }
 
     function handleTimeout() {
         isAnswered = true;
         const qData = currentRoundQs[currentQIndex];
+        qData.cevaplandi = true;
         const qEl = document.getElementById('q-text');
         qEl.innerText = qData.voweled || qData.text;
         qEl.classList.add('voweled-active');
@@ -504,11 +532,12 @@ const questionPool = [
         if (currentQIndex < currentRoundQs.length - 1) {
             document.getElementById('btn-next').disabled = false;
         } else {
-            setTimeout(endGame, 2000);
+            bitisSayaci = setTimeout(endGame, 2000);
         }
     }
 
     function navigate(direction) {
+        clearTimeout(bitisSayaci);
         const newIndex = currentQIndex + direction;
         if(newIndex >= 0 && newIndex < currentRoundQs.length) {
             currentQIndex = newIndex;

@@ -27,14 +27,7 @@
             padding: 0;
             width: 100%;
             min-height: 100vh;
-            background-color: var(--bg-color);<div id="orientation-overlay">
-    <div class="phone-icon"></div>
-    <p style="font-family: 'Nunito', sans-serif; font-weight: 700;">Lütfen Cihazı Yatay Çevirin</p>
-</div>
-
-<div id="start-overlay">
-    <button class="next-btn" onclick="startActivity()">Etkileşime Başla</button>
-</div>
+            background-color: var(--bg-color);
             overflow: hidden;
             font-family: 'Nunito', sans-serif;
             display: flex;
@@ -505,46 +498,6 @@ body.pdf-open .container {
     cursor: pointer;
 }
 
-/* --- Dikey Mod Uyarı Ekranı --- */
-#rotate-device-overlay {
-    display: none; /* Varsayılan kapalı */
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: #2c3e50;
-    color: white;
-    z-index: 99999;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    padding: 20px;
-}
-
-.rotate-icon {
-    font-size: 80px;
-    margin-bottom: 20px;
-    animation: rotate-anim 2s infinite ease-in-out;
-}
-
-@keyframes rotate-anim {
-    0% { transform: rotate(0deg); }
-    50% { transform: rotate(-90deg); }
-    100% { transform: rotate(0deg); }
-}
-
-/* Sadece telefonlarda (max-width: 1024px) ve dikey modda çalışır */
-@media screen and (max-width: 1024px) and (orientation: portrait) {
-    #rotate-device-overlay {
-        display: flex;
-    }
-    .container {
-        display: none !important;
-    }
-}
-
 /* Mobilde PDF Butonlarını Gizle */
 @media screen and (max-width: 1024px) {
     .pdf-tools {
@@ -592,3 +545,55 @@ body.fullscreen-mode #fullscreen-btn .icon-close { display: block; }
 
 /* Konteynırın tam ekranda köşelerini düzeltme */
 body.fullscreen-mode .container { border-radius: 0; }
+
+/* 27.12.2026: boşluk dolunca yeşil olur. */
+.target-group.dolu .arabic-word { color: var(--success); }
+.target-group.dolu .tr-meaning { display: none; }
+
+/* 27.12.2026: telefon dikeyde ekran boş kalıyordu; artık kelimeler alt satıra iner,
+   şıklar alt alta durur. */
+@media (max-width: 1024px) and (orientation: portrait) {
+    .container { width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; border-radius: 0; }
+    .header { flex: 0 0 56px; }
+    .header-center { font-size: 1.25rem !important; }
+    .sentence-area {
+        flex: 1 1 auto; flex-wrap: wrap; align-items: center; align-content: center;
+        gap: 34px 0; padding: 44px 10px 16px !important; overflow: auto;
+    }
+    .word-group { margin: 0 8px; }
+    .word-group .arabic-word { font-size: clamp(1.9rem, 8.6vw, 3.4rem) !important; }
+    .tr-meaning, .word-group.show-tr .tr-meaning {
+        top: 2px; transform: translate(-50%, -100%); font-size: .95rem; line-height: 1.15;
+        width: max-content; max-width: 25vw; white-space: normal;
+    }
+    .full-sentence-box { min-height: 0; font-size: clamp(1.1rem, 4.8vw, 1.8rem); padding: 14px 12px; }
+    .options-area { flex: 0 0 auto; grid-template-columns: 1fr; gap: 12px; padding: 14px 14px 92px; }
+    .option-card { height: 112px; min-height: 0; }
+    .opt-arabic { font-size: clamp(2.2rem, 10vw, 3.4rem); }
+    .info-icon { font-size: 2rem; }
+    .info-overlay { padding: 8px 40px 8px 14px; }
+    .info-title { font-size: .95rem; margin-bottom: 4px; }
+    .info-overlay li { font-size: .92rem; margin-bottom: 2px; line-height: 1.3; }
+    .close-info { font-size: 1.6rem; top: 4px; right: 12px; }
+    .feedback-box { bottom: 16px; }
+    .next-btn { font-size: 1.3rem; padding: 14px 44px; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+}
+/* Telefon yatay: kart alçalır, son düğme şıkların üstüne binmez. */
+@media (max-height: 500px) and (orientation: landscape) {
+    .container { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; }
+    .sentence-area { padding: 24px 12px 6px !important; flex: 1 1 auto; align-items: center; }
+    .word-group .arabic-word { font-size: 1.7rem !important; }
+    .tr-meaning, .word-group.show-tr .tr-meaning { top: 2px; transform: translate(-50%, -100%); font-size: .9rem; }
+    .full-sentence-box { min-height: 0; padding: 8px; }
+    .options-area { flex: 0 0 auto; padding: 8px 12px 62px; }
+    .option-card { min-height: 0; height: 74px; }
+    .info-overlay { padding: 4px 34px 4px 12px; }
+    .info-overlay li { font-size: .8rem; margin-bottom: 0; line-height: 1.25; }
+    .info-title { font-size: .82rem; margin-bottom: 2px; padding-bottom: 0; }
+    .close-info { font-size: 1.4rem; }
+    .feedback-box { bottom: 8px; }
+    .next-btn { padding: 8px 40px; font-size: 1.1rem; }
+}
+
+/* PDF tabloları yalnız geniş ekranda açılıyor; telefonda işlemeyen düğmeler görünmesin. */
+@media screen and (max-width: 1024px) { .pdf-btn { display: none !important; } }

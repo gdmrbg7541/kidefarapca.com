@@ -622,3 +622,6 @@ border-left: 6px solid #ccc; /* Varsayılan */
     gap: 15px;
     text-align: center;      /* Çok satırlı metinlerde merkezi hizalama yapar */
 }
+
+/* 27.12.2026: soru bulunmayan yıl ya da bölümde boş ekran yerine açıklama. */
+.bos-liste { max-width: 700px; margin: 60px auto; padding: 0 16px; text-align: center; font-size: 1.3rem; color: #64748b; }

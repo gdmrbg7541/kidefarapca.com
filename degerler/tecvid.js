@@ -744,6 +744,7 @@
     aktif = hedef;
     slaytlar = [].slice.call(hedef.querySelectorAll('.slayt'));
     listeEl.classList.remove('acik');
+    olcekle();
     icKapat();
     icListeKur();
     hxTasmaOlc(false);
@@ -775,6 +776,7 @@
     aktif = null; slaytlar = [];
     icKapat();
     listeEl.classList.add('acik');
+    olcekle();
     listeGorunum(g || listeGor);
     sayacEl.textContent = '—';
     ilerleme.style.width = '0%';
@@ -865,10 +867,20 @@
 
   /* ---------- ölçekleme ---------- */
   function olcekle(){
-    var k = Math.min(window.innerWidth/1280, window.innerHeight/720);
+    /* Dikey telefonda liste 1280 piksellik sahneye küçültülünce okunmuyordu:
+       sahne ekranın kendi oranını alır. Slaytlar 16:9 kalır, altta öneri çıkar. */
+    var gw = window.innerWidth, gh = window.innerHeight;
+    var dikTel = gw < 700 && gh > gw, listede = listeEl.classList.contains('acik');
+    var en = 1280, boy = 720;
+    if (dikTel && listede){ en = 560; boy = Math.round(560 * gh / gw); }
+    tuval.style.width = en + 'px';
+    tuval.style.height = boy + 'px';
+    document.body.classList.toggle('dik-liste', dikTel && listede);
+    document.body.classList.toggle('dik-slayt', dikTel && !listede);
+    var k = Math.min(gw / en, gh / boy);
     tuval.style.transform = 'scale(' + k + ')';
   }
-  window.addEventListener('resize', olcekle); olcekle();
+  window.addEventListener('resize', olcekle, true); olcekle();
 
   /* ---------- klavye ---------- */
   document.addEventListener('keydown', function(e){
