@@ -1071,8 +1071,7 @@ function gaSekme(id) {
 
 const ui = {
     tab: (e, id) => {
-        if (e) e.preventDefault(); 
-        playClick(); 
+        if (e) { e.preventDefault(); playClick(); }      /* e yok: sayfa bu bölümle açılıyor (alfabe_sekme.js), ses çıkmaz */
         /* AÇIK SEKMEYE TEKRAR BASMAK ŞERİDİ KATLAR: öğretmen zaten
            bulunduğu sekmenin başlığına basınca "tamam, ekranı bana bırak"
            demiş oluyor. Karar tıklamadan ÖNCE alınır, çünkü aşağıda
