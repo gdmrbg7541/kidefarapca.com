@@ -7902,6 +7902,7 @@ function ogrMesajCiz() {
                 onkeypress="if(event.key==='Enter') ogrCevapGonder()">
             <button onclick="ogrCevapGonder()">${llIcon('gonder')} Gönder</button>
         </div>
+        <p class="veli-gizlilik">Güvenliğin için şifreni, telefonunu ve adresini yazma. Seni rahatsız eden bir mesaj olursa ailene ya da okuluna söyle, bize de yazabilirsin: kidefarapca@gmail.com</p>
         <p class="veli-gizlilik">${llIcon('anahtar')} Bu yazışmayı yalnızca sen ve öğretmenin görebilir. Sınıftaki diğer öğrenciler mesajlarını, adını veya numaranı göremez; sen de onlarınkini göremezsin.</p>`;
     const kut = govde.querySelector('.im-sohbet');
     if (kut) kut.scrollTop = kut.scrollHeight;
