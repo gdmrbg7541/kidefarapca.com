@@ -434,6 +434,17 @@ test('kotalı bağlantıda 50 MB’a kadar sorulmaz, büyüğü sorulur', async 
   } finally { A_.SORMA_SINIRI = sinir; }
 });
 
+test('yeni sürüm: denetimden sonra dosya değişmişse de iner', async () => {
+  const { surumIndir } = require('../src/surumindir');
+  let yayin = 1, bilgi = 0, deneme = 0;
+  const g = { async checkForUpdates() { bilgi = yayin; }, async downloadUpdate() { deneme++; if (araYayin) { araYayin = false; yayin++; } if (bilgi !== yayin) throw new Error('sha512 checksum mismatch'); return yayin; } };
+  let araYayin = false;
+  await g.checkForUpdates(); yayin = 2; await assert.rejects(g.downloadUpdate(), /mismatch/, 'eski yol: bilgi eskiyse sonunda reddedilir'); deneme = 0;
+  assert.equal(await surumIndir(g, async () => {}), 2); assert.equal(deneme, 1);
+  araYayin = true; assert.equal(await surumIndir(g, async () => {}), 3, 'indirirken yayın olduysa yeniden dener');
+  await assert.rejects(surumIndir({ async checkForUpdates() { throw new Error('ağ yok'); } }, async () => {}), /ağ yok/);
+});
+
 test('kotalı bağlantı yalnız biliniyorsa sorulur', async () => {
   const { sayacli } = require('../src/sayacli'), dene = (p, cikti, hata) => sayacli(p, (k, a, o, son) => son(hata, cikti));
   assert.equal(await dene('win32', 'Unrestricted\r\n'), false); assert.equal(await dene('win32', 'Fixed\r\n'), true); assert.equal(await dene('win32', '', new Error('yok')), false);

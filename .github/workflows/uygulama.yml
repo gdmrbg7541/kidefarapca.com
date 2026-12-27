@@ -83,4 +83,5 @@ jobs:
       - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
         run: |
           gh release view uygulama >/dev/null 2>&1 || gh release create uygulama --latest=false --title 'Bilgisayar uygulaması' --notes 'Windows ve Pardus kurulum dosyaları (kidefarapca.com/uygulama.html).'
-          gh release upload uygulama --clobber *.exe *.blockmap *.deb *.AppImage *.yml
+          gh release upload uygulama --clobber *.exe *.blockmap *.deb *.AppImage
+          gh release upload uygulama --clobber *.yml        # sürüm bilgisi en son: dosyadan önce yayınlanırsa özet tutmaz
