@@ -1586,6 +1586,8 @@
                 /* Onayli bir ogretmen varsa ekran ONDA kalsin; yeni istek
                    onaylanana kadar ogrencinin gordugu sinif degismemeli. */
                 if (!OH.onayliBaglar().length) OH.bag = yeni;
+                try { bagSonucu(u.uid); } catch (e) { }          /* CANLI BAĞ: bekleyen istek not edilir */
+                OH.baglariDinle();
                 return { ok: true };
             });
         }).catch(function (e) {
@@ -2154,11 +2156,93 @@
                 if (OH._ozetAbone) { try { OH._ozetAbone(); } catch (e) { } OH._ozetAbone = null; }
             }
             OH.bannerGuncelle();
+            /* CANLI BAĞ (27.12.2026): kilit yenilemeden açılsın, bağlanınca animasyon */
+            try { if (window.KidefDestek && KidefDestek.hakTazele) KidefDestek.hakTazele(); } catch (e) { }
+            try { bagSonucu(u.uid); } catch (e) { console.warn('OH bağ sonucu:', e); }
             return OH.bag;
         }).catch(function (e) {
             console.warn('OH baglanti okunamadi:', e && (e.code || e.message));
             OH.bannerGuncelle();
             return null;
+        });
+    };
+
+    /* ================================================================ 7b. CANLI BAĞ (27.12.2026)
+
+       Geylani: "bi öğretmene bağlanınca kalem açılıyor ama uygulamayı yenilemeden kalem kilidi açılmıyor, bunu
+       uygulamayı yenilemeden açılacak şekilde ayarlayalım, ayrıca öğretmene bağlayınca güzel bi animasyon çıksın
+       merkezde". Bağlar yalnız açılışta bir kez okunuyordu; öğretmen sonradan onaylayınca öğrencinin sayfası
+       habersiz kalıyordu. Artık öğrencinin bağları dinlenir: durum değişince baştan okunur ve deneme hakkı hemen
+       yeniden hesaplanır (açık kitaplar localStorage olayıyla öğrenir, sistem/hak.js).
+       ANİMASYON (hesap/baglandi.js): bu cihazda «bekliyor» görülmüş bağ «onayli» olunca bir kez. Bekleyenler
+       oh_bekleyen_bag'da tutulur; onay uygulama kapalıyken geldiyse sonraki açılışta oynar. */
+    var K_BEKLEYEN = 'oh_bekleyen_bag';
+    function bekleyenOku() {
+        try { var x = JSON.parse(localStorage.getItem(K_BEKLEYEN) || '{}'); return (x && typeof x === 'object') ? x : {}; } catch (e) { return {}; }
+    }
+    /* site içi sekmedeki ikinci ana sayfa (Sınıflarım) saymaz; yenilenen kabuğun içindeki asıl sayfa sayar */
+    function asilSayfa() { return !window.__kidefSekme || !!window.__kidefUst; }
+    function bagSonucu(uid) {
+        if (!asilSayfa()) return;
+        var B = bekleyenOku(), degisti = false, yeni = [];
+        (OH.baglar || []).forEach(function (b) {
+            if (!b || !b.ogretmenUid) return;
+            var k = OH.bagId(uid, b.ogretmenUid);
+            if (b.durum === 'bekliyor') { if (!B[k]) { B[k] = 1; degisti = true; } }
+            else if (B[k]) { delete B[k]; degisti = true; if (b.durum === 'onayli') yeni.push(b); }
+        });
+        if (degisti) { try { localStorage.setItem(K_BEKLEYEN, JSON.stringify(B)); } catch (e) { return; } }
+        if (!yeni.length) return;
+        /* «Onay bekleniyor» penceresi açık kaldıysa kapanır */
+        if (!OH._ekleKipi && !OH._sinifSec) OH.kodModalKapat();
+        yeni.forEach(function (b) {
+            if (window.KidefBaglandi) KidefBaglandi.goster({
+                ogretmen: b.ogretmenAd || '', sinif: [b.seviyeAd, b.sinifAd].filter(Boolean).join(' / ')
+            });
+        });
+    }
+    /* öğretmen -> durum; aynı öğretmenin yeni kimlikli kaydı eskisini ezer (baglantiyiYukle ile aynı kural) */
+    function bagImza(L) {
+        var H = {};
+        L.forEach(function (b) {
+            if (!b || !b.ogretmenUid) return;
+            var t = String(b.ogretmenUid);
+            if (!H[t] || (H[t]._eski && !b._eski)) H[t] = b;
+        });
+        return Object.keys(H).sort().map(function (t) { return t + ':' + H[t].durum; }).join('|');
+    }
+    OH._bagAbone = null; OH._bagAboneUid = '';
+    var _bagZ = null;
+    OH.baglariBirak = function () {
+        clearTimeout(_bagZ);
+        if (OH._bagAbone) { try { OH._bagAbone(); } catch (e) { } }
+        OH._bagAbone = null; OH._bagAboneUid = '';
+    };
+    OH.baglariDinle = function () {
+        var u = oturum(), D = veri();
+        if (!u || !D || u.isAnonymous || ogretmenMi()) { OH.baglariBirak(); return; }
+        if (OH._bagAbone && OH._bagAboneUid === u.uid) return;
+        OH.baglariBirak();
+        var uid = u.uid, islenen = null;
+        OH._bagAboneUid = uid;
+        OH._bagAbone = D.collection(C_BAG).where('uid', '==', uid).onSnapshot({ includeMetadataChanges: true }, function (snap) {
+            /* yalnız sunucunun kesin bilgisi: önbellek ve henüz yazılmamış kendi isteğimiz sayılmaz */
+            if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+            var L = [];
+            snap.forEach(function (d) { var v = d.data() || {}; v._eski = OH.eskiKimlikMi(d.id, uid); L.push(v); });
+            var imza = bagImza(L);
+            clearTimeout(_bagZ);
+            /* kısa bekleme: kendi gönderdiğimiz istek o arada OH.baglar'a da yazılır, boşuna okunmaz */
+            _bagZ = setTimeout(function () {
+                var s = oturum();
+                if (!s || s.uid !== uid || ogretmenMi() || imza === islenen) return;
+                islenen = imza;
+                if (imza === bagImza(OH.baglar || [])) return;
+                OH.baglantiyiYukle();
+            }, 500);
+        }, function (e) {
+            console.warn('OH bağ dinleyici:', e && (e.code || e.message));
+            OH._bagAbone = null; OH._bagAboneUid = '';      /* sonraki açılışta yeniden denenir */
         });
     };
 
@@ -2403,6 +2487,7 @@
         sarmala();
         var u = oturum();
         if (!u) {
+            OH.baglariBirak();
             /* Cikis yapildi: bulut kaynakli ogrenci oturumunu temizle. */
             var g = yerelOgrenci();
             if (g && g.bulut) {
@@ -2418,6 +2503,7 @@
             return;
         }
         if (ogretmenMi()) {
+            OH.baglariBirak();
             /* Ayni tarayicida once ogrenci olarak girilmisse, eski ozet
                dinleyicisi ogretmenin verisini ezmesin -> kapat. */
             if (OH._ozetAbone) { try { OH._ozetAbone(); } catch (e) { } OH._ozetAbone = null; }
@@ -2454,7 +2540,7 @@
             var p = OH.baglantiyiYukle();
             /* Baglanti durumu OGRENILDIKTEN sonra kayittan kalan kod islenir;
                boylece zaten bagli/bekleyen hesaba ikinci istek atilmaz. */
-            if (p && p.then) p.then(function () { OH.bekleyenKoduIsle(); });
+            if (p && p.then) p.then(function () { OH.bekleyenKoduIsle(); OH.baglariDinle(); });
             else OH.bekleyenKoduIsle();
             /* BAĞSIZ ÖĞRENCİ (02.11.2026): deneme hakkı biten araçtan «Öğretmenimin kodu var»
                (index.html#ogretmen-kodu) → kod penceresi */
