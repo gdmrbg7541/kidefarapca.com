@@ -9500,6 +9500,26 @@ html.dusuk-guc #kamusFab.kb-gir .kb-arayan{ display:none !important }
 .feedback-fab:hover{ transform:translateY(-3px) scale(1.06); background:#16A085; }
 .feedback-fab svg{ width:26px; height:26px; }
 @media(max-width:768px){ .feedback-fab{ bottom:135px; right:20px; width:48px; height:48px; } }
+/* TELEFONDA KÜÇÜK YÜZEN DÜĞMELER (27.12.2026) — Geylani: "mobil dikey ve yatayda kamus sarf motoru
+   defter popup ları daha küçük olsun". Dikey: en ≤600; yatay: dokunmatik ve boy ≤520. Bu koşul
+   positionFeedbackFab'daki KUCUK_YIGIN ile aynı olmalı. Kamus ve Defter'in stilini JS sonradan bastığı
+   için seçiciler "html" ile başlar. Yığının yerini JS buradaki bottom/right değerlerinden hesaplar. */
+@media (max-width:600px), (max-height:520px) and (pointer:coarse){
+  html .floating-tool-button.kaliplar-tablosu-btn{ font-size:.95rem; padding:9px 14px; right:12px; bottom:12px; }
+  html #kamusFab{ right:12px; bottom:58px; }
+  html #kamusFab .kb-govde{ padding:7px 11px; column-gap:6px; }
+  html #kamusFab .szp-ad{ font-size:.8rem; }
+  html #kamusFab .szp-ik{ width:19px; height:19px; }
+  html #kamusFab .kb-arayan{ font-size:.78rem; left:calc(var(--kb-oluk,50%) + 6px); right:11px; }
+  html #ysPil.yigin{ right:12px; bottom:12px; gap:4px; padding:4px 12px 4px 5px; font-size:.78rem; line-height:1.1; }
+  html #ysPil.yigin small{ font-size:.62rem; }
+  html #ysPil.yigin i.ys-pil-ikon{ width:36px; height:27px; }
+  html #ysPil.yigin .pd{ flex:none; transform:scale(.74); }
+  html #ysPil.yigin .pd-kalem{ width:11px; height:11px; left:28px; top:3px; }
+  html .feedback-fab{ right:12px; bottom:104px; width:40px; height:40px; }
+  html .feedback-fab svg{ width:20px; height:20px; }
+  html .feedback-fab #fab-msg-dot{ top:1px !important; right:1px !important; width:11px !important; height:11px !important; }
+}
 </style>
 
 <!-- Öneri / İletişim modalı -->
@@ -9942,13 +9962,15 @@ html.dusuk-guc #kamusFab.kb-gir .kb-arayan{ display:none !important }
        etkilenmez. */
     function dip(el){ var v=parseFloat(getComputedStyle(el).bottom); return isNaN(v)?0:v; }
     var altDip=dip(sarf), altY=sarf.offsetHeight;
+    /* KUCUK_YIGIN: telefonda düğmeler küçük, 80 px tabanı boşluk bırakırdı (koşul CSS'teki ile aynı) */
+    var kucuk=!!(window.matchMedia && matchMedia('(max-width:600px), (max-height:520px) and (pointer:coarse)').matches);
     function ustune(el){
       if(!el) return;
       /* position:fixed öğede offsetParent hep null olur; görünürlüğü
          display'den sormak gerekiyor. */
       if(getComputedStyle(el).display==='none') return;
       var b=altDip+altY+10;
-      if(b<80) b=80;
+      if(b<80 && !kucuk) b=80;
       el.style.bottom=b+'px';
       altDip=b; altY=el.offsetHeight;   // sıradaki bunun üstüne binsin
     }
