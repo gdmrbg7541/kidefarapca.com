@@ -2275,6 +2275,17 @@
         /* «Karışık»: mod haplarından ayrı bir aç/kapa düğmesi */
         .km-karisik { display: inline-flex; align-items: center; gap: 7px; margin-inline-start: 8px; }
         .km-karisik svg { width: 1.1em; height: 1.1em; flex: none; }
+        /* kartın açık kalma süresi */
+        .km-sure {
+            display: inline-flex; align-items: center; gap: 6px; color: #117A65;
+            background: #fff; border: 1.5px solid #cfd8e3; border-radius: 999px; padding: 0 12px;
+        }
+        .km-sure:hover, .km-sure:focus-within { border-color: #16A085; }
+        .km-sure svg { width: 1.15em; height: 1.15em; flex: none; }
+        .km-sure select {
+            border: 0; background: transparent; outline: none; cursor: pointer;
+            font: inherit; font-weight: 700; color: #475569; padding: 9px 0;
+        }
         /* TURLAR — "Yazılış yeri" modunda 72 kart çıkıyor; hepsi tek
            ızgaraya basılırsa satırlar dikeyde eziliyordu. Kartlar artık
            tura bölünüp oklarla geziliyor; tek tur varsa şerit gizli
@@ -2782,6 +2793,8 @@
                alt satıra iner. */
             .kart-mod { padding-left: 104px; row-gap: 7px; }
             .km-karisik { margin-inline-start: 0; }
+            .km-sure { padding: 0 9px; font-size: .88rem; }
+            .km-sure select { padding: 7px 0; }
             .km-tur { margin-inline-start: 0; padding: 2px 5px; }
             .km-ok { width: 26px; height: 26px; font-size: 1.1rem; }
             .km-tur-yazi { font-size: .74rem; min-width: 58px; }
