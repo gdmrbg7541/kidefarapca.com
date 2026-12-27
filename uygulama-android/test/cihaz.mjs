@@ -222,6 +222,20 @@ await adim('Uygulamanın yeni sürümü sormadan iner, ekrandan çıkınca kendi
   ekran('11-kuruldu'); sunucu.close(); sunucu.closeAllConnections(); ac(); await baglan(); const girisli = await olana(`(async () => (await ${DURUM}).girisli)()`, 30);
   return [/Deneme notu[^]*Yeni sürümü kur/.test(izinsiz) && inen === 1 && hazir && !dugme && acikken === once && sonra !== once && !/packageinstaller/i.test(on) && girisli, `izinsiz: ${izinsiz} | inen ${inen}, hazır ${hazir}, düğme ${dugme}, ${once} -> ${acikken} -> ${sonra} | ${gunluk} | ${on} | girişli ${girisli}`];
 });
+/* Seçim ekranı sitededir (sistem/kitabim.js); burada uygulamanın köprüsü denenir. Hesap denemesi olmadığı için sınıf dışarıdan verilir. */
+await adim('Öğrenci: seçtiği kitap ve sınıfın her bölümü iner, değiştirince eskisi kalkar, mobil veride bekler', async () => {
+  const KD = 'new Promise(r => KIDEF_UYGULAMA.kitabim.dinle(r))', D7 = '7-sinif-devlet-2026-2027', M7 = '7-sinif-2026-2027';
+  const sec = (k, mobil = false) => js(`KIDEF_UYGULAMA.kitabim.sec('${k}', ${mobil})`);
+  const inene = async (k) => { let d; for (let i = 0; i < 300; i++) { d = await js(KD); if (d.kitap === k && d.hal === 'hazir' || d.hal === 'durdu' && d.hata) break; await bekle(1000); } return d; };
+  const varMi = (k) => kabuk(`run-as ${PAKET} cat files/depo/liste/k7.json`).includes(`/kitap/${k}/index.html`);
+  kapat(); ac('--es deneme_rol student --es deneme_siniflar 7'); await baglan(); await olana(`!!(window.KIDEF_UYGULAMA && KIDEF_UYGULAMA.kitabim) && document.readyState === 'complete'`, 60);
+  const ilk = await js(KD), yabanci = await sec('5-sinif-2026-2027'), hata1 = await sec(D7), d1 = await inene(D7), l1 = [varMi(D7), varMi(M7)];
+  const bolum = (await js(DURUM)).paketler.filter((p) => p.no === 7).map((p) => p.hazir && p.izin);
+  kabuk('svc wifi disable; svc data enable'); await bekle(8000); await sec(M7); await bekle(6000); const mobil = await js(KD), l2 = [varMi(D7), varMi(M7)];
+  kabuk('svc wifi enable'); await bekle(8000); const d2 = await inene(M7), l3 = [varMi(D7), varMi(M7)];
+  return [ilk.acik && ilk.kitap === '' && /senin sınıfının değil/.test(yabanci) && !hata1 && d1.hal === 'hazir' && l1.join() === 'true,false' && bolum.length === 4 && bolum.every(Boolean) && mobil.hal === 'bekliyor' && mobil.mobil && l2.join() === 'true,false' && d2.hal === 'hazir' && l3.join() === 'false,true',
+    JSON.stringify({ ilk, yabanci, hata1, d1, l1, bolum, mobil, l2, d2, l3 })];
+});
 /* Kitap girişsiz açılınca ana sayfaya dönebildiği için kitabın kendisine değil, kitabın istediği ölçüm betiğine bakılır. */
 await adim('Deneme ziyareti Google Analytics\'te sayılmaz', async () => {
   kapat(); ac('--es deneme_rol admin'); await baglan(); await olana(`document.readyState === 'complete'`, 60);

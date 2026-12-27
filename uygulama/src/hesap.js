@@ -1,6 +1,7 @@
 'use strict';
 /* Site hesabıyla giriş ve cihaz kayıtları (Firebase REST; SDK yok). */
-const { FIREBASE } = require('./ayar');
+const { FIREBASE, SINIFLAR } = require('./ayar');
+const { seviyeNo } = require('./siniflar');
 const KOK = `projects/${FIREBASE.proje}/databases/(default)/documents`;
 const FS = 'https://firestore.googleapis.com/v1/';
 
@@ -91,7 +92,16 @@ class Hesap {
     const b = await this.oku('kullanicilar/' + uid);
     if (!b) return null;
     const ogretmen = b.role === 'admin' || (b.role === 'teacher' && (!b.ogretmenOnay || b.ogretmenOnay === 'onayli'));
-    return { ad: String(b.name || b.ad || ''), yonetici: b.role === 'admin', ogretmen, userData: b.userData || '' };
+    return { ad: String(b.name || b.ad || ''), yonetici: b.role === 'admin', ogretmen, ogrenci: !['admin', 'teacher'].includes(b.role), userData: b.userData || '' };
+  }
+  /* Öğrencinin öğretmenince onaylanmış bağları (ogrenciBaglari) → [{ no }]; no: sınıfın düzeyi, adından anlaşılmıyorsa 0 */
+  async baglar(uid) {
+    const L = await this._json(FS + KOK + ':runQuery', { structuredQuery: {
+      from: [{ collectionId: 'ogrenciBaglari' }],
+      where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: uid } } }, limit: 50
+    } }, await this._yetki());
+    return L.filter((x) => x.document).map((x) => belgeCoz(x.document)).filter((b) => b.durum === 'onayli' && !b.ky)
+      .map((b) => ({ no: [seviyeNo(b.seviyeAd), seviyeNo(b.sinifAd)].find((n) => SINIFLAR[n]) || 0 }));
   }
   /* Uygulama hakkının bittiği an (ms); hak yoksa 0. */
   async hakBit(uid) {

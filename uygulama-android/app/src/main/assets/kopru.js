@@ -17,8 +17,23 @@
     izin: function (ilk) { yolla({ t: 'bildirimIzin', ilk: !!ilk }); },
     acildi: function () { yolla({ t: 'bildirimAcildi' }); }
   }) : null;
+  /* öğrencinin kitabı (sistem/kitabim.js, Kitabim.java): yalnız kişisel telefon ve tablette */
+  var kitabimNo = 0, kitabim = D.kisisel ? Object.freeze({
+    boyut: D.kitaplar,
+    dinle: function (f) { dinleyen.push(function (o) { if (o.t === 'kitabim') f(o); }); yolla({ t: 'kitabim' }); },
+    sec: function (kitap, mobil) {
+      var no = ++kitabimNo;
+      return new Promise(function (r) {
+        dinleyen.push(function (o) { if (o.t === 'kitabimSonuc' && o.no === no) r(o.hata); });
+        yolla({ t: 'kitabimSec', no: no, kitap: kitap, mobil: !!mobil });
+      });
+    },
+    durdur: function () { yolla({ t: 'kitabimDurdur' }); },
+    tazele: function () { try { oturumYolla(firebase.auth().currentUser); } catch (e) { } }
+  }) : null;
+  function oturumYolla(k) { if (k && !k.isAnonymous) k.getIdToken().then(function (j) { yolla({ t: 'oturum', uid: k.uid, jeton: j }); }, function () { }); }
   if (UST) {
-    Object.defineProperty(window, 'KIDEF_UYGULAMA', { value: Object.freeze({ tur: 'ana', girisli: !!D.kisisel, android: true, bildirim: haber, uygulamaAc: function () { indirilenler(); },
+    Object.defineProperty(window, 'KIDEF_UYGULAMA', { value: Object.freeze({ tur: 'ana', girisli: !!D.kisisel, android: true, bildirim: haber, kitabim: kitabim, uygulamaAc: function () { indirilenler(); },
       simge: function () { return D.simge; },
       simgeSec: function (ad) { D.simge = ad; yolla({ t: 'simge', ad: ad }); return Promise.resolve({ mesaj: 'Simge seçildi. Uygulamadan çıkınca ana ekranda değişir.' }); } }) });
     try { sessionStorage.setItem('kidefVitrin', '1'); } catch (e) { }
@@ -43,7 +58,7 @@
     var ilk = true;
     a.onAuthStateChanged(function (k) {
       if (k || !ilk) oturumBelli = true;
-      if (k && !k.isAnonymous) k.getIdToken().then(function (j) { yolla({ t: 'oturum', uid: k.uid, jeton: j }); }, function () { });
+      if (k && !k.isAnonymous) oturumYolla(k);
       else if (!k && !ilk) yolla({ t: 'cikti' });
       else if (!k) setTimeout(function () { oturumBelli = true; if (!a.currentUser) yolla({ t: 'cikti' }); }, 4000);
       ilk = false;

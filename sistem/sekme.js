@@ -537,7 +537,8 @@
     '.ks-snf{display:none}',
     '.ks-dugler{display:flex;gap:inherit;flex:none}',
     /* :not(#a):not(#b) yalnız ağırlık katar: yan menünün #kdCekmece kurallarını yener */
-    'html:not(.kd-destekci):not(#a):not(#b) :is(.ks-dug[data-ks="menu"],#tab-sekmeler,#tab-uygulama,#kidef-indirme,#kidef-indirme-pano,#kidefIndirme){display:none!important}',
+    'html:not(.kd-destekci):not(#a):not(#b) :is(.ks-dug[data-ks="menu"],#tab-sekmeler,#kidef-indirme,#kidef-indirme-pano,#kidefIndirme){display:none!important}',
+    'html:not(.kd-destekci):not(.kd-kitabim):not(#a):not(#b) #tab-uygulama{display:none!important}',        /* öğrencide «Kitabım»ı açar (sistem/kitabim.js) */
     '.ks-dug{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;padding:0 10px!important;margin-bottom:4px!important;border-radius:9px;background:rgba(255,255,255,.42)!important;white-space:nowrap}',
     '.ks-dug:hover{background:rgba(255,255,255,.65)!important}',
     '.ks-dug.yen svg{width:20px;height:20px;will-change:transform}.ks-dug.yen:disabled{color:inherit;opacity:1}',

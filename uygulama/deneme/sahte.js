@@ -8,7 +8,9 @@ const KOK = path.join(__dirname, '..', '..'), FB = path.dirname(require.resolve(
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const JETON = [b64({ alg: 'none' }), b64({ sub: 'ali', user_id: 'ali', aud: 'kidefarapca-98f9c', iss: 'https://securetoken.google.com/kidefarapca-98f9c', auth_time: 1, iat: 1, exp: 4e9, firebase: { sign_in_provider: 'password' } }), 'x'].join('.');
 const VERI = JSON.stringify({ kurumlar: { K1: { name: 'Deneme Okulu' } }, levelOrder: ['L1'], levels: { L1: { name: '5. Sınıflar', kurumId: 'K1', classes: { a: { name: '5-A', students: [] }, b: { name: '5-B', students: [] }, c: { name: '5-C', students: [] } } } } });
-const BELGE = { role: 'admin', name: 'Deneme Hoca', email: 'ali@ornek.com', userData: VERI };
+/* OGRENCI verilmişse hesap, 7. sınıfa onaylı bir öğrencidir (deneme/ogrenci.js) */
+const OGR = !!process.env.OGRENCI, BAG = { uid: 'ali', ogretmenUid: 'hoca', ogretmenAd: 'Deneme Hoca', durum: 'onayli', seviyeAd: '7. Sınıflar', sinifAd: '7-A', lId: 'L1', cId: 'a' };
+const BELGE = OGR ? { role: 'student', name: 'Deneme Öğrenci', email: 'ali@ornek.com' } : { role: 'admin', name: 'Deneme Hoca', email: 'ali@ornek.com', userData: VERI };
 const cevap = (g, durum = 200) => new Response(JSON.stringify(g), { status: durum, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
 const kisi = () => cevap({ users: [{ localId: 'ali', email: BELGE.email, lastLoginAt: String(Date.now()), createdAt: '1', providerUserInfo: [] }] });
 const izinYok = () => cevap({ error: { status: 'PERMISSION_DENIED' } }, 403);
@@ -28,6 +30,7 @@ function bulut(u, govde) {
       return { durum: o.qr[v.oturumId] || 'yok', jeton: o.qr[v.oturumId] === 'onayli' ? 'ozel' : undefined };
     }) });
   }
+  if (OGR && u.pathname.endsWith(':runQuery') && String(govde).includes('ogrenciBaglari') && String(govde).includes('structuredQuery')) return cevap([{ document: { name: 'x/ali__hoca', fields: Object.fromEntries(Object.entries(BAG).map(([k, v]) => [k, { stringValue: v }])) } }]);
   if (u.hostname !== 'firestore.googleapis.com' || !/documents(:|\/(global|uygulama))/.test(u.pathname)) return null;
   const belge = (ad, f) => ({ name: 'projects/p/databases/(default)/documents/global/' + ad, fields: f });
   if (/documents\/uygulama/.test(u.pathname)) return izinYok();
@@ -44,7 +47,7 @@ function bulut(u, govde) {
 }
 /* GitHub: site deposu buradaki dosyalar, öbürleri tek sayfa */
 const SURUM = 'a'.repeat(40);
-const yuru = (k, on = '') => fs.readdirSync(k, { withFileTypes: true }).flatMap((d) => (d.isFile() ? [on + d.name] : d.isDirectory() && (on || ['hesap', 'sistem'].includes(d.name)) ? yuru(path.join(k, d.name), on + d.name + '/') : []));
+const yuru = (k, on = '') => fs.readdirSync(k, { withFileTypes: true }).flatMap((d) => (d.isFile() ? [on + d.name] : d.isDirectory() && (on || ['hesap', 'sistem'].includes(d.name) || (OGR && d.name === 'kitap')) ? yuru(path.join(k, d.name), on + d.name + '/') : [])).filter((y) => !OGR || !y.startsWith('kitap/') || /^kitap\/7-sinif[^/]+\/(index\.html|kapak\.webp)$/.test(y));
 const dosya = (depo, yol) => (depo === 'kidefarapca.com' ? fs.readFileSync(path.join(KOK, yol)) : Buffer.from('<!doctype html><title>Deneme</title>'));
 async function github(u) {
   const m = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
@@ -81,7 +84,9 @@ const BULUT = `;(() => { const P = firebase.firestore.DocumentReference.prototyp
   const g = P.get, o = P.onSnapshot;
   P.get = function (...a) { return this.path === 'kullanicilar/ali' ? Promise.resolve(S) : g.apply(this, a); };
   P.onSnapshot = function (...a) { if (this.path !== 'kullanicilar/ali') return o.apply(this, a); const f = a.find((x) => typeof x === 'function') || a[0].next; setTimeout(() => f(S), 50); return () => {}; };
-  P.set = P.update = () => Promise.resolve(); })();`;
+  P.set = P.update = () => Promise.resolve();
+  if (${OGR}) { const F = firebase.firestore.Firestore.prototype, c = F.collection, D = { id: 'ali__hoca', exists: true, data: () => (${JSON.stringify(BAG)}) }, L = { metadata: {}, docs: [D], size: 1, empty: false, forEach: (f) => f(D) };
+    F.collection = function (ad) { const k = c.call(this, ad); if (ad === 'ogrenciBaglari') k.where = () => ({ get: () => Promise.resolve(L), onSnapshot: (...a) => { const f = a.find((x) => typeof x === 'function'); setTimeout(() => f(L), 100); return () => {}; } }); return k; }; } })();`;
 const TUR = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', ttf: 'font/ttf', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' };
 const asil = session.fromPartition.bind(session);
 session.fromPartition = (ad) => {
@@ -104,7 +109,7 @@ session.fromPartition = (ad) => {
 /* Bilgisayarda ilk sürümlerden kalan, hesabı kapalı bir ana bilgisayar kaydı varmış gibi açılır (26.12.2026'da ekran bununla boş kalmıştı) */
 app.whenReady().then(() => {
   const yer = path.join(process.env.VERI, 'kayit.bin');
-  if (fs.existsSync(yer)) return;
+  if (OGR || fs.existsSync(yer)) return;
   if (process.platform === 'linux') safeStorage.setUsePlainTextEncryption(true);
   fs.writeFileSync(yer, safeStorage.encryptString(JSON.stringify({ rol: { tur: 'ana', id: 'ali__ana' }, sahip: 'ali', rastgele: 'x', siteIstek: { tam: false, siniflar: [] }, siteBiten: { tam: false, siniflar: [] } })));
 });

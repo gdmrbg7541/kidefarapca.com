@@ -537,7 +537,7 @@
         try { g = (typeof appState !== 'undefined' && appState && appState.currentUserGender) || ''; } catch (e) { }
 
         var imza = [u.uid, bg ? [bg.durum, bg.ogretmenUid, bg.ogretmen, bg.sinif, bg.seviyeAd].join('|') : '-',
-            no, kaynak, duzenle ? 1 : 0, g,
+            no, kaynak, duzenle ? 1 : 0, g, window.KidefKitabim ? KidefKitabim.imza() : '',
             liste.map(function (b) { return b.ogretmenUid + ':' + (b.sinifAd || ''); }).join(',')].join('#');
         var b = document.getElementById(BOLUM_ID);
         if (!zorla && b && imza === sonImza && b.classList.contains('gor')) { kitapKaydi(u.uid, no, kaynak, b); return; }
@@ -554,7 +554,7 @@
         } else if (kaynak === 'site') cip = bg.sinif || bg.seviyeAd || '';
         else if (no) cip = no + '. sınıf';
 
-        var h = baslikHtml(cip);
+        var h = baslikHtml(cip) + (window.KidefKitabim ? KidefKitabim.serit() : '');     /* uygulamada öğrencinin inen kitabı (sistem/kitabim.js) */
         var bekliyor = !!(bg && bg.durum === 'bekliyor');
         var bagli = !!(bg && bg.durum === 'onayli');
 
