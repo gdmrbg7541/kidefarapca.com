@@ -133,7 +133,7 @@
     }
     if (this.kucukYolu && !yuz._kucuk && !yuz.dataset.tamGeldi) {
       var kck = yuz._kucuk = new Image();
-      kck.onload = function () { kck.bitti = true; if (!yuz.dataset.tamGeldi) img.src = kck.src; };
+      kck.onload = function () { kck.bitti = true; if (!yuz.dataset.tamGeldi) { img.src = kck.src; yuz.classList.remove('uretilmedi'); } };
       kck.onerror = function () { kck.bitti = true; };
       kck.src = this.kucukYolu(no);          // önce bulanık küçük
     }
@@ -147,22 +147,35 @@
     if (!img) return;
     this._hazirla(yuz);
     yuz.dataset.yuklu = '1';
+    clearTimeout(yuz._tekrarZ); yuz._tekrarZ = 0;
     var self = this, tam = yuz._tam = new Image();
     tam.onload = function () {
-      yuz._tam = null;
+      yuz._tam = null; yuz._tekrar = 0;
       yuz.classList.remove('uretilmedi');
       img.src = tam.src;
       yuz.dataset.tamGeldi = '1';
       self.sirayiSur();
     };
-    tam.onerror = function () { yuz._tam = null; yuz.classList.add('uretilmedi'); self.sirayiSur(); };
-    tam.src = this.gorselYolu(no);
+    /* SAYFA GELMEZSE YENİDEN DENENİR (27.12.2026, Padlet 10 s.18 «görünmüyor, henüz üretilmedi uyarısı»): bağlantı bir an
+       kesilince sayfa, kitap yenilenene kadar boş kalıyordu. Önce 0,8 · 2,5 · 6 sn sonra, sonra 15 sn'de bir; o sırada
+       küçük önizleme geldiyse o görünür. */
+    tam.onerror = function () {
+      yuz._tam = null;
+      var k = yuz._tekrar = (yuz._tekrar || 0) + 1, kck = yuz._kucuk;
+      if (kck && kck.bitti && !kck.naturalWidth) yuz._kucuk = null;
+      if (k > 3 && !(kck && kck.naturalWidth)) yuz.classList.add('uretilmedi');
+      yuz._tekrarZ = setTimeout(function () { yuz._tekrarZ = 0; delete yuz.dataset.yuklu; self._yukle(yuz); }, [800, 2500, 6000][k - 1] || 15000);
+      self.sirayiSur();
+    };
+    var yol = this.gorselYolu(no);
+    tam.src = yuz._tekrar && !/^(data|blob|file):/.test(yol) ? yol + (yol.indexOf('?') < 0 ? '?' : '&') + 'tekrar=' + yuz._tekrar : yol;
   };
 
   /* yarım kalan indirmeyi bırak: sayfa yeniden yakına gelince baştan istenir */
   Flip.prototype._birakYuz = function (yuz) {
     var k = yuz._kucuk, t = yuz._tam;
     if (k && !k.bitti) { k.onload = k.onerror = null; k.src = ''; yuz._kucuk = null; }
+    if (yuz._tekrarZ) { clearTimeout(yuz._tekrarZ); yuz._tekrarZ = 0; delete yuz.dataset.yuklu; }
     if (t) { t.onload = t.onerror = null; t.src = ''; yuz._tam = null; delete yuz.dataset.yuklu; }
   };
 

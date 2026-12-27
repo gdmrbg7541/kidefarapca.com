@@ -2460,3 +2460,6 @@ html:not(.yanli) header.ust { visibility: hidden; animation: kzUstGec 0s linear 
   @keyframes dsYonBelir { 50% { background: rgba(250, 204, 21, .34); box-shadow: 0 0 0 1.5px rgba(234, 179, 8, .9), 0 0 9px rgba(250, 204, 21, .5); } }
   @keyframes ksVurguNabiz { to { box-shadow: 0 0 0 5px rgba(245, 158, 11, .10); } }
 }
+
+/* SAYFA GELMEDİ (27.12.2026): bağlantı kesilince kendiliğinden yeniden denenir (flip.js) */
+.kitap .yuz.uretilmedi.uretilmedi::after { content: 'Sayfa yüklenemedi, yeniden deneniyor'; top: auto; bottom: 16%; left: 0; right: 0; width: auto; background: none; text-align: center; text-transform: none; letter-spacing: 0; font-size: 15px; color: #6B7A90; }
