@@ -367,9 +367,7 @@ async function siteYenile() {
   sonYoklama = Date.now();
   if (TAHTA && !u.kayit.rol) return;                       // içerik paketten gelecek
   try {
-    u.kotali = await sayacli();
-    await u.siteEsitle(true);
-    const L = await u.guncelle();
+    const L = await u.yokla(await sayacli());
     if (L.length) gonder('guncellendi', L);
   } catch (e) { if (e.kod !== 'iptal') console.warn('İçerik yoklaması:', e.message); }
 }
@@ -397,7 +395,7 @@ function acilistaBasla() {
     `[Desktop Entry]\nType=Application\nName=Kidef Arapça\nExec="${process.env.APPIMAGE || process.execPath}" --gizli\nX-GNOME-Autostart-enabled=true\n`);
 }
 /* Uygulamanın yeni sürümü sorulmadan arkada iner, pencere kapanınca kurulur (Geylani, 27.12.2026: «mümkün olduğunca arka plandan otomatik
-   kullanıcının haberi olmadan güncelleyemez miyiz»). Açık pencere hiç kapatılmaz. Kotalı bağlantıda inmez, boyutuyla düğme çıkar
+   kullanıcının haberi olmadan güncelleyemez miyiz»). Açık pencere hiç kapatılmaz. Kotalı bağlantıda 50 MB'tan büyükse inmez, boyutuyla düğme çıkar
    (Geylani, 25.12.2026: «boyutu da yazsın ki mobil veri kullanan görsün»): var → iniyor → hazir. */
 let guncelleyici = null, surumHal = null;
 function yenidenAc() { kapaniyor = true; siteKapat(); guncelleyici.quitAndInstall(true, true); }
@@ -425,7 +423,7 @@ function kendiniGuncelle() {
       if (surumHal && surumHal.surum === b.version && ['iniyor', 'hazir'].includes(surumHal.durum)) return;
       const dosya = b.files.find((f) => f.url.endsWith(process.platform === 'win32' ? '.exe' : '.AppImage'));
       surumHal = { durum: 'var', surum: b.version, boyut: (dosya && dosya.size) || 0, notlar: String(b.releaseNotes || '').replace(/<[^>]*>/g, '').split('\n').map((x) => x.replace(/^[-*\s]+/, '').trim()).filter(Boolean), sessiz: true };
-      if (!(u.kotali = await sayacli())) surumBas(true); else { surumHal.sessiz = false; indirmeYay(); }
+      if (surumHal.boyut <= A.SORMA_SINIRI || !await sayacli()) surumBas(true); else { surumHal.sessiz = false; indirmeYay(); }
     });
     autoUpdater.on('download-progress', (b) => { surumHal = { ...surumHal, durum: 'iniyor', p: Math.floor(b.percent) }; });
     autoUpdater.on('update-downloaded', () => { surumHal = { ...surumHal, durum: 'hazir' }; indirmeYay(); gonder('ozet'); gizliceKur(); });   // pencere kapalıysa hemen, yoksa düğmeyle ya da kapanınca

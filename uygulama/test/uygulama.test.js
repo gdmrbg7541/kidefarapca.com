@@ -422,6 +422,18 @@ test('yenilik: bütün bölümler arkada, sorulmadan ve göstergesiz iner', asyn
   assert.deepEqual([...gorunen], []); assert.deepEqual(u.yenilikler(), []);
 });
 
+test('kotalı bağlantıda 50 MB’a kadar sorulmaz, büyüğü sorulur', async () => {
+  const s = new Sunucu(), u = await s.ana(), ses = 'kitap/5-sinif-2026-2027/a.mp3', A_ = require('../src/ayar'), sinir = A_.SORMA_SINIRI;
+  const oku = () => siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + ses)).text();
+  s.dosyalar = { 'index.html': 'ana', [ses]: 'ses' }; await u.parcaKur(['k5'], true, 1e11); assert.equal(sinir, 52428800);
+  s.dosyalar = { 'index.html': 'ana', [ses]: 'yeni ses' }; await u.yokla(true); assert.equal(await oku(), 'yeni ses'); assert.deepEqual(u.yenilikler(), []);
+  A_.SORMA_SINIRI = 5;
+  try {
+    s.dosyalar = { 'index.html': 'ana', [ses]: 'daha yeni ses' }; await u.yokla(true); assert.equal(await oku(), 'yeni ses'); assert.equal(u.yenilikler().length, 1);
+    await u.yokla(false); assert.equal(await oku(), 'daha yeni ses');
+  } finally { A_.SORMA_SINIRI = sinir; }
+});
+
 test('kotalı bağlantı yalnız biliniyorsa sorulur', async () => {
   const { sayacli } = require('../src/sayacli'), dene = (p, cikti, hata) => sayacli(p, (k, a, o, son) => son(hata, cikti));
   assert.equal(await dene('win32', 'Unrestricted\r\n'), false); assert.equal(await dene('win32', 'Fixed\r\n'), true); assert.equal(await dene('win32', '', new Error('yok')), false);

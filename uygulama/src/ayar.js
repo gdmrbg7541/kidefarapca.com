@@ -25,6 +25,7 @@ module.exports = {
   GIRIS_OMRU: 30 * 24 * 3600e3,          // ayda bir giriş zorunlu
   KILIT_BOSTA: 10 * 60e3,                // sınıfta bu kadar dokunulmazsa site kilitlenir
   KILIT_YOKLAMA: 45e3,                   // siteden gelen «kilitle / aç» isteğine bakma aralığı
+  SORMA_SINIRI: 50 * 1048576,            // kotalı bağlantıda bundan büyük güncelleme sorulur (Geylani, 27.12.2026)
   ESITLEME_ARASI: 3 * 3600e3,            // hesap ve uygulamanın yeni sürümü
   /* Site penceresinde internetsiz açılabilsin diye saklanan alanlar. */
   SITE_ALANLARI: ['kidefarapca.com', 'gdmrbg7541.github.io', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'],

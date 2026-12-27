@@ -169,8 +169,9 @@ class Uygulama {
     if (!A.SINIFLAR[no]) throw new Error('Bu sınıfın kitabı yok.');
     await this._kitapEsitle(no, false, ilerle);
   }
-  /* Bütün yenilikler arka planda, sorulmadan iner (Geylani, 27.12.2026: «mümkün olduğunca arka plandan otomatik»). Yalnız ana bilgisayar
-     kotalı bağlantıdaysa (sayacli.js) ağır dosyalar bekler ve düğmeyle sorulur. Tahtada soracak kimse yok, hepsi iner. */
+  /* Bütün yenilikler arka planda, sorulmadan iner (Geylani, 27.12.2026: «mümkün olduğunca arka plandan otomatik»; «50 MB'tan
+     büyükse mobilde sorsun, wifi'de sormasın»). Ana bilgisayar kotalı bağlantıdaysa (sayacli.js) ağır dosyalar bekler, toplamı sınırı
+     geçerse düğmeyle sorulur. Tahtada soracak kimse yok, hepsi iner. */
   _sorar() { return !!this.kotali && !!this.kayit.rol && this.kayit.rol.tur === 'ana'; }
   /* → bekleyen yenilikler: [{ ad, boyut }] */
   yenilikler() {
@@ -179,6 +180,15 @@ class Uygulama {
     for (const depo of [A.SITE_DEPO, ...A.MATERYAL_DEPOLARI]) for (const [yol, b] of Object.entries((this.kitaplik.kayit(depo) || {}).bekleyen || {})) { const p = P.parca(depo, yol); if (K.has(p)) ekle(P.ad(p), b); }
     for (const [no, depo] of Object.entries(A.SINIFLAR)) for (const b of Object.values((this.kitaplik.kayit(depo) || {}).bekleyen || {})) ekle(`Arapça ${no} (ayrı kitap kopyası)`, b);
     return [...T].map(([ad, boyut]) => ({ ad, boyut }));
+  }
+  /* Arka plan yoklaması: site, materyaller ve inmiş kitaplar. → güncellenen sınıflar */
+  async yokla(kotali) {
+    this.kotali = kotali;
+    await this.siteEsitle(true);
+    const L = await this.guncelle(), b = this.yenilikler().reduce((t, x) => t + x.boyut, 0);
+    if (!b || b > A.SORMA_SINIRI) return L;
+    this.kotali = false;                                   // küçükse kotalı bağlantıda da sorulmaz
+    try { await this.siteEsitle(true); return [...new Set([...L, ...await this.guncelle()])]; } finally { this.kotali = kotali; }
   }
   async yenilikIndir() {
     this._anaSart();
