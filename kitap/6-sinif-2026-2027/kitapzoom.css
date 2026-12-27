@@ -1792,6 +1792,7 @@ html.ds-ders .zOk-yukari, html.ds-ders .zOk-asagi { display: none !important; }
 
 /* YAZI ŞEFFAF (30.11.2026): «sf» yazı cevabı — beyaz zemin yok, kitaptaki harfi örtmez */
 .ds-vek .cv-yaz.cv-seffaf { background: transparent; }
+.ds-vek .cv-yaz.cv-koyu b { color: #FFE45C; }   /* koyu zemin (kara tahta): tebeşir sarısı */
 .ds-vek .cv-yaz.cv-sag { justify-items: start; padding-inline-start: .5cqw; }   /* CEVAP SATIRI SAĞDAN BAŞLAR (26.12.2026) */
 
 /* DERS ÇUBUĞU KIRMIZI (30.11.2026): «Sayfa bitti» çubuğu ve kapat düğmesi kırmızı dolgu, beyaz yazı */

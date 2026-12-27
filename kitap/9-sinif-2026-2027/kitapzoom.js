@@ -5032,7 +5032,7 @@
       var c = 0, n = 0; (q.a || []).forEach(function (t) { if (t == null || t === '') return; n++; if (/\S\s+\S/.test(String(t))) c++; });
       return c * 2 >= n;                                               /* sorunun cevapları çoğunlukla cümle */
     }
-    function dsCvZr(c, s) { var m = /^(#[0-9a-fA-F]{6})(?::(\d+(?:\.\d+)?):(\d+(?:\.\d+)?))?$/.exec(String(c || '')); if (!m) return s; var u = +m[2] || 0, t = 100 - (+m[3] || 0); return s.replace(' style="', ' style="background:' + (m[2] != null ? 'linear-gradient(transparent ' + u + '%,' + m[1] + ' ' + u + '%,' + m[1] + ' ' + t + '%,transparent ' + t + '%)' : m[1]) + ';'); }   /* İNCE YER (12.11.2026): yazı kutusunun zemini (gölgeli satır) */
+    function dsCvZr(c, s) { var m = /^(#[0-9a-fA-F]{6})(?::(\d+(?:\.\d+)?):(\d+(?:\.\d+)?))?$/.exec(String(c || '')); if (!m) return s; var u = +m[2] || 0, t = 100 - (+m[3] || 0), n = parseInt(m[1].slice(1), 16); if (0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255) < 120) s = s.replace('cv-yaz', 'cv-yaz cv-koyu');   /* KOYU ZEMİN (27.12.2026): kara tahtada kırmızı okunmuyordu, cevap tebeşir sarısı */ return s.replace(' style="', ' style="background:' + (m[2] != null ? 'linear-gradient(transparent ' + u + '%,' + m[1] + ' ' + u + '%,' + m[1] + ' ' + t + '%,transparent ' + t + '%)' : m[1]) + ';'); }   /* İNCE YER (12.11.2026): yazı kutusunun zemini (gölgeli satır) */
     /* TEK HARF ORTADA (27.12.2026, Padlet 5/3 s.143: «cevap harfi yuvarlak içine ortalanmalı»): ج ح خ satır çizgisinin altına indiği için
        dairede aşağıda duruyordu. ort: 1 olan boşlukta harfin MÜREKKEBİ kutunun ortasına gelir (em olarak kaydırma). */
     function dsCvOrtaKay(t) {
