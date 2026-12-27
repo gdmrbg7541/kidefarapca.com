@@ -5422,12 +5422,9 @@ function llOkulPopupAc() {
         var pencere = '<svg class="okul-pencere" viewBox="0 0 20 16" aria-hidden="true" focusable="false">' +
             '<rect x="0.6" y="0.6" width="18.8" height="14.8" rx="2" fill="#CFE7F5" stroke="#8FB8D4" stroke-width="1.2"/>' +
             '<path d="M10 1.2v13.6M1.2 8h17.6" stroke="#8FB8D4" stroke-width="1.1"/></svg>';
-        /* TEK AYAR DİŞLİSİ (25.12.2026): binanın köşesinde; bu kurum açık gelen akordiyon pencere (sistem/okulayar.js) */
-        var ayarTus = '<button type="button" class="okul-kose-ayar" title="Okul ayarları: seviye ve sınıf ekle, düzenle"' +
-            ' aria-label="Okul ayarları" onclick="KidefOkulAyar.ac(\'' + (genelMi ? 'GENEL' : kId) + '\')">' + llIcon('disli') + '</button>';
         /* OKULUN YANI (27.12.2026) — Geylani: "5-10 arası rakamlar solda alt alta olsun, rakamlara tıklayınca o sınıftaki materyaller
            kısmı açılsın … bi sınıf seçilmeden … ayarlar svg si de okul dışında olsun, yani okul svg si sadece sınıfları açmak için
-           kullanılsın, öğretmen dökümanları da okul dışında olsun". Yalnız masaüstü yatayda görünür; telefonda bina eskisi gibidir
+           kullanılsın, öğretmen dökümanları da okul dışında olsun". Yatayda binanın iki yanında, dikeyde üstünde
            (hesap/listelerim.css › OKULUN YANI). Sınıfı olmayan seviye soluk durur, «sınıf ekle» rafını açar. */
         var kep = '<svg class="okul-kep" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
             '<path d="M2 9.4L12 4.6l10 4.8-10 4.8z" fill="#F1C40F"/>' +
@@ -5440,7 +5437,7 @@ function llOkulPopupAc() {
         }).join('') + '</div>';
         var yanSag = '<div class="okul-yan sag">' + dokTus('okul-yan-tus dok') +
             '<button type="button" class="okul-yan-tus ayar" title="Okul ayarları: seviye ve sınıf ekle, düzenle"' +
-            ' onclick="KidefOkulAyar.ac(\'' + _kHedef + '\')">' + llIcon('disli') + '<span>Ayarlar</span></button></div>';
+            ' onclick="KidefOkulAyar.ac(\'' + _kHedef + '\')">' + llIcon('disli') + '<span>Seviye ve Okul Ayarları</span></button></div>';
         return '<div class="okul-yer" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
             /* Geylani (27.12.2026): "okul ismi de svg nin üstünde olsun, sınıfların üstünde boş satır görünüyor" */
             '<div class="okul-yer-ad">' + kep + '<span>' + behKacis(ad) + '</span></div>' + yanSol +
@@ -5450,8 +5447,6 @@ function llOkulPopupAc() {
                 '<path d="M50 0 L98 18 H2 Z" fill="' + (genelMi ? '#78909C' : '#C0392B') + '"/>' +
                 '<path d="M50 0 L98 18 H88 L50 3.6 L12 18 H2 Z" fill="rgba(255,255,255,.14)"/></svg>' +
             '<div class="okul-sacak"></div>' +
-            '<div class="okul-tabela">' + kep +
-                '<span>' + behKacis(ad) + '</span>' + ayarTus + '</div>' +
             '<div class="okul-govde">' + katlar + '</div>' +
             '<div class="okul-giris">' + pencere +
                 '<svg class="okul-kapi-svg" viewBox="0 0 40 32" aria-hidden="true" focusable="false">' +

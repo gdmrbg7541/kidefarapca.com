@@ -135,14 +135,14 @@
         return row.querySelector(n === 'dok' ? '.okul-dok-tus' : '.okul-raf-tus[data-raf="' + n + '"]');
     }
 
-    /* binanın yanındaki karşılığı (masaüstü, 27.12.2026) */
+    /* binanın yanındaki karşılığı (27.12.2026) */
     function yanTus(row, n) {
         var y = row.closest('.okul-yer');
         return y && y.querySelector(n === 'dok' ? '.okul-yan-tus.dok' : '.okul-yan-rakam[data-raf="' + n + '"]');
     }
     /* SINIF SEÇMEDEN MATERYAL (27.12.2026) — Geylani: "rakamlara tıklayınca o sınıftaki materyaller kısmı açılsın sınıfa basınca ki gibi
-       ama bi sınıf seçilmeden açılsınlar". Masaüstünde binanın solundaki rakam; seviyenin kitaplığı kendi sekmesinde (sistem/sinifbag.js ›
-       MATERYAL). Yukarıdaki 02.11.2026 kuralı (yalnız kapıdan) telefondaki çizimde sürer; sınıfı olmayan seviyede materyal yine açılmaz. */
+       ama bi sınıf seçilmeden açılsınlar". Binanın yanındaki (dikeyde üstündeki) rakam; seviyenin kitaplığı kendi sekmesinde (sistem/sinifbag.js ›
+       MATERYAL). Sınıfı olmayan seviyede materyal yine açılmaz. */
     function materyalAc(kurum, n) {
         var p = document.getElementById('llOkulPopup');
         window.open(KidefSinifBag.materyalAdres(n, kurum), '_blank');

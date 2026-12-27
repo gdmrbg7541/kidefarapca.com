@@ -4371,26 +4371,10 @@ html:-webkit-full-screen:not(.ks-serit) #ll-root.logged-in #content .tabs{ top: 
 html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }
 
 /* ==========================================================================
-   OKULUN KÖŞESİNDE TEK DİŞLİ (25.12.2026) — Geylani: "okulun köşesinde sadece bi tane ayar svg si olsun". Pencerenin
-   kendisi ve biçimi: sistem/okulayar.js. Sınıfı olmayan rakam çizimde görünmez (yalnız ekleme işine yarıyordu);
+   OKULDA TEK AYAR TUŞU (25.12.2026) — pencerenin kendisi ve biçimi: sistem/okulayar.js; tuşu aşağıda, OKULUN YANI. Sınıfı olmayan rakam çizimde görünmez (yalnız ekleme işine yarıyordu);
    «?ihsinif=N» bağlantısıyla açılan rafı durur.
    ========================================================================== */
-#llOkulPopup .okul-kose-ayar{
-    margin-inline-start: auto; flex: 0 0 auto; width: 40px; height: 40px; padding: 0; box-sizing: border-box;
-    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-    border: 0; border-radius: 50%; background: rgba(255, 255, 255, .94); box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
-    transition: transform .12s, background .15s;
-}
-#llOkulPopup .okul-kose-ayar .lli{ width: 25px; height: 25px; display: block; }
-#llOkulPopup .okul-kose-ayar .li-disli{ transform-box: fill-box; transform-origin: 50% 50%; }
-#llOkulPopup .okul-kose-ayar:hover{ background: #fff; transform: scale(1.08); }
-#llOkulPopup .okul-kose-ayar:hover .li-disli{ animation: llAyarDon 1.6s linear infinite; }
-#llOkulPopup .okul-kose-ayar:focus-visible{ outline: 3px solid #F1C40F; outline-offset: 2px; }
 #llOkulPopup .okul-raf-tus.bos:not(.acik){ display: none; }
-@media (prefers-reduced-motion: reduce){
-    #llOkulPopup .okul-kose-ayar{ transition: none; }
-    #llOkulPopup .okul-kose-ayar:hover .li-disli{ animation: none; }
-}
 
 /* Sınıfın içinden açılan ayar penceresi: önce sınıf kartı, altında seviye ayarları (25.12.2026) */
 #lvlModal .lvl-kimlik{ margin-bottom: 18px; }
@@ -4451,45 +4435,61 @@ html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }
 /* ==========================================================================
    OKULUN YANI (27.12.2026) — Geylani: "masaüstünde … 5-10 arası rakamlar solda alt alta olsun … ayarlar svg si de okul
    dışında olsun, yani okul svg si sadece sınıfları açmak için kullanılsın, öğretmen dökümanları da okul dışında olsun".
-   Solda rakamlar, ortada bina, sağda dökümanlar ile ayarlar. Masaüstü yatay dışında bina eskisi gibi.
+   Yatay ekranda solda rakamlar, ortada bina, sağda dökümanlar ile ayarlar.
+   Geylani (27.12.2026): "Dikeyde de seviye rakamları okulun en üstünde olsun. Aynı şekilde seviye ayarları, okul ayarları,
+   öğretmen dokümanları. Sonra okul ismi ve okul SVG'si olsun." Dikey ekranda bu sırayla alt alta.
    ========================================================================== */
-#llOkulPopup .okul-yan, #llOkulPopup .okul-yer-ad{ display: none; }
-@media (min-width: 901px) and (orientation: landscape){
-    #llOkulPopup .okul-yer{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 20px; align-items: center; }
-    #llOkulPopup .okul-yan{ display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#llOkulPopup .okul-yer{ display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+#llOkulPopup .okul-yan{ display: flex; align-items: stretch; justify-content: center; }
+#llOkulPopup .okul-yan.sol{ order: -2; gap: clamp(2px, 1.4vw, 16px); }
+#llOkulPopup .okul-yan.sag{ order: -1; gap: 10px; }
+#llOkulPopup .okul-yan-tus.ayar{ order: -1; }
+#llOkulPopup .okul-yan-rakam{
+    border: 0; background: none; padding: 2px; cursor: pointer; line-height: 0; border-radius: 50%; transition: transform .14s ease;
+}
+#llOkulPopup .okul-yan-rakam .okul-ihn{ width: clamp(38px, 12.4vw, 76px); height: clamp(38px, 12.4vw, 76px); }
+#llOkulPopup .okul-yan-rakam.bos{ opacity: .4; }
+#llOkulPopup .okul-yan-rakam.bos:hover, #llOkulPopup .okul-yan-rakam.bos.acik{ opacity: .8; }
+#llOkulPopup .okul-yan-rakam:hover{ transform: scale(1.08); }
+#llOkulPopup .okul-yan-rakam:active{ transform: scale(.96); }
+#llOkulPopup .okul-yan-rakam:focus-visible, #llOkulPopup .okul-yan-tus:focus-visible{ outline: 3px solid #E67E22; outline-offset: 2px; }
+#llOkulPopup .okul-yan-tus{
+    flex: 0 1 260px; box-sizing: border-box; padding: 8px 10px; display: flex; align-items: center; justify-content: center; gap: 9px;
+    cursor: pointer; border: 2px solid #EBD3B4; border-radius: 16px; background: #fff; color: #7A5230;
+    font-family: inherit; font-weight: 800; font-size: .9rem; line-height: 1.25; text-align: center;
+    transition: background .15s, border-color .15s, transform .12s;
+}
+#llOkulPopup .okul-yan-tus svg{ width: 32px; height: 32px; display: block; flex: none; }
+#llOkulPopup .okul-yan-tus .li-disli{ transform-box: fill-box; transform-origin: 50% 50%; }
+#llOkulPopup .okul-yan-tus:hover{ background: #FFF4E6; border-color: #E67E22; transform: translateY(-1px); }
+#llOkulPopup .okul-yan-tus:hover .li-disli{ animation: llAyarDon 1.6s linear infinite; }
+#llOkulPopup .okul-yan-tus.acik{ background: #7A5230; border-color: #7A5230; color: #fff; }
+#llOkulPopup .okul-yer-ad{
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: calc(clamp(1.15rem, 3.4vw, 1.5rem) * var(--ks-yz-okul, 1)); font-weight: 800; line-height: 1.25; color: #2C3E50; text-align: center;
+}
+#llOkulPopup .okul-yer-ad .okul-kep{ width: 34px; height: 34px; flex: none; }
+#llOkulPopup .okul-yer-ad .okul-kep path{ stroke: #B7791F; stroke-width: .8; }
+/* binanın içinde yalnız kapılar: üst satır yer kaplamaz, kapı taşınırken «Yeni kat» şeridi çatının altına biner */
+#llOkulPopup .okul-yer .okul-kat-ekle > :not(.okul-yeni-kat){ display: none; }
+#llOkulPopup .okul-yer .okul-kat-ekle{ height: 0; min-height: 0; padding: 0; border: 0; }
+#llOkulPopup .okul-yer .okul-yeni-kat{ inset: auto 6px 0; height: 50px; box-sizing: border-box; }
+@media (orientation: landscape){
+    #llOkulPopup .okul-yer{ grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 20px; align-items: center; }
+    #llOkulPopup .okul-yer-ad{ grid-area: 1 / 2; }
     #llOkulPopup .okul-yer > .okul-gorsel{ grid-area: 2 / 2; }
+    #llOkulPopup .okul-yan{ flex-direction: column; align-items: center; }
     #llOkulPopup .okul-yan.sol{ grid-area: 2 / 1; gap: clamp(4px, 1.2vh, 14px); }
     #llOkulPopup .okul-yan.sag{ grid-area: 2 / 3; gap: 14px; }
-    #llOkulPopup .okul-yan-rakam{
-        border: 0; background: none; padding: 2px; cursor: pointer; line-height: 0; border-radius: 50%; transition: transform .14s ease;
-    }
-    #llOkulPopup .okul-yan-rakam .okul-ihn{ width: clamp(44px, 9vh, 76px); height: clamp(44px, 9vh, 76px); }
-    #llOkulPopup .okul-yan-rakam.bos{ opacity: .4; }
-    #llOkulPopup .okul-yan-rakam.bos:hover, #llOkulPopup .okul-yan-rakam.bos.acik{ opacity: .8; }
-    #llOkulPopup .okul-yan-rakam:hover{ transform: scale(1.08); }
-    #llOkulPopup .okul-yan-rakam:active{ transform: scale(.96); }
-    #llOkulPopup .okul-yan-rakam:focus-visible, #llOkulPopup .okul-yan-tus:focus-visible{ outline: 3px solid #E67E22; outline-offset: 2px; }
-    #llOkulPopup .okul-yan-tus{
-        width: 124px; box-sizing: border-box; padding: 12px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 7px;
-        cursor: pointer; border: 2px solid #EBD3B4; border-radius: 16px; background: #fff; color: #7A5230;
-        font-family: inherit; font-weight: 800; font-size: .92rem; line-height: 1.25; text-align: center;
-        transition: background .15s, border-color .15s, transform .12s;
-    }
-    #llOkulPopup .okul-yan-tus svg{ width: 46px; height: 46px; display: block; flex: none; }
-    #llOkulPopup .okul-yan-tus .li-disli{ transform-box: fill-box; transform-origin: 50% 50%; }
-    #llOkulPopup .okul-yan-tus:hover{ background: #FFF4E6; border-color: #E67E22; transform: translateY(-1px); }
-    #llOkulPopup .okul-yan-tus:hover .li-disli{ animation: llAyarDon 1.6s linear infinite; }
-    #llOkulPopup .okul-yan-tus.acik{ background: #7A5230; border-color: #7A5230; color: #fff; }
-    #llOkulPopup .okul-yer-ad{
-        grid-area: 1 / 2; display: flex; align-items: center; justify-content: center; gap: 10px;
-        font-size: calc(1.5rem * var(--ks-yz-okul, 1)); font-weight: 800; line-height: 1.25; color: #2C3E50; text-align: center;
-    }
-    #llOkulPopup .okul-yer-ad .okul-kep{ width: 34px; height: 34px; flex: none; }
-    #llOkulPopup .okul-yer-ad .okul-kep path{ stroke: #B7791F; stroke-width: .8; }
-    /* binanın içinde yalnız kapılar: üst satır yer kaplamaz, kapı taşınırken «Yeni kat» şeridi çatının altına biner */
-    #llOkulPopup .okul-yer .okul-tabela, #llOkulPopup .okul-yer .okul-kat-ekle > :not(.okul-yeni-kat){ display: none; }
-    #llOkulPopup .okul-yer .okul-kat-ekle{ height: 0; min-height: 0; padding: 0; border: 0; }
-    #llOkulPopup .okul-yer .okul-yeni-kat{ inset: auto 6px 0; height: 50px; box-sizing: border-box; }
+    #llOkulPopup .okul-yan-tus.ayar{ order: 0; }
+    #llOkulPopup .okul-yan-rakam .okul-ihn{ width: clamp(38px, 9vh, 76px); height: clamp(38px, 9vh, 76px); }
+    #llOkulPopup .okul-yan-tus{ flex: none; width: 124px; padding: 12px 8px 10px; flex-direction: column; gap: 7px; font-size: .92rem; }
+    #llOkulPopup .okul-yan-tus svg{ width: 46px; height: 46px; }
+}
+@media (orientation: landscape) and (max-height: 500px){          /* yan tutulan telefon */
+    #llOkulPopup .okul-yer{ column-gap: 10px; }
+    #llOkulPopup .okul-yan-tus{ width: 96px; padding: 8px 5px; font-size: .78rem; }
+    #llOkulPopup .okul-yan-tus svg{ width: 32px; height: 32px; }
 }
 @media (prefers-reduced-motion: reduce){
     #llOkulPopup .okul-yan-rakam, #llOkulPopup .okul-yan-tus{ transition: none; }

@@ -588,11 +588,11 @@
     '.ks-gom.okul #siniflarim .sn-bas{pointer-events:none}.ks-gom.okul #siniflarim .sn-bas button:not(.sn-bas-tus){pointer-events:auto}',
     '.ks-gom.okul #siniflarim .sn-bas-ok{display:none}',
     '.ks-gom.okul .okul-bina,.ks-gom.okul .okul-kat,.ks-gom.okul .sn-bas,.ks-gom.okul .sn-bas *{animation-duration:.01s!important;animation-delay:0s!important}',
-    /* masaüstü yatay: okul ekrana sığar (okulSigdir) */
+    /* yatay ekran: okul ekrana sığar (okulSigdir) */
     '.ks-gom.okul.sig{padding:8px 14px}',
     '.ks-gom.okul.sig #siniflarim h2.sn-bas{margin-bottom:8px;padding-top:4px;padding-bottom:4px;min-height:0}',
     '.ks-gom.okul.sig #siniflarim .sn-fig{width:40px;height:40px}',
-    '.ks-gom.okul.sig #siniflarim>.kdih-ipucu{display:none}',
+    '.ks-gom.okul #siniflarim>.kdih-ipucu{display:none!important}',
     '.ks-gom.okul.sig #siniflarim .okul-icerik{padding:8px 18px}',
     '.ks-gom.okul.sig #siniflarim .okul-panel{overflow:visible}',
     'html.ks-gomulu .floating-tool-button,html.ks-gomulu .feedback-fab,html.ks-gomulu #ysPil,html.ks-gomulu .yigin{display:none!important}',
@@ -1659,8 +1659,8 @@
     setTimeout(function () { DIZILIYOR = false; duzenUygula(); }, 0);
   }
   /* OKUL EKRANA SIĞAR (Geylani, 25.12.2026: "masaüstü yatayda okul sekmesi açıldığında okul sığsın sabit olsun dikey scroll olmasın"):
-     bina kutusuna sistem/okulgorsel.js'te sığdırılır; burada masaüstü yatayda çevresi daraltılır ve ölçü tazelenir. */
-  var OKUL_YATAY = window.matchMedia('(min-width:901px) and (orientation:landscape)'), OKUL_KF = 0, OKUL_IZ = null;
+     bina kutusuna sistem/okulgorsel.js'te sığdırılır; burada yatay ekranda çevresi daraltılır ve ölçü tazelenir. */
+  var OKUL_YATAY = window.matchMedia('(orientation:landscape)'), OKUL_KF = 0, OKUL_IZ = null;
   function okulSigdir() {
     var b = $('siniflarim'), g = b && b.closest('.ks-gom.okul');
     if (g) g.classList.toggle('sig', OKUL_YATAY.matches);
