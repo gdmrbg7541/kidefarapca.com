@@ -169,6 +169,15 @@ public class DepoTest {
         d.esitle(Collections.singleton("k5"), SESSIZ);
         assertEquals("aynı içerik bir kez sayılır", son[1], d.liste("k5").boyut);
     }
+    @Test public void silinenBolumArkadakiGuncellemeyleGeriGelmez() throws IOException {
+        d.esitle(Arrays.asList("site", "k5"), SESSIZ);
+        koy("kidefarapca-materyal-8", "5-sinif-2026-2027/s1.webp", "sayfa1 yeni");
+        d.esitle(d.hazirlar(), true, SESSIZ);
+        assertEquals(Collections.singleton("k5"), d.bekleyenler());
+        d.esitle(d.bekleyenler(), new Depo.Izle() { @Override public void ilerledi(long i, long t) { d.sil("k5"); } @Override public boolean iptalMi() { return false; } });
+        assertNull(d.liste("k5"));
+        assertNull(yeni().liste("k5"));
+    }
     @Test public void araliklar() {
         assertArrayEquals(new long[] { 10, 99 }, Aralik.coz("bytes=10-", 100));
         assertArrayEquals(new long[] { 90, 99 }, Aralik.coz("bytes=-10", 100));

@@ -169,7 +169,8 @@ await adim('Bildirim ekran kapalıyken sesli gelir, dokununca uygulama açılır
   const v = kabuk('dumpsys notification --noredact').split('NotificationRecord(').find((x) => x.includes(`pkg=${PAKET}`)) || '';
   const onem = /importance=(\d)/.exec(v)?.[1], ses = /mSound=(\S+)/.exec(v)?.[1];
   kabuk('input keyevent 224; wm dismiss-keyguard'); await bekle(2000); kabuk('input keyevent 3; cmd statusbar expand-notifications'); await bekle(3000); ekran('9-bildirim');
-  const m = /text="Yeni öğretmen kaydı"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(kabuk('uiautomator dump /sdcard/e.xml >/dev/null; cat /sdcard/e.xml'));
+  let m = null;                                                 // yavaş sanal cihazda bildirim paneli geç açılır
+  for (let i = 0; i < 8 && !m; i++) { if (i) { kabuk('cmd statusbar expand-notifications'); await bekle(2000); } try { m = /text="Yeni öğretmen kaydı"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(kabuk('rm -f /sdcard/e.xml; uiautomator dump /sdcard/e.xml >/dev/null; cat /sdcard/e.xml')); } catch (e) { /* ekran değişiyor */ } }
   if (m) kabuk(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
   await bekle(4000); await baglan(); await olana(`!!(window.KIDEF_UYGULAMA && KIDEF_UYGULAMA.bildirim)`, 60);
   const d = await js(`new Promise((r) => KIDEF_UYGULAMA.bildirim.dinle((o) => r(JSON.stringify({ ac: o.ac, izin: o.izin, no: !!o.no }))))`);
@@ -180,24 +181,46 @@ await adim('Geri tuşu uygulamayı kapatmaz', async () => { kabuk('input keyeven
 await adim('Uygulama donmadı', async () => { const v = adb('logcat', '-d', '-b', 'events', '-s', 'am_anr'), donuk = v.includes(PAKET);
   if (donuk) console.log('ANR ana iş parçacığı:\n' + (kabuk('dumpsys dropbox --print data_app_anr | grep -A45 \'^"main"\' | head -120') || '-')); return [!donuk, v.slice(-600)]; });
 await adim('Çökme yok', async () => { const v = adb('logcat', '-d', '-b', 'crash'); return [!v.includes(PAKET), v.slice(-1500)]; });
-await adim('Uygulamanın yeni sürümü basmadan inmez; basınca iner ve kurulur', async () => {
+/* İnmiş kitabın bir resmi eski sürümdeymiş gibi yapılır. */
+const eskit = () => {
+  const yer = `/data/data/${PAKET}/files/depo/liste/k7.json`, o = JSON.parse(kabuk(`run-as ${PAKET} cat ${yer}`)), D = o.dosyalar, y = Object.keys(D).find((k) => /\.webp$/.test(k));
+  for (const k of Object.keys(o.surumler)) if (k !== 'tanim') o.surumler[k] = '0'.repeat(40);
+  const [ozet, boyut] = D[y].split(' '); D[y] = `${'e'.repeat(40)} 5`;
+  fs.writeFileSync('k7.json', JSON.stringify(o)); adb('push', 'k7.json', '/data/local/tmp/k7.json');
+  kabuk(`chmod 644 /data/local/tmp/k7.json; run-as ${PAKET} cp /data/local/tmp/k7.json ${yer}; run-as ${PAKET} rm files/depo/dosya/${ozet.slice(0, 2)}/${ozet.slice(2)}`);
+  return { y, ozet, boyut: +boyut };
+};
+await adim('İnmiş kitabın değişen resmi basmadan, arkada iner', async () => {
+  kapat(); const e = eskit(); ac('--es deneme_rol admin'); await baglan();
+  let var_ = false; for (let i = 0; i < 60 && !var_; i++) { await bekle(1000); var_ = kabuk(`run-as ${PAKET} cat files/depo/liste/k7.json | grep -c '${e.ozet} ${e.boyut}' || true`).trim() === '1'; }
+  const v = await js(`(async () => { const d = await ${DURUM}, p = d.paketler.find(x => x.id === 'k7'); return JSON.stringify({ yeni: p.yeni, istendi: p.istendi, dugme: !!document.querySelector('#kidef-guncelleme'), arkada: d.arkada }); })()`);
+  return [var_ && v === '{"yeni":0,"istendi":false,"dugme":false,"arkada":true}', `${e.y} ${v}`];
+});
+await adim('Mobil veride 50 MB sınırı: küçük sorulmaz, büyük sorulur', async () => {
+  kabuk('svc wifi disable; svc data enable'); await bekle(8000);
+  const yer = `/data/data/${PAKET}/files/depo/liste/k7.json`;
+  const dene = async (mb) => { kapat(); const o = JSON.parse(kabuk(`run-as ${PAKET} cat ${yer}`)); o.bekleyen = mb * 1e6; fs.writeFileSync('k7.json', JSON.stringify(o)); adb('push', 'k7.json', '/data/local/tmp/k7.json'); kabuk(`run-as ${PAKET} cp /data/local/tmp/k7.json ${yer}`);
+    ac('--es deneme_rol admin'); await baglan(); await olana(`document.getElementById('kidef-indirme')`, 60); await bekle(12000);
+    return js(`(async () => { const d = await ${DURUM}, v = document.querySelector('#kidef-guncelleme'); return d.arkada + ' ' + d.paketler.find(x => x.id === 'k7').yeni + ' ' + (v ? v.shadowRoot.querySelector('button').innerText.trim().replace(/\s+/g, ' ') : '-'); })()`); };
+  const kucuk = await dene(40), buyuk = await dene(60); ekran('10-mobil'); kabuk('svc wifi enable'); await bekle(8000);
+  return [kucuk === 'true 0 -' && /^false 60000000 Güncelleme/.test(buyuk), `${kucuk} | ${buyuk}`];
+});
+await adim('Uygulamanın yeni sürümü sormadan iner, ekrandan çıkınca kendiliğinden kurulur', async () => {
   const D = fs.readFileSync(apk), sha256 = createHash('sha256').update(D).digest('hex'); let inen = 0;
   const sunucu = http.createServer((i, y) => { if (i.url === '/surum.json') y.end(JSON.stringify({ kod: 999, ad: '9.9', sha256, boyut: D.length, notlar: ['Deneme notu'] })); else { inen++; y.end(D); } }).listen(8123);
-  adb('reverse', 'tcp:8123', 'tcp:8123'); kabuk(`appops set ${PAKET} REQUEST_INSTALL_PACKAGES allow`);
+  adb('reverse', 'tcp:8123', 'tcp:8123');
   const zaman = () => /lastUpdateTime=(.*)/.exec(kabuk(`dumpsys package ${PAKET}`))[1], once = zaman();
-  kapat(); ac('--es deneme_rol admin --es deneme_surum http://127.0.0.1:8123/'); await baglan();
-  const yazi = await olana(`(() => { const v = document.querySelector('#kidef-guncelleme'); if (!v) return ''; if (!document.querySelector('#kidef-yenilik')) v.shadowRoot.querySelector('button').click(); return document.querySelector('#kidef-yenilik').shadowRoot.querySelector('section').innerText; })()`, 40); ekran('10-yeni-surum'); const basmadan = inen;
-  await js(`document.querySelector('#kidef-yenilik').shadowRoot.querySelector('.indir').click()`); await bekle(5000); ekran('11-kurulum');
-  let sonra = once;
-  for (let i = 0; i < 20 && sonra === once; i++) {
-    try {
-      const x = kabuk('uiautomator dump /sdcard/e.xml >/dev/null; cat /sdcard/e.xml'), m = /text="(?:Update|Install|UPDATE|INSTALL)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(x);
-      if (m) kabuk(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
-    } catch (e) { /* pencere değişiyor */ }
-    await bekle(2000); sonra = zaman();
-  }
-  sunucu.close(); sunucu.closeAllConnections();
-  return [/Deneme notu[^]*indir \(\d+ MB\)/.test(yazi) && basmadan === 0 && inen === 1 && sonra !== once, `${yazi} | basmadan ${basmadan}, basınca ${inen} | ${once} -> ${sonra}`];
+  const yeniAc = async () => { kapat(); ac('--es deneme_rol admin --es deneme_surum http://127.0.0.1:8123/ --el deneme_bekle 3000'); };
+  /* «bilinmeyen uygulama yükleme» izni yokken sessiz kurulamaz: düğmesi görünür. İzin ilk güncellemede bir kez verilir. */
+  await yeniAc(); await baglan(); const izinsiz = await olana(`(() => { const v = document.querySelector('#kidef-guncelleme'); if (!v) return ''; if (!document.querySelector('#kidef-yenilik')) v.shadowRoot.querySelector('button').click(); return document.querySelector('#kidef-yenilik').shadowRoot.querySelector('section').innerText; })()`, 60) || ''; ekran('10-yeni-surum');
+  kabuk(`appops set ${PAKET} REQUEST_INSTALL_PACKAGES allow`);
+  await yeniAc(); await baglan(); await olana(`document.getElementById('kidef-indirme')`, 60);
+  for (let i = 0; i < 30 && !inen; i++) await bekle(1000);
+  await bekle(6000); const acikken = zaman(), dugme = await js(`!!document.querySelector('#kidef-guncelleme')`), hazir = (await js(DURUM)).yeniHazir;
+  kabuk('input keyevent 3'); let sonra = once; for (let i = 0; i < 40 && sonra === once; i++) { await bekle(1000); sonra = zaman(); }
+  await bekle(2000); const on = kabuk('dumpsys activity activities | grep -i "ResumedActivity"'), gunluk = (adb('logcat', '-d', '-s', 'Kidef').match(/Kurulum sonucu.*/g) || []).join(' ');
+  ekran('11-kuruldu'); sunucu.close(); sunucu.closeAllConnections(); ac(); await baglan(); const girisli = await olana(`(async () => (await ${DURUM}).girisli)()`, 30);
+  return [/Deneme notu[^]*Yeni sürümü kur/.test(izinsiz) && inen === 1 && hazir && !dugme && acikken === once && sonra !== once && !/packageinstaller/i.test(on) && girisli, `izinsiz: ${izinsiz} | inen ${inen}, hazır ${hazir}, düğme ${dugme}, ${once} -> ${acikken} -> ${sonra} | ${gunluk} | ${on} | girişli ${girisli}`];
 });
 /* Kitap girişsiz açılınca ana sayfaya dönebildiği için kitabın kendisine değil, kitabın istediği ölçüm betiğine bakılır. */
 await adim('Deneme ziyareti Google Analytics\'te sayılmaz', async () => {
