@@ -178,8 +178,11 @@ function indirmeler() {
     el('p', {}, el('small', {}, 'Sınıf bilgilerin, listelerin, oyunlar ve alan becerileri uygulamayla birlikte kendiliğinden iner.')),
     el('h2', {}, 'Hepsi birden'), siteSatiri()];
 }
+/* yeni sürüm arkada indi: pencere kapanınca kendiliğinden kurulur, beklemek istemeyen buradan kurar */
+const surumSatiri = () => (ozet.surumHazir ? [el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Uygulamanın yeni sürümü indi'), el('small', {}, 'Pencereyi kapatınca kendiliğinden kurulur.')),
+  el('button', { class: 'sade', onclick: () => cagir('surumKur').catch((e) => mesaj(e.message)) }, 'Şimdi kur'))] : []);
 function ana() {
-  return [...indirmeler(),
+  return [...surumSatiri(), ...indirmeler(),
     el('h2', {}, 'Sınıf tahtası'), el('div', { class: 'satir' }, el('div', {}, el('b', {}, 'Bir sınıfa özel uygulama'), el('small', {}, 'Flaşla tahtaya taşınır, yalnız orada ve yalnız o sınıf için çalışır.')),
       el('button', { onclick: () => { sayfa = 'siniflar'; basa(); yap('Sınıfların getiriliyor', async () => { }); } }, 'Sınıf seç')),
     kodSatiri(),

@@ -169,9 +169,10 @@ class Uygulama {
     if (!A.SINIFLAR[no]) throw new Error('Bu sınıfın kitabı yok.');
     await this._kitapEsitle(no, false, ilerle);
   }
-  /* Ana bilgisayarda ağır yenilikler sorulmadan inmez (Geylani, 26.12.2026: «güncelleme olduğunda vurgu olsun, tıklandığında detay
-     görünsün ve indirilebilsin, ama index ve temel arayüz güncellemeleri otomatik insin»). Tahtada soracak kimse yok, hepsi iner. */
-  _sorar() { return !!this.kayit.rol && this.kayit.rol.tur === 'ana'; }
+  /* Bütün yenilikler arka planda, sorulmadan iner (Geylani, 27.12.2026: «mümkün olduğunca arka plandan otomatik»; «50 MB'tan
+     büyükse mobilde sorsun, wifi'de sormasın»). Ana bilgisayar kotalı bağlantıdaysa (sayacli.js) ağır dosyalar bekler, toplamı sınırı
+     geçerse düğmeyle sorulur. Tahtada soracak kimse yok, hepsi iner. */
+  _sorar() { return !!this.kotali && !!this.kayit.rol && this.kayit.rol.tur === 'ana'; }
   /* → bekleyen yenilikler: [{ ad, boyut }] */
   yenilikler() {
     if (!this._sorar() || !this.acikMi() || !this.kayit.eksikDenetim) return [];        // eksik bölüm denetlenmeden açılışta uyarı çıkmasın
@@ -179,6 +180,15 @@ class Uygulama {
     for (const depo of [A.SITE_DEPO, ...A.MATERYAL_DEPOLARI]) for (const [yol, b] of Object.entries((this.kitaplik.kayit(depo) || {}).bekleyen || {})) { const p = P.parca(depo, yol); if (K.has(p)) ekle(P.ad(p), b); }
     for (const [no, depo] of Object.entries(A.SINIFLAR)) for (const b of Object.values((this.kitaplik.kayit(depo) || {}).bekleyen || {})) ekle(`Arapça ${no} (ayrı kitap kopyası)`, b);
     return [...T].map(([ad, boyut]) => ({ ad, boyut }));
+  }
+  /* Arka plan yoklaması: site, materyaller ve inmiş kitaplar. → güncellenen sınıflar */
+  async yokla(kotali) {
+    this.kotali = kotali;
+    await this.siteEsitle(true);
+    const L = await this.guncelle(), b = this.yenilikler().reduce((t, x) => t + x.boyut, 0);
+    if (!b || b > A.SORMA_SINIRI) return L;
+    this.kotali = false;                                   // küçükse kotalı bağlantıda da sorulmaz
+    try { await this.siteEsitle(true); return [...new Set([...L, ...await this.guncelle()])]; } finally { this.kotali = kotali; }
   }
   async yenilikIndir() {
     this._anaSart();
@@ -192,7 +202,7 @@ class Uygulama {
   async _kitapEsitle(no, gizli, ilerle) {
     const depo = A.SINIFLAR[no];
     try {
-      return await this.indirmeler.yap(no, 'Arapça ' + no, gizli, async (bildir, sinyal) => {
+      return await this.indirmeler.yap(no, 'Arapça ' + no, gizli && this.kitaplik.hazir(depo) ? 'sessiz' : gizli, async (bildir, sinyal) => {
         const n = await this.kitaplik.esitle(depo, (p, b) => { bildir(p, b); if (ilerle) ilerle(p); }, sinyal, gizli && this._sorar() ? { ertele: (yol) => !P.arayuz(yol) } : undefined);
         if (n || !gizli) { bildir(1, { asama: 'Yazı tipleri alınıyor' }); await this.kitaplik.yanlariIndir(depo); }
         return n;
@@ -217,7 +227,7 @@ class Uygulama {
     if (this.kuruluyor || (gizli && this.siteErtele > this.saat())) return 0;
     let onarildi = false;
     try {
-      const n = await this.indirmeler.yap('site', hepsi ? 'İndirdiklerinin yenisi' : this._siteAdi(this.siteIstek), gizli, async (bildir, sinyal) => {
+      const n = await this.indirmeler.yap('site', hepsi ? 'İndirdiklerinin yenisi' : this._siteAdi(this.siteIstek), gizli && this._siteTamam() ? 'sessiz' : gizli, async (bildir, sinyal) => {
         /* istek işin içinde okunur ve «bitti» kaydını işin kendisi yazar: süren işe katılan yeni istek inmeden inmiş sayılmasın */
         const istek = this.siteIstek, L = siteSecimi(istek, !hepsi && this._sorar() ? P.kume(this.kayit.siteBiten) : undefined);
         let n = 0;
@@ -249,6 +259,8 @@ class Uygulama {
     }
     return Object.keys(T).filter((p) => T[p] > 0.1 * P.yer([p]));
   }
+  /* istenen her şey daha önce indi mi: inecek olan yalnız yeniliktir, gösterge çıkmaz */
+  _siteTamam() { return this.kitaplik.hazir(A.SITE_DEPO) && !!this.kayit.eksikDenetim && P.kume(this.kayit.siteBiten).size === P.kume(this.siteIstek).size; }
   /* göstergede görünen ad: henüz inmemiş parçalar */
   _siteAdi(istek) {
     if (istek.tam) return 'Sitenin tamamı';

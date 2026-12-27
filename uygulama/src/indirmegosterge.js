@@ -131,7 +131,7 @@ if (window === window.top && (location.protocol === 'file:' || location.origin =
       v.durum === 'iniyor', () => ipcRenderer.send('surum-bas')));
     if (v && v.durum === 'hazir') P[1].append(el('small', '', 'Uygulama kapanır, yeni sürümle açılır.'));
     if (I.length) P.push(bolum('İndirdiğin bölümlerin yenisi', I.map((x) => `${x.ad}: ${mb(x.boyut)}`), iner ? 'İniyor' : `Hepsini indir (${mb(toplam(I))})`, iner, () => ipcRenderer.send('yenilik-bas')));
-    P.push(el('small', 'dip', 'Sınıfların, oyunlar ve sitenin arayüzü kendiliğinden güncellenir.'));
+    P.push(el('small', 'dip', 'İnternetin kotalı göründüğü için soruyoruz. Kotasız internette hepsi kendiliğinden iner.'));
     const odak = pencere.shadowRoot.activeElement && pencere.shadowRoot.activeElement.className;
     d.replaceChildren(...P);
     if (odak) { const o = d.querySelector('.' + odak.split(' ')[0] + ':enabled'); if (o) o.focus(); }

@@ -412,16 +412,46 @@ test('kendiliğinden inen güncelleme iptal edilemez, istenen indirme edilir', a
   const elle = L.yap('site', 'Site', false, sur); await null; assert.equal(L.ozet()[0].arka, false); L.iptal('site'); await assert.rejects(elle);
 });
 
-test('yenilik: arayüz kendiliğinden iner, inmiş bölümün ağır dosyası sorulur', async () => {
+test('yenilik: bütün bölümler arkada, sorulmadan ve göstergesiz iner', async () => {
+  const s = new Sunucu(), u = await s.ana(), ses = 'kitap/5-sinif-2026-2027/a.mp3', gorunen = new Set();
+  s.dosyalar = { 'index.html': 'ana', [ses]: 'ses' };
+  u.haber = () => u.indirmeler.ozet().forEach((x) => gorunen.add(x.no));
+  await u.parcaKur(['k5'], true, 1e11); await u.kitapIndir(5); assert.deepEqual([...gorunen], ['site', 5], 'istenen indirme görünür'); gorunen.clear();
+  s.dosyalar = { 'index.html': 'ana', [ses]: 'yeni ses' }; await u.siteEsitle(true); assert.deepEqual(await u.guncelle(), [5]);
+  assert.equal(await siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + ses)).text(), 'yeni ses');
+  assert.deepEqual([...gorunen], []); assert.deepEqual(u.yenilikler(), []);
+});
+
+test('kotalı bağlantıda 50 MB’a kadar sorulmaz, büyüğü sorulur', async () => {
+  const s = new Sunucu(), u = await s.ana(), ses = 'kitap/5-sinif-2026-2027/a.mp3', A_ = require('../src/ayar'), sinir = A_.SORMA_SINIRI;
+  const oku = () => siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + ses)).text();
+  s.dosyalar = { 'index.html': 'ana', [ses]: 'ses' }; await u.parcaKur(['k5'], true, 1e11); assert.equal(sinir, 52428800);
+  s.dosyalar = { 'index.html': 'ana', [ses]: 'yeni ses' }; await u.yokla(true); assert.equal(await oku(), 'yeni ses'); assert.deepEqual(u.yenilikler(), []);
+  A_.SORMA_SINIRI = 5;
+  try {
+    s.dosyalar = { 'index.html': 'ana', [ses]: 'daha yeni ses' }; await u.yokla(true); assert.equal(await oku(), 'yeni ses'); assert.equal(u.yenilikler().length, 1);
+    await u.yokla(false); assert.equal(await oku(), 'daha yeni ses');
+  } finally { A_.SORMA_SINIRI = sinir; }
+});
+
+test('kotalı bağlantı yalnız biliniyorsa sorulur', async () => {
+  const { sayacli } = require('../src/sayacli'), dene = (p, cikti, hata) => sayacli(p, (k, a, o, son) => son(hata, cikti));
+  assert.equal(await dene('win32', 'Unrestricted\r\n'), false); assert.equal(await dene('win32', 'Fixed\r\n'), true); assert.equal(await dene('win32', '', new Error('yok')), false);
+  const nm = (m) => `GENERAL.STATE:100 (connected)\nGENERAL.METERED:${m}\nIP4.GATEWAY:192.168.1.1\n\nGENERAL.STATE:100 (connected (externally))\nGENERAL.METERED:unknown\nIP4.GATEWAY:\n`;
+  assert.equal(await dene('linux', nm('yes (guessed)')), true); assert.equal(await dene('linux', nm('no (guessed)')), false); assert.equal(await dene('darwin'), false);
+});
+
+test('yenilik: kotalı bağlantıda arayüz kendiliğinden iner, inmiş bölümün ağır dosyası sorulur', async () => {
   const s = new Sunucu(), u = await s.ana(), oku = async (yol) => (await siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + yol)).text());
   const ses = 'kitap/5-sinif-2026-2027/a.mp3', sayfa = 'kitap/5-sinif-2026-2027/index.html';
   s.dosyalar = { 'index.html': 'ana', [ses]: 'ses', [sayfa]: 'sayfa' };
   await u.parcaKur(['k5'], true, 1e11); assert.deepEqual(u.yenilikler(), []);
-  s.dosyalar = { 'index.html': 'ana2', [ses]: 'yeni ses', [sayfa]: 'sayfa2' }; await u.siteEsitle(true);
+  s.dosyalar = { 'index.html': 'ana2', [ses]: 'yeni ses', [sayfa]: 'sayfa2' }; u.kotali = true; await u.siteEsitle(true);
   assert.equal(await oku(''), 'ana2'); assert.equal(await oku(sayfa), 'sayfa2'); assert.equal(await oku(ses), 'ses');
   assert.deepEqual(u.yenilikler(), [{ ad: '5. sınıf kitap', boyut: 16 }]);       // sahte sunucu aynı dosyayı iki depoda verir
   const once = s.istekler.length; await u.siteEsitle(true); assert.equal(s.istekler.slice(once).some((x) => x.includes('raw.')), false);
-  await u.yenilikIndir(); assert.equal(await oku(ses), 'yeni ses'); assert.deepEqual(u.yenilikler(), []);
+  u.kotali = false; await u.siteEsitle(true); assert.equal(await oku(ses), 'yeni ses', 'kota kalkınca bekleyen kendiliğinden iner');
+  u.kotali = true; s.dosyalar[ses] = 'üçüncü ses'; await u.siteEsitle(true); await u.yenilikIndir(); assert.equal(await oku(ses), 'üçüncü ses'); assert.deepEqual(u.yenilikler(), []);
 });
 
 test('süren indirme sırasında istenen bölüm inmeden «indi» sayılmaz, yanlış güncelleme uyarısı çıkmaz', async () => {
@@ -431,7 +461,7 @@ test('süren indirme sırasında istenen bölüm inmeden «indi» sayılmaz, yan
   await Promise.all([u.siteEsitle(true), ...Object.keys(Y).map((p) => u.parcaKur([p], true, 1e11))]);
   assert.deepEqual(var_(), Object.keys(Y)); assert.deepEqual(u.yenilikler(), []);
   await u.siteEsitle(true); assert.deepEqual(u.yenilikler(), []);
-  s.dosyalar[Y.b9] = 'yeni belge'; await u.siteEsitle(true); assert.equal(u.yenilikler().length, 1);
+  u.kotali = true; s.dosyalar[Y.b9] = 'yeni belge'; await u.siteEsitle(true); assert.equal(u.yenilikler().length, 1);
   await Promise.all([u.siteEsitle(true), u.yenilikIndir()]); assert.deepEqual(u.yenilikler(), [], 'arka denetim sürerken basınca da iner');
 });
 
