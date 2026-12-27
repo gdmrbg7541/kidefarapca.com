@@ -62,7 +62,8 @@
     function parametre() {
         try {
             var p = new URLSearchParams(location.search);
-            var l = p.get('sinif'), c = p.get('sube');
+            var l = p.get('sinif'), c = p.get('sube'), m = +p.get('materyal');
+            if (m >= 5 && m <= 10) return { no: m, kurum: p.get('kurum') || '' };
             return (l && c) ? { lId: l, cId: c } : null;
         } catch (e) { return null; }
     }
@@ -87,6 +88,50 @@
                '&sube=' + encodeURIComponent(cId);
     }
 
+    /* MATERYAL: SINIF SEÇMEDEN SEVİYENİN KİTAPLIĞI (27.12.2026) — Geylani: "rakamlara tıklayınca o sınıftaki materyaller kısmı açılsın
+       sınıfa basınca ki gibi ama bi sınıf seçilmeden açılsınlar, burdaki sınıf listesi kısmında da sınıf seçerse listesi de açılsın".
+       Adres: index.html?materyal=<5-10>&kurum=<kurumId>. Sınıf sayfasının aynısıdır: Materyaller açık gelir, sınıf seçili değildir.
+       Sınıf Listesi, Sınıf Defteri ya da Sınıf Araçları'na basınca sınıf sorulur; seçilen sınıf bu sayfada, basılan bölümüyle açılır ve
+       sayfa o sınıfın sayfası olur. MATERYAL: { no, kurum }, sınıf seçilince null. */
+    var MATERYAL = null, istenenBolum = 0, sarildi = false;
+    function materyalAdres(no, kurum) { return 'index.html?materyal=' + no + '&kurum=' + encodeURIComponent(kurum || 'GENEL'); }
+    /* sınıfı olmayan seviyede materyal açılmaz (27.10.2026 kuralı) */
+    function seviyedeSinifVar(h) {
+        return Object.keys(data.levels).some(function (l) {
+            var v = data.levels[l], c = v.classes || {};
+            return Object.keys(c).some(function (x) { return llSinifSeviyeNo(v, c[x]) === h.no; });
+        });
+    }
+    function materyalSar() {
+        if (sarildi) return;
+        sarildi = true;
+        var sekme = window.switchTab, sec = window.selectClass;
+        window.switchTab = function (idx) {
+            if (!MATERYAL || idx === 13) return sekme.apply(this, arguments);
+            istenenBolum = idx;
+            if (!document.getElementById('llSinifSec')) llSinifListesiAc();
+        };
+        window.selectClass = function (lId, cId) {
+            var b = MATERYAL ? istenenBolum : 0;
+            if (data && data.levels[lId]) MATERYAL = null;
+            istenenBolum = 0;
+            try { return sec.apply(this, arguments); }
+            finally { if (b) window.switchTab(b); }
+        };
+    }
+    function materyalUygula(h) {
+        materyalSar();
+        MATERYAL = h; istenenBolum = 0;
+        curLId = null; curCId = null;
+        document.getElementById('content').style.display = 'block';
+        document.getElementById('ll-select-hint').style.display = 'none';
+        document.querySelector('#content .tabs').style.display = '';
+        /* rozetin simgesini, «Sınıf Listesi» yazısını ve okul tuşunu sistem/sekmeanim.js ekler */
+        if (!document.querySelector('#active-class-title.secilmedi')) document.getElementById('viewTitle').innerHTML =
+            '<span id="active-class-title" class="ll-sinif-rozet secilmedi" onclick="switchTab(0)" title="Sınıf seç" role="button" tabindex="0"><span class="rz-ad">seç</span></span>';
+        window.switchTab(13);
+    }
+
     /* ---------------------------------------------------------------
        Perde için: sınıfın adını localStorage'dan SENKRON oku. Burada
        hesap/listelerim.js henüz çalışmamış olabilir; o yüzden veriye
@@ -95,6 +140,7 @@
         try {
             var ham = localStorage.getItem('schoolData');
             if (!ham) return null;
+            if (h.no) return { ad: h.no + '. Sınıf Materyalleri', kurum: '' };
             var d = JSON.parse(ham);
             var sv = d && d.levels && d.levels[h.lId];
             if (!sv) return null;
@@ -436,6 +482,7 @@
             if (typeof selectClass !== 'function') return false;
             if (typeof changeView !== 'function') return false;
             var d = (typeof data !== 'undefined' && data) ? data : null;
+            if (h.no) return document.readyState !== 'loading' && !!(d && d.levels) && !!window.ihIcKur && !!window.KidefSinifMateryal && seviyedeSinifVar(h);
             if (!d || !d.levels || !d.levels[h.lId]) return false;
             var s = d.levels[h.lId].classes || {};
             return !!s[h.cId];
@@ -471,6 +518,7 @@
                boş kalabiliyordu. */
             if (!document.querySelector('#content .tab-panel.active')) return false;
 
+            if (h.no) return !!document.querySelector('#tab13.active #llMateryalKap');
             if (!window.llAktifSinif) return true;      /* bilemiyorsak görünüm yeter */
             var a = window.llAktifSinif();
             return !!a && a.lId === h.lId && a.cId === h.cId;
@@ -502,6 +550,7 @@
                     initListelerim();
                 }
             }
+            if (h.no) { materyalUygula(h); return; }
             try { selectClass(h.lId, h.cId); } catch (e) { }
             /* Yer tutucu paneli kapatmış olabilir; listelerim.js'in kendi
                llSonSinifAc'ında yaptığı gibi geri açıyoruz. */
@@ -550,6 +599,7 @@
                     if (!basarili) basligiGeriVer();   /* açılamadı: başlık geri */
                     return;
                 }
+                if (h.no && basarili && MATERYAL !== h) { dur(); perdeKapa(); return; }      /* öğretmen listeden sınıf seçti */
                 if (yerindeMi(h)) {
                     basarili = true;
                     if (++kararli === KARARLI) perdeKapa();
@@ -589,7 +639,7 @@
             try {
                 if (!window.llAktifSinif) return;
                 var a = window.llAktifSinif();
-                if (!a || !a.lId || !a.cId) return;
+                if (MATERYAL || !a || !a.lId || !a.cId) return;
                 var yeniAd = kayitliAd(a);
                 if (yeniAd) sekmeAdi(yeniAd.ad);
                 if (basarili) bolumAc();
@@ -628,8 +678,9 @@
     /* HAZIR SAYFA BAŞKA SINIFA GEÇER (26.12.2026, sistem/sekme.js › YEDEK): arkada yüklenmiş bu sayfa, basılan sınıfı perdesiz ve
        yeniden yüklenmeden gösterir. Sayfa daha yükleniyorsa açacağı sınıf değişir, açılış ekranında onun adı yazar.
        → geçildi mi (hayırsa sınıf olağan yoldan açılır) */
-    function gec(lId, cId, bolum) {
-        var h = { lId: lId, cId: cId }, b = kayitliAd(h);
+    function gec(lId, cId, bolum) { return gecilen({ lId: lId, cId: cId }, bolum); }
+    function gecilen(h, bolum) {
+        var b = kayitliAd(h);
         if (!hedef || !b) return false;
         if (basladi) {
             /* bu sayfa beklerken başka sekmede liste değişmiş olabilir: cihazdaki son hâli alınır */
@@ -641,7 +692,7 @@
         BOLUM = bolum || ''; bolumStil();
         window.__kidefYedek = false;                 /* bundan sonra öğretmenin açtığı sınıftır: son sınıf olarak yazılır */
         basligiGizle(); sekmeAdi(b.ad);
-        try { history.replaceState(null, '', adres(lId, cId) + (BOLUM ? '&bolum=' + BOLUM : '')); } catch (e) { }
+        try { history.replaceState(null, '', h.no ? materyalAdres(h.no, h.kurum) : adres(h.lId, h.cId) + (BOLUM ? '&bolum=' + BOLUM : '')); } catch (e) { }
         if (!basladi) { KidefAcilis.tut(b.ad, b.kurum); return true; }
         if (!basarili) perdeAc(b);
         ac(h);
@@ -650,6 +701,8 @@
 
     window.KidefSinifBag = {
         gec: gec,
+        gecMateryal: function (no, kurum) { return gecilen({ no: no, kurum: kurum }); },
+        materyalAdres: materyalAdres, materyalModu: function () { return MATERYAL; },
         /* bu sekme bir sınıfın sekmesi mi: oturum gelince anasayfaya geçilmez (sistem/router.js › initApp) */
         sinifSekmesi: function () { return !!parametre() && document.documentElement.classList.contains(YALNIZ); },
         adres: adres, parametre: parametre, sekmeAdi: sekmeAdi,

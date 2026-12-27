@@ -37,7 +37,7 @@
       try{
         /* 26.10.2026: sayfa kapısından dönüş (sistem/kapi.js → ?donus=) de derin bağlantıdır:
            vitrine giderse dönülecek sayfa kaybolurdu. */
-        var DERIN = /[?&](qr|sinif|sube|okul|giris|gorev|liveRoom|list|view|rol|ihsinif|amac|donus)=/;
+        var DERIN = /[?&](qr|sinif|sube|materyal|okul|giris|gorev|liveRoom|list|view|rol|ihsinif|amac|donus)=/;
         if(DERIN.test(location.search)) sessionStorage.setItem('kidefVitrin','1');
         if(sessionStorage.getItem('kidefVitrin')) return;
         var acilis = 0;
@@ -332,7 +332,7 @@
         z-index:100000001;
     }
     </style>
-    <link rel="stylesheet" href="hesap/listelerim.css?v=f8e6a7e8" media="print" data-ac>
+    <link rel="stylesheet" href="hesap/listelerim.css?v=82c77366" media="print" data-ac>
     <!-- MATERYAL SEKMESİ BİÇİMİ (06.10.2026): İmam Hatip kurallarının
          materyal kabı için üretilmiş kopyası. ÜRETİLMİŞ DOSYA —
          _kaynak/uretici/materyalStilUret.py ile tazelenir. -->
@@ -1130,13 +1130,13 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <link rel="stylesheet" href="hesap/kurslar.css?v=76234436" onload="acStil(this)" onerror="acStil(this)">
     <link rel="stylesheet" href="index.css?v=a1f81763" onload="acStil(this)" onerror="acStil(this)">
     <link rel="stylesheet" href="hesap/qrgiris.css?v=a1e015f2" onload="acStil(this)" onerror="acStil(this)">
-    <link rel="stylesheet" href="hesap/listelerim.css?v=f8e6a7e8" onload="acStil(this)" onerror="acStil(this)">
+    <link rel="stylesheet" href="hesap/listelerim.css?v=82c77366" onload="acStil(this)" onerror="acStil(this)">
     <link rel="stylesheet" href="sistem/materyalstil.css?v=9df247f9" onload="acStil(this)" onerror="acStil(this)">
     <link rel="stylesheet" href="sistem/kitaplik.css?v=18f88004" onload="acStil(this)" onerror="acStil(this)">
     <link rel="stylesheet" href="arakom.css?v=896e5892" onload="acStil(this)" onerror="acStil(this)">
     <!-- SİTE İÇİ SEKMELER (23.12.2026): sayfalar tarayıcı sekmesi yerine ana sayfanın üstünde açılır; tam ekran, hazır sekme
          grupları, «+» ve öğretmenin hazır «Sınıflarım» sekmesi. Öbür betiklerden önce yüklenir. -->
-    <script src="sistem/sekme.js?v=c897b9f5"></script>
+    <script src="sistem/sekme.js?v=aa300661"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
@@ -1164,7 +1164,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          duruyor; bu dosya ayrıca ELDE paylaşılacak kısa metni
          veriyor. Yönetici panelinden çağrılıyor. -->
     <script src="sistem/hosgeldinmesaj.js?v=7138be4a"></script>
-    <script src="sistem/sinifbag.js?v=9ae22a67"></script>
+    <script src="sistem/sinifbag.js?v=fa10bc34"></script>
 
 
     <!-- HEADER: Sadece Logo, Kullanıcı Bilgisi ve Login/Logout Butonları -->
@@ -8745,11 +8745,11 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          + butonu olsun ... sınıflara header yerine galeri ve site
          güncellemelerinin üstünde bi kategori olarak hızlıca
          ulaşabilsin." Bölümü kendisi, Güncellemeler'in üstüne koyar. -->
-    <script src="sistem/siniflarim.js?v=974781d0"></script>
+    <script src="sistem/siniflarim.js?v=f1b0efe7"></script>
     <!-- SINIF MATERYALLERİ SEKMESİ (06.10.2026): açık sınıfın seviyesine
          ait İmam Hatip belgeleri ve etkinlik kartları, sınıfın kendi
          panelinde. Kopya değil, aynı kaynaktan çizim. -->
-    <script src="sistem/sinifmateryal.js?v=93f2b020"></script>
+    <script src="sistem/sinifmateryal.js?v=4232ff28"></script>
     <!-- OKUL KİTAPLIĞI (26.10.2026): İmam Hatip bölümü kalktı; okul penceresinin
          üst satırındaki rakamlar o sınıfın kitaplığını açar. listelerim.js'ten
          SONRA (llOkulPopupAc'ı kanca ile tazeler). -->
@@ -8757,7 +8757,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script src="sistem/okulgorsel.js?v=b94dd70c"></script>
     <!-- Okulun köşesindeki dişli: kurum, seviye, şube akordiyonu (listelerim.js'in verisi) -->
     <script src="sistem/okulayar.js?v=b64746f3"></script>
-    <script src="sistem/okulkitaplik.js?v=3e766238"></script>
+    <script src="sistem/okulkitaplik.js?v=b29f4427"></script>
     <!-- SEKME SİMGELERİ — DEĞİŞEN ANİMASYONLAR (06.10.2026): öğretmen
          "listede neler varsa, sınıf defterinde neler varsa,
          materyallerde ve sınıf araçlarında değişen svg
@@ -8817,7 +8817,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script defer src="sistem/aylikkart.js?v=f7bf99a7"></script>
     <script src="sistem/galeriveri.js?v=b5d6af07"></script>
     <script src="sistem/galeri.js?v=1ebb80f8"></script>
-    <script src="hesap/listelerim.js?v=8214b0b1"></script>
+    <script src="hesap/listelerim.js?v=27362c39"></script>
     <!-- UYGULAMADA İNTERNETSİZ KULLANIM (25.12.2026): uyarılar ve eşitleme göstergesi; tarayıcıda çalışmaz -->
     <script src="sistem/cevrimdisi.js?v=13f330ef"></script>
     <script src="sistem/kitapesit.js?v=9867c31e"></script>
@@ -8829,7 +8829,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script src="sistem/listeyukle.js?v=380e7307"></script>
     <!-- SINIFLAR GİRİŞLE AÇILIR (18.10.2026): çıkışta okul penceresi ve sınıf
          listeleri kapanır, sınıf sekmesi girişi bekler (sistem/oturumkapi.js). -->
-    <script src="sistem/oturumkapi.js?v=b6afc73e"></script>
+    <script src="sistem/oturumkapi.js?v=be7aa723"></script>
     <!-- CİHAZLARIM (18.10.2026): hesabın açık olduğu cihazlar, uzaktan çıkış;
          çıkış tuşu bu pencereyi açar (hesap/cihazlar.js). -->
     <script src="hesap/cihazlar.js?v=844bc96b"></script>

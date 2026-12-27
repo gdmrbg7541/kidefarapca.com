@@ -135,6 +135,20 @@
         return row.querySelector(n === 'dok' ? '.okul-dok-tus' : '.okul-raf-tus[data-raf="' + n + '"]');
     }
 
+    /* binanın yanındaki karşılığı (masaüstü, 27.12.2026) */
+    function yanTus(row, n) {
+        var y = row.closest('.okul-yer');
+        return y && y.querySelector(n === 'dok' ? '.okul-yan-tus.dok' : '.okul-yan-rakam[data-raf="' + n + '"]');
+    }
+    /* SINIF SEÇMEDEN MATERYAL (27.12.2026) — Geylani: "rakamlara tıklayınca o sınıftaki materyaller kısmı açılsın sınıfa basınca ki gibi
+       ama bi sınıf seçilmeden açılsınlar". Masaüstünde binanın solundaki rakam; seviyenin kitaplığı kendi sekmesinde (sistem/sinifbag.js ›
+       MATERYAL). Yukarıdaki 02.11.2026 kuralı (yalnız kapıdan) telefondaki çizimde sürer; sınıfı olmayan seviyede materyal yine açılmaz. */
+    function materyalAc(kurum, n) {
+        var p = document.getElementById('llOkulPopup');
+        window.open(KidefSinifBag.materyalAdres(n, kurum), '_blank');
+        if (p && !p.closest('#siniflarim') && !document.documentElement.classList.contains('sb-yalniz-okul')) llOkulPopupKapat();      /* sınıf sayfasının üstünde açılan pencere */
+    }
+
     /* ------------------------------------------------------- RAF */
     function plaka(bas, alt, ek) {
         return '<div class="kd-plaka"><span class="kd-plaka-bas">' + bas + '</span>' +
@@ -156,7 +170,7 @@
             '<span>' + (bos ? n + '. sınıf ekle' : 'Şube ekle') + '</span></button>';
     }
     /* raf binanın altında: bina bir görsel gibi küçültülüp yaklaştırılıyor (sistem/okulgorsel.js), raf okunur boyda kalsın */
-    function rafKoy(row, kap) { row.closest('.okul-gorsel').insertAdjacentElement('afterend', kap); }
+    function rafKoy(row, kap) { (row.closest('.okul-yer') || row.closest('.okul-gorsel')).insertAdjacentElement('afterend', kap); }
     function bosMu(row, n) { var t = tusu(row, n); return !!(t && t.classList.contains('bos')); }
     function kur(row, n) {
         var kap = document.createElement('div');
@@ -207,7 +221,7 @@
         var kap = document.getElementById(ID);
         if (kap) { dokGeriKoy(kap); if (kap.parentNode) kap.parentNode.removeChild(kap); }
         var p = document.getElementById('llOkulPopup');
-        if (p) [].forEach.call(p.querySelectorAll('.okul-raf-tus.acik, .okul-dok-tus.acik'), function (b) {
+        if (p) [].forEach.call(p.querySelectorAll('.okul-raf-tus.acik, .okul-dok-tus.acik, .okul-yan button.acik'), function (b) {
             b.classList.remove('acik'); b.setAttribute('aria-expanded', 'false');
         });
         if (!sakla) acik = null;
@@ -221,7 +235,7 @@
         stilKopyala();
         var kap = kur(row, n);
         var t = tusu(row, n);
-        if (t) { t.classList.add('acik'); t.setAttribute('aria-expanded', 'true'); }
+        [t, yanTus(row, n)].forEach(function (b) { if (b) { b.classList.add('acik'); b.setAttribute('aria-expanded', 'true'); } });
         if (!sessiz) setTimeout(function () {
             try { kap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { }
         }, 60);
@@ -361,7 +375,7 @@
 
     window.llOkulKitaplikAc = function (kurum, n) { try { ac(kurum, n); } catch (e) { } };
     window.KidefOkulKitaplik = {
-        ac: ac, kapat: function () { kapat(false); }, yenile: yenile, sakla: sakla, sinifEkle: sinifEkle,
+        ac: ac, kapat: function () { kapat(false); }, yenile: yenile, sakla: sakla, sinifEkle: sinifEkle, materyalAc: materyalAc,
         acik: function () { return acik; }
     };
 })();
