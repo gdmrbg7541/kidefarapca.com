@@ -5268,7 +5268,7 @@
             var b0 = e._dv; e._dv = null;
             if (b0 && (Math.hypot(ev.clientX - b0.x, ev.clientY - b0.y) > 12 || Date.now() - b0.t > 900)) return;
             if (kkYanki(ev)) return;
-            if (p.b !== 'y' && dsCvL(s, j).indexOf(p.b) < 0 && o._sm && dsCvSiraDisi(s, j, p.b)) { dsCvKisaCarpi(e); return; }   /* DİNLE SEÇ (30.11.2026): sırası gelmemiş doğru — kısa ✗ */
+            if (p.b !== 'y' && dsCvL(s, j).indexOf(p.b) < 0 && (o._sm || e._sg) && dsCvSiraDisi(s, j, p.b)) { dsCvKisaCarpi(e); return; }   /* DİNLE SEÇ (30.11.2026): sırası gelmemiş doğru — kısa ✗ */
             if (!dsKcBuCevap(s, j, p.b) && dsKcKutuEngel(s, p.x && p.x[0])) return;                 /* KISIM UYARI KIRMIZI (30.11.2026): sonraki kısmın cevabı: geçmez */
             if (p.b === 'y') {                                          /* yanlış şık: ✗ */
               var v = e.querySelector('.dvm');
@@ -7946,8 +7946,8 @@
               e._ks = k; e._ksSrc = src; e._ksL = b === 'y' && kl.length > 1 ? kl : null;   /* ŞIKLAR BİRLİKTE (23.12.2026): kutusu birkaç kısmın olan yanlış şık, o kısımların hepsinde doğruyla birlikte yanar */
             }
             if (o._sm == null && src) o._sm = dsCvSecmeli(a) && dsCvYDis(o, P, s);   /* DİNLE SEÇ (30.11.2026): yanlış şıklar kısım kutularının dışında — doğrular ele verilmez */
-            var gizle = k < 0 ? (a.vk ? !hep : false) : o._sm ? false : (kc ? !(e._ksL || [k]).some(function (n) { return dsKcVgAcik(P, n, bit, tq); }) : !hep);   /* VURGU ZAMANI (30.11.2026) */
-            if (kc && k >= 0 && !o._sm && vjk >= 0 && P[vjk] && P[k] && !P[k].ca) {   /* DOKUNMA SARIYLA (06.12.2026): sarı vurgu hangi kısımdaysa dokunma vurgusu orada */
+            var gizle = k < 0 ? (a.vk ? !hep : false) : o._sm || (e._sg && kc) ? false : (kc ? !(e._ksL || [k]).some(function (n) { return dsKcVgAcik(P, n, bit, tq); }) : !hep);   /* VURGU ZAMANI (30.11.2026) */
+            if (kc && k >= 0 && !o._sm && !e._sg && vjk >= 0 && P[vjk] && P[k] && !P[k].ca) {   /* DOKUNMA SARIYLA (06.12.2026): sarı vurgu hangi kısımdaysa dokunma vurgusu orada */
               var vsK = +P[k].vs > 0 && tq <= +P[k].s + +P[k].vs + 0.05 && tq >= +P[k].s - 0.15;
               if (e._ksL && e._ksL.indexOf(vjk) >= 0) k = vjk;
               if (k !== vjk) { if (!vsK) gizle = true; }
@@ -7955,6 +7955,7 @@
             }
             e.classList.toggle('dv-sakli', gizle);
           });
+          if (src && o._sgB !== src) { o._sgB = src; if (dsCvKarisik(a, I)) { dsKcVurguGoster(); return; } }   /* SIRASI KARIŞIK BOŞLUKLAR (27.12.2026) */
           if (o._sm === false && !o._smB && src) {                   /* kısmında yanlış şıkkı olmayan doğru tek başına yanmasın: şıkların hepsi birlikte */
             o._smB = 1; var kD = [], kY = [];
             [].forEach.call(I, function (e) { if (e._ks >= 0) { if (e.getAttribute('data-b') === 'y') kY = kY.concat(e._ksL || [e._ks]); else kD.push(e._ks); } });
@@ -8097,6 +8098,29 @@
         var Q = dsCevapVeri(a); if (!Q) return false;
         return Q.some(function (q) { return q && q.t === 'pick' && !dsKav(q) && (q.x || []).some(function (x, j) { return x && (q.ok || []).indexOf(j) < 0; }); });
       } catch (e) { return false; }
+    }
+    /* SIRASI KARIŞIK BOŞLUKLAR (27.12.2026, Padlet 6 s.50, 51 · 8 s.94: «tüm seçenekler değil, doğru seçenek sadece belirtiliyor»).
+       Dinleyip numara / harf yazılan etkinlikte sesin sırası boşlukların okuma sırasından farklıysa, yalnız sıradaki boşluğun yanması
+       cevabı söyler. Böyle grupta (aynı cevap kaydı) boşluklar birlikte yanar; sırası gelmemişine dokunuş kısa ✗ (dinle seç gibi). */
+    function dsCvKarisik(a, I) {
+      try {
+        var Q = dsCevapVeri(a), U = Q ? dsCvBirimler(Q) : [], G = {}, var1 = false;
+        [].forEach.call(I, function (e) {
+          e._sg = false;
+          var u = U[+e.getAttribute('data-b')], qi = u ? +u.k.split(':')[0] : -1;
+          if (!u || !Q[qi] || Q[qi].t !== 'fill' || !(e._ks >= 0) || !/^[\u0621-\u064A\u0660-\u06691-9]$/.test(String((Q[qi].a || [])[+u.k.split(':')[1]] || '').trim())) return;   /* yalnız tek rakam / tek harf (sıra numarası) */
+          (G[qi] = G[qi] || []).push({ e: e, k: e._ks, x: parseFloat(e.style.left), y: parseFloat(e.style.top), w: parseFloat(e.style.width), h: parseFloat(e.style.height) });
+        });
+        Object.keys(G).forEach(function (g) {
+          var L = G[g]; if (L.length < 2) return;
+          var artan = function (S) { return S.every(function (o, i) { return !i || o.k >= S[i - 1].k; }); };
+          var satir = L.slice().sort(function (m, n) { return Math.abs(m.y - n.y) > Math.min(m.h, n.h) * 0.6 ? m.y - n.y : n.x - m.x; });
+          var sutun = L.slice().sort(function (m, n) { return Math.abs(m.x - n.x) > Math.min(m.w, n.w) * 0.6 ? n.x - m.x : m.y - n.y; });
+          if (artan(satir) || artan(sutun)) return;
+          L.forEach(function (o) { o.e._sg = true; }); var1 = true;
+        });
+        return var1;
+      } catch (x) { return false; }
     }
     function dsCvYDis(o, P, s) {                                       /* yanlış şıklardan biri hiçbir kısmın kutusunda değil mi */
       try {
