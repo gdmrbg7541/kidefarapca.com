@@ -17,14 +17,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Harmattan:wght@400;700&family=Marhey:wght@400;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="sarf/kokutani.css?v=fd4c00b7">
+<link rel="stylesheet" href="sarf/kokutani.css?v=bc50ea92">
     <link rel="stylesheet" href="arakom.css?v=896e5892">
 </head>
 <body class="lang-tr">
     <div id="game-container">
         
-        <div class="back-button hidden" id="back-button-donut">◀</div>
-        <div class="back-button hidden" id="back-button-versus">◀</div>
+        <div class="back-button hidden" id="back-button-donut"><svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></div>
+        <div class="back-button hidden" id="back-button-versus"><svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></div>
         
         <main id="level1-donut-container" class="main-game-panel hidden">
             <div id="l1-main-instruction" data-i18n="ku.hangi">Hangi kelimeler bu kökten geliyor?</div>
@@ -32,7 +32,7 @@
             <div id="l1-choices-grid"></div>
             <div id="l1-feedback-area">&nbsp;</div>
             <div id="l1-bottom-area">
-                <button id="next-button" class="hidden" data-i18n="kt.ilerle">İlerle ▶</button>
+                <button id="next-button" class="hidden" data-i18n="kt.ilerle">İlerle</button>
             </div>
         </main>
 
@@ -66,7 +66,7 @@
         <div id="start-screen" class="overlay"> 
             <div class="overlay-content"> 
                 
-                <div class="back-button" id="back-button-start">◀</div>
+                <div class="back-button" id="back-button-start"><svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></div>
                 
                 <h1 id="start-title" data-i18n="kt.serven">Kelimenin Serüveni</h1> 
                 <h2 id="start-subtitle" data-i18n="ku.seviye1">Seviye 1: Kökü Tanı</h2> 
@@ -111,7 +111,8 @@
     </div>
 
 <script src="sistem/gorevkopru.js?v=d28ecb74"></script>
-    <script src="sarf/kokutani.js?v=468a6cbc"></script>
+    <script src="oyunlar/oyunortak.js?v=5f7b5cbe"></script>
+    <script src="sarf/kokutani.js?v=500e8164"></script>
 <script id="kidef-koruma">
 /* KAYNAK KORUMA (CAYDIRICI) — sag tik + gelistirici araclari kisayollari.
    Not: Tam guvenlik degildir; asil koruma Firestore kurallarindadir. */

@@ -698,3 +698,50 @@
         .sarf-al { color: #1a9c4a; }
         .sarf-ta { color: #e0218a; }
         .sarf-ek { color: #1565c0; }
+
+/* ============ SIĞMA (27.12.2026) ============
+   "Sonraki Soru" düğmesi 4. sorunun son şık satırını örtüyordu; telefonda
+   da 9 şık ekrandan taşıyordu. Düğme artık akışta, ekranın dibine yapışık;
+   şıkların boyu ekranın YÜKSEKLİĞİNE göre. */
+#proceed-container { position: sticky; bottom: .4rem; left: auto; transform: none; margin: 0 auto; }
+#proceed-button { margin-top: .4rem; }
+@media (min-width: 769px) and (min-height: 501px) {
+    #game-area { padding-bottom: 0; }
+    .options-container.q4-grid { gap: min(1.5rem, 1.8vh); }
+    .options-container.q4-grid button.q4-option { min-height: clamp(58px, 10.2vh, 130px); padding: 4px 6px; }
+    .arabic-word, body.mode-1p .arabic-word { font-size: clamp(3.2rem, min(12vw, 13vh), 7.5rem); margin-bottom: .5rem; }
+    .word-display { margin-bottom: .6rem; }
+    .options-container.q4-grid button span.ar { margin-top: 2px; }
+    .question-title { margin-bottom: .5rem; }
+    #proceed-button { padding: 8px 28px; }
+}
+@media (max-width: 768px) and (orientation: portrait) {
+    body.mode-2p .player-area { padding: .15rem .3rem; }
+    body.mode-2p .player-area h4 { display: none; }
+    body.mode-2p .progress-bar-container { margin-bottom: .2rem; max-width: 170px; }
+    body.mode-2p .progress-step { width: 22px; height: 22px; font-size: .75rem; }
+    body.mode-2p .word-display { margin: 0 0 .2rem; display: flex; align-items: center; justify-content: center; gap: .7rem; }
+    body.mode-2p .arabic-word { font-size: clamp(2rem, 5.4vh, 3.2rem); margin: 0; }
+    body.mode-2p .turkish-meaning { margin: 0; }
+    body.mode-2p .question-title { margin: 0 0 .25rem; }
+    body.mode-2p .options-container { gap: .3rem; padding-bottom: 0; }
+    body.mode-2p .options-container button { min-height: 0; height: 6.6vh; padding: 2px 6px; }
+    body.mode-2p .options-container.q4-grid button.q4-option { height: 7vh; }
+    body.mode-2p .options-container.q4-grid button span.ar { font-size: 1.35rem; margin-top: 0; }
+    body.mode-2p #proceed-button { padding: 8px 22px; margin-top: .2rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    #game-area { padding: .3rem 3rem 0; }
+    .player-area h4 { display: none; }
+    .player-area { justify-content: flex-start; }
+    .progress-bar-container { margin-bottom: .25rem; }
+    .word-display { margin: 0 0 .15rem; display: flex; align-items: center; justify-content: center; gap: .8rem; }
+    .arabic-word, body.mode-1p .arabic-word { font-size: 2.1rem; margin: 0; }
+    .turkish-meaning { margin: 0; }
+    .question-title { margin: 0 0 .2rem; }
+    .options-container button { min-height: 44px; font-size: 1.05rem; padding: 3px 6px; }
+    .options-container.q4-grid button.q4-option { min-height: 0; height: 50px; padding: 1px 4px; font-size: .78rem; line-height: 1.1; }
+    .options-container.q4-grid button span.ar { font-size: 1.3rem; margin-top: 0; }
+    #proceed-container { position: sticky; bottom: .2rem; margin: 0 auto; }
+    #proceed-button { padding: 6px 18px; margin-top: .15rem; }
+}

@@ -354,3 +354,73 @@ html { font-size: clamp(16px, 1.6vw, 24px); }
     #quiz-winner-icon-container svg, .score-effect.bonus svg,
     #play-again-btn:hover svg, #back-to-start-btn:hover svg { animation: none; }
 }
+
+/* ============ TEK KİŞİLİKTE AYAR GİZLİ (27.12.2026) ============
+   display kuralı hidden özelliğini eziyordu; "Kapışma Ayarları" tek
+   kişilikte de görünüyordu. */
+.kap-ayar[hidden] { display: none; }
+
+/* Soru üstlüğü ve harf adları site yazı tipinde */
+.tka-govde, .tka-ustlik, .tka-anlam, .tka-sik, .tka-etiket, .tka-sik *, .tka-ustlik * { font-family: 'Arakom', 'Rubik', sans-serif !important; }
+
+/* Puan yazısı bütün satırı kaplayınca ilerleme çubuğuna yer kalmıyordu */
+#quiz-screen.single-player-mode .quiz-player-area .quiz-progress { width: auto; }
+@media (min-width: 1100px) {
+    #quiz-screen.single-player-mode .quiz-top-bar { padding: 0 60px 0 50px; }
+}
+/* Alçak bilgisayar ekranında son şık ekranın altında kalıyordu: 2x2 */
+@media (min-width: 1100px) and (max-height: 850px) {
+    #quiz-screen.single-player-mode .quiz-player-area .quiz-options { grid-template-columns: 1fr 1fr; }
+}
+
+/* ============ KISA EKRANDA SIĞMA (27.12.2026) ============
+   İçerik ekrandan uzunsa ortalama yüzünden üst kısmı ekranın dışında
+   kalıyor ve oraya kaydırılamıyordu. "safe" bunu önler: sığmayınca
+   baştan başlar. Yatay telefonda soru solda, şıklar sağda. */
+#start-screen, #results-screen, #quiz-screen.single-player-mode { justify-content: safe center; }
+@media (max-height: 500px) and (orientation: landscape) {
+    html { font-size: 16px; }
+    #start-screen { padding: 12px 70px; gap: 10px; }
+    .start-options { max-width: 720px; gap: 10px; }
+    .option-group { gap: 6px; }
+    .option-group label { font-size: 1.05rem; margin-bottom: 0; }
+    .player-button, #start-game-btn { font-size: 1.1rem; padding: 9px 14px; }
+    #start-game-btn { margin-top: 4px; }
+
+    #quiz-screen, #quiz-screen.single-player-mode { padding: 8px; }
+    #quiz-container, #quiz-screen.single-player-mode #quiz-container { flex-direction: row; max-width: none; height: 100%; gap: 8px; }
+    .quiz-player-area { min-height: 0; padding: 6px 10px; gap: 6px; }
+    #quiz-screen.single-player-mode .quiz-player-area.p1 { padding: 6px 12px 8px 64px; height: 100%; }
+    .quiz-top-bar { margin: 0; }
+    #quiz-screen.single-player-mode .quiz-top-bar, #quiz-screen.two-player-mode .p2 .quiz-top-bar { padding-right: 52px; }
+    .quiz-player-area .quiz-progress { font-size: 1.15rem; }
+    .quiz-game-content { min-height: 0; gap: 8px; }
+    .quiz-player-area .quiz-question { min-height: 0; margin: 0; padding: 6px 12px; font-size: 2.1rem; }
+    .quiz-player-area .quiz-options { gap: 7px; min-height: 0; }
+    .quiz-player-area .quiz-option-btn { min-height: 0; padding: 4px 10px; font-size: 1.15rem; }
+
+    #quiz-screen.single-player-mode .quiz-game-content {
+        display: grid; grid-template: auto minmax(0, 1fr) / 1fr 1fr; gap: 8px 14px; height: 100%;
+    }
+    #quiz-screen.single-player-mode .quiz-game-content.hidden { display: none; }
+    #quiz-screen.single-player-mode .quiz-top-bar { grid-column: 1 / -1; }
+    #quiz-screen.single-player-mode .quiz-question { height: 100%; font-size: 3rem; }
+
+    #quiz-screen.two-player-mode .quiz-top-bar { padding-left: 0; }
+    #quiz-screen.two-player-mode .p1 .quiz-top-bar { padding-left: 48px; }
+    #quiz-screen.two-player-mode .quiz-player-area .quiz-options { grid-template-columns: 1fr 1fr; }
+    #results-screen { padding: 10px 70px; }
+    #results-screen h2 { font-size: 1.9rem; margin: 0 0 4px; }
+    #results-screen h3 { font-size: 1.5rem; margin: 2px 0; }
+    #results-screen p { font-size: 1.1rem; margin: 2px 0; }
+}
+
+/* 768 piksel yükseklikte İki Kişilik ayarları açılınca Başla'nın altı kesiliyordu */
+@media (min-width: 1100px) and (max-height: 800px) {
+    #start-game-btn { margin-top: 6px; padding: 11px 20px; }
+    .kap-ayar { gap: 5px; }
+}
+
+/* Şıktaki harf adı okunamayacak kadar küçüktü ve harfin kuyruğuna değiyordu */
+.quiz-options.tka .tka-etiket { font-size: max(.5em, 15px); line-height: 1.15; margin-top: .3em; color: #64748b; }
+@media (max-height: 500px) { .quiz-options.tka .tka-etiket { margin-top: 0; font-size: 13px; } }

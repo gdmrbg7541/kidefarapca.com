@@ -362,7 +362,9 @@ function kdDil() {
             }, 1000);
         }
 
+        let bitisSayaci = null; // Son kelimeden sonra sonucu bekleyen sayaç
         function stopTimer() {
+            clearTimeout(bitisSayaci);
             if(timerInterval) clearInterval(timerInterval);
             timerInterval = null;
         }
@@ -871,7 +873,7 @@ function kdDil() {
                      playGenericSound('set_complete');
                      l2GlobalResult.textContent = kdMetin('oyn.tur_bitti', 'Tur Bitti!');
                      
-                     setTimeout(() => {
+                     bitisSayaci = setTimeout(() => {
                          endGame(false); // Oyunu bitir (timeout değil)
                      }, 1000); 
 
@@ -902,7 +904,7 @@ function kdDil() {
                      if (remainingWords === 0 || currentWordIndex === currentWordQueue.length) {
                          playGenericSound('set_complete');
                          l2GlobalResult.textContent = kdMetin('oyn.tur_bitti', 'Tur Bitti!');
-                         setTimeout(() => {
+                         bitisSayaci = setTimeout(() => {
                              endGame(false); 
                          }, 1000); 
                      } else {

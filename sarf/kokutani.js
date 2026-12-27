@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
             "e-m-n": { "root": ["e", "m", "n"], "words": [ { "text": "Eman 🛡️" }, { "text": "Emin 🔒" }, { "text": "İman 💖" }, { "text": "Mümin 🙏" }, { "text": "Temin 🤝" } ] },
             "c-m-a": { "root": ["c", "m", "a"], "words": [ { "text": "Cem 👥" }, { "text": "Cemiyet 🏛️" }, { "text": "Cemaat 👨‍👩‍👧‍👦" }, { "text": "Cami 🕌" }, { "text": "İçtima 🤝" } ] },
             "h-m-d": { "root": ["h", "m", "d"], "words": [ { "text": "Hamd 🙏" }, { "text": "Ahmet 🌟" }, { "text": "Hamît 😊" }, { "text": "Mahmut ✨" }, { "text": "Muhammet 💖" } ] },
-            "ş-h-r": { "root": ["ş", "h", "r"], "words": [ { "text": "Şehir 📅" }, { "text": "Şöhret 🌟" }, { "text": "Meşhur 🤩" }, { "text": "Teşhir 🎨" } ] },
+            "ş-h-r": { "root": ["ş", "h", "r"], "words": [ { "text": "Şehr 📅" }, { "text": "Şöhret 🌟" }, { "text": "Meşhur 🤩" }, { "text": "Teşhir 🎨" } ] },
             "ş-k-r": { "root": ["ş", "k", "r"], "words": [ { "text": "Şükür 🙏" }, { "text": "Şükran 💖" }, { "text": "Şakir 😊" }, { "text": "Teşekkür 🙌" } ] },
             "f-k-r": { "root": ["f", "k", "r"], "words": [ { "text": "Fikir 🧠" }, { "text": "Tefekkür 🤔" }, { "text": "Mütefekkir 🧘" } ] },
             "v-k-l": { "root": ["v", "k", "l"], "words": [ { "text": "Vekalet 📜" }, { "text": "Vekil 🧑‍💼" }, { "text": "Müvekkil 👤" }, { "text": "Tevekkül 🤲" } ] },
@@ -120,30 +120,30 @@ document.addEventListener('DOMContentLoaded', () => {
 [ { "text": "شَهَادَة 📜" }, { "text": "شَاهِد 👀" }, { "text": "شَهِيد 🌺" }, { "text": "شُهَدَاء 🌷" }, { "text": "مُشَاهَدَة 🔬" } ] },
             "ب-ر-ك": { "root": ["ب", "ر", "ك"], "words": [ { "text": "بَرَكَة 🌾" }, { "text": "تَبْرِيك 🎉" }, { "text": "مُبَارَك ✨" }, { "text": "تَبَرُّك 🙏" } ] },
             "ق-د-ر": { "root": ["ق", "د", "ر"], "words": [ { "text": "مِقْدَار 📏" }, { "text": "قَدَر 🌌" }, { "text": "تَقْدِير 👍" }, { "text": "قُدْرَة 💪" }, { "text": "اِقْتِدَار 🏛️" }, { 
-"text": "قَدَر ⚡" } ] },
+"text": "قَادِر ⚡" } ] },
             "م-ل-ك": { "root": ["م", "ل", "ك"], "words": [ { "text": "مَلَك 😇" }, { "text": "مُلْك 👑" }, { "text": "مَالِك 🔑" }, { "text": "مَمْلَكَة 🇹🇷" } ] },
             "ر-س-ل": { "root": ["ر", "س", "ل"], "words": [ { "text": "رِسَالَة 📜" }, { "text": "رَسُول 🗣️" }, { "text": "إِرْسَالِيَّة 🧾" }, { "text": "مُرْسَل 📨" } ] },
             "ن-ص-ر": { "root": ["ن", "ص", "ر"], "words": [ { 
 "text": "نَصْر 🏆" }, { "text": "نُصْرَة ✌️" }, { "text": "نَاصِر 🛡️" }, { "text": "مَنْصُور 🥇" } ] },
             "ح-م-ل": { "root": ["ح", "م", "ل"], "words": [ { "text": "حَمْلَة ♟️" }, { "text": "حَامِلَة 🤰" }, { "text": "حَمَّال 🎒" }, { "text": "اِحْتِمَال 🎲" }, { "text": "تَحَمُّل 🏋️" } ] },
-            "ح-ق-ق": { "root": ["ح", "ق", "ق"], "words": [ { "text": "حَقّ ⚖️" }, { "text": "حُقُوق 🏛️" }, { "text": "حَقِيقة 💎" }, { "text": "تَحْقِيق 🕵️" } ] },
+            "ح-ق-ق": { "root": ["ح", "ق", "ق"], "words": [ { "text": "حَقّ ⚖️" }, { "text": "حُقُوق 🏛️" }, { "text": "حَقِيقَة 💎" }, { "text": "تَحْقِيق 🕵️" } ] },
        
      "خ-ل-ص": { "root": ["خ", "ل", "ص"], "words": [ { "text": "خَالِص 💧" }, { "text": "إِخْلَاص 💖" }, { "text": "مُخْلِص 😊" } ] },
             "ك-م-ل": { "root": ["ك", "م", "ل"], "words": [ { "text": "كَمَال ✨" }, { "text": "كَامِل 🌟" }, { "text": "إِكْمَال 🏁" }, { "text": "مُكَمَّل 💯" } ] },
             "ر-ش-د": { "root": ["ر", "ش", "د"], "words": [ { "text": "رَشِيد 🧠" }, { "text": "إِرْشَاد 🧭" }, { "text": "مُرْشِد 🧑‍🏫" }, { "text": "رَاشِد 🚶" } ] 
 },
             "أ-م-ن": { "root": ["أ", "م", "ن"], "words": [ { "text": "أَمَان 🛡️" }, { "text": "أَمِين 🔒" }, { "text": "إِيمَان 💖" }, { "text": "مُؤْمِن 🙏" }, { "text": "تَأْمِين 🤝" } ] },
-            "ج-م-ع": { "root": ["ج", "م", "ع"], "words": [ { "text": "جَمْع 👥" }, { "text": "جَمْعِيَّة 🏛️" }, { "text": "جَمَاعة 👨‍👩‍👧‍👦" }, { "text": "جَامِعَة 🕌" }, { "text": "اِجْتِمَاع 🤝" } ] },
+            "ج-م-ع": { "root": ["ج", "م", "ع"], "words": [ { "text": "جَمْع 👥" }, { "text": "جَمْعِيَّة 🏛️" }, { "text": "جَمَاعَة 👨‍👩‍👧‍👦" }, { "text": "جَامِعَة 🕌" }, { "text": "اِجْتِمَاع 🤝" } ] },
             "ح-م-د": { "root": ["ح", "م", "د"], 
 "words": [ { "text": "حَمْد 🙏" }, { "text": "أَحْمَد 🌟" }, { "text": "حَمِيد 😊" }, { "text": "مَحْمُود ✨" }, { "text": "مُحَمَّد 💖" } ] },
             "ش-ه-ر": { "root": ["ش", "ه", "ر"], "words": [ { "text": "شَهْر 📅" }, { "text": "شُهْرَة 🌟" }, { "text": "مَشْهُور 🤩" }, { "text": "تَشْهِير 🎨" } ] },
             "ش-ك-ر": { "root": ["ش", "ك", "ر"], "words": [ { "text": "شُكْر 🙏" }, { "text": "شُكْرَان 💖" }, { "text": "شَاكِر 😊" }, { "text": "تَشَكُّر 🙌" } ] },
    
-         "ف-ك-ر": { "root": ["ف", "ك", "ر"], "words": [ { "text": "فِكْر 🧠" }, { "text": "فِكْرَة 😂" }, { "text": "تَفَكُّر 🤔" }, { "text": "مُتَفَكِّر 🧘" } ] },
+         "ف-ك-ر": { "root": ["ف", "ك", "ر"], "words": [ { "text": "فِكْر 🧠" }, { "text": "فِكْرَة 💡" }, { "text": "تَفَكُّر 🤔" }, { "text": "مُتَفَكِّر 🧘" } ] },
             "و-ك-ل": { "root": ["و", "ك", "ل"], "words": [ { "text": "وَكَالَة 📜" }, { "text": "وَكِيل 🧑‍💼" }, { "text": "مُوَكِّل 👤" }, { "text": "تَوَكُّل 🤲" } ] },
             "ك-ب-ر": { "root": ["ك", "ب", "ر"], "words": [ { "text": "كِبْر 😤" }, { "text": "أَكْبَر ⬆️" }, { 
 "text": "كُبْرَى 🌟" }, { "text": "تَكْبِير ☝️" } ] },
-            "ع-ج-ز": { "root": ["ع", "ج", "ز"], "words": [ { "text": "عَاجِز 😩" }, { "text": "عَجَz 👥" }, { "text": "مُعْجِزَة ✨" }, { "text": "تَعْجِيز 🚫" } ] },
+            "ع-ج-ز": { "root": ["ع", "ج", "ز"], "words": [ { "text": "عَاجِز 😩" }, { "text": "عَجَزَة 👥" }, { "text": "مُعْجِزَة ✨" }, { "text": "تَعْجِيز 🚫" } ] },
             "ح-ر-م": { "root": ["ح", "ر", "م"], "words": [ { "text": "إِحْرَام 🕋" }, { "text": "حَرَم 🕌" }, { "text": "مُحَرَّم 🌙" }, { "text": "اِحْتِرَام 🫡" } ] },
             "س-أ-ل": { "root": ["س", "أ", "ل"], 
 "words": [ { "text": "سُؤَال ❓" }, { "text": "مَسْؤُول 👮" }, { "text": "مَسْأَلَة ❔" } ] }
@@ -507,7 +507,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let gameState = {};
 
+        // Yarışta tur geçişini bekleyen sayaçlar; menüye dönülünce iptal edilir
+        let versusSayac = null;
+        function versusSonra(is, ms) { clearTimeout(versusSayac); versusSayac = setTimeout(is, ms); }
+
         function initializeGame() {
+            clearTimeout(versusSayac);
             
             gameState = {
                 currentLang: 'tr', 
@@ -557,13 +562,11 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('mode-button-2p').textContent = uiText.modeBtn2P;
             document.getElementById('start-button-text').textContent = uiText.startButton;
 
-            backButtonDonut.textContent = '◀';
-            backButtonVersus.textContent = '◀';
+            /* Geri tuşlarının oku HTML'deki SVG'dir; yazıyla ezilmez */
             
-            // 'Geri' tuşu metnini ayarla
-            backButtonStart.textContent = '◀';
-            
-            nextButton.textContent = uiText.nextButton;
+            /* ▶ işareti telefonda emojiye dönüyordu; yerine SVG */
+            nextButton.textContent = uiText.nextButton.replace(/[▶◀]\s*/g, '').trim();
+            nextButton.insertAdjacentHTML('beforeend', ' <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" style="vertical-align:-.14em" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>');
             playAgainButton.textContent = uiText.playAgainButton;
             
             document.getElementById('orientation-title').textContent = uiText.orientationTitle;
@@ -785,6 +788,7 @@ document.addEventListener('DOMContentLoaded', () => {
              if (isMobile) {
                 // --- MOBİL GÖRÜNÜM (Orijinal) ---
                 l1RootDisplayMobile.textContent = roundData.displayRoot;
+                if (window.OyunOrtak) setTimeout(() => OyunOrtak.gel(l1RootDisplayMobile), 0);
                 l1RootDisplayMobile.className = 'l1-root-display-mobile ' + rootDisplayClass;
                 
                 shuffledWords.forEach(word => {
@@ -819,6 +823,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 rootCardPC.appendChild(instructionText);
                 rootCardPC.appendChild(rootText);
+                if (window.OyunOrtak) setTimeout(() => OyunOrtak.gel(rootText), 0);
 
                 l1ChoicesGrid.appendChild(rootCardPC);
                 
@@ -939,7 +944,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (roundIndex >= gameState.versusTotalRounds || (roundIndex * 2 + 1) >= gameState.versusQuestions.length) {
-                setTimeout(endVersusGame, 500);
+                versusSonra(endVersusGame, 500);
                 return;
             }
             gameState.versusRoundIndex = roundIndex;
@@ -982,6 +987,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isArabic) {
                 elements.question.classList.add('is-arabic');
             }
+            if (window.OyunOrtak) setTimeout(() => OyunOrtak.gel(elements.question), 0);
             elements.options.innerHTML = '';
             
             const shuffledOptions = [...questionData.options];
@@ -1078,7 +1084,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     p2_bonus = true;
                 }
                 
-                setTimeout(() => {
+                versusSonra(() => {
                     if (p1_bonus) {
                         gameState.player1.score += 5;
                         showScoreAnimation('p1', 'bonus', 5);
@@ -1093,7 +1099,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     updateVersusScoreboard();
                     
                     kdSerbest(vsFeedbackArea).textContent = uiText.versusRoundEnd;
-                    setTimeout(() => {
+                    versusSonra(() => {
                         setupVersusRound(gameState.versusRoundIndex + 1);
                     }, 2000);
 

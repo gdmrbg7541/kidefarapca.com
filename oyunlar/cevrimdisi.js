@@ -91,7 +91,13 @@ function takimBilgi(i){
 function enFazlaTakim(){ return Math.max(2, gecerliNolar().length || 2); }
 const BICIM_AD = { test:"اِخْتِيار", surukle:"تَرْتيب", eslestir:"وَصْل", yazma:"كِتابَة",
   bosluk:"مَلْء الفَراغ", dogruyanlis:"صَحّ أَمْ خَطَأ", cumlesira:"تَرْتيب الجُمْلَة" };
-const BICIM_TR = { test:"Çoktan seçmeli", surukle:"Sıralama", eslestir:"Eşleştirme", yazma:"Yazma" };
+const BICIM_TR = { test:"Çoktan seçmeli", surukle:"Sıralama", eslestir:"Eşleştirme", yazma:"Yazma",
+  bosluk:"Boşluk doldurma", dogruyanlis:"Doğru / Yanlış", cumlesira:"Cümle sıralama" };
+/* Yedi soru türü dört çizime iner: boşluk doldurma ve doğru/yanlış şıklıdır,
+   cümle sıralama kelime sıralamadır. Bu eşleme yokken o üç türün şıkları
+   tahtaya hiç çizilmiyor, doğru cevabı da boş çıkıyordu. */
+const TEMEL_BICIM = { bosluk:"test", dogruyanlis:"test", cumlesira:"surukle" };
+const temelBicim = s => { const b = (s && s.bicim) || "test"; return TEMEL_BICIM[b] || b; };
 const HARF = ["A","B","C","D","E","F"];
 
 /* Yarışma biçimi iki tarafta aynı kavram, farklı ad taşır. */
@@ -142,6 +148,10 @@ Object.defineProperties(D, {
 const kacisi = s => String(s == null ? "" : s)
   .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const arMi = t => /[؀-ۿ]/.test(String(t || ""));
+/* Türkçe cümlenin içinde Arapça kelime («مُفيد» ne demek?): yön soldan sağa
+   kalır, Arapça parça kendi içinde yalıtılır. Yoksa cümle ters diziliyordu. */
+const karmaMi = t => arMi(t) && /[A-Za-zÇĞİÖŞÜçğıöşüâîû]/.test(String(t || ""));
+const karmaHtml = t => kacisi(t).replace(/[؀-ۿ]+(?:[\s،]+[؀-ۿ]+)*/g, m => `<bdi class="cd-ar-ic">${m}</bdi>`);
 /* Harekeleri, tırnakları ve boşlukları atarak karşılaştırma anahtarı üretir. */
 const sadeAr = t => String(t || "")
   .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
@@ -1194,7 +1204,7 @@ function kurulumHtml(){
       <span class="cdw-bosluk"></span>
       ${son
         ? (adimTamam("bas")
-            ? `<span class="cdw-bitti-not">${kacisi(kdMetin('cd.hazir', "Her şey hazır"))} 🎉</span>`
+            ? `<span class="cdw-bitti-not">${kacisi(kdMetin('cd.hazir', "Her şey hazır"))}</span>`
             : `<span class="cdw-bitti-not eksik">${kacisi(kdMetin('cd.n_eksik', "{n} eksik var", { n: eksikler().length }))}</span>`)
         : `<button type="button" class="cdw-tus cdw-tus-ana" onclick="COFF.adimIleri()">
              ${kacisi(sonrakiAnahtar() === "bas" ? kdMetin('cd.hazirla', "Soruları hazırla")
@@ -1657,7 +1667,7 @@ function adim5(){
         ${CIZ.perde}
         <b>${kacisi(kdMetin('cd.ak_tahta', "Tahtaya yansıt"))}</b>
         <small>${kacisi(kdMetin('cd.yansit_not', "Sorular tek tek büyük görünür, geri sayım çalışır, cevabı sen açarsın."))}</small>
-        <span class="cdw-kagit-not">📓 ${kdMetin('cd.kagit_not', "Yazıcı gerekmez — her takım cevabını <i>kendi defterine</i> yazar, kâğıt ve kalem hazır olsun.").replace('<i>', '<i class="cdw-kn-vur">')}</span>
+        <span class="cdw-kagit-not">${kdMetin('cd.kagit_not', "Yazıcı gerekmez — her takım cevabını <i>kendi defterine</i> yazar, kâğıt ve kalem hazır olsun.").replace('<i>', '<i class="cdw-kn-vur">')}</span>
         <span class="cdw-is-tus">▶ ${kacisi(kdMetin('g.baslat', "Başlat"))}</span>
         <span class="cdw-nasil" role="button" tabindex="0"
               onclick="event.stopPropagation();COFF.defterAc()"
@@ -1899,7 +1909,7 @@ function gecerliNolar(){
 /* ---------- sunum ---------- */
 /* Soru bitince üstte kalacak tek satırlık doğru cevap. */
 function dogruMetin(s){
-  const b = (s.bicim || "test");
+  const b = temelBicim(s);
   if (b === "test")     return (s.secenekler || [])[s.dogru] || "";
   if (b === "surukle")  return (s.parcalar || []).join(" ");
   if (b === "eslestir") return (s.ciftler || []).map(c => c[0] + " → " + c[1]).join("   ·   ");
@@ -2045,7 +2055,7 @@ function soruBaslik(s){
 function sunumHtml(){
   const s = SORULAR()[D.aktif];
   if (!s) return "";
-  const b = (s.bicim || "test");
+  const b = temelBicim(s);
   let govde = "";
   if (b === "test"){
     const arSik = s.secenekler.some(arMi);
@@ -2125,7 +2135,7 @@ function sunumHtml(){
       <span class="cd-cs-no" dir="ltr">Soru ${D.aktif+1} / ${SORULAR().length}</span>
     </div>` : `
     <div class="cd-sunum-orta cd-b-${b}">
-      <span class="cd-soru-no" dir="ltr">${D.mac ? kacisi(turAdi(D.mac.ti)) + " · " : ""}Soru ${D.aktif+1} / ${SORULAR().length} · ${kacisi(BICIM_TR[b]||"")}</span>
+      <span class="cd-soru-no" dir="ltr">${D.mac ? kacisi(turAdi(D.mac.ti)) + " · " : ""}Soru ${D.aktif+1} / ${SORULAR().length} · ${kacisi(BICIM_TR[s.bicim || "test"]||"")}</span>
       ${(() => { const x = soruBaslik(s);
         if (x && x.cumle){
           /* Kısa içerik en büyük puntoyu kaldırır; uzun cümlede kademeli iner. */
@@ -2139,7 +2149,7 @@ function sunumHtml(){
           const n = x.yonerge.length;
           return `<div class="cd-soru cd-soru-tr${n <= 32 ? "" : n <= 46 ? " t2" : " t3"}">${kacisi(x.yonerge)}</div>`;
         }
-        return `<div class="cd-soru${arMi(s.soru)?" ar":""}">${kacisi(s.soru)}</div>
+        return `<div class="cd-soru${karmaMi(s.soru) ? " karma" : arMi(s.soru)?" ar":""}">${karmaMi(s.soru) ? karmaHtml(s.soru) : kacisi(s.soru)}</div>
           ${arapcaSatiri(s) ? `<div class="cd-soru ar cd-soru-alt">${kacisi(arapcaSatiri(s))}</div>` : ""}`;
       })()}
       ${govde}

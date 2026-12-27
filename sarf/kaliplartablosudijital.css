@@ -703,15 +703,6 @@ main.active { display: block; }
     }
 }
 
-/* Yatay mod uyarısı */
-@media (max-height: 600px) and (orientation: landscape) {
-    #game-container, #start-screen, #results-screen {
-        display: none;
-    }
-    #orientation-warning {
-        display: flex !important; /* hidden'ı ezmek için */
-    }
-}
 /* YENİ: Geri Tuşu Stili */
 .back-button {
     position: absolute;
@@ -877,3 +868,30 @@ main.active { display: block; }
     padding: 40px 12px 20px;
     justify-content: center;
 }
+
+/* ============ KISA EKRAN (27.12.2026) ============
+   600 pikselden kısa yatay ekranda oyun tamamen gizleniyor, "dik tutun"
+   uyarısı da gizlenen kutunun içinde kaldığı için sayfa bomboş görünüyordu.
+   Artık oyun yatay telefonda da oynanıyor; ölçüler ekrana göre küçülüyor. */
+@media (max-height: 600px) and (min-width: 601px) and (orientation: landscape) {
+    #level2-container { min-height: 100dvh; max-height: 100dvh; padding: 6px 10px; box-sizing: border-box; }
+    #l2-header-row { margin-bottom: 4px; }
+    .l2-turkish-word { font-size: 1em; padding: 5px 12px; margin: 1px; }
+    #l2-root-area { padding: 0; margin-bottom: 6px; }
+    .l2-draggable-root { padding: 6px 20px; }
+    #l2-patterns-wrapper { padding-top: 8px; gap: 8px; }
+    .l2-pattern-group { padding-top: 4px; padding-bottom: 4px; }
+    #l2-global-result { min-height: 0; margin: 0; }
+    #l2-bottom-area { margin-top: 4px; padding: 0; }
+    .l2-passive-suffixes { font-size: 1.2em; }
+    #next-button { padding: 7px 22px; }
+    .overlay { overflow-y: auto; }
+    #start-screen h1, #start-screen h2, #results-screen h2 { margin: 4px 0; }
+    .image-previews { margin-top: 6px; }
+    .image-preview { margin-bottom: 4px; }
+    .image-preview img { max-height: 32vh; width: auto; }
+    .start-options { margin: 8px 0; }
+}
+
+/* İç boşluk genişliğe eklenip ek satırını ekranın dışına itiyordu */
+#level2-container { box-sizing: border-box; }

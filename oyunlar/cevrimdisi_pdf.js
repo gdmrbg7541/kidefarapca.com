@@ -460,7 +460,9 @@ function sayfaKapa(solDip, sagDip){
 
 /* ---------- 1) SORU KİTAPÇIĞI ---------- */
 function soruHtml(s, no){
-  const b = s.bicim || "test";
+  /* Boşluk doldurma ve doğru/yanlış şıklı, cümle sıralama kelime sıralama
+     gibi basılır; eskiden üçü de kâğıtta boş çıkıyordu. */
+  const b = { bosluk:"test", dogruyanlis:"test", cumlesira:"surukle" }[s.bicim] || s.bicim || "test";
   let govde = "";
   if (b === "test"){
     const arSik = (s.secenekler||[]).some(arMi);

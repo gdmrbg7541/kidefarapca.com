@@ -1042,3 +1042,24 @@ body {
     #l2-timer, #l2-score-display { border-radius: 12px; }
     #l2-roots-sidebar { box-sizing: border-box; padding-top: 10px; }
 }
+
+/* ============ YATAY TELEFON (27.12.2026) ============
+   Kalıpların yalnız iki satırı görünüyor, yazıları kesiliyordu. */
+@media (max-height: 500px) and (min-width: 601px) and (orientation: landscape) {
+    #level2-container { padding: 4px 8px; gap: 4px; min-height: 0; height: calc(100dvh - 10px); max-height: none; }
+    #l2-top-bar { flex-wrap: nowrap; padding-top: 0; margin-bottom: 0; gap: 8px; }
+    .back-button { width: 38px; height: 38px; }
+    #l2-timer, #l2-score-display { font-size: 1.1em; padding: 5px 10px; min-width: 0; white-space: nowrap; }
+    #l2-turkish-word-area { flex: 1 1 0; min-width: 0; padding: 4px 6px; gap: 5px; min-height: 0; }
+    .l2-target-word { font-size: .95em; padding: 3px 8px; }
+    #l2-main-game-area { padding-top: 4px; gap: 12px; flex: 1 1 auto; min-height: 0; align-items: stretch; }
+    #l2-patterns-wrapper { gap: 6px 10px; grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
+    #l2-roots-sidebar { gap: 6px; padding: 2px; grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
+    .l2-pattern-group { min-height: 0; width: 100%; padding: 2px 6px; border-radius: 12px; }
+    .pattern-number-circle { left: auto; right: 6px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; font-size: .85em; }
+    .l2-pattern-number { top: 0; height: 100%; padding: 0 34px 0 6px; font-size: 1.75em; gap: 6px; }
+    .l2-derived-word { padding: 0 34px 0 6px; align-items: center; font-size: 1.75em; }
+    .l2-draggable-root { min-height: 0; width: 100%; padding: 2px 6px; font-size: 1.6em; border-radius: 12px; }
+    #l2-global-result { position: absolute; left: 0; right: 0; bottom: 2px; min-height: 0; margin: 0; pointer-events: none; }
+    #results-screen .overlay-content { max-height: 96dvh; overflow-y: auto; box-sizing: border-box; }
+}

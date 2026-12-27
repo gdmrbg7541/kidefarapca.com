@@ -556,3 +556,9 @@ body {
 /* Her ihtimale karşı: içerik yine de sığmazsa ilk ekran kaydırılabilsin,
    hiçbir anahtar ekranın dışında kalmasın. */
 #screen-intro { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* Dik telefonda başlık ile kart sayacı üst üste biniyordu (27.12.2026) */
+@media (max-width: 768px) and (orientation: portrait) {
+    .arena-header { flex-direction: column; gap: 2px; }
+    .arena-header .subtitle { position: static; transform: none; }
+}
