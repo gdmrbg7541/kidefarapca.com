@@ -1,1 +1,1 @@
-{"kod":7,"ad":"0.7.0","sha256":"c4f766deef331a5090b3b318d01b12ca74d95922ea0b7fc15c60dd2ca371014a","boyut":3499198,"notlar":["Güncellemeler sormadan, arka planda iner; mobil veride 50 MB'tan büyükse sorulur","Android 12 ve üstünde uygulamanın yeni sürümü sen kullanmıyorken kurulur"]}
+{"kod":8,"ad":"0.7.1","sha256":"1a8e910ff520ec1ab7bc18bd3828af22a5adee39e5f677a066c92af63995475d","boyut":3499198,"notlar":["İndirme sırasında sunucu yoğunsa uygulama bekleyip yeniden dener, indirme yarıda kalmaz","Yeni sürüm bilgisi eskidiyse kendiliğinden tazelenir"]}

@@ -86,18 +86,23 @@ final class Surum {
         u.hata = "";
         u.haber();
         u.ag.execute(() -> {
-            try { indir(u); kur(u, false); }
+            try {
+                try { indir(u); }
+                catch (Eskimis e) { denetle(u); indir(u); }                  // bilgi alındıktan sonra daha yeni sürüm yayınlanmış
+                kur(u, false);
+            }
             catch (IOException e) { u.hata = "Yeni sürüm inmedi. Bağlantıyı denetleyip yeniden dene."; Log.w(Kidef.TAG, "Sürüm", e); }
             finally { iniyor = false; u.haber(); }
         });
     }
+    private static final class Eskimis extends IOException { Eskimis() { super("APK, surum.json'daki özete uymuyor"); } }
     private static synchronized void indir(Kidef u) throws IOException {
         File f = new File(u.getCacheDir(), "yeni.apk");
         if (!f.exists() || !ozet.equals(sha256(f))) {
             HttpURLConnection c = Depo.ac(adres + "kidef-arapca.apk");
             if (c.getResponseCode() != 200) { Depo.bosalt(c); throw new IOException("Yanıt " + c.getResponseCode()); }
             try (InputStream g = c.getInputStream(); OutputStream y = new FileOutputStream(f)) { kopyala(g, y); }
-            if (!ozet.equals(sha256(f))) { f.delete(); throw new IOException("Dosya bozuk indi"); }
+            if (!ozet.equals(sha256(f))) { f.delete(); throw new Eskimis(); }
         }
         hazir = f;
     }
