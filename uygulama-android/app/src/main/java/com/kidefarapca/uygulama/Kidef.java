@@ -54,6 +54,9 @@ public class Kidef extends Application {
     volatile long inen, toplam, hiz;
     private long olcumZ, olcumInen;
     private boolean haberBekliyor;
+    /* ses, resim ve belgelerin yenisi arkada, sessizce iner: kullanıcı bir şey isteyince yol verir, olmazsa düğmesi görünür */
+    private volatile boolean sessiz, yolVer, arkadaOlmadi;
+    volatile boolean gorunur;                                       // ekran açık mı (AnaEkran)
 
     @Override public void onCreate() {
         super.onCreate();
@@ -61,7 +64,7 @@ public class Kidef extends Application {
         kayit = getSharedPreferences("kayit", MODE_PRIVATE);
         depo = new Depo(new File(getFilesDir(), "depo"));
         onbellek = new Onbellek(new File(getFilesDir(), "yan"));
-        ag.execute(() -> { if (istenen().isEmpty()) depo.temizle(); });
+        ag.execute(() -> { if (istenen().isEmpty() && depo.bekleyenler().isEmpty()) depo.temizle(); });
         JobScheduler js = getSystemService(JobScheduler.class);
         if (js.getPendingJob(1) == null) {
             js.schedule(new JobInfo.Builder(1, new ComponentName(this, GuncellemeIsi.class))
@@ -128,6 +131,9 @@ public class Kidef extends Application {
     /* ---------------- ağ ---------------- */
     boolean internetVar() { return yetenek(NetworkCapabilities.NET_CAPABILITY_INTERNET); }
     boolean sinirsizAg() { return yetenek(NetworkCapabilities.NET_CAPABILITY_NOT_METERED); }
+    /** Kablosuzda hiç sorulmaz; mobil veride 50 MB'tan büyükse sorulur (Geylani, 27.12.2026). */
+    static final long MOBIL_SINIR = 50_000_000;
+    boolean sormadanIner(long boyut) { return sinirsizAg() || internetVar() && boyut <= MOBIL_SINIR; }
     private boolean yetenek(int y) {
         ConnectivityManager c = getSystemService(ConnectivityManager.class);
         Network n = c.getActiveNetwork();
@@ -145,7 +151,7 @@ public class Kidef extends Application {
         for (String id : ids) if (Paketler.HEPSI.containsKey(id) && (id.equals(Paketler.CEKIRDEK) || kitapAcik())) { s.add(id); yeni = true; }
         if (!yeni) return;
         istenenYaz(s);
-        hata = ""; iptal = false;
+        hata = ""; iptal = false; yolVer = sessiz;
         haber();
         Intent i = new Intent(this, IndirmeServisi.class);
         if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
@@ -155,11 +161,12 @@ public class Kidef extends Application {
     void sil(Collection<String> ids) {
         Set<String> s = istenen(); s.removeAll(ids); istenenYaz(s);
         for (String id : ids) if (Paketler.HEPSI.containsKey(id) && !id.equals(Paketler.CEKIRDEK)) depo.sil(id);
+        yolVer = sessiz;
         haber();
         ag.execute(() -> { synchronized (this) { if (calisiyor) return; } depo.temizle(); });      // sürüyorsa sonraki açılışta temizlenir
     }
 
-    /** İstenenleri indirir, indirilmişleri günceller (inmiş bölümlerin yalnız arayüzünü; ses, resim ve belgenin yenisi basınca iner). Aynı anda tek iş sürer; sürüyorsa hemen döner. */
+    /** İstenenleri indirir, indirilmişleri günceller: arayüzü her ağda, ses, resim ve belgeyi sormadanIner() izin verdiğinde. Aynı anda tek iş sürer; sürüyorsa hemen döner. */
     void esitle() { esitle(true); }
     /** istenenler: yarım kalan bölümler de insin mi? (mobil veride kendiliğinden sürmez) */
     void esitle(boolean istenenler) {
@@ -171,6 +178,8 @@ public class Kidef extends Application {
             Set<String> var = depo.hazirlar();
             if (!kitapAcik()) var.retainAll(Collections.singleton(Paketler.CEKIRDEK));
             if (!iptal && !var.isEmpty()) isle("guncelleme", var);
+            var.retainAll(depo.bekleyenler());
+            if (!iptal && !var.isEmpty() && sormadanIner(depo.bekleyenBoyut())) sessizIndir(var); else arkadaOlmadi = false;
             Log.i(TAG, "Denetlendi");
         } catch (Depo.Iptal e) { /* kullanıcı durdurdu; inen dosyalar durur, yeniden istenince kaldığı yerden sürer */ }
         catch (IOException e) { hata = e.getMessage() == null || !internetVar() ? "İnternete ulaşılamadı. Bağlantı gelince yeniden dene." : e.getMessage(); Log.w(TAG, "Eşitleme", e); }
@@ -179,6 +188,26 @@ public class Kidef extends Application {
             synchronized (this) { calisiyor = false; }
             haber();
         }
+    }
+    private void sessizIndir(Set<String> paketler) {
+        final long boyut = depo.bekleyenBoyut();
+        suren = ""; yolVer = arkadaOlmadi = false; sessiz = true;
+        haber();
+        try {
+            List<String> L = depo.esitle(paketler, new Depo.Izle() {
+                private volatile long bakis; private volatile boolean kes;
+                @Override public void ilerledi(long i, long t) { }
+                @Override public boolean iptalMi() {
+                    long z = android.os.SystemClock.elapsedRealtime();
+                    if (z - bakis > 1000) { bakis = z; kes = !sormadanIner(boyut); }        // büyük güncellemede mobil veriye geçilirse durur
+                    return kes || iptal || yolVer;
+                }
+            });
+            onbellekle(L);
+            Log.i(TAG, "Arkada yenilendi: " + L);
+        } catch (Depo.Iptal e) { Log.i(TAG, "Arkadaki güncelleme sonra sürer"); }
+        catch (IOException e) { arkadaOlmadi = true; Log.w(TAG, "Arkadaki güncelleme: " + e.getMessage()); }
+        finally { sessiz = false; haber(); }
     }
     private String siradaki(Set<String> denenen) {
         Set<String> s = istenen();
@@ -196,6 +225,9 @@ public class Kidef extends Application {
         if (!ad.equals("guncelleme")) vazgec(ad);
         if (ad.equals("guncelleme") && L.contains(Paketler.CEKIRDEK)) ana.post(() -> { for (Dinleyici d : dinleyiciler) d.siteYenilendi(); });
         haber();
+        onbellekle(L);
+    }
+    private void onbellekle(List<String> L) {
         for (String id : L) onbellek.onHazirla(depo, depo.liste(id), kayit.getString("tarayici", "Mozilla/5.0 (Linux; Android 14) Chrome/120.0 Mobile Safari/537.36"));
     }
     private synchronized void ilerle(long i, long t) {
@@ -233,7 +265,8 @@ public class Kidef extends Application {
             }
             return new JSONObject().put("t", "durum").put("paketler", P).put("suren", suren).put("inen", inen).put("toplam", toplam).put("hiz", hiz)
                 .put("hata", hata).put("girisli", kayit.contains("uid")).put("rol", kayit.getString("rol", "")).put("surum", BuildConfig.VERSION_NAME)
-                .put("yeniSurum", Surum.yeniAd).put("yeniBoyut", Surum.yeniBoyut).put("yeniIniyor", Surum.iniyor).put("yeniNotlar", new JSONArray(Surum.notlar))
+                .put("arkada", sormadanIner(depo.bekleyenBoyut()) && !arkadaOlmadi)
+                .put("yeniSurum", Surum.elle(this) ? Surum.yeniAd : "").put("yeniHazir", Surum.hazirMi()).put("yeniBoyut", Surum.yeniBoyut).put("yeniIniyor", Surum.iniyor).put("yeniNotlar", new JSONArray(Surum.notlar))
                 .put("kalanGun", Hak.kalanGun(kayit.getLong("giris", 0), System.currentTimeMillis(), kayit.getLong("sonGorulen", 0)));
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }

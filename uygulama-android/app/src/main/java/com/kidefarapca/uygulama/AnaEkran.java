@@ -2,6 +2,7 @@ package com.kidefarapca.uygulama;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.job.JobScheduler;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -97,7 +98,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             String rol = getIntent().getStringExtra("deneme_rol");             // yalnız deneme derlemesinde: hesapsız sınama
             if (rol != null) u.kayit.edit().putString("uid", "deneme").putString("rol", rol).putLong("giris", System.currentTimeMillis()).commit();
             String surum = getIntent().getStringExtra("deneme_surum");
-            if (surum != null) Surum.adres = surum;
+            if (surum != null) { Surum.adres = surum; Surum.bekle = getIntent().getLongExtra("deneme_bekle", Surum.bekle); }
             ara = getIntent().getLongExtra("deneme_ara", 0);
             String haber = getIntent().getStringExtra("deneme_bildirim");      // sunucudan gelmiş gibi, 20 sn sonra
             if (haber != null) {
@@ -137,7 +138,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     }
     /** Depolardaki değişiklik uygulama açıkken de görülür (Geylani, 26.12.2026): 10 dakikada bir, mobil veride saatte bir;
         denetim sonuçsuz kaldıysa 2 dakika sonra yeniden. Uygulama arkadayken durur, öne gelince süresi geçmişse hemen bakar. */
-    private long sonDenetim = SystemClock.elapsedRealtime(), sonHaber = -SAAT, ara;
+    private long sonDenetim = SystemClock.elapsedRealtime(), ara;
     private static final long DAKIKA = 60_000, SAAT = 60 * DAKIKA;
     private final Runnable yokla = this::yokla;
     private void yokla() {
@@ -389,9 +390,16 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     }
     /** «Yenile» önerisi derste araya girmesin: saatte en çok bir kez çıkar; yeni sayfalar her açılışta zaten gelir. */
     @Override public void siteYenilendi() {
-        if (SystemClock.elapsedRealtime() - sonHaber < SAAT) return;
-        sonHaber = SystemClock.elapsedRealtime();
-        for (JavaScriptReplyProxy p : sayfalar) p.postMessage("{\"t\":\"yeniSite\"}");
+        yeniSite = true;
+    }
+    /** Sitenin yenisi sorulmadan geçerli olur: uygulamaya yarım saatten uzun aradan sonra dönülünce sayfa yenilenir, açık sekmeler durur. */
+    private boolean yeniSite;
+    private long gidis;
+    @Override protected void onStart() {
+        super.onStart();
+        u.gorunur = true;
+        getSystemService(JobScheduler.class).cancel(2);
+        if (yeniSite && gidis > 0 && SystemClock.elapsedRealtime() - gidis > SAAT / 2 && web != null && pencereler.isEmpty() && tamEkran == null) { yeniSite = false; web.reload(); }
     }
 
     /* ---------------- ekran ---------------- */
@@ -429,6 +437,8 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     @Override protected void onPause() { u.ana.removeCallbacks(yokla); okuyucu.sus(); if (web != null) web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
     @Override protected void onStop() {
         super.onStop();
+        u.gorunur = false; gidis = SystemClock.elapsedRealtime();
+        Surum.sirala(u);
         if (!isChangingConfigurations()) Simge.uygula(this);
     }
     @Override protected void onDestroy() {

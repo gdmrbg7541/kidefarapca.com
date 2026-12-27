@@ -128,6 +128,7 @@ class Depo {
         Map<String, String> son = new HashMap<>();
         Map<String, Map<String, Dosya>> agaclar = new HashMap<>();
         Map<String, Liste> yeni = new LinkedHashMap<>();
+        Set<String> onceVar = hazirlar();
         for (String id : paketler) {
             Paketler.Paket p = Paketler.HEPSI.get(id);
             Liste eski = liste(id);
@@ -176,12 +177,22 @@ class Depo {
             e.getValue().zaman = System.currentTimeMillis();
             Liste eski = liste(e.getKey());
             boolean ayniIcerik = eski != null && ozetler(eski).equals(ozetler(e.getValue()));
-            yaz(listeDosyasi(e.getKey()), sar(e.getValue()).getBytes(StandardCharsets.UTF_8));
-            synchronized (this) { listeler.put(e.getKey(), e.getValue()); }
+            synchronized (this) {
+                if (onceVar.contains(e.getKey()) && !listeler.containsKey(e.getKey())) continue;       // yenisi inerken silindi: geri gelmesin
+                yaz(listeDosyasi(e.getKey()), sar(e.getValue()).getBytes(StandardCharsets.UTF_8));
+                listeler.put(e.getKey(), e.getValue());
+            }
             if (!ayniIcerik) degisen.add(e.getKey());
         }
         return degisen;
     }
+    /** Yenisi çıkmış, daha inmemiş ses, resim ve belgesi olan bölümler. */
+    synchronized Set<String> bekleyenler() {
+        Set<String> s = new HashSet<>();
+        for (Map.Entry<String, Liste> e : listeler.entrySet()) if (e.getValue().bekleyen > 0) s.add(e.getKey());
+        return s;
+    }
+    synchronized long bekleyenBoyut() { long b = 0; for (Liste l : listeler.values()) b += l.bekleyen; return b; }
     private void beklet(Liste eski, Liste yeni) {
         Map<String, Long> bekleyen = new HashMap<>();
         for (Iterator<Map.Entry<String, Dosya>> i = yeni.dosyalar.entrySet().iterator(); i.hasNext(); ) {

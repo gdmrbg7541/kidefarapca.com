@@ -1,2 +1,2 @@
-Ekran kapalıyken de sesli bildirim: öğrenci istekleri, mesajlar, ödevler ve site duyuruları
-Hangi bildirimin, hangi saatlerde geleceğini profilindeki «Bildirimler» bölümünden seçersin
+Güncellemeler sormadan, arka planda iner; mobil veride 50 MB'tan büyükse sorulur
+Android 12 ve üstünde uygulamanın yeni sürümü sen kullanmıyorken kurulur
