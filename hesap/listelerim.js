@@ -5167,7 +5167,7 @@ window.llRozetPerdeAc = llRozetPerdeAc;
 
 /* ======================================================================
    OKUL POPUP — sinif rozetine tiklaninca acilan kurum/sinif haritasi.
-   Her kurum bir OKUL BINASI olarak cizilir: catida bayrak, tabelada
+   Her kurum bir OKUL BINASI olarak cizilir: tabelada
    kurum adi, her seviye bir KAT, siniflar katin KAPILARI. Cok seviyesi/
    sinifi olan kurumun binasi BUYUR. "Genel" seviyeler gri binada.
    ====================================================================== */
@@ -5446,9 +5446,6 @@ function llOkulPopupAc() {
             '<div class="okul-yer-ad">' + kep + '<span>' + behKacis(ad) + '</span></div>' + yanSol +
             '<div class="okul-gorsel" data-kurum="' + behKacis(kId || 'GENEL') + '"><div class="okul-sahne" style="' + KidefOkulGorsel.en(_dizi) + '">' +
             '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
-            '<svg class="okul-bayrak" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-                '<line x1="12" y1="2.4" x2="12" y2="11" stroke="#7f8c8d" stroke-width="1.6"/>' +
-                '<path class="li-bayrakcik" d="M12.6 2.8h7l-1.7 2.5 1.7 2.5h-7z" fill="#e74c3c"/></svg>' +
             '<svg class="okul-cati" viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
                 '<path d="M50 0 L98 18 H2 Z" fill="' + (genelMi ? '#78909C' : '#C0392B') + '"/>' +
                 '<path d="M50 0 L98 18 H88 L50 3.6 L12 18 H2 Z" fill="rgba(255,255,255,.14)"/></svg>' +
@@ -6221,9 +6218,6 @@ function renderTeacherProfile(deneme) {
               '🧱 Seviye (kat) Ekle</button>'
             : '';
         return '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
-            '<svg class="okul-bayrak" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-                '<line x1="12" y1="2.4" x2="12" y2="11" stroke="#7f8c8d" stroke-width="1.6"/>' +
-                '<path class="li-bayrakcik" d="M12.6 2.8h7l-1.7 2.5 1.7 2.5h-7z" fill="#e74c3c"/></svg>' +
             '<svg class="okul-cati" viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
                 '<path d="M50 0 L98 18 H2 Z" fill="' + (genelMi ? '#78909C' : '#C0392B') + '"/>' +
                 '<path d="M50 0 L98 18 H88 L50 3.6 L12 18 H2 Z" fill="rgba(255,255,255,.14)"/></svg>' +

@@ -2509,7 +2509,7 @@ html:-webkit-full-screen:not(.ks-serit) #ll-root.logged-in #content .tabs{ top: 
 /* ==========================================================================
    OKUL POPUP — rozetten acilan kurum/sinif haritasi.
    (document.body altina eklenir; #ll-root kapsami DISINDA kalir.)
-   Her kurum bir OKUL BINASI: bayrakli cati, tabelada ad, seviyeler KAT,
+   Her kurum bir OKUL BINASI: tabelada ad, seviyeler KAT,
    siniflar katin KAPILARI. Buyuk kurumun binasi genisler.
    ========================================================================== */
 #llOkulPopup{
@@ -2532,7 +2532,6 @@ html:-webkit-full-screen:not(.ks-serit) #ll-root.logged-in #content .tabs{ top: 
 
 #llOkulPopup .okul-bina{ position: relative; max-width: 540px; margin: 0 auto 36px; filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .14)); }
 #llOkulPopup .okul-bina.buyuk{ max-width: 640px; }
-#llOkulPopup .okul-bayrak{ position: absolute; top: -19px; left: 50%; transform: translateX(-55%); width: 26px; height: 26px; }
 #llOkulPopup .okul-cati{ display: block; width: 92%; height: 36px; margin: 0 auto; }
 #llOkulPopup .okul-bina.buyuk .okul-cati{ height: 42px; }
 /* sacak: catinin duvarlardan tasan kenari (derinlik hissi) */
@@ -2641,7 +2640,6 @@ html:-webkit-full-screen:not(.ks-serit) #ll-root.logged-in #content .tabs{ top: 
    ====================================================================== */
 #tpOkullar .okul-bina{ position: relative; max-width: 540px; margin: 0 auto 36px; filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .14)); }
 #tpOkullar .okul-bina.buyuk{ max-width: 640px; }
-#tpOkullar .okul-bayrak{ position: absolute; top: -19px; left: 50%; transform: translateX(-55%); width: 26px; height: 26px; }
 #tpOkullar .okul-cati{ display: block; width: 92%; height: 36px; margin: 0 auto; }
 #tpOkullar .okul-bina.buyuk .okul-cati{ height: 42px; }
 /* sacak: catinin duvarlardan tasan kenari (derinlik hissi) */
@@ -3003,20 +3001,9 @@ html:-webkit-full-screen:not(.ks-serit) #ll-root.logged-in #content .tabs{ top: 
     to{ opacity: 1; transform: none; }
 }
 
-/* ---- bayrak dalgalansın ---- */
-#llOkulPopup .okul-bayrak .li-bayrakcik{
-    transform-origin: 12px 5px; animation: okulBayrak 2.8s ease-in-out infinite;
-}
-@keyframes okulBayrak{
-    0%, 100%{ transform: skewY(0deg) scaleX(1); }
-    35%{ transform: skewY(-7deg) scaleX(.93); }
-    70%{ transform: skewY(5deg) scaleX(1.03); }
-}
-
 @media (prefers-reduced-motion: reduce){
     #llOkulPopup .okul-bina,
-    #llOkulPopup .okul-bina.girildi,
-    #llOkulPopup .okul-bayrak .li-bayrakcik{ animation: none !important; }
+    #llOkulPopup .okul-bina.girildi{ animation: none !important; }
     #llOkulPopup .okul-kapi.aciliyor{ transition: none !important; transform: none !important;
         filter: none !important; }
     #llOkulPopup .okul-kapi-yuva.acildi::after{ animation: none !important; }
@@ -4437,7 +4424,7 @@ html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }
 #llOkulPopup .okul-gorsel.gecis > .okul-sahne{ transition: transform .28s ease; }
 #llOkulPopup .okul-sahne{
     position: absolute; left: 0; top: 0; box-sizing: border-box; transform-origin: 0 0;
-    width: calc(var(--okul-w) * 1.09); padding: 22px calc(var(--okul-w) * .045) 6px;
+    width: calc(var(--okul-w) * 1.09); padding: 8px calc(var(--okul-w) * .045) 6px;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 #llOkulPopup .okul-sahne > .okul-bina{ width: 100%; max-width: none; margin: 0; }
