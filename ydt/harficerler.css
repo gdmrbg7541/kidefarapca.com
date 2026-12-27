@@ -299,3 +299,37 @@
             75% { transform: translateX(-10px); }
             100% { transform: translateX(0); }
         }
+
+/* 27.12.2026: Kalıp Testi turuncu, seçilince dolgun; telefonda seviyeler tek satırda kayar. */
+.header, .progress-container, .options-wrapper { flex-shrink: 0; }
+.options-wrapper { box-sizing: border-box; }
+#btn-lvl-5 { color: #d35400; background: #fdebd9; }
+#btn-lvl-5.active { background: #e67e22; color: #fff; }
+@media (max-width: 1100px) {
+    .level-nav { min-width: 0; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+    .level-nav::-webkit-scrollbar { display: none; }
+    .nav-btn { flex: 0 0 auto; min-width: 0; font-size: 1rem; padding: 0 16px; height: 42px; }
+    .nav-btn.active { transform: none; box-shadow: none; }
+    .header-spacer { display: none; }
+}
+@media (max-width: 600px) {
+    .header { padding: 8px 10px; height: 60px; }
+    .level-nav { padding: 0 0 0 8px; }
+    .arabic-sentence { font-size: clamp(1.7rem, 8vw, 2.6rem); line-height: 1.9; margin-bottom: 16px; }
+    .turkish-meaning { font-size: clamp(1.1rem, 5vw, 1.6rem); padding: 14px; box-sizing: border-box; width: 100%; }
+    .options-grid { gap: 12px; }
+    .options-wrapper { padding: 16px 14px 96px; }
+    .opt-btn { font-size: 1.7rem; min-height: 60px; }
+    .next-btn { bottom: 22px; right: 18px; padding: 13px 26px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .header { height: 48px; padding: 4px 10px; }
+    .back-button, .nav-btn { height: 38px; }
+    .back-button { width: 38px; }
+    .question-area { padding: 6px 16px; justify-content: safe center; }
+    .arabic-sentence { font-size: 1.9rem; line-height: 1.7; margin-bottom: 6px; }
+    .turkish-meaning { font-size: 1.1rem; padding: 8px 14px; box-sizing: border-box; }
+    .options-wrapper { padding: 8px 150px; }
+    .opt-btn { font-size: 1.5rem; padding: 6px 10px; }
+    .next-btn { bottom: 12px; right: 12px; padding: 11px 20px; font-size: 1rem; }
+}

@@ -395,3 +395,6 @@
         .an-chip { font-size: 0.95rem; padding: 2px 8px; }
         #nav-btns button { padding: 4px 10px; }
     }
+
+/* 27.12.2026: yatay telefonda soru kutusu sağdan taşmasın. */
+#section-question { box-sizing: border-box; }

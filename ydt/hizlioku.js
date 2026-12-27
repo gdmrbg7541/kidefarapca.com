@@ -245,10 +245,10 @@ const colorPalette = [
             document.getElementById('timer-box').style.visibility = 'visible'; // Sayacı göster
             // -- YAMA BİTİŞİ --
 
-            if (index >= sentences.length) {
-                alert("Tebrikler! Bitti.");
-                return;
-            }
+            const sonCumle = index === sentences.length - 1;
+            document.getElementById('success-text').innerText = sonCumle
+                ? 'Tebrikler, bütün cümleleri bitirdin!' : 'Tebrikler, Cümle Tamamlandı!';
+            document.getElementById('success-btn').innerText = sonCumle ? 'Baştan Başla' : 'Sıradaki Cümle ➔';
 
             const data = sentences[index];
             const arContainer = document.getElementById('arabic-container');
@@ -375,6 +375,8 @@ const colorPalette = [
         }
 
        function checkAnswer(selected, btnElement, correct) {
+            // Çözülen kelimeye yeniden basılınca tekrar sayılmasın
+            if (document.getElementById(`word-${currentTargetIndex}`).classList.contains('solved')) return;
             stopQuestionTimer();
 
             if (selected === correct) {
@@ -419,7 +421,8 @@ const colorPalette = [
         }
 
         function nextSentence() {
-            currentSentenceIndex++;
+            stopQuestionTimer();
+            currentSentenceIndex = (currentSentenceIndex + 1) % sentences.length;
             loadSentence(currentSentenceIndex);
         }
 

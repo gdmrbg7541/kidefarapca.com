@@ -70,7 +70,6 @@ function showTab(tabId) {
                 box.classList.add('filled');
                 box.style.background = color;
                 box.innerText = label;
-                box.style.fontSize = "0.8rem";
                 count++;
                 filled++;
             }
@@ -84,6 +83,7 @@ function showTab(tabId) {
         document.getElementById('remainder').innerText = rem + " Jeton Boşta";
         const status = document.getElementById('footer-status');
         if(filled >= 24) status.innerHTML = "<span style='color:var(--danger)'>GÜN BİTTİ! Zırhını alabildin mi?</span>";
+        else status.textContent = 'Derse Hoş Geldiniz!';
     }
 
     function resetPlanner() {

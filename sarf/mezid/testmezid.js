@@ -87,7 +87,34 @@ function updateUI() {
     document.getElementById('prev-btn').disabled = currentIdx === 0;
 }
 
-document.getElementById('next-btn').onclick = () => { if (currentIdx < questions.length - 1) { sounds.click(); currentIdx++; updateUI(); } };
+// 30. sorudan sonra sonuç ekranı gelir
+function showResult() {
+    const dogru = questions.filter((q, i) => userAnswers[i] === q.a).length;
+    document.getElementById('counter').innerText = 'Test bitti';
+    document.getElementById('question').innerHTML =
+        `<span class="sonuc-puan">${dogru} / ${questions.length}</span><span>doğru cevap verdin.</span>`;
+    const optionsEl = document.getElementById('options');
+    optionsEl.innerHTML = '';
+    const btn = document.createElement('button');
+    btn.className = 'option-btn sonuc-tekrar';
+    btn.innerText = 'Yeniden Başla';
+    btn.onclick = () => {
+        sounds.click();
+        questions = [...rawData].sort(() => Math.random() - 0.5);
+        userAnswers = new Array(questions.length).fill(null);
+        currentIdx = 0;
+        updateUI();
+    };
+    optionsEl.appendChild(btn);
+    document.getElementById('next-btn').disabled = true;
+    document.getElementById('prev-btn').disabled = false;
+}
+
+document.getElementById('next-btn').onclick = () => {
+    sounds.click();
+    currentIdx++;
+    if (currentIdx < questions.length) updateUI(); else showResult();
+};
 document.getElementById('prev-btn').onclick = () => { if (currentIdx > 0) { sounds.click(); currentIdx--; updateUI(); } };
 
 updateUI();

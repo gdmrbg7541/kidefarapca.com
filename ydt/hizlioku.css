@@ -207,3 +207,20 @@
         height: 20px;
     }
 }
+
+/* 27.12.2026: uzun cümle üstten kesilmesin, geri tuşunun altına girmesin. */
+.arabic-area { min-height: 0; align-content: safe center; }
+.turkish-area, .options-area { flex-shrink: 0; box-sizing: border-box; }
+@media (max-width: 768px) {
+    .arabic-area { font-size: clamp(1.5rem, 7vw, 2.4rem); line-height: 1.75; gap: 4px 12px; padding: 62px 14px 14px; }
+    .turkish-area { height: auto; max-height: 24vh; padding: 10px; font-size: clamp(1.05rem, 4.6vw, 1.5rem); line-height: 1.35; align-content: safe center; }
+    .options-area { height: 31vh; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .back-button { width: 38px; height: 38px; }
+    .arabic-area { font-size: 1.55rem; line-height: 1.7; gap: 0 12px; padding: 6px 16px 6px 64px; }
+    .turkish-area { height: auto; max-height: 74px; padding: 6px 12px; font-size: 1.05rem; line-height: 1.3; align-content: safe center; }
+    .options-area { height: 128px; padding: 6px 12px; }
+    .options-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; }
+    .option-btn { font-size: 1.5rem; }
+}

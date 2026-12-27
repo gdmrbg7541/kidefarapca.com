@@ -81,7 +81,7 @@
             sureAdi: "Beyyine Suresi",
             ayetler: [
               { ayetArapca: "لَمْ يَكُنِ الَّذِينَ كَفَرُوا مِنْ أَهْلِ الْكِتَابِ وَالْمُشْرِكِينَ مُنْفَكِّينَ حَتَّىٰ تَأْتِيَهُمُ الْبَيِّنَةُ", tamMeal: "Kitap ehlinden ve müşriklerden inkâr edenler, kendilerine apaçık bir delil gelinceye kadar (inkârlarından) ayrılacak değillerdi.", kelimeler: [{ arapca: "لَمْ يَكُنِ", turkce: "Değillerdi" }, { arapca: "الَّذِينَ", turkce: "o kimseler" }, { arapca: "كَفَرُوا", turkce: "inkar eden" }, { arapca: "مِنْ", turkce: "-den" }, { arapca: "أَهْلِ", turkce: "ehli" }, { arapca: "الْكِتَابِ", turkce: "kitap" }, { arapca: "وَالْمُشْرِكِينَ", turkce: "ve müşrikler" }, { arapca: "مُنْفَكِّينَ", turkce: "ayrılacak" }, { arapca: "حَتَّىٰ", turkce: "kadar" }, { arapca: "تَأْتِيَهُمُ", turkce: "onlara gelinceye" }, { arapca: "الْبَيِّنَةُ", turkce: "apaçık delil" }] },
-              { ayetArapca: "رَسُولٌ مِنَ اللٰه يَتْلُو صُحُفًا مُطَهَّرَةً", tamMeal: "(O delil,) Allah'tan bir elçidir ki, tertemiz sayfaları okur.", kelimeler: [{ arapca: "رَسُولٌ", turkce: "Bir elçi" }, { arapca: "مِنَ", turkce: "-den" }, { arapca: "اللٰه", turkce: "Allah" }, { arapca: "يَتْلُو", turkce: "okur" }, { arapca: "صُحُfًا", turkce: "sayfaları" }, { arapca: "مُطَهَّرَةً", turkce: "tertemiz" }] }
+              { ayetArapca: "رَسُولٌ مِنَ اللٰه يَتْلُو صُحُفًا مُطَهَّرَةً", tamMeal: "(O delil,) Allah'tan bir elçidir ki, tertemiz sayfaları okur.", kelimeler: [{ arapca: "رَسُولٌ", turkce: "Bir elçi" }, { arapca: "مِنَ", turkce: "-den" }, { arapca: "اللٰه", turkce: "Allah" }, { arapca: "يَتْلُو", turkce: "okur" }, { arapca: "صُحُفًا", turkce: "sayfaları" }, { arapca: "مُطَهَّرَةً", turkce: "tertemiz" }] }
             ]
           },
           {

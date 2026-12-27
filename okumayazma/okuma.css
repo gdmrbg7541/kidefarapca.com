@@ -251,7 +251,7 @@ body.ok-tam .hdr-switch { top: 6px; bottom: auto; }
 body.ok-tam .ok-tablo { gap: 4px; }
 
 /* ---------------------------------- Mobil -------------------------------- */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
     .nav-tabs {
         justify-content: flex-start; overflow-x: auto; overflow-y: hidden;
         padding: 6px 8px 0; gap: 5px;
@@ -273,4 +273,12 @@ body.ok-tam .ok-tablo { gap: 4px; }
     .ok-tablo--kelime { grid-template-columns: repeat(2, 1fr); }
     .ok-hucre .ok-no { min-width: 18px; height: 18px; font-size: .68rem; border-width: 1.5px; top: 3px; right: 4px; }
     .ok-buyut-kutu { padding: 30px 26px 20px; }
+}
+
+/* 27.12.2026: telefon yatayda tablo altı sütun; harf, sıra numarasının altında kalmaz. */
+@media (max-height: 500px) and (orientation: landscape) {
+    .ok-tablo { grid-template-columns: repeat(6, 1fr); }
+    .ok-tablo--kelime { grid-template-columns: repeat(3, 1fr); }
+    .ok-serit { flex-direction: row; align-items: center; }
+    .ok-serit-sag { flex-wrap: nowrap; }
 }

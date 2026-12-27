@@ -371,3 +371,13 @@
         }
 
         /* CSS Kodları Bitişi */
+
+/* 27.12.2026: telefonda geri tuşu alt başlığı, araç düğmesi kartı örtmesin. */
+@media (max-width: 600px) {
+    body { padding-bottom: 88px; }
+    header { padding: 0 52px; }
+    header h1 { font-size: 1.5rem; }
+    header h2 { font-size: 1rem; line-height: 1.35; margin-top: 4px; }
+    .ana-indirme-container { margin: 18px 0 24px; }
+    #araclar-btn { width: 52px; height: 52px; right: 14px; bottom: 14px; }
+}

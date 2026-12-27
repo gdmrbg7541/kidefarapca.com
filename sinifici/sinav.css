@@ -864,3 +864,11 @@ body.ks-klavye-acik .kagit-panel { visibility: hidden; }
   .ks-kl-bas > button { padding: 7px 12px; }
 }
 @media print { .ks-klavye { display: none !important; } }
+
+/* 27.12.2026: "önce sınıf ve kitap seç" yazısı kutu gibi durmasın (genel .bos kutusu biniyordu). */
+#klasikOzet.sv-ozet.bos { padding: 0; background: none; border: 0; border-radius: 0; text-align: inherit; }
+
+/* Telefonda bölüm başlığındaki özet, açma okunun üstüne binmesin. */
+@media (max-width: 600px) {
+  #klasikOzet.sv-ozet.bos { min-width: 0; white-space: normal; text-align: right; line-height: 1.2; }
+}

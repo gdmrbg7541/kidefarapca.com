@@ -2255,7 +2255,7 @@ function shuffleQuestions(array) {
 
     q.words.forEach((item, index) => {
         const groupDiv = document.createElement('div');
-        groupDiv.className = 'word-group';
+        groupDiv.className = 'word-group' + (index === q.targetIndex ? ' target-group' : '');
         
         groupDiv.innerHTML = `
             <span class="tr-meaning">${item.tr}</span>
@@ -2263,6 +2263,8 @@ function shuffleQuestions(array) {
         `;
 
         groupDiv.onclick = () => {
+            // Boşluk cevaplanınca doğru kelime yerinde kalır
+            if (index === q.targetIndex) return;
             const isShowing = groupDiv.classList.toggle('show-tr');
             const arabicSpan = groupDiv.querySelector('.arabic-word');
             
@@ -2337,14 +2339,20 @@ setTimeout(runWordHintSequence, 350);
 
     if (selectedOpt.correct) {
         cardElement.classList.add('correct');
-        // Kelimeyi siyah yapma özelliği
-        const targetWord = document.querySelector('.target-group .arabic-word');
-        if(targetWord) {
-            targetWord.innerHTML = selectedOpt.ar;
-            targetWord.style.color = "#000000"; 
-        }
     } else {
         cardElement.classList.add('wrong');
+        // Yanlışta doğru şık da yeşil görünsün
+        const dogruSira = questions[currentQIndex].options.findIndex(o => o.correct);
+        const dogruKart = document.getElementById(`opt-card-${dogruSira}`);
+        if (dogruKart) dogruKart.classList.add('correct');
+    }
+
+    // Doğru kelime cümledeki boşluğa yerleşir
+    const dogru = questions[currentQIndex].options.find(o => o.correct);
+    const bosluk = document.querySelector('.target-group');
+    if (bosluk && dogru) {
+        bosluk.querySelector('.arabic-word').innerText = dogru.ar;
+        bosluk.classList.add('dolu');
     }
 
     // Butonu görünür yap
@@ -2377,7 +2385,7 @@ function openPdf(fileName) {
     const container = document.getElementById('pdf-viewer-container');
     const frame = document.getElementById('pdf-frame');
     const fullSentence = document.getElementById('full-sentence-display');
-    const optionsArea = document.getElementById('options-area');
+    const optionsArea = document.getElementById('options-container');
 
     // 1. AÇIK OLAN TÜM İPUCU (OVERLAY) PENCERELERİNİ KAPAT
     document.querySelectorAll('.show-info').forEach(el => {

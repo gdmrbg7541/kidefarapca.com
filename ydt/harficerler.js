@@ -69,7 +69,7 @@ const level6 = [
     { pre: "يَهْتَمُّ", post: "", answer: "بِـ", distractors: ["فِي", "عَلَى", "مِنْ"], tr: "... ile ilgilenmek / önem vermek" },
     { pre: "يَتَمَيَّزُ", post: "", answer: "بِـ", distractors: ["عَنْ", "إِلَى", "مِنْ"], tr: "... ile öne çıkmak / ayırt edilmek" },
     { pre: "مُلْتَصِقَةٌ", post: "", answer: "بِـ", distractors: ["فِي", "لِـ", "مِنْ"], tr: "...-e yapışık / bitişik olmak" },
-    { pre: "يَرْمزُ", post: "", answer: "بِـ / لِـ", distractors: ["عَنْ", "عَلَى", "فِي"], tr: "...-i simgelemek / işaret etmek" },
+    { pre: "يَرْمُزُ", post: "", answer: "بِـ / لِـ", distractors: ["عَنْ", "عَلَى", "فِي"], tr: "...-i simgelemek / işaret etmek" },
     
     // --- Min (مِنْ) Grubu ---
     { pre: "يُعَانِي", post: "", answer: "مِنْ", distractors: ["بِـ", "عَلَى", "فِي"], tr: "...-den muzdarip olmak / sıkıntı çekmek" },

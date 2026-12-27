@@ -201,3 +201,31 @@
         .correct { background-color: var(--correct) !important; color: white !important; }
         .wrong { background-color: var(--wrong) !important; color: white !important; animation: shake 0.4s; }
         @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+
+/* 27.12.2026: Arapça şıklar telefonda da okunur boyda; test sonu ekranı. */
+.sonuc-puan { font-size: 1.8em; color: var(--arabic-gold); direction: ltr; }
+.sonuc-tekrar { grid-column: 1 / -1; justify-self: center; min-width: 240px; }
+.nav-btn:disabled { opacity: .45; cursor: default; }
+@media (max-width: 1023px) {
+    .option-btn { font-size: 1.55rem; padding: 10px 12px; line-height: 1.5; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    #quiz-container { padding: 4px 14px 8px; }
+    .question-text { font-size: 1.25rem; padding: 0 60px; }
+    .question-text br { display: none; }
+    .arabic-word { font-size: 2rem; }
+    .options-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px 0; }
+    .option-btn, .option-btn:nth-child(5) { font-size: 1.4rem; padding: 4px 8px; width: auto; justify-self: stretch; }
+    .option-btn:nth-child(5) { grid-column: auto; }
+    .option-btn.sonuc-tekrar { grid-column: 1 / -1; justify-self: center; }
+    .nav-btn { padding: 8px; font-size: 1.1rem; }
+    .bottom-nav { padding-top: 4px; }
+}
+/* 768 piksel yükseklikteki tahta ve dizüstünde kaydırmadan sığsın */
+@media (min-width: 1024px) and (max-height: 820px) {
+    #quiz-container { padding: 14px 40px; }
+    .question-text { font-size: 2.4rem; }
+    .arabic-word { font-size: 3.6rem; margin: 4px 0; }
+    .option-btn { font-size: 2.3rem; padding: 6px; }
+    .options-grid { gap: 10px; }
+}

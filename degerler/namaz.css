@@ -297,3 +297,12 @@ body {
     .info-card > b { font-size: clamp(1.15rem, 5.4vw, 1.9rem); }
     .answer, .meal { font-size: clamp(1.02rem, 4.6vw, 1.6rem); }
 }
+
+/* 27.12.2026: jetonun içindeki yazı da tahtaya göre büyür (0.8rem sabitti). */
+.hour-jeton { min-width: 0; overflow: hidden; }
+.hour-jeton.filled { font-size: clamp(.8rem, 1.45vw, 1.9rem); }
+@media (max-width: 860px) {
+    .content { padding: 16px 14px; }
+    .hour-jeton.filled { font-size: clamp(.8rem, 3.4vw, 1.2rem); }
+    .footer-controls { padding: 10px 14px; }
+}

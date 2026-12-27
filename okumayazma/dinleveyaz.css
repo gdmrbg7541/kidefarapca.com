@@ -764,3 +764,23 @@
 @keyframes ico-click{ 0%,70%,100%{ transform:translate(0,0); } 82%{ transform:translate(1px,1px); } 90%{ transform:translate(0,0); } }
 .ico-click .click-spark{ opacity:0; animation:ico-click-spark 2.2s ease-in-out infinite; }
 @keyframes ico-click-spark{ 0%,74%,100%{ opacity:0; } 84%{ opacity:0.9; } }
+
+/* 27.12.2026: telefon yatayda giriş ekranı iki sütun; ayar düğmeleri parmakla basılacak boyda. */
+@media (orientation: landscape) and (max-height: 520px){
+    #homeScreen{ display:none; }
+    #homeScreen.active{ display:grid; grid-template-columns:1.25fr 1fr; grid-template-rows:auto auto auto 1fr;
+        column-gap:5rem; align-items:center; align-content:center; padding:1.5rem 6rem; overflow-y:auto; }
+    #homeScreen .title-container{ grid-column:1 / -1; margin:0; }
+    #homeScreen .title-text h1{ font-size:4.6rem; } #homeScreen .title-text h2{ font-size:3.6rem; }
+    #homeScreen .seviye-akordiyon{ grid-column:1; grid-row:2 / 5; margin:0; max-width:none; align-self:center; }
+    #homeScreen .seviye-baslik, #homeScreen .seviye-baslik .sb-secili{ font-size:2.8rem; }
+    #homeScreen .level-btn{ font-size:2.7rem; padding:2.2rem .6rem; }
+    #homeScreen .mod-secim{ grid-column:2; margin:0; max-width:none; }
+    #homeScreen .mod-btn .ico{ width:4.4rem; height:4.4rem; }
+    #homeScreen .ayarlar{ grid-column:2; margin:1.6rem 0 0; max-width:none; gap:1.2rem; }
+    #homeScreen .ayar-label{ font-size:2.4rem; }
+    #homeScreen .ayar-label .ico{ width:2.6rem; height:2.6rem; }
+    #homeScreen .step-btn{ width:6.4rem; height:5.8rem; font-size:3rem; }
+    #homeScreen .ayar-input{ width:6.6rem; height:5.8rem; font-size:2.7rem; }
+    #homeScreen #baslaButton{ grid-column:2; margin:1.6rem auto 0; font-size:2.9rem; padding:1.4rem 6rem; }
+}
