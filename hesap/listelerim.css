@@ -4466,12 +4466,13 @@ html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }
    dışında olsun, yani okul svg si sadece sınıfları açmak için kullanılsın, öğretmen dökümanları da okul dışında olsun".
    Solda rakamlar, ortada bina, sağda dökümanlar ile ayarlar. Masaüstü yatay dışında bina eskisi gibi.
    ========================================================================== */
-#llOkulPopup .okul-yan{ display: none; }
+#llOkulPopup .okul-yan, #llOkulPopup .okul-yer-ad{ display: none; }
 @media (min-width: 901px) and (orientation: landscape){
     #llOkulPopup .okul-yer{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 20px; align-items: center; }
     #llOkulPopup .okul-yan{ display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    #llOkulPopup .okul-yan.sol{ gap: clamp(4px, 1.2vh, 14px); }
-    #llOkulPopup .okul-yan.sag{ gap: 14px; }
+    #llOkulPopup .okul-yer > .okul-gorsel{ grid-area: 2 / 2; }
+    #llOkulPopup .okul-yan.sol{ grid-area: 2 / 1; gap: clamp(4px, 1.2vh, 14px); }
+    #llOkulPopup .okul-yan.sag{ grid-area: 2 / 3; gap: 14px; }
     #llOkulPopup .okul-yan-rakam{
         border: 0; background: none; padding: 2px; cursor: pointer; line-height: 0; border-radius: 50%; transition: transform .14s ease;
     }
@@ -4492,9 +4493,16 @@ html.dusuk-guc #ll-root #llAracHaplar .hi-saat-sn{ animation: none; }
     #llOkulPopup .okul-yan-tus:hover{ background: #FFF4E6; border-color: #E67E22; transform: translateY(-1px); }
     #llOkulPopup .okul-yan-tus:hover .li-disli{ animation: llAyarDon 1.6s linear infinite; }
     #llOkulPopup .okul-yan-tus.acik{ background: #7A5230; border-color: #7A5230; color: #fff; }
-    /* binanın içinde yalnız kapılar: üst satır boş duvar olur, kapı taşınırken «Yeni kat» şeridi yine oraya gelir */
-    #llOkulPopup .okul-yer .okul-kose-ayar, #llOkulPopup .okul-yer .okul-kat-ekle > :not(.okul-yeni-kat){ display: none; }
-    #llOkulPopup .okul-yer .okul-kat-ekle{ box-sizing: border-box; height: 52px; min-height: 0; padding: 0; }
+    #llOkulPopup .okul-yer-ad{
+        grid-area: 1 / 2; display: flex; align-items: center; justify-content: center; gap: 10px;
+        font-size: calc(1.5rem * var(--ks-yz-okul, 1)); font-weight: 800; line-height: 1.25; color: #2C3E50; text-align: center;
+    }
+    #llOkulPopup .okul-yer-ad .okul-kep{ width: 34px; height: 34px; flex: none; }
+    #llOkulPopup .okul-yer-ad .okul-kep path{ stroke: #B7791F; stroke-width: .8; }
+    /* binanın içinde yalnız kapılar: üst satır yer kaplamaz, kapı taşınırken «Yeni kat» şeridi çatının altına biner */
+    #llOkulPopup .okul-yer .okul-tabela, #llOkulPopup .okul-yer .okul-kat-ekle > :not(.okul-yeni-kat){ display: none; }
+    #llOkulPopup .okul-yer .okul-kat-ekle{ height: 0; min-height: 0; padding: 0; border: 0; }
+    #llOkulPopup .okul-yer .okul-yeni-kat{ inset: auto 6px 0; height: 50px; box-sizing: border-box; }
 }
 @media (prefers-reduced-motion: reduce){
     #llOkulPopup .okul-yan-rakam, #llOkulPopup .okul-yan-tus{ transition: none; }
