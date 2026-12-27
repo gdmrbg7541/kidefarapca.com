@@ -233,9 +233,7 @@ window.handleFlipBox = function(el) {
         el.classList.remove('is-flipped');
     } else {
         el.classList.add('is-flipped');
-        el.studyTimer = setTimeout(() => {
-            el.classList.remove('is-flipped');
-        }, 3000);
+        kartMod.kapanmaKur(el);
     }
 };
 
@@ -1203,6 +1201,30 @@ const kartMod = {
         this.ciz();
         if (typeof playClick === 'function') { try { playClick(); } catch (e) { } }
     },
+    /* KARTIN AÇIK KALMA SÜRESİ — öğretmen (27.12.2026): "kartlar belli bi süre
+       kapanıyor ya bu özelliği manuel olarak kontrol edebilelim". Saniye;
+       0 = kendiliğinden kapanmaz, karta basınca kapanır. Kumanda ile tahtanın
+       hafızası ayrı olduğundan yansıtmada saklanan süre okunmaz: ikisi de 3
+       saniyeyle başlar, seçim ikisine birden gider. */
+    sure: 3,
+    sureKur() {
+        const s = document.getElementById('kmSure');
+        if (!s) return;
+        if (!window.__kidefTahtaTohum) {
+            try { const v = localStorage.getItem('kidefKartSure'); if (v !== null) s.value = v; } catch (e) { }
+        }
+        if (s.selectedIndex < 0) s.value = '3';
+        this.sure = Number(s.value);
+    },
+    sureSec(v) {
+        this.sure = Number(v);
+        try { localStorage.setItem('kidefKartSure', String(this.sure)); } catch (e) { }
+        document.querySelectorAll('#g2 .flip-box.is-flipped').forEach(k => this.kapanmaKur(k));
+    },
+    kapanmaKur(el) {
+        clearTimeout(el.studyTimer);
+        if (this.sure) el.studyTimer = setTimeout(() => el.classList.remove('is-flipped'), this.sure * 1000);
+    },
     /* Her açılışta yeni bir sıra çıkar. Karıştırma bütün turları kapsar. */
     karistir() {
         this.karisik = !this.karisik;
@@ -1287,6 +1309,7 @@ const kartMod = {
         if (kutu) kutu.style.display = (n > 1) ? 'inline-flex' : 'none';
     }
 };
+kartMod.sureKur();
 /* Ekran dar/geniş sınırını geçince ızgara yeniden kurulur. */
 try {
     window.matchMedia('(max-width: 768px)').addEventListener('change', function () {
