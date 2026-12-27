@@ -218,6 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (e.timeStamp === lastStamp) return; // guard
                 lastStamp = e.timeStamp;
                 e.preventDefault();
+                if (inputEl.disabled) return; // kelime geçişinde basılan harf yeni kelimeye karışmasın
 
                 if (key.classList.contains('backspace')) { backspace(); return; }
                 if (key.classList.contains('space-bar')) { insertSpace(); return; }
@@ -290,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
              if(!this.dom.prompt || !this.dom.input || !this.dom.progressBar || !this.state.words) return;
              if (this.state.currentIndex >= this.state.words.length) { this.endGame(); return; }
              const word = this.state.words[this.state.currentIndex];
-             this.dom.prompt.textContent = Utils.stripHarakat(word.arabic);
+             this.yeniKelimeGoster(Utils.stripHarakat(word.arabic));
              this.dom.input.value = ''; this.dom.input.className = '';
              
              // DÜZELTME (UI Senkronizasyonu): Proxy'yi de temizle
@@ -305,6 +306,31 @@ document.addEventListener('DOMContentLoaded', () => {
                   wordItems[this.state.currentIndex].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
              }
          },
+        /* YENİ KELİME BELLİ OLSUN: biten kelime yeşil (yanlışsa kırmızı) olup sola
+           çıkar, yenisi sağdan büyüyerek gelir, kutusu turuncu yanıp söner. */
+        gecisTemizle() {
+            const proxyEl = document.getElementById('typing-input-proxy');
+            this.dom.prompt.classList.remove('kelime-dogru', 'kelime-yanlis', 'kelime-yeni');
+            if (proxyEl) proxyEl.classList.remove('kelime-dogru', 'kelime-yanlis');
+        },
+        yeniKelimeGoster(yazi) {
+            const prompt = this.dom.prompt;
+            this.gecisTemizle();
+            const kelime = document.createElement('span');
+            kelime.className = 'kelime-yazi';
+            kelime.textContent = yazi;
+            prompt.replaceChildren(kelime);
+            void prompt.offsetWidth; // animasyon her kelimede baştan başlasın
+            prompt.classList.add('kelime-yeni');
+            App.playSound('match');
+        },
+        kelimeSonucuGoster(dogru) {
+            const sinif = dogru ? 'kelime-dogru' : 'kelime-yanlis';
+            const proxyEl = document.getElementById('typing-input-proxy');
+            this.gecisTemizle();
+            this.dom.prompt.classList.add(sinif);
+            if (proxyEl) proxyEl.classList.add(sinif);
+        },
         updateTimerDisplay() { if(!this.dom.timer) return; const minutes = Math.floor(Math.max(0, this.state.timeLeft) / 60); const seconds = Math.max(0, this.state.timeLeft) % 60; this.dom.timer.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`; },
         checkAnswer() {
             if (!this.dom.input || !this.dom.progressBar || !this.state.words) return;
@@ -329,6 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.state.mistakes.push({ prompt: word.arabic, incorrect: userAnswer, correct: word.arabic, turkish: word.turkish });
                 this.dom.input.classList.add('incorrect-input');
             }
+            this.kelimeSonucuGoster(isCorrect);
             this.state.currentIndex++;
             if (this.state.currentIndex >= this.state.words.length || this.state.timeLeft <= 0) { this.endGame(); } else { if (this.state.nextWordTimeout) clearTimeout(this.state.nextWordTimeout); this.state.nextWordTimeout = setTimeout(() => { if (this.state.timeLeft > 0 && this.dom.input) { this.dom.input.disabled = false; this.showNextWord(); } else if (this.state.timeLeft <= 0) { this.endGame(); } this.state.nextWordTimeout = null; }, 800); }
         },
