@@ -2569,3 +2569,92 @@ body.cd-serit-acik #ekranTakimlar{padding-top:var(--cd-serit-h,52px)}
   .cdw-panel-ayar #sureSecBtn::after{
     white-space:normal; text-align:center; line-height:1.25; max-width:14ch }
 }
+
+/* ============ TELEFONDA KARŞILAMA (27.12.2026) ============
+   İki bölüm ekran yüksekliğini paylaşıyordu (flex:1 1 0); telefonda içerik
+   sığmayınca kendi kutusundan taşıp öbür bölümün üstüne biniyordu. Bölüm
+   artık içeriği kadar uzar, gövde kayar. */
+@media (max-width: 720px), (max-height: 620px) {
+  .cdw-kars-sahne { height: auto; min-height: 0; flex: 0 0 auto; justify-content: flex-start; }
+  .cdw-kars-sahne .cdw-mod-bolum { flex: 0 0 auto; min-height: 0; justify-content: flex-start; }
+  .cdw-govde-karsilama { justify-content: flex-start; }
+  .cdw-karsilama .cdw-yol-ad { display: inline; }
+}
+@media (max-width: 720px) {
+  .cdw-kars-sahne .cdw-mod-bas { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .cdw-kars-sahne .cdw-mod-ciz-yuva { flex: 0 0 84px; }
+  .cdw-kars-sahne .cdw-mod-ciz { width: 84px; height: auto; }
+  .cdw-kars-sahne .cdw-mod-yazi { flex: 1 1 0; min-width: 0; }
+  .cdw-kars-sahne .cdw-mod-uzun { display: none; }
+  .cdw-kars-sahne .cdw-mod-tuslar { flex: 1 1 100%; justify-content: stretch; }
+  .cdw-kars-sahne .cdw-mod-tuslar .cdw-tus { flex: 1 1 0; }
+  /* Beş dar sütunda açıklama satırları harf harf bölünüyordu: yalnız başlık */
+  .cdw-kars-sahne .cdw-akis-adim small { display: none; }
+  .cdw-kars-sahne .cdw-akis-adim { transform: none; padding-left: 2px; padding-right: 2px; }
+  .cdw-kars-sahne .cdw-akis-yazi b { font-size: .8rem; line-height: 1.15; }
+}
+
+@media (max-width: 720px), (max-height: 520px) {
+  /* 1. adımda içerik ortalanınca üst kısmı başlığın altında kalıyordu */
+  .cdw-govde-ders { overflow: auto; align-items: flex-start; padding-top: 14px; }
+  .cdw-govde-ders .cdw-sahne { height: auto; justify-content: flex-start; margin: 0 auto; }
+  /* Klavye ipucu dokunmatik ekranda yer kaplamasın */
+  .cd-kisayol { display: none; }
+}
+/* Türkçe soru cümlesi içindeki Arapça kelime */
+.cd-soru.karma { direction: ltr; }
+.cd-ar-ic { color: #16A085; font-family: "Arakom", "Harmattan", "Traditional Arabic", serif; }
+
+/* ============ DİK TELEFONDA SORU EKRANI (27.12.2026) ============
+   Puan tablosu sağdan soruyu örtüyordu; artık sorunun altında durur. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .cd-sunum, .cd-sunum.yan-acik, .cd-sunum.cevap-acik { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .cd-sunum.yan-acik { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 30vh); }
+  .cd-sunum.cevap-acik.yan-acik { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 46vh); }
+  .cd-sunum .cd-yan, .cd-sunum.cevap-acik .cd-yan { grid-area: 4 / 1 / 5 / 2; border-inline-start: 0; border-top: 1px solid #E9EEF5; }
+  .cd-soru, .cd-soru-tr, .cd-soru-tr.t2, .cd-soru-tr.t3 { font-size: clamp(1.25rem, 6.4vw, 2rem); max-width: 100%; }
+  .cd-soru-alt, .cd-hedef, .cd-hedef.h1, .cd-hedef.h2, .cd-hedef.h3, .cd-hedef.h4 { font-size: clamp(1.3rem, 7vw, 2.3rem); max-width: 100%; }
+  .cd-yonerge { font-size: clamp(1.1rem, 5vw, 1.5rem); }
+  .cd-sunum .cd-secenekler { grid-template-columns: minmax(0, 1fr) !important; }
+  .cd-sunum .cd-secenekler .cd-secenek { font-size: clamp(1rem, 4.8vw, 1.4rem); padding: 7px 14px; }
+  .cd-sunum .cd-kelime { font-size: clamp(1.1rem, 5.6vw, 1.6rem) !important; }
+  .cd-sunum .cd-harf-tas { font-size: 1.7rem; min-width: 46px; padding: 8px; }
+  .cd-sunum .cd-cs-metin { font-size: clamp(1.3rem, 7vw, 2.2rem) !important; }
+}
+/* Yatık telefonda soru ile puan tablosu yan yana, küçük ölçüde */
+@media (max-height: 520px) and (orientation: landscape) {
+  .cd-sunum-ust { padding-top: 5px; padding-bottom: 5px; }
+  .cd-sunum-ust .cd-tus.cd-kapat { width: 42px; height: 42px; }
+  .cd-sunum-alt { padding-top: 5px; padding-bottom: 5px; gap: 6px; }
+  .cd-sunum-alt .cd-tus { padding: 7px 12px; }
+  .cd-sunum .cd-secenekler .cd-secenek { font-size: 1.02rem; padding: 4px 10px; }
+  .cd-soru, .cd-soru-tr, .cd-soru-tr.t2, .cd-soru-tr.t3, .cd-hedef { font-size: 1.35rem; max-width: 100%; }
+  .cd-soru-alt { font-size: 1.25rem; }
+}
+.cd-sunum-orta { justify-content: safe center; }
+/* Küçük ekranda takım adı sıfır genişliğe iniyor, satır boyuna uzuyordu */
+@media (max-width: 720px), (max-height: 520px) {
+  .cd-sunum .cd-puan-satir, .cd-sunum.cevap-acik .cd-puan-satir { gap: 6px; padding: 6px 8px; }
+  .cd-sunum .cd-puan-ad, .cd-sunum.cevap-acik .cd-puan-ad { font-size: .95rem; white-space: nowrap; }
+  .cd-sunum .cd-puan-ad small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cd-sunum.cevap-acik .cd-puan-ad small { display: none; }
+  .cd-sunum .cd-mini, .cd-sunum.cevap-acik .cd-mini { width: 30px; height: 34px; font-size: 1.15rem; }
+  .cd-sunum .cd-puan-deger, .cd-sunum.cevap-acik .cd-puan-deger { font-size: 1.05rem; min-width: 1.7em; }
+  .cd-sunum.cevap-acik .cd-sira { width: 24px; height: 24px; line-height: 24px; font-size: .8rem; }
+  .cd-sunum .cd-im { min-width: 40px; padding: 8px 4px; }
+  .cd-sunum .cd-im i { display: none; }
+}
+.cd-siralama { justify-content: safe center; }
+@media (max-width: 720px) and (orientation: portrait) {
+  /* Pankart küçülünce büyük yazı bezin dışına taşıyordu */
+  .cd-pk-etiket { font-size: .6rem; }
+  .cd-pk-metin, .cd-pk-metin.ar { font-size: 1.35rem; line-height: 1.3; }
+  .cd-pk-metin.uzun, .cd-pk-metin.ar.uzun { font-size: .95rem; }
+  .cd-pk-metin.cok-uzun, .cd-pk-metin.ar.cok-uzun { font-size: .74rem; }
+  .cd-pk-ciftler .cd-pk-cift { font-size: .72rem !important; }
+  .cd-sunum-alt { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .cd-sunum-alt .cd-tus { flex: 1 1 auto; padding: 9px 7px; font-size: .84rem; }
+}
+/* Arapça parçalar sağdan dizilir: soldan dizilince karıştırılmış sıra
+   bazen sağdan okununca doğru cevabı gösteriyordu */
+.cd-parcalar:has(> .ar) { direction: rtl; }

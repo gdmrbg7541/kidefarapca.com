@@ -929,3 +929,74 @@ body.lang-ar .option-button-vs.is-arabic {
 .question-text-vs.is-arabic {
     font-size: calc(var(--font-size-lg) * 1.4);
 }
+
+/* ============ TELEFONDA VE KISA EKRANDA SIĞMA (27.12.2026) ============
+   Yatay telefonda açılış ekranı taşıyordu ve "Başla" düğmesine
+   ulaşılamıyordu (oyun başlamıyordu). İki kişilik oyunda da ikinci
+   oyuncunun şıklarının çoğu ekranın altında kalıyordu. */
+.back-button { display: flex; align-items: center; justify-content: center;
+    width: 46px; height: 46px; padding: 0; box-sizing: border-box; }
+.back-button.hidden { display: none; }
+/* İçerik sığmazsa ortalamak yerine baştan başlayıp kaysın */
+#start-screen { overflow-y: auto; }
+#start-screen .overlay-content { height: auto; min-height: 100%; }
+
+@media (min-width: 769px) and (min-height: 501px) {
+    .player-screen { min-height: 0; }
+    .options-area-vs { grid-auto-rows: minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
+    .option-button-vs { min-height: 0; }
+}
+@media (max-width: 768px) and (orientation: portrait) {
+    #level1-versus-container { height: 100dvh; padding: 62px 8px 6px; box-sizing: border-box; }
+    #versus-player-wrapper { flex: 1 1 auto; min-height: 0; height: auto; }
+    .player-screen { flex: 1 1 0; min-height: 0; height: auto; padding: 6px 4px; box-sizing: border-box; }
+    .question-area-vs { margin: 0; padding: 0 64px 4px 0; }
+    .question-area-vs h3 { display: none; }
+    .options-area-vs { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 8px; flex: 1 1 auto; min-height: 0; }
+    .options-area-vs .option-button-vs:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .option-button-vs, body.lang-ar .option-button-vs.is-arabic {
+        min-height: 0; padding: 4px 6px; line-height: 1.15; font-size: clamp(1rem, 4.8vw, 1.5rem);
+    }
+    body.lang-ar .option-button-vs.is-arabic { font-size: clamp(1.3rem, 6.6vw, 2.1rem); }
+    .question-area-vs .question-text-vs { font-size: clamp(1.05rem, 5vw, 1.6rem); line-height: 1.2; }
+    .question-text-vs.is-arabic { font-size: clamp(1.3rem, 6vw, 2rem) !important; }
+    #vs-feedback-area { margin: 0; font-size: 1rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    :root { --font-size-xl: 1.5rem; --font-size-lg: 1.05rem; --font-size-md: 1rem; }
+    #game-container { width: 98%; }
+    #start-screen .overlay-content { padding: 6px 60px; }
+    #start-screen h1, #start-screen h2 { margin: 0; }
+    #start-screen p { font-size: 1rem !important; margin: 6px 0 2px !important; }
+    #start-screen .start-options-group { flex-direction: row; gap: 12px; margin: 2px 0; }
+    #start-screen .selection-button { width: 220px; padding: 8px 12px; margin: 0; }
+    #start-game-button { margin-top: 10px; padding: 8px 26px; }
+    .back-button { width: 40px; height: 40px; top: 8px; left: 8px; }
+
+    #level1-donut-container { min-height: 0; height: 100dvh; padding: 6px 8px 6px 56px; box-sizing: border-box; }
+    #l1-choices-grid { gap: 8px; flex: 1 1 auto; min-height: 0; padding: 0; }
+    .l1-choice-box, .l1-choice-box.is-arabic { min-height: 0; padding: 2px 8px; font-size: 1.15rem; line-height: 1.2; }
+    .l1-choice-box.is-arabic { font-size: 1.55rem; }
+    .l1-static-root-card-pc { padding: 6px 14px; }
+    .l1-static-root-card-pc .instruction-text, .l1-static-root-card-pc .instruction-text.is-arabic { font-size: 1rem; }
+    .l1-static-root-card-pc .root-text { font-size: 1.9rem; line-height: 1.15; }
+    #l1-feedback-area { margin: 2px 0 0; min-height: 0; font-size: 1rem; line-height: 1.3; }
+    #l1-bottom-area { margin: 0; padding: 0; min-height: 0; }
+    #next-button { padding: 5px 24px; }
+
+    #level1-versus-container { height: 100dvh; padding: 6px 8px 4px 56px; box-sizing: border-box; gap: 4px; }
+    #versus-progress-bar-container { margin: 2px auto 4px; height: 7px; flex: none; }
+    #versus-player-wrapper { flex: 1 1 auto; min-height: 0; height: auto; gap: 10px; }
+    .player-screen { min-height: 0; height: 100%; padding: 4px 8px; box-sizing: border-box; }
+    .question-area-vs { margin: 0; padding: 0 60px 4px 0; }
+    .question-area-vs h3 { display: none; }
+    .question-area-vs .question-text-vs, .question-text-vs.is-arabic { font-size: 1.15rem; line-height: 1.25; }
+    .options-area-vs { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 6px; flex: 1 1 auto; min-height: 0; }
+    .options-area-vs .option-button-vs:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .option-button-vs { min-height: 0; padding: 2px 6px; font-size: 1.05rem; line-height: 1.15; }
+    body.lang-ar .option-button-vs.is-arabic { font-size: 1.45rem; }
+    #vs-feedback-area { margin: 0; font-size: .9rem; min-height: 0; }
+
+    #results-screen .overlay-content { max-height: 96dvh; overflow-y: auto; padding: 10px 24px; box-sizing: border-box; }
+    #results-screen .overlay-content h2, #results-screen .overlay-content h3, #results-screen .overlay-content p { margin: 4px 0 !important; }
+}

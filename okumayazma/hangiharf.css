@@ -380,3 +380,24 @@
         @media (max-width: 560px) {
             .mode-cards { flex-direction: column; }
         }
+
+/* ============ TELEFONDA YERLEŞİM (27.12.2026) ============
+   İlerleme çubuğu geri tuşunun altında kalıyordu; dik telefonda kelime
+   ve şıklar boş alanın ortasında küçücük duruyordu. */
+.word { transition: color .3s; }
+.word.tamam { color: #117A65; }
+@media (max-width: 900px) {
+    body.mode-1p #top-progress-bar {
+        width: calc(100% - 4.5rem); max-width: 620px; min-height: 40px;
+        margin: .25rem .5rem .25rem 3.5rem; align-content: center;
+    }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+    body.mode-1p .word { font-size: clamp(3.5rem, 22vw, 8rem); }
+    body.mode-1p .question-container { gap: 8vh; }
+    body.mode-1p .options { gap: .9rem; max-width: 560px; }
+    body.mode-1p .option { font-size: clamp(2.6rem, 14vw, 5rem); padding: 1.6rem .5rem; }
+    body.mode-2p .word { font-size: clamp(2.8rem, 15vw, 6rem); }
+    body.mode-2p .option { font-size: clamp(2rem, 10vw, 3.6rem); }
+    body.mode-2p .status-bar { font-size: 1.1rem; }
+}

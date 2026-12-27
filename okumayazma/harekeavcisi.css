@@ -576,3 +576,32 @@
                 margin-bottom: 1.5vmin; /* Puan ile arasına yeni boşluk verelim */
             }
         }
+
+/* ============ YERLEŞİM RÖTUŞLARI (27.12.2026) ============
+   Harekeli kelime cevaptan sonra yeşile döner; açılış ve sonuç ekranı
+   çıplak beyaz sayfa yerine kart; telefonda yazılar büyüdü. */
+.screen { background: linear-gradient(180deg, #F7F9FC, #EDF2F8); }
+.word-display { font-family: 'Arakom', 'Harmattan', serif; transition: color .3s; }
+.word-display.harekeli { color: #198754 !important; }
+#start-screen .mode-button {
+    width: min(86vw, 560px); margin: .6rem; box-shadow: 0 6px 0 rgba(0,0,0,.16);
+}
+#two-player-btn { background-color: var(--p2-color); }
+#final-score {
+    background: #fff; border-radius: 24px; box-shadow: 0 14px 40px rgba(44,62,80,.14);
+    padding: clamp(1.4rem, 5vmin, 3rem) clamp(1.4rem, 6vmin, 4rem); max-width: 92vw; box-sizing: border-box;
+    font-size: clamp(1.4rem, 5.5vmin, 2.6rem);
+}
+.sonuc-tuslar { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+#tekrar-button, #restart-button {
+    font-family: inherit; font-size: clamp(1.15rem, 4vmin, 1.8rem); font-weight: bold; cursor: pointer;
+    padding: clamp(.8rem, 2.6vmin, 1.2rem) clamp(1.5rem, 5vmin, 2.5rem); border-radius: 16px; border: 2px solid transparent;
+}
+#tekrar-button { background: var(--correct-color); color: #fff; box-shadow: 0 4px 0 #0f5132; }
+#restart-button { background: #fff; color: #3b4a5a; border-color: #d6dde8; box-shadow: 0 4px 0 #d6dde8; }
+@media (orientation: portrait) {
+    #game-container-1p .option-button { font-size: clamp(1.3rem, 5.6vw, 2rem); }
+    #game-container-1p .word-display { font-size: clamp(4rem, 21vw, 8rem); }
+    .option-button-2p { font-size: clamp(1.15rem, 4.8vw, 1.8rem) !important; }
+    .word-display-2p { font-size: clamp(3rem, 15vw, 6rem) !important; }
+}

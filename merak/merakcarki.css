@@ -556,3 +556,25 @@ html.dusuk-guc .mcs-mini * { animation: none !important; }
 #mcDurum { padding-top: clamp(5px, .9vh, 13px); padding-bottom: clamp(5px, .9vh, 13px);
     font-size: clamp(.9rem, 1.6vh, 1.25rem); }
 .mc-cark-kutu { max-height: min(54vh, 470px); }
+
+/* ---------- KISA EKRAN: YATAY TELEFON (27.12.2026) ----------
+   Çarka yer kalmıyor, yalnız düğmesi görünüyordu; Günün Sözü penceresinin
+   altı da ("Anladım" düğmesi) ekranın dışında kalıyordu. Kısa ekranda
+   sayfa kayar, çark tam boy görünür; pencere kendi içinde kayar. */
+.gs-katman { overflow-y: auto; }
+.gs-kart { margin-bottom: 18px; height: max-content; }
+@media (max-height: 560px) {
+    body { height: auto; min-height: 100dvh; overflow: auto; }
+    .mk-modul:not([hidden]) { flex: 1 0 auto; }
+    .mc-cark-kutu { flex: none; width: min(74vh, 90vw); height: min(74vh, 90vw); max-height: none; }
+}
+
+/* Dik telefonda üç modül kartı alt alta durunca çarka 60 piksel kalıyordu;
+   yan yana ve kısa yazılı olunca çark büyüyor. */
+@media (max-width: 640px) and (orientation: portrait) {
+    nav#mkSerit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    #mkSerit .mk-kart { flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 8px 4px; min-width: 0; }
+    #mkSerit .mk-kart small { display: none; }
+    #mkSerit .mk-kart b { font-size: .92rem; line-height: 1.15; }
+    #mkSerit .mk-kart .mk-y { text-align: center; }
+}

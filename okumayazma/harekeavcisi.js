@@ -85,6 +85,24 @@ function kdDil() {
         let tempAnswerP1 = null; 
         let tempAnswerP2 = null;
 
+        // Sıradaki soruya geçişi bekleyen sayaç; menüye dönülünce iptal edilir
+        let gecisSayaci = null;
+        // Karıştırılmış kelime destesi: hepsi sorulmadan aynı kelime gelmez
+        let deste = [];
+        function kelimeCek() {
+            if (!deste.length) deste = shuffleArray([...gameData]);
+            return deste.pop();
+        }
+        // Cevaptan sonra kelimenin harekeli hâli görünür: oyunun öğrettiği şey bu
+        function kelimeyiYaz(el, soru, harekeli) {
+            el.textContent = harekeli ? soru.arapca_harekeli : soru.arapca_harekesiz;
+            el.classList.toggle('harekeli', !!harekeli);
+            if (!harekeli && window.OyunOrtak) OyunOrtak.gel(el);
+        }
+        function puanYaz(el, puan) {
+            el.innerHTML = (window.OyunOrtak ? OyunOrtak.YILDIZ : '') + ' ' + puan;
+        }
+
         // 4. SES SİSTEMİ
         let audioCtx;
         
@@ -193,7 +211,8 @@ function kdDil() {
             
             let siblings = gameData.filter(word => 
                 word.root === correctAnswer.root && 
-                word.turkce !== correctAnswer.turkce
+                word.turkce !== correctAnswer.turkce &&
+                word.arapca_harekesiz !== correctAnswer.arapca_harekesiz /* aynı yazılan kelime ikinci doğru cevap olur */
             );
             shuffleArray(siblings);
             
@@ -214,6 +233,7 @@ function kdDil() {
 
         // --- EKRAN YÖNETİMİ ---
         function showStartScreen() {
+            clearTimeout(gecisSayaci);
             gameWrapper1P.style.display = 'none';
             gameWrapper2P.style.display = 'none';
             gameOverScreen.style.display = 'none';
@@ -229,7 +249,7 @@ function kdDil() {
             window._haBasZaman = Date.now();   /* GOREV: gercek oynanis suresi */
             
             playerInfo1P.style.display = 'block';
-            playerInfo1P.textContent = '⭐️ 0'; 
+            puanYaz(playerInfo1P, 0);
             progressContainer1P.querySelectorAll('.progress-dot').forEach(dot => {
                 dot.className = 'progress-dot';
             });
@@ -243,13 +263,12 @@ function kdDil() {
         function loadNewQuestion1P() {
             waitingForNext1P = false;
             
-            const randomIndex = Math.floor(Math.random() * gameData.length);
-            const correctAnswer = gameData[randomIndex];
+            const correctAnswer = kelimeCek();
             currentQuestion1P = correctAnswer;
             
             const options = getQuestionOptions(correctAnswer); 
             
-            wordDisplay1P.textContent = correctAnswer.arapca_harekesiz;
+            kelimeyiYaz(wordDisplay1P, correctAnswer, false);
             optionsArea1P.innerHTML = '';
             options.forEach(option => {
                 const button = document.createElement('button');
@@ -274,7 +293,7 @@ function kdDil() {
             if (isCorrect) {
                 pointsEarned = 10;
                 score1P += pointsEarned;
-                playerInfo1P.textContent = `⭐️ ${score1P}`; 
+                puanYaz(playerInfo1P, score1P);
                 
                 showPointAnimation(clickedButton); 
                 setTimeout(() => { showSpeedAnimation(clickedButton); }, 300); 
@@ -293,7 +312,8 @@ function kdDil() {
             }
             
             updateProgress(isCorrect, 0); 
-            setTimeout(nextStep1P, 2000);
+            kelimeyiYaz(wordDisplay1P, currentQuestion1P, true);
+            gecisSayaci = setTimeout(nextStep1P, 2000);
         }
 
         function nextStep1P() {
@@ -312,8 +332,8 @@ function kdDil() {
             scoreP2 = 0;
             currentQuestionNumber = 0;
             
-            scoreDisplayP1.textContent = '⭐️ 0'; 
-            scoreDisplayP2.textContent = '⭐️ 0'; 
+            puanYaz(scoreDisplayP1, 0);
+            puanYaz(scoreDisplayP2, 0);
             
             progressContainerP1.querySelectorAll('.progress-dot').forEach(dot => {
                 dot.className = 'progress-dot progress-dot-2p';
@@ -334,11 +354,10 @@ function kdDil() {
             tempAnswerP1 = null;
             tempAnswerP2 = null;
             
-            const randomIndexP1 = Math.floor(Math.random() * gameData.length);
-            currentQuestionP1 = gameData[randomIndexP1];
+            currentQuestionP1 = kelimeCek();
             const optionsP1 = getQuestionOptions(currentQuestionP1); 
             
-            wordDisplayP1.textContent = currentQuestionP1.arapca_harekesiz;
+            kelimeyiYaz(wordDisplayP1, currentQuestionP1, false);
             optionsAreaP1.innerHTML = '';
             optionsP1.forEach(option => {
                 const button = document.createElement('button');
@@ -348,14 +367,10 @@ function kdDil() {
                 optionsAreaP1.appendChild(button);
             });
             
-            let randomIndexP2 = Math.floor(Math.random() * gameData.length);
-            while (randomIndexP2 === randomIndexP1) {
-                randomIndexP2 = Math.floor(Math.random() * gameData.length);
-            }
-            currentQuestionP2 = gameData[randomIndexP2];
+            currentQuestionP2 = kelimeCek();
             const optionsP2 = getQuestionOptions(currentQuestionP2); 
             
-            wordDisplayP2.textContent = currentQuestionP2.arapca_harekesiz;
+            kelimeyiYaz(wordDisplayP2, currentQuestionP2, false);
             optionsAreaP2.innerHTML = '';
             optionsP2.forEach(option => {
                 const button = document.createElement('button');
@@ -414,8 +429,8 @@ function kdDil() {
             
             scoreP1 += pointsP1;
             scoreP2 += pointsP2;
-            scoreDisplayP1.textContent = `⭐️ ${scoreP1}`; 
-            scoreDisplayP2.textContent = `⭐️ ${scoreP2}`; 
+            puanYaz(scoreDisplayP1, scoreP1);
+            puanYaz(scoreDisplayP2, scoreP2);
 
             // Animasyonlar
             if (pointsP1 > 0) {
@@ -461,7 +476,9 @@ function kdDil() {
             updateProgress(isCorrectP1, 1);
             updateProgress(isCorrectP2, 2);
 
-            setTimeout(nextStep2P, 2500); 
+            kelimeyiYaz(wordDisplayP1, currentQuestionP1, true);
+            kelimeyiYaz(wordDisplayP2, currentQuestionP2, true);
+            gecisSayaci = setTimeout(nextStep2P, 2500);
         }
 
         function nextStep2P() {
@@ -501,17 +518,18 @@ function kdDil() {
                     sureSn: window._haBasZaman ? Math.round((Date.now() - window._haBasZaman) / 1000) : null
                 }); } catch (e) { }
             } else {
+                const { YILDIZ = '', KUPA = '' } = window.OyunOrtak || {};
                 let winnerMessage = '';
                 if (scoreP1 > scoreP2) {
-                    winnerMessage = '🏆 ' + kdMetin('oyn.oyuncu1_kaz', '1. OYUNCU KAZANDI!') + ' 🏆'; 
+                    winnerMessage = KUPA + ' ' + kdMetin('oyn.oyuncu1_kaz', '1. OYUNCU KAZANDI!'); 
                 } else if (scoreP2 > scoreP1) {
-                    winnerMessage = '🏆 ' + kdMetin('oyn.oyuncu2_kaz', '2. OYUNCU KAZANDI!') + ' 🏆'; 
+                    winnerMessage = KUPA + ' ' + kdMetin('oyn.oyuncu2_kaz', '2. OYUNCU KAZANDI!'); 
                 } else {
-                    winnerMessage = '🤝 ' + kdMetin('oyn.berabere', 'BERABERE!') + ' 🤝';
+                    winnerMessage = kdMetin('oyn.berabere', 'BERABERE!');
                 }
                 finalScore.innerHTML = `
-                    <span style="color: #d63384">⭐️ ${kdMetin('oyn.oyuncu1_puan', '1. Oyuncu: {score} Puan').replace('{score}', scoreP1)}</span><br>
-                    <span style="color: #0d6efd">⭐️ ${kdMetin('oyn.oyuncu2_puan', '2. Oyuncu: {score} Puan').replace('{score}', scoreP2)}</span><br><br>
+                    <span style="color: #d63384">${YILDIZ} ${kdMetin('oyn.oyuncu1_puan', '1. Oyuncu: {score} Puan').replace('{score}', scoreP1)}</span><br>
+                    <span style="color: #0d6efd">${YILDIZ} ${kdMetin('oyn.oyuncu2_puan', '2. Oyuncu: {score} Puan').replace('{score}', scoreP2)}</span><br><br>
                     <strong>${winnerMessage}</strong>
                 `;
             }
@@ -560,6 +578,11 @@ function kdDil() {
                 start2PGame();
             };
 
+            document.getElementById('tekrar-button').onclick = () => {
+                playSound('click');
+                gameOverScreen.style.display = 'none';
+                if (gameMode === 1) start1PGame(); else start2PGame();
+            };
             restartButton.onclick = () => {
                 playSound('click');
                 showStartScreen();

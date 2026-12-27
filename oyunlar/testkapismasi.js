@@ -754,8 +754,8 @@ const optionText = lessonDesc; // Sadece "Selamlaşma", "Tanışma" vb. görün�
 
             this.createProgressBar(1);
         },
-        stop() { if (this.state.p1Timeout) clearTimeout(this.state.p1Timeout); this.state.p1Timeout = null; if (this.state.p2Timeout) clearTimeout(this.state.p2Timeout); this.state.p2Timeout = null; },
-        startCountdown() { if(!this.dom.countdownOverlay) return; this.dom.countdownOverlay.style.display = 'flex'; let count = 3; this.dom.countdownOverlay.textContent = count; App.playSound('countdown'); const countdownInterval = setInterval(() => { count--; if (count > 0) { if(this.dom.countdownOverlay) this.dom.countdownOverlay.textContent = count; App.playSound('countdown'); } else { clearInterval(countdownInterval); if(this.dom.countdownOverlay) this.dom.countdownOverlay.style.display = 'none'; this.startGameLoop(); } }, 1000); },
+        stop() { clearInterval(this.geriSayim); if (this.state.p1Timeout) clearTimeout(this.state.p1Timeout); this.state.p1Timeout = null; if (this.state.p2Timeout) clearTimeout(this.state.p2Timeout); this.state.p2Timeout = null; },
+        startCountdown() { if(!this.dom.countdownOverlay) return; this.dom.countdownOverlay.style.display = 'flex'; let count = 3; this.dom.countdownOverlay.textContent = count; App.playSound('countdown'); const countdownInterval = this.geriSayim = setInterval(() => { count--; if (count > 0) { if(this.dom.countdownOverlay) this.dom.countdownOverlay.textContent = count; App.playSound('countdown'); } else { clearInterval(countdownInterval); if(this.dom.countdownOverlay) this.dom.countdownOverlay.style.display = 'none'; this.startGameLoop(); } }, 1000); },
         startGameLoop() {
              if(this.dom.p1.content) this.dom.p1.content.classList.remove('hidden');
              this.showQuestion(1);
@@ -784,6 +784,7 @@ const optionText = lessonDesc; // Sadece "Selamlaşma", "Tanışma" vb. görün�
             }
 
             const word = playerState.q[playerState.i];
+            if (window.OyunOrtak) OyunOrtak.gel(playerDom.question);
             if(playerDom.options) playerDom.options.classList.remove('answered');
 
             const scoreIcon = `<svg viewBox="0 0 24 24"><path d="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" /></svg>`;
@@ -832,7 +833,7 @@ if (word && word.tip === 'alfabe') {
     if (playerNum === 1) this.state.p1StartTime = Date.now(); else this.state.p2StartTime = Date.now();
     return;
 }
-playerDom.question.classList.remove('tka');
+playerDom.question.classList.remove('tka', 'tka-cumle');
 if (playerDom.options) playerDom.options.classList.remove('tka');
 playerDom.question.textContent = word.arabic;
 

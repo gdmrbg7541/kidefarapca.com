@@ -179,15 +179,15 @@ const topics = {
             { tr: "Okula gidiyorum", ar: "أَذْهَبُ إِلى المَدْرَسَة" },
             { tr: "Öğle namazı kılıyorum", ar: "أُصَلّي صَلاة الظُّهْر" },
             { tr: "Ailemle öğle yemeği yiyorum", ar: "أَتَغَدّى مَع أُسْرَتي" },
-            { tr: "Derslerimi okuyorum", ar: "أَقْرَأُ دروسي" },
+            { tr: "Derslerimi okuyorum", ar: "أَقْرَأُ دُروسي" },
             { tr: "Ödev yazıyorum", ar: "أَكْتُبُ واجِباتي" },
             { tr: "Bahçede oynuyorum", ar: "أَلْعَبُ في السّاحَة" },
             { tr: "Anneme yardım ediyorum", ar: "أُساعِدُ أُمّي" },
-            { tr: "Dedemi ziyaret ediyorum", ar: "أَزورُ جَدِي" },
+            { tr: "Dedemi ziyaret ediyorum", ar: "أَزورُ جَدّي" },
             { tr: "Camiye gidiyorum", ar: "أَذْهَبُ إِلى المَسْجِد" },
             { tr: "Yatağımı düzeltiyorum", ar: "أُرَتِّبُ سَريري" },
             { tr: "Odamı temizliyorum", ar: "أُنَظِّفُ غُرْفَتي" },
-            { tr: "Derslerimi tekrar ediyorum", ar: "أُراجِعُ دروسي" },
+            { tr: "Derslerimi tekrar ediyorum", ar: "أُراجِعُ دُروسي" },
             { tr: "Geç yatıyorum", ar: "أَنامُ مُتَأَخِّرًا" }
         ]
     },
@@ -331,6 +331,8 @@ const topics = {
 const cardColors = ["#F6DCE4", "#E7DCF4", "#DCEFE4", "#F7E7D4",
                     "#DCE8F5", "#F3E0DA", "#E8EAF2", "#EFE6D8"];
 let mode = 'study', isAr = true, scores = [0, 0], currentPlayer = 1, activeFlipped = [];
+let hamle = 0;            // Açılan çift sayısı (bitiş penceresinde yazılır)
+let kontrolSayaci = null; // İki kart açıkken bekleyen sayaç; ekran değişince iptal edilir
 let currentWords = []; // Seçilen konunun kelimeleri
 
 // --- SİSTEM BAŞLATICI ---
@@ -373,6 +375,8 @@ function showMenu() {
     if (typeof playSound === 'function') playSound('snd-click');
     document.getElementById('menu-screen').style.display = 'flex';
     document.getElementById('game-screen').style.display = 'none';
+    clearTimeout(kontrolSayaci);
+    document.getElementById('bitti-pencere').hidden = true;
     currentWords = []; // Seçimi temizle[cite: 3]
 }
 
@@ -424,15 +428,21 @@ function init() {
     const pairCount = pairCountInput ? parseInt(pairCountInput.value) : 9;
     const isMobile = window.innerWidth <= 768;
     
+    /* Kart sayısı değişince de oyun baştan başlar */
+    clearTimeout(kontrolSayaci);
+    activeFlipped = []; scores = [0, 0]; currentPlayer = 1; hamle = 0;
+    document.getElementById('bitti-pencere').hidden = true;
+
     grid.innerHTML = '';
     const isStudy = mode === 'study';
+    document.getElementById('game-screen').classList.toggle('hafiza-kipi', !isStudy);
     const isMem2 = mode === 'mem2';
 
     if (p1Box) p1Box.style.display = isMem2 ? 'flex' : 'none';
     if (p2Box) p2Box.style.display = isMem2 ? 'flex' : 'none';
     grid.className = `grid ${isStudy ? '' : 'memory-mode'}`;
 
-    let selectedWords = isStudy ? currentWords : currentWords.slice(0, pairCount);
+    let selectedWords = isStudy ? currentWords : karistir([...currentWords]).slice(0, pairCount);
     let displayList = [];
 
     if (isStudy) {
@@ -445,9 +455,9 @@ function init() {
             displayList.push({ text: w.ar, pairId: w.ar, lang: 'ar' });
             displayList.push({ text: w.tr, pairId: w.ar, lang: 'tr' });
         });
-        displayList.sort(() => Math.random() - 0.5);
+        karistir(displayList);
         
-        let colCount = isMobile ? 3 : (displayList.length <= 12 ? 4 : 6);
+        let colCount = isMobile ? 3 : (displayList.length <= 12 && window.innerHeight > 500 ? 4 : 6);
         let rowCount = Math.ceil(displayList.length / colCount);
         grid.style.height = "100%"; 
         grid.style.gridTemplateColumns = `repeat(${colCount}, 1fr)`;
@@ -486,6 +496,14 @@ function init() {
 }
 
 // --- OYUN MANTIĞI VE YARDIMCI FONKSİYONLAR ---
+function karistir(dizi) {
+    for (let i = dizi.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [dizi[i], dizi[j]] = [dizi[j], dizi[i]];
+    }
+    return dizi;
+}
+
 function handleFlip(card) {
     if (card.classList.contains('matched') || (mode !== 'study' && activeFlipped.length >= 2)) return;
 
@@ -517,8 +535,9 @@ function handleFlip(card) {
 function checkMatch() {
     const [a, b] = activeFlipped;
     const isMatch = a.dataset.id === b.dataset.id;
+    hamle++;
 
-    setTimeout(() => {
+    kontrolSayaci = setTimeout(() => {
         if (isMatch) {
             playSound('snd-match');
             a.classList.add('matched');
@@ -532,7 +551,26 @@ function checkMatch() {
         }
         activeFlipped = [];
         updateUI();
+        if (!document.querySelector('#grid .card:not(.matched)')) kontrolSayaci = setTimeout(bitisGoster, 600);
     }, 800);
+}
+
+// Bütün çiftler bulununca boş sayfa yerine sonuç ve "Tekrar Oyna"
+function bitisGoster() {
+    const baslik = document.getElementById('bitti-baslik'), yazi = document.getElementById('bitti-yazi');
+    const cift = document.querySelectorAll('#grid .card').length / 2;
+    document.getElementById('bitti-simge').innerHTML = window.OyunOrtak ? OyunOrtak.KUPA : '';
+    if (mode === 'mem2') {
+        if (scores[0] > scores[1]) kdYaz(baslik, 'oyn.oyuncu1_kaz', '1. OYUNCU KAZANDI!');
+        else if (scores[1] > scores[0]) kdYaz(baslik, 'oyn.oyuncu2_kaz', '2. OYUNCU KAZANDI!');
+        else kdYaz(baslik, 'oyn.berabere', 'BERABERE!');
+        kdSerbest(yazi).textContent = scores[0] + ' – ' + scores[1];
+    } else {
+        kdYaz(baslik, 'oyn.tebrikler', 'Tebrikler!');
+        kdYaz(yazi, 'hk.bitti_hamle', '{cift} çifti {hamle} hamlede buldun.', { cift: cift, hamle: hamle });
+    }
+    if (window.OyunOrtak) OyunOrtak.nota('bitti');
+    document.getElementById('bitti-pencere').hidden = false;
 }
 
 function updateUI() {
@@ -544,13 +582,11 @@ function updateUI() {
     document.getElementById('p2-box').classList.toggle('active-p', currentPlayer === 2);
 }
 
+/* Sesler dış siteden iniyordu (geç geliyor, bazen hiç çalmıyordu, yanlış
+   eşleşmenin sesi de yoktu); artık tarayıcının kendisi üretiyor. */
 function playSound(id) {
-    const s = document.getElementById(id);
-    if (!s) return;
-    s.pause();
-    s.currentTime = 0;
-    s.volume = 0.15;
-    s.play().catch(() => {});
+    if (!window.OyunOrtak) return;
+    OyunOrtak.nota({ 'snd-match': 'dogru', 'snd-wrong': 'yanlis' }[id] || 'cevir');
 }
 
 function toggleLang() {

@@ -444,7 +444,11 @@ function kdDil() {
            kaydırmadan HEMEN ÖNCE yeniden ölçülüyor: yazı tipi sonradan
            yüklenince ya da giriş notu kalkınca yüksekliği değişiyor. */
         ustOlc();
-        try { k.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { }
+        /* Gövde açılışta kaydırmasız; izleyici sınıfı ancak bu iş bitince
+           koyduğu için kaydırma boşa gidiyor, kart ekranın altında kalıyordu.
+           Sınıf burada hemen konur, kaydırma sonraki karede yapılır. */
+        document.body.classList.add('mc-kart-acik');
+        requestAnimationFrame(function () { try { k.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { } });
     }
 
     MC.cevapAc = function () {

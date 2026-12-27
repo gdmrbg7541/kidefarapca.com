@@ -142,6 +142,7 @@ function kdDil() {
         });
 
         // --- Fonksiyonlar ---
+        let gecisSayaci = null; // "Sonraki Soru" düğmesini bekleyen sayaç; menüye dönülünce iptal edilir
         function checkSelections() { startGameButton.disabled = !(timeLimit > 0 && gameMode > 0); }
         function selectDifficulty(event) { initAudio(); playClickSound(); timeLimit = parseInt(event.target.dataset.time); if (selectedDifficultyButton) { selectedDifficultyButton.classList.remove('button-selected'); } selectedDifficultyButton = event.target; selectedDifficultyButton.classList.add('button-selected'); checkSelections(); }
         function selectPlayerMode(event) { initAudio(); playClickSound(); gameMode = parseInt(event.target.dataset.mode); if (selectedPlayerModeButton) { selectedPlayerModeButton.classList.remove('button-selected'); } selectedPlayerModeButton = event.target; selectedPlayerModeButton.classList.add('button-selected'); checkSelections(); }
@@ -152,6 +153,7 @@ function kdDil() {
             selectionScreenEl.classList.add('hidden'); 
             homeButton.classList.add('hidden'); 
             gameArea.classList.remove('hidden'); 
+            window.scrollTo(0, 0); // telefonda menü kaydırılmışsa oyun yarısından başlıyordu
             backButton.classList.remove('hidden'); 
             if (gameMode === 1) { document.body.classList.remove('mode-2p'); document.body.classList.add('mode-1p'); player2AreaEl.classList.add('hidden'); } else { document.body.classList.remove('mode-1p'); document.body.classList.add('mode-2p'); player2AreaEl.classList.remove('hidden'); } 
             loadNextWord(); 
@@ -159,6 +161,7 @@ function kdDil() {
         
         // GÜNCELLENDİ (HATA DÜZELTMESİ): Solukluk sıfırlama eklendi
         function goToDifficultySelection() { 
+            clearTimeout(gecisSayaci);
             playClickSound(); 
             gameArea.classList.add('hidden'); 
             selectionScreenEl.classList.remove('hidden'); 
@@ -192,6 +195,7 @@ function kdDil() {
             currentWordP1 = shuffledWords.pop(); 
             arabicWordElP1.innerHTML = colorizeSarf(currentWordP1.html); 
             turkishMeaningElP1.textContent = currentWordP1.turkish; 
+            if (window.OyunOrtak) { OyunOrtak.gel(arabicWordElP1); if (gameMode === 2) OyunOrtak.gel(arabicWordElP2); }
             if (gameMode === 2) { currentWordP2 = shuffledWords.pop(); while(currentWordP1.html === currentWordP2.html && shuffledWords.length > 0) { shuffledWords.unshift(currentWordP2); currentWordP2 = shuffledWords.pop(); } if (currentWordP1.html === currentWordP2.html) { alert(kdMetin('ix.ayni_kelime', "Listede kalan son iki kelime aynı.")); goToDifficultySelection(); return; } arabicWordElP2.innerHTML = colorizeSarf(currentWordP2.html); turkishMeaningElP2.textContent = currentWordP2.turkish; player2AreaEl.classList.remove('hidden'); } else { player2AreaEl.classList.add('hidden'); } 
             optionsContainerP1.innerHTML = ''; 
             if (optionsContainerP2) optionsContainerP2.innerHTML = ''; 
@@ -373,7 +377,8 @@ function kdDil() {
         function proceedToNextQuestion() { 
             currentQuestionIndex++; 
             
-            setTimeout(() => { 
+            clearTimeout(gecisSayaci);
+            gecisSayaci = setTimeout(() => { 
                 if (currentQuestionIndex < 4) { 
                     showProceedScreen('question');
                 } else { 
