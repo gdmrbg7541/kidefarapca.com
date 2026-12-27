@@ -478,7 +478,8 @@ app.whenReady().then(() => {
   if (!TAHTA) setTimeout(() => Simge.kisayollar(), 8000);              // güncelleme kısayolu yenilemiş olabilir
   arkaPlan(); siteYenile(); kendiniGuncelle();
   setInterval(siteYenile, A.SITE_YOKLAMA);
-  setInterval(() => { u.saatIsle(); siteYedekle(); oturumDustu(); gizliceKur(); }, 15 * 60e3);
+  setInterval(() => { u.saatIsle(); siteYedekle(); oturumDustu(); }, 15 * 60e3);
+  setInterval(gizliceKur, 60e3);                            // pencere kapandığında içerik iniyorduysa bitince kurulur
   setInterval(indirmeYay, 700);
   setInterval(() => { if (u.kilit.bostaMi()) u.kilit.kilitle(); }, 15e3);
   setInterval(() => { if (BrowserWindow.getAllWindows().some((w) => w.isVisible())) u.kilitYokla().then(oturumDustu).catch((e) => console.warn('Kilit:', e.message)); }, A.KILIT_YOKLAMA);
