@@ -8,6 +8,7 @@ const path = require('path');
 const { Uygulama } = require('./uygulama');
 const { DenemeHesap } = require('./deneme');
 const { sayacli } = require('./sayacli');
+const { surumIndir } = require('./surumindir');
 const { Kitaplik } = require('./kitaplik');
 const { kitapSun } = require('./kitapsun');
 const { SiteOnbellek, yedekle } = require('./siteonbellek');
@@ -404,7 +405,11 @@ function surumBas(sessiz) {
   if (!surumHal || surumHal.durum === 'iniyor') return;
   if (surumHal.durum === 'hazir') { yenidenAc(); return; }
   surumHal = { ...surumHal, durum: 'iniyor', p: 0, sessiz: sessiz === true }; indirmeYay();
-  guncelleyici.downloadUpdate().catch((e) => { console.warn('Uygulama güncellemesi:', e.message); surumHal = { ...surumHal, durum: 'hata' }; indirmeYay(); });
+  surumIndir(guncelleyici).catch((e) => {
+    console.warn('Uygulama güncellemesi:', e.message);
+    surumHal = { ...surumHal, durum: 'hata' }; indirmeYay();
+    setTimeout(kendiniGuncelle, 10 * 60e3);
+  });
 }
 /* Yeni sürüm indiyse ve kimse kullanmıyorsa kur; uygulama arka planda geri gelir */
 const SESSIZ = () => path.join(app.getPath('userData'), 'sessiz-ac');
@@ -420,9 +425,10 @@ function kendiniGuncelle() {
     guncelleyici = autoUpdater;
     autoUpdater.autoDownload = false;
     autoUpdater.on('update-available', async (b) => {
-      if (surumHal && surumHal.surum === b.version && ['iniyor', 'hazir'].includes(surumHal.durum)) return;
-      const dosya = b.files.find((f) => f.url.endsWith(process.platform === 'win32' ? '.exe' : '.AppImage'));
+      if (surumHal && surumHal.surum === b.version && surumHal.durum === 'hazir') return;
+      const iniyor = surumHal && surumHal.durum === 'iniyor' ? surumHal : null, dosya = b.files.find((f) => f.url.endsWith(process.platform === 'win32' ? '.exe' : '.AppImage'));
       surumHal = { durum: 'var', surum: b.version, boyut: (dosya && dosya.size) || 0, notlar: String(b.releaseNotes || '').replace(/<[^>]*>/g, '').split('\n').map((x) => x.replace(/^[-*\s]+/, '').trim()).filter(Boolean), sessiz: true };
+      if (iniyor) { surumHal = { ...surumHal, durum: 'iniyor', p: 0, sessiz: iniyor.sessiz }; return; }       // indirmeden önceki tazeleme (surumindir.js)
       if (surumHal.boyut <= A.SORMA_SINIRI || !await sayacli()) surumBas(true); else { surumHal.sessiz = false; indirmeYay(); }
     });
     autoUpdater.on('download-progress', (b) => { surumHal = { ...surumHal, durum: 'iniyor', p: Math.floor(b.percent) }; });
