@@ -42,7 +42,7 @@
   }
   function yetkili() { return !!kullanici() && !onaysiz(); }
   function prm(ad) { try { return new URLSearchParams(location.search).get(ad); } catch (e) { return null; } }
-  function sinifSekmesi() { return !!(prm('sinif') && prm('sube')); }
+  function sinifSekmesi() { return !!((prm('sinif') && prm('sube')) || prm('materyal')); }
   function okulSekmesi() { return prm('okul') === '1'; }
   function gorunum() { try { return (typeof appState !== 'undefined' && appState) ? appState.currentView : ''; } catch (e) { return ''; } }
 

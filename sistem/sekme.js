@@ -168,6 +168,13 @@
   var SABIT_ILK = 3;                                  /* hiç seçim yapmamış öğretmende: Sınıflarım, Vezinler Tablosu, Muhadese (Geylani, 23.12.2026) */
   var SIM_SINIF = '<path fill="#8A5232" stroke="#5C3418" stroke-width="1.4" d="M6 21.3V4a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 4v17.3z"/><path fill="#FFF6E3" stroke="none" d="M8.6 5.2h6.8v5H8.6z"/><path stroke="#5C3418" stroke-width="1.6" d="M4 21.3h16"/><circle cx="15.2" cy="14" r="1.2" fill="#FFC107" stroke="none"/>';      /* tek bir sınıfın sekmesi: okulun kapısı */
   var SIM_KAZANIM = '<path fill="#16A085" stroke="#0E7C66" stroke-width="1.3" d="M5 3h12.5A1.5 1.5 0 0 1 19 4.5v15a1.5 1.5 0 0 1-1.5 1.5H5z"/><path fill="#fff" stroke="none" d="M8 5.4h8.6v13.2H8z"/><path stroke="#0E7C66" stroke-width="1.5" d="M9.6 9.2l1 1 1.7-2M9.6 14.6l1 1 1.7-2M14 9.4h1.4M14 14.8h1.4"/>';      /* sınıfın kazanım defteri */
+  /* SEVİYENİN MATERYALLERİ (27.12.2026): index.html?materyal=6&kurum=… (sistem/sinifbag.js › MATERYAL). Sınıf seçilmediği için hiçbir
+     sınıfa bağlı değildir ama okulun yanında, sınıflarla birlikte durur. Rengi okuldaki rakamının rengi. */
+  function materyalNo(u) { var m = /\/index\.html\?(?:.*&)?materyal=(\d+)/.exec(u || ''); return m ? +m[1] : 0; }
+  function simMateryal(n) {
+    var r = { 5: '#16A085', 6: '#D9820B', 7: '#2563EB', 8: '#7C3AED', 9: '#E03E3F', 10: '#0E7F6D' }[n] || '#2C3E50';
+    return '<path fill="' + r + '" stroke="none" d="M1.5 5.5a2 2 0 0 1 2-2h5.2l2.2 2.4h9.6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2z"/><text x="12" y="18" text-anchor="middle" font-size="' + (n > 9 ? 11 : 12.5) + '" font-weight="800" fill="#fff" stroke="none" font-family="system-ui,sans-serif">' + n + '</text>';
+  }
   var SIM_SAYFA = '<path d="M6 3h8l5 5v13H6ZM14 3v5h5"/>';
   /* ALFABE UYGULAMALARI (Geylani, 27.12.2026: "Alfabe html deki sol menüdeki her uygulama indexte sekme olarak açılsın, hepsine özel svg
      ayarla sekmelerde aynı svg ler olmasın"): alfabe.html?uyg=<ad>; adsızı Alfabe (eski adı Harf Tanıtımı). [ad, dil anahtarı, simge]. «dene-<ad>» o
@@ -204,6 +211,7 @@
     if (/sunum/.test(p)) return svg(yerBul('sunum html/sunumlar.html')[3]);
     if ((b = alfBul(u))) return svg(b.ic);
     if (kazanimMi({ u: u })) return svg(SIM_KAZANIM);
+    if (materyalNo(u)) return svg(simMateryal(materyalNo(u)));
     if (/\/index\.html\?(?:.*&)?sinif=[^&]*&sube=/.test(u)) return svg(SIM_SINIF);
     YER.forEach(function (y2) { if (!b && y2[0].indexOf('yenisekme') && siteAdresi(kok(y2[0])).split('?')[0] === p) b = y2; });
     return b ? svg(b[3]) : /yenisekme/.test(p) ? SIM.arti : svg(SIM_SAYFA);
@@ -252,7 +260,7 @@
     Object.keys(s).forEach(function (x) { for (var i = 0; i < l.length; i++) if (l[i].id === s[x]) { s[x] = i + 1; return; } });
     return { l: l, s: s };
   }
-  function kurumId(u) { var m = /\?okul=1&kurum=([^&#]*)$/.exec(u || ''); try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; } }
+  function kurumId(u) { var m = /\?(?:okul=1|materyal=\d+)&kurum=([^&#]*)$/.exec(u || ''); try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; } }
   function kurumYolu(k, i) { return siteAdresi(kok(YER[0][0] + (i ? '&kurum=' + encodeURIComponent(k.id) : ''))); }
   function kurumBul(K, u) { var id = kurumId(u), n = id ? 0 : 1; if (id) K.l.forEach(function (k, i) { if (k.id === id) n = i + 1; }); return K.l.length ? n : 0; }
   /* sekmelerin kurumu (yalnız listeyi yöneten cihazda) */
@@ -261,6 +269,7 @@
     if (K) l.forEach(function (t, i) {
       var a = i ? aile(t) : '';
       if (a === 'okul') { t.krn = kurumBul(K, t.p || t.u); if (K.l[t.krn - 1]) t.ad = K.l[t.krn - 1].ad; else if (!t.krn) t.ad = yerAd(YER[0]); }
+      else if (materyalNo(t.u)) t.krn = kurumBul(K, t.u);
       else if (a === 'sinif') { var s = sinifAl(t).split('|')[0]; t.krn = K.l.length ? K.s[s] || t.krn || 0 : 0; }
     });
     return l;
@@ -278,7 +287,7 @@
   function kurumSuz(kap, id, no) {
     if (!id) return '';
     var b = kap + ' .okul-bina', g = kap + ' .okul-gorsel', x = '"' + String(id).replace(/["\\\n<]/g, '\\$&') + '"';
-    return g + '[data-kurum]:not([data-kurum=' + x + ']){display:none!important}' + (no > 1 ? b + '[data-kurum=' + x + '] .okul-cati path:first-child{fill:' + kurumRenk(no) + '}' + b + '[data-kurum=' + x + '] .okul-sacak{background:' + kurumRenk(no) + '!important;filter:brightness(.8)}' : '');
+    return g + '[data-kurum]:not([data-kurum=' + x + ']){display:none!important}' + kap + ' .okul-yer[data-kurum]:not([data-kurum=' + x + ']){display:none!important}' + (no > 1 ? b + '[data-kurum=' + x + '] .okul-cati path:first-child{fill:' + kurumRenk(no) + '}' + b + '[data-kurum=' + x + '] .okul-sacak{background:' + kurumRenk(no) + '!important;filter:brightness(.8)}' : '');
   }
   /* OKUL AİLESİ (Geylani, 23.12.2026: "sınıflarımdan açılan bi sınıf sınıflarım sekmesinin sağında olsun … okul sekmesi ile
      açılan her sınıf bir bütünlük içinde olmalı ayrılmamalı"): sınıf sekmeleri hep okul sekmesinin hemen sağında durur ve onunla
@@ -286,6 +295,7 @@
   function aile(t) {
     if (yerBul(t.p || t.u) === YER[0]) return 'okul';
     if (/\/index\.html\?(?=.*\bsinif=)(?=.*\bsube=)/.test(t.u)) { t.snf = 1; if (t.ad) t.snfAd = t.ad; }
+    if (materyalNo(t.u)) return 'sinif';
     return t.snf ? 'sinif' : '';
   }
   /* DEFTER SINIFININ DEVAMI (Geylani, 24.12.2026: "defter de o guruba dahil olsun … sınıf okul sekmesinin devamı, defter de ilgili
@@ -337,6 +347,7 @@
   /* sekmenin adı: «8-A · Arapça 8», «Defter · 8-A»; baslik boşsa sayfa daha açılmamıştır */
   function sayfaAd(t, baslik) {
     var k = kitapBag(t), n = k && sinifAdi(k), ad = sabitAd({ u: t.u }) || adKisalt(baslik);
+    if (!ad && materyalNo(t.u)) return materyalNo(t.u) + '. Sınıf Materyalleri';
     if (kazanimMi(t)) { n = sinifAdi(sinifAl(t)); return kd('ks.kazanim', 'Kazanım') + (n ? ' · ' + n : ''); }
     if (k) {
       ad = ad.split(' — ')[0];
@@ -952,7 +963,7 @@
       var cok = l.filter(function (t, i) { return i && (!t.sabit || t.acik); }).length > YAZILI_EN;
       /* yan yana iki sekme aynı kurumun ailesinden mi */
       var no = l.map(function (t, i) { return A[i] ? A[i] === 'alfabe' ? 'alf' : (A[i] === 'defter' ? SAH[i].krn : t.krn) || 0 : -1; });
-      var SN = l.map(function (t, i) { return A[i] === 'sinif' && !kazanimMi(t) ? sinifAdi(sinifAl(t)) || t.snfAd || t.ad || '' : ''; });
+      var SN = l.map(function (t, i) { return A[i] === 'sinif' && !kazanimMi(t) && !materyalNo(t.u) ? sinifAdi(sinifAl(t)) || t.snfAd || t.ad || '' : ''; });
       function bitisik(i, j) { return !!A[i] && !!A[j] && no[i] === no[j]; }
       [].forEach.call(L.children, function (d) { eski[d.getAttribute('data-id')] = d; });
       l.forEach(function (t, i) {                     /* düğümler korunur: sabit sekmenin büyüyüp küçülmesi canlanır */
@@ -1518,7 +1529,7 @@
      doğrudan açılan sınıf ya da okul adresi (yer imi, eski tarayıcı sekmesi) ana sayfanın içinde sekme olur: DERIN. */
   var AY = yerelAl('kidefSekmeAyar') || {}, DERIN = '';
   delete AY.kapali;
-  if (/[?&]okul=1(&|$)/.test(location.search) || (/[?&]sinif=[^&]/.test(location.search) && /[?&]sube=[^&]/.test(location.search))) {
+  if (/[?&]okul=1(&|$)/.test(location.search) || (/[?&]sinif=[^&]/.test(location.search) && /[?&]sube=[^&]/.test(location.search)) || /[?&]materyal=\d/.test(location.search)) {
     DERIN = siteAdresi(location.href);
     try { history.replaceState(history.state, '', location.pathname); } catch (e) { DERIN = ''; }
   }
@@ -1663,7 +1674,7 @@
     var f = t.f, v, k;
     if (!f || t.g) return;
     v = window.KidefSekmeCekirdek.yazi.v();
-    k = (/\/kitap\/|\/yenisekme\.html/.test(t.u) || defterMi(t.u) ? 100 : /\/index\.html\?(?=.*\bsinif=)/.test(t.u) || t === YEDEK ? v.sinif : v.sayfa) / 100;
+    k = (/\/kitap\/|\/yenisekme\.html/.test(t.u) || defterMi(t.u) ? 100 : /\/index\.html\?(?=.*\b(sinif|materyal)=)/.test(t.u) || t === YEDEK ? v.sinif : v.sayfa) / 100;
     if (f._yz === k) return;
     f._yz = k;
     f.style.transformOrigin = k === 1 ? '' : '0 0';
@@ -1895,9 +1906,9 @@
   }
   /* u bir sınıfsa ve hazır sayfa işe yarıyorsa: o sayfa, sınıfı seçilmiş olarak → sekme; değilse null */
   function yedekAl(u) {
-    var m = /\/index\.html\?sinif=([^&#]+)&sube=([^&#]+?)(&bolum=kazanim)?$/.exec(u), t = YEDEK, w, oldu = false;
-    if (!m || !t) return null;
-    try { w = t.f.contentWindow; oldu = w.KidefSinifBag.gec(decodeURIComponent(m[1]), decodeURIComponent(m[2]), m[3] ? 'kazanim' : ''); } catch (e) { }
+    var m = /\/index\.html\?sinif=([^&#]+)&sube=([^&#]+?)(&bolum=kazanim)?$/.exec(u), n = materyalNo(u), t = YEDEK, w, oldu = false;
+    if (!(m || n) || !t) return null;
+    try { w = t.f.contentWindow; oldu = n ? w.KidefSinifBag.gecMateryal(n, new URL(u, KOK).searchParams.get('kurum') || '') : w.KidefSinifBag.gec(decodeURIComponent(m[1]), decodeURIComponent(m[2]), m[3] ? 'kazanim' : ''); } catch (e) { }
     if (!oldu) { yedekSil(); return null; }                                       /* daha betikleri gelmedi: olağan yoldan açılır */
     YEDEK = null;
     t.f.removeAttribute('aria-hidden'); t.f.removeAttribute('tabindex');
@@ -2094,7 +2105,7 @@
     try {
       if (!t.f || t.f.contentWindow !== w) return;
       G.bak(t.id, w);
-      if (/\/defter\.html$/.test(w.location.pathname)) t.u = w.location.pathname + w.location.search;      /* defter kendi içinde başka sınıfa geçti */
+      if (/\/defter\.html$/.test(w.location.pathname) || (materyalNo(t.u) && /[?&]sube=/.test(w.location.search))) t.u = w.location.pathname + w.location.search;      /* defter kendi içinde başka sınıfa geçti */
       var ad = sayfaAd(t, w.document.title) || t.ad || t.u.replace(/^.*\/|\.html.*$/g, '');
       if (ad !== t.ad) { t.ad = ad; t.f.title = ad; }
       ciz();
@@ -2129,7 +2140,7 @@
   function baskaSayfa(u) {
     var a = siteAdresi(u), y = a.replace(/[?#].*$/, '');
     if (!/(\.html?|\/)$/i.test(y) || /\/indeks\.html$/i.test(y)) return '';
-    if (/\/(index\.html)?$/i.test(y) && anaKlasor(y)) return /[?&](sinif=[^&]+&sube=[^&]|okul=1)/.test(a) ? a : '';
+    if (/\/(index\.html)?$/i.test(y) && anaKlasor(y)) return /[?&](sinif=[^&]+&sube=[^&]|materyal=\d|okul=1)/.test(a) ? a : '';
     return a;
   }
   window.addEventListener('click', function (e) { bagTik(e, window, null); });

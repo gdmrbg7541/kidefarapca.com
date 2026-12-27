@@ -83,6 +83,9 @@
     function aktif() {
         try {
             var a = (typeof window.llAktifSinif === 'function') ? window.llAktifSinif() : null;
+            /* sınıf seçilmeden açılan seviye (27.12.2026, sistem/sinifbag.js › MATERYAL) */
+            var m = window.KidefSinifBag && KidefSinifBag.materyalModu();
+            if (m) return { lId: '', cId: '', seviyeAd: m.no + '. Sınıf', sinifAd: '', no: m.no };
             if (!a || !a.lId) return null;
             var d = (typeof data !== 'undefined' && data) ? data : null;
             var lvl = d && d.levels ? d.levels[a.lId] : null;
@@ -318,10 +321,10 @@
            sistem/kitaplik.css (kd-kitaplik); okul penceresindeki rafla aynı. */
         panel.innerHTML = '<div id="' + KAP_ID + '" class="kd-kitaplik">' +
             '<div class="smt-bas">' +
-            '<b>' + kac(a.sinifAd || a.seviyeAd) + ' · ' + a.no + '. Sınıf Kitaplığı</b>' +
+            '<b>' + (a.lId ? kac(a.sinifAd || a.seviyeAd) + ' · ' : '') + a.no + '. Sınıf Kitaplığı</b>' +
             '<small>Ders kitabı, belgeler ve etkinlik kartları — ' + a.no + '. sınıfın hazır kitaplığı. ' +
             'Siteye yeni bir ' + a.no + '. sınıf belgesi eklendiğinde burada da kendiliğinden görünür; ' +
-            '«Nerde kalmıştık?» bu sınıf için tutulur.</small>' +
+            (a.lId ? '«Nerde kalmıştık?» bu sınıf için tutulur.' : '«Nerde kalmıştık?» için yukarıdan sınıfını seç.') + '</small>' +
             '</div>' +
             '<div class="ihsec-item ihsec-bassiz"><div class="ihsec-panel"><div class="ihsec-panel-in">' +
             '<div class="ihdoc-acc" data-sinif="' + a.no + '"></div>' +

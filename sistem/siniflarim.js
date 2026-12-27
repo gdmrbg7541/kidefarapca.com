@@ -1314,7 +1314,7 @@
             var q = location.search || '';
             /* 26.10.2026: «?ihsinif=6» (kelimeler.html'den dönüş) «sinif=» sayılmasın —
                okul anasayfada kalsın ki o sınıfın kitaplığı açılsın (sistem/okulkitaplik.js) */
-            return /[?&]okul=1/.test(q) || /[?&]sinif=/.test(q);
+            return /[?&]okul=1/.test(q) || /[?&](sinif|materyal)=/.test(q);
         } catch (e) { return false; }
     }
 

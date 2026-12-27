@@ -898,6 +898,7 @@ function llSonSinifOku() {
 function llSonSinifAc() {
     try {
         if (typeof curCId !== 'undefined' && curCId) return false;
+        if (window.KidefSinifBag && KidefSinifBag.materyalModu()) return false;      /* sınıf seçilmeden açılan materyaller (27.12.2026) */
         if (typeof data === 'undefined' || !data || !data.levels) return false;
         var k = llSonSinifOku(); if (!k) return false;
         var lvl = data.levels[k.l];
@@ -936,6 +937,7 @@ function llSonSinifAcBekle(sureMs) {
         if (window._llBeklemeId) { clearInterval(window._llBeklemeId); window._llBeklemeId = 0; }
     }
     dur();
+    if (window.KidefSinifBag && KidefSinifBag.materyalModu()) return false;
     if (llSinifGorunurMu()) return true;                    /* zaten ekranda */
     try { if (!llSonSinifOku() && !(typeof curCId !== 'undefined' && curCId)) return false; }
     catch (e) { return false; }                             /* açılacak sınıf yok */
@@ -5388,12 +5390,8 @@ function llOkulPopupAc() {
                 ' onclick="llOkulKitaplikAc(\'' + _kHedef + '\',' + n + ')">' +
                 llIhRakam(n) + '</button>';
         });
-        var _ekleSatiri = '<div class="okul-kat okul-kat-ekle" data-kurum="' + _kHedef + '">' +
-            '<span class="okul-hizli-bas">Kitaplık</span>' +
-            '<span class="okul-hizli-sira">' +
-            (_rak || '<span class="okul-bos okul-raf-yok">henüz sınıf yok</span>') +
-            '</span>' +
-            '<button type="button" class="okul-dok-tus" aria-expanded="false"' +
+        var dokTus = function (sinif) {
+            return '<button type="button" class="' + sinif + '" aria-expanded="false"' +
             ' title="Öğretmen Dökümanları — öğretmen dosyası, zümre tutanakları, mevzuat (okul geneli)"' +
             ' onclick="llOkulKitaplikAc(\'' + _kHedef + '\',\'dok\')">' +
             '<svg viewBox="0 0 24 24" aria-hidden="true">' +
@@ -5402,7 +5400,14 @@ function llOkulPopupAc() {
             '<rect x="6" y="11" width="7" height="1.5" rx=".75" fill="#F39C12"/>' +
             '<rect x="6" y="14.2" width="7" height="1.5" rx=".75" fill="#16A085"/>' +
             '<rect x="6" y="17.4" width="4.6" height="1.5" rx=".75" fill="#EE5253"/></svg>' +
-            '<span>Öğretmen Dökümanları</span></button>' +
+            '<span>Öğretmen Dökümanları</span></button>';
+        };
+        var _ekleSatiri = '<div class="okul-kat okul-kat-ekle" data-kurum="' + _kHedef + '">' +
+            '<span class="okul-hizli-bas">Kitaplık</span>' +
+            '<span class="okul-hizli-sira">' +
+            (_rak || '<span class="okul-bos okul-raf-yok">henüz sınıf yok</span>') +
+            '</span>' +
+            dokTus('okul-dok-tus') +
             '<span class="okul-hizli-ipucu">Materyaller sınıfın içinde: <b>şube kapısını</b> aç.</span></div>';
         /* EKLEME SATIRI HER ZAMAN EN ÜSTTE (07.10.2026) — öğretmen önce
            "seviye ekle yukarda, henüz seviye yok aşağıda olsun", ardından
@@ -5413,14 +5418,27 @@ function llOkulPopupAc() {
            kalıyor. */
         katlar = _ekleSatiri + katlar +
             (_katBos ? ('<div class="okul-kat okul-kat-bos"><span class="okul-bos">' +
-                        'Bu okulda henüz sınıf yok. Eklemek için köşedeki dişliye bas.</span></div>') : '');
+                        'Bu okulda henüz sınıf yok. Eklemek için dişliye bas.</span></div>') : '');
         var pencere = '<svg class="okul-pencere" viewBox="0 0 20 16" aria-hidden="true" focusable="false">' +
             '<rect x="0.6" y="0.6" width="18.8" height="14.8" rx="2" fill="#CFE7F5" stroke="#8FB8D4" stroke-width="1.2"/>' +
             '<path d="M10 1.2v13.6M1.2 8h17.6" stroke="#8FB8D4" stroke-width="1.1"/></svg>';
         /* TEK AYAR DİŞLİSİ (25.12.2026): binanın köşesinde; bu kurum açık gelen akordiyon pencere (sistem/okulayar.js) */
         var ayarTus = '<button type="button" class="okul-kose-ayar" title="Okul ayarları: seviye ve sınıf ekle, düzenle"' +
             ' aria-label="Okul ayarları" onclick="KidefOkulAyar.ac(\'' + (genelMi ? 'GENEL' : kId) + '\')">' + llIcon('disli') + '</button>';
-        return '<div class="okul-gorsel" data-kurum="' + behKacis(kId || 'GENEL') + '"><div class="okul-sahne" style="' + KidefOkulGorsel.en(_dizi) + '">' +
+        /* OKULUN YANI (27.12.2026) — Geylani: "5-10 arası rakamlar solda alt alta olsun, rakamlara tıklayınca o sınıftaki materyaller
+           kısmı açılsın … bi sınıf seçilmeden … ayarlar svg si de okul dışında olsun, yani okul svg si sadece sınıfları açmak için
+           kullanılsın, öğretmen dökümanları da okul dışında olsun". Yalnız masaüstü yatayda görünür; telefonda bina eskisi gibidir
+           (hesap/listelerim.css › OKULUN YANI). Sınıfı olmayan seviye soluk durur, «sınıf ekle» rafını açar. */
+        var yanSol = '<div class="okul-yan sol" role="group" aria-label="Sınıf materyalleri">' + [5, 6, 7, 8, 9, 10].map(function (n) {
+            var ipucu = _dolu[n] ? n + '. sınıf materyalleri' : n + '. sınıfı ekle: materyaller sınıf ekleyince açılır';
+            return '<button type="button" class="okul-yan-rakam' + (_dolu[n] ? '' : ' bos') + '" data-raf="' + n + '" title="' + ipucu + '" aria-label="' + ipucu + '"' +
+                ' onclick="' + (_dolu[n] ? 'KidefOkulKitaplik.materyalAc' : 'llOkulKitaplikAc') + '(\'' + _kHedef + '\',' + n + ')">' + llIhRakam(n) + '</button>';
+        }).join('') + '</div>';
+        var yanSag = '<div class="okul-yan sag">' + dokTus('okul-yan-tus dok') +
+            '<button type="button" class="okul-yan-tus ayar" title="Okul ayarları: seviye ve sınıf ekle, düzenle"' +
+            ' onclick="KidefOkulAyar.ac(\'' + _kHedef + '\')">' + llIcon('disli') + '<span>Ayarlar</span></button></div>';
+        return '<div class="okul-yer" data-kurum="' + behKacis(kId || 'GENEL') + '">' + yanSol +
+            '<div class="okul-gorsel" data-kurum="' + behKacis(kId || 'GENEL') + '"><div class="okul-sahne" style="' + KidefOkulGorsel.en(_dizi) + '">' +
             '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
             '<svg class="okul-bayrak" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
                 '<line x1="12" y1="2.4" x2="12" y2="11" stroke="#7f8c8d" stroke-width="1.6"/>' +
@@ -5444,7 +5462,7 @@ function llOkulPopupAc() {
                     '<circle cx="16.4" cy="23" r="1.2" fill="#F1C40F"/><circle cx="23.6" cy="23" r="1.2" fill="#F1C40F"/></svg>' +
                 pencere + '</div>' +
             '<div class="okul-taban"></div>' +
-        '</div></div></div>';
+        '</div></div></div>' + yanSag + '</div>';
     };
     var ic = '';
     Object.keys(kurumlar).forEach(function (kId) { ic += binaYap(kId, kurumlar[kId].name, gruplar[kId] || [], false); });
@@ -5527,7 +5545,13 @@ function llSinifListesiAc() {
     if (!rozet) return;
 
     var sira = (data.levelOrder && data.levelOrder.length) ? data.levelOrder : Object.keys(data.levels);
-    var ic = '', grup = 0, toplam = 0;
+    var ic = '', grup = 0, toplam = 0, mod = window.KidefSinifBag && KidefSinifBag.materyalModu();
+    /* seviye materyalleri açıkken (sistem/sinifbag.js) o seviyenin sınıfları en üstte */
+    var modunda = function (lId) {
+        var l = data.levels[lId], c = (l && l.classes) || {};
+        return Object.keys(c).some(function (x) { return llSinifSeviyeNo(l, c[x]) === mod.no; }) ? 0 : 1;
+    };
+    if (mod) sira = sira.map(function (l, i) { return [modunda(l), i, l]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
     sira.forEach(function (lId) {
         var lvl = data.levels[lId];
         if (!lvl) return;
@@ -5575,7 +5599,7 @@ function llSinifListesiAc() {
     var k = document.createElement('div');
     k.id = 'llSinifSec';
     k.innerHTML = '<div class="lss-panel">' +
-        '<div class="lss-bas"><span>Sınıf değiştir</span>' +
+        '<div class="lss-bas"><span>' + (mod ? 'Sınıf seç' : 'Sınıf değiştir') + '</span>' +
         (toplam ? '<b>' + toplam + ' sınıf</b>' : '') + '</div>' +
         '<div class="lss-ic">' + ic + '</div></div>';
     document.body.appendChild(k);
