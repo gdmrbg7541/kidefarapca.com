@@ -570,6 +570,7 @@
     /* ---- hazırlık ekranı: süre ve hız ---- */
     function yazHazirlik() {
         ihYazilisKapat(); yazAnimDur(); yazSayimDur();
+        if (window.IhyEl) IhyEl.kapat();
         YAZ.dolu = false; YAZ.basladi = false;
         if (!sahne) return;
         var hiz = yazHizOku();
@@ -591,7 +592,7 @@
         sahne.innerHTML =
             '<div class="ihy-hazir">' +
             '  <div class="ihy-h-bas">Hazır mısınız?</div>' +
-            '  <p class="ihy-h-not">Harf ekranda istenir, çocuklar deftere yazar;' +
+            '  <p class="ihy-h-not">Harf ekranda istenir, çocuklar deftere ya da parmakla ekrana yazar;' +
             ' süre bitince ya da sen basınca yazılışı açılır.</p>' +
             '  <div class="ihy-h-sira"><span class="ihy-h-et">Yazılış</span>' +
             '<span class="ihy-h-tuslar">' + bicimTus + '</span></div>' +
@@ -656,6 +657,13 @@
             '  <button type="button" class="ak-t ak-gez ak-ilerle" data-rol="ihySonraki"' +
             ' title="Cevabı göster (→ tuşu)">✍️ Cevabı göster</button>' +
             '</div>';
+        /* PARMAKLA YAZMA (27.12.2026): istenen harf kutuya yazılabilir, cevap
+           açılınca yazılan soluklaşır ve puanlanır — alfabe_elyazisi.js. */
+        if (window.IhyEl && typeof HARF_YAZIM !== 'undefined') {
+            var yk = is.kon.yazim || is.kon.k;
+            IhyEl.kur(sahne.querySelector('[data-rol="ihyCizgi"]'), YAZ.i + '-' + is.harf.h + '-' + yk,
+                (HARF_YAZIM[is.harf.h] || {})[yk]);
+        }
         yazSayimBaslat();
     }
 
@@ -670,6 +678,7 @@
             yazAnimDur();
             if (yazCiz(is, c)) { c.title = 'Tekrar yaz'; }
             else { c.innerHTML = '<span class="ihy-harf">' + kacis(is.harf[is.kon.k]) + '</span>'; }
+            if (window.IhyEl) IhyEl.cevap();
         }
         YAZ.dolu = true;
         yazSayimDur(); yazSayimCiz();          /* daire burada donar */
@@ -1736,6 +1745,7 @@
     function kapat() {
         if (!katman) return;
         ihYazilisKapat(); yazAnimDur(); yazSayimDur(); YAZ.dolu = false;
+        if (window.IhyEl) IhyEl.kapat();
         katman.hidden = true;
         katman.classList.remove('ak-yaz');
         zamanTemizle(); perdeKapat();
