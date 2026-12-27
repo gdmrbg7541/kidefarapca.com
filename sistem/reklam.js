@@ -52,6 +52,7 @@
     try { var d = JSON.parse(al('kidefDestekDurum') || 'null'); return !!(d && d.rol === 'student'); } catch (e) { return false; }
   }
   function yasak() {
+    try { if (window.KIDEF_UYGULAMA || window.top.KIDEF_UYGULAMA) return true; } catch (e) { }      /* AdSense uygulama içinde gösterilemez */
     try { if (window.top !== window.self && !window.__kidefSekme) return true; } catch (e) { return true; }
     return /[?&](sinif|sube|okul|oda|canli)=/.test(location.search) || !!document.fullscreenElement || ogrenci();
   }

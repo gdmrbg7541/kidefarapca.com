@@ -189,7 +189,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     private static boolean kopruVar() { return WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER); }
     private String kopru() {
         try (InputStream g = getAssets().open("kopru.js")) {
-            JSONObject d = new JSONObject().put("temizle", u.kayit.getBoolean("temizle", false)).put("kisisel", u.kisiselCihaz()).put("simge", Simge.secili(this)).put("kitaplar", Kitabim.boyutlar());
+            JSONObject d = new JSONObject().put("temizle", u.kayit.getBoolean("temizle", false)).put("kisisel", u.kisiselCihaz()).put("simge", Simge.secili(this)).put("kitaplar", Kitabim.boyutlar()).put("play", BuildConfig.PLAY || (BuildConfig.DEBUG && getIntent().getBooleanExtra("deneme_play", false)));
             return new String(Depo.hepsi(g), StandardCharsets.UTF_8).replace("__DURUM__", d.toString());
         } catch (IOException | JSONException e) { throw new IllegalStateException(e); }
     }
