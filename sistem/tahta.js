@@ -2972,6 +2972,7 @@
     var gez = function (href) {
       try { (ic ? CERCEVE.contentWindow : w).location.assign(href); } catch (e) { }
     };
+    if (skVar()) try { w.__kidefSekmeli = true; } catch (e) { }              /* sayfa window.open'ın sekme açacağını bilir (okumayazma/alfabe_sekme.js) */
     try {
       w.open = function (url, ad, ozellik) {
         var a = ayniSite(url || '', w.location.href);

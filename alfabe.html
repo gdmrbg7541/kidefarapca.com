@@ -17,6 +17,9 @@
     <!-- TELEFON DÜZENİ (17.10.2026): yalnız dar ekranda devreye girer. -->
     <link rel="stylesheet" href="okumayazma/alfabe_mobil.css?v=982171c3">
     <link rel="stylesheet" href="arakom.css?v=896e5892">
+    <!-- ?uyg=…: sayfa o bölümle açılır (okumayazma/alfabe_sekme.js); açılana kadar Harf Tanıtımı görünüp kaybolmasın -->
+    <style>.alf-uyg .content-area{visibility:hidden}</style>
+    <script>if (/[?&]uyg=/.test(location.search)) { document.documentElement.classList.add('alf-uyg'); addEventListener('load', function () { document.documentElement.classList.remove('alf-uyg'); }); }</script>
 </head>
 <!-- data-kd-dil="yok" (15.10.2026) — öğretmen: "alfabe.html de dil
      seçme olmasın". Dil KATMANI çalışıyor (başka yerde seçilen dil
@@ -736,20 +739,23 @@ function dvyAc() {
      alfabe.js'ten ÖNCE yüklenir: alt şeridi kurarken KONU_ANLATIM gerekiyor. -->
 <script src="okumayazma/alfabe_konu_veri.js?v=8167fc2f"></script>
 <script src="okumayazma/alfabe_konu.js?v=193fe6cc"></script>
-<script src="okumayazma/alfabe.js?v=7e22a5d8"></script>
+<script src="okumayazma/alfabe.js?v=c7c46cad"></script>
 <script src="okumayazma/alfabe_birlestir.js?v=971e4ff4"></script>
 <script src="okumayazma/alfabe_sinav.js?v=1f5c9722"></script>
 <script src="okumayazma/okuma-cevir.js?v=0fc1e933"></script>
 <!-- KISMİ ÖLÇME: Harf Tanıtımı ve Harf Birleştirme sekmelerinin altına
      katlanır mini testler ekler. Soruları alfabe_sinav.js üretir, bu
      yüzden ONDAN SONRA yüklenir. -->
-<script src="okumayazma/alfabe_akordiyon.js?v=8f036f61"></script>
+<script src="okumayazma/alfabe_akordiyon.js?v=c028ee04"></script>
 <!-- TELEFON DÜZENİ (17.10.2026): telefonda harf tablosu 4 sütun x 7 satır
      labirent. alfabe.js ve büyüteçten SONRA yüklenir. -->
 <script src="okumayazma/alfabe_mobil.js?v=5d454ed5"></script>
 <!-- HARF TANITIMI ARAÇ RAYI (20.10.2026): kumanda çekmecesi kapalıyken araç şeridi
      sol kenarda, okun altında görünür (okumayazma/alfabe_ray.js) -->
 <script src="okumayazma/alfabe_ray.js?v=40ddb11a"></script>
+<!-- HER UYGULAMA KENDİ SEKMESİNDE (27.12.2026): menüden seçilen bölüm sitenin
+     yeni sekmesinde açılır; alfabe_ihy_kenar.js'ten ÖNCE yüklenir -->
+<script src="okumayazma/alfabe_sekme.js?v=ab1c5255"></script>
 <!-- İSTENEN HARFİ YAZ VE «DENE» KUMANDAYLA (20.10.2026): konu anlatımı ve Kendini Dene açıkken
      soldaki kumanda kaybolmaz (konu anlatımında ✕ yok); kumandadan başka sekmeye geçilir
      (okumayazma/alfabe_ihy_kenar.js) -->

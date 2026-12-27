@@ -2424,7 +2424,7 @@
 
     window.AlfabeAkordiyon = {
         kur: basla,
-        ac: ac, kapat: kapat,
+        ac: ac, kapat: kapat, yazAc: yazAc,
         havuz: havuz,
         durumlar: durumlar,      /* {p1: {...}, p5: {...}} — açılınca dolar */
         bolumler: BOLUMLER,

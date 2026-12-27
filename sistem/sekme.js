@@ -169,6 +169,27 @@
   var SIM_SINIF = '<path fill="#8A5232" stroke="#5C3418" stroke-width="1.4" d="M6 21.3V4a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 4v17.3z"/><path fill="#FFF6E3" stroke="none" d="M8.6 5.2h6.8v5H8.6z"/><path stroke="#5C3418" stroke-width="1.6" d="M4 21.3h16"/><circle cx="15.2" cy="14" r="1.2" fill="#FFC107" stroke="none"/>';      /* tek bir sınıfın sekmesi: okulun kapısı */
   var SIM_KAZANIM = '<path fill="#16A085" stroke="#0E7C66" stroke-width="1.3" d="M5 3h12.5A1.5 1.5 0 0 1 19 4.5v15a1.5 1.5 0 0 1-1.5 1.5H5z"/><path fill="#fff" stroke="none" d="M8 5.4h8.6v13.2H8z"/><path stroke="#0E7C66" stroke-width="1.5" d="M9.6 9.2l1 1 1.7-2M9.6 14.6l1 1 1.7-2M14 9.4h1.4M14 14.8h1.4"/>';      /* sınıfın kazanım defteri */
   var SIM_SAYFA = '<path d="M6 3h8l5 5v13H6ZM14 3v5h5"/>';
+  /* ALFABE UYGULAMALARI (Geylani, 27.12.2026: "Alfabe html deki sol menüdeki her uygulama indexte sekme olarak açılsın, hepsine özel svg
+     ayarla sekmelerde aynı svg ler olmasın"): alfabe.html?uyg=<ad>; adsızı Harf Tanıtımı. [ad, dil anahtarı, simge]. «dene-<ad>» o
+     bölümün Kendini Dene'sidir: aynı çizimin küçüğü ve yeşil onay. Menü tıklamaları: okumayazma/alfabe_sekme.js. */
+  var ALF = {
+    'harf-tanitimi': ['Harf Tanıtımı', 'alf.harf_tanitim', '<g stroke="none"><rect x="2" y="2" width="9.4" height="9.4" rx="2.2" fill="#2ECC71"/><rect x="12.6" y="2" width="9.4" height="9.4" rx="2.2" fill="#3498DB"/><rect x="2" y="12.6" width="9.4" height="9.4" rx="2.2" fill="#F1B70F"/><rect x="12.6" y="12.6" width="9.4" height="9.4" rx="2.2" fill="#E74C3C"/></g><path stroke="#fff" stroke-width="1.8" d="M17.3 4.2v5M4 5.6c0 3.4 5.4 3.4 5.4 0M6.7 9.8h.01M5.6 14.6c3.6 1.6 3.8 5.2-1.2 5.2M18.9 14.4v3.8c0 2.6-3.8 2.6-3.8 0"/>'],
+    'istenen-harfi-yaz': ['İstenen Harfi Yaz', 'alf.istenen_harf', '<path stroke="#7C3AED" stroke-width="2.8" d="M2.4 11.5c-.9 9 15.6 9.4 15.4 1.5"/><circle cx="9.8" cy="21.6" r="1.7" fill="#7C3AED" stroke="none"/><path fill="#F39C12" stroke="#A85B00" stroke-width="1" d="m18.6 1.6 3.8 3.4-7.6 8.4-4.6 1.4.8-4.8z"/><path fill="#5C3418" stroke="none" d="m10.2 14.8.5-2.6 2.1 1.9z"/>'],
+    'harf-birlestirme': ['Harf Birleştirme', 'alf.harf_birlestir', '<path stroke="#0E9F6E" stroke-width="3.4" d="M13.4 8.6 9.8 5a4.2 4.2 0 0 0-6 6l3.6 3.6a4.2 4.2 0 0 0 5.4.5"/><path stroke="#2563EB" stroke-width="3.4" d="m10.6 15.4 3.6 3.6a4.2 4.2 0 0 0 6-6l-3.6-3.6a4.2 4.2 0 0 0-5.4-.5"/>'],
+    'okuma': ['Okuma', 'alf.okuma', '<path fill="#C2255C" stroke="none" d="M1.4 5.6h21.2v15H13.4L12 21.8l-1.4-1.2H1.4z"/><path fill="#fff" stroke="none" d="M11.3 5.4C8.8 3.2 6 2.8 3.2 3.2v14.6c3-.4 5.8 0 8.1 2zM12.7 5.4c2.5-2.2 5.3-2.6 8.1-2.2v14.6c-3-.4-5.8 0-8.1 2z"/><path stroke="#C2255C" stroke-width="1.5" d="M5.2 7.6c1.5 0 2.8.3 4 1M5.2 11.6c1.5 0 2.8.3 4 1M18.8 7.6c-1.5 0-2.8.3-4 1M18.8 11.6c-1.5 0-2.8.3-4 1"/>'],
+    'dinle-yaz': ['Dinle ve Yaz', 'alf.dinle_yaz', '<path stroke="#1F4E79" stroke-width="2.6" d="M3.6 15v-2.6a8.4 8.4 0 0 1 16.8 0V15"/><rect x="1.6" y="12.8" width="6" height="9" rx="2.6" fill="#2E9BE6" stroke="none"/><rect x="16.4" y="12.8" width="6" height="9" rx="2.6" fill="#2E9BE6" stroke="none"/><path stroke="#F39C12" stroke-width="2" d="M10.4 14.6v5M13.6 13v8.2"/>'],
+    'kartlar': ['Kartlar', 'alf.kartlar', '<rect x="3" y="4.4" width="11.6" height="16" rx="2.2" fill="#0EA5A5" stroke="none" transform="rotate(-14 8.8 12.4)"/><rect x="9.6" y="4" width="11.6" height="16.4" rx="2.2" fill="#fff" stroke="#0B6E6E" stroke-width="1.5" transform="rotate(8 15.4 12.2)"/><path stroke="#E8590C" stroke-width="2.3" d="m16.2 8.2-1 7.6"/>'],
+    'hafiza': ['Hafıza', 'alf.hafiza', '<path fill="#F58FB0" stroke="#A8325C" stroke-width="1.4" d="M11.3 4.6A3.4 3.4 0 0 0 5 5.4a3.6 3.6 0 0 0-2.6 5.2 3.9 3.9 0 0 0 .8 6.2 3.8 3.8 0 0 0 5 3.8 2.6 2.6 0 0 0 3.1-1.6zM12.7 4.6a3.4 3.4 0 0 1 6.3.8 3.6 3.6 0 0 1 2.6 5.2 3.9 3.9 0 0 1-.8 6.2 3.8 3.8 0 0 1-5 3.8 2.6 2.6 0 0 1-3.1-1.6z"/><path stroke="#A8325C" stroke-width="1.4" d="M5.6 10.4c1.6-.6 3 .2 3.2 1.6M18.4 10.4c-1.6-.6-3 .2-3.2 1.6M6.6 16.2c.5-1 1.4-1.4 2.4-1.2M17.4 16.2c-.5-1-1.4-1.4-2.4-1.2"/>'],
+    'sinav': ['Sınav', 'alf.sinav', '<rect x="3.6" y="3.4" width="16.8" height="19" rx="2.6" fill="#334155" stroke="none"/><rect x="5.8" y="6.4" width="12.4" height="13.8" rx="1" fill="#fff" stroke="none"/><rect x="8" y="1.4" width="8" height="4.4" rx="1.6" fill="#94A3B8" stroke="none"/><path stroke="#16A34A" stroke-width="1.7" d="m7.4 10.4 1.1 1.1 1.9-2.2"/><path stroke="#DC2626" stroke-width="1.7" d="m7.6 14.8 2.4 2.4M10 14.8l-2.4 2.4"/><path stroke="#94A3B8" stroke-width="1.7" d="M12.8 10.6h3.4M12.8 16h3.4"/>'],
+    'yarisma': ['Yarışma', 'alf.yarisma', '<path stroke="#B7791F" stroke-width="1.9" d="M6.6 4.6H2.8c0 4 1.6 6 4.8 6.2M17.4 4.6h3.8c0 4-1.6 6-4.8 6.2"/><path fill="#FFC928" stroke="#B7791F" stroke-width="1.2" d="M6.2 2.2h11.6v5.6c0 4-2.4 6.6-5.8 6.6S6.2 11.8 6.2 7.8z"/><path fill="#B7791F" stroke="none" d="M10.8 14h2.4v3.4h-2.4z"/><path fill="#7A3B12" stroke="none" d="M7 17.2h10l1.2 4.8H5.8z"/>']
+  };
+  function alfBul(u) {
+    var m = /\/alfabe\.html(?:\?([^#]*))?(?:#|$)/.exec(u || ''), a = m && (/(?:^|&)uyg=([a-z-]+)/.exec(m[1] || '') || [0, 'harf-tanitimi'])[1], d = /^dene-/.test(a || ''), k = a && a.replace(/^dene-/, '');
+    if (!m) return null;
+    if (!ALF.hasOwnProperty(k)) { k = 'harf-tanitimi'; d = false; }
+    var x = ALF[k], ad = kd(x[1], x[0]);
+    return d ? { ad: kd('alf.dene', 'Dene') + ' · ' + ad, ic: '<g transform="scale(.8)">' + x[2] + '</g><circle cx="17.2" cy="17.2" r="6.4" fill="#16A34A" stroke="#fff" stroke-width="1.2"/><path stroke="#fff" stroke-width="2.2" d="m14.3 17.4 2 2 3.8-4.2"/>' } : { ad: ad, ic: x[2] };
+  }
   function yerBul(u) {
     var a = siteAdresi(u).replace(/(\?okul=1)&kurum=[^&#]*$/, '$1').replace('/kaliplartablosumobil.html', '/kaliplartablosu.html'), d = null;      /* telefonda tablo kendi sayfasına geçer */
     YER.forEach(function (y) { if (!d && siteAdresi(kok(y[0])) === a) d = y; });
@@ -181,6 +202,7 @@
     var p = String(u || '').split(/[?#]/)[0], b = null;
     if (/\/kitap\/|flipbook/.test(p)) return svg(yerBul('yenisekme.html?g=kitaplar')[3]);
     if (/sunum/.test(p)) return svg(yerBul('sunum html/sunumlar.html')[3]);
+    if ((b = alfBul(u))) return svg(b.ic);
     if (kazanimMi({ u: u })) return svg(SIM_KAZANIM);
     if (/\/index\.html\?(?:.*&)?sinif=[^&]*&sube=/.test(u)) return svg(SIM_SINIF);
     YER.forEach(function (y2) { if (!b && y2[0].indexOf('yenisekme') && siteAdresi(kok(y2[0])).split('?')[0] === p) b = y2; });
@@ -412,7 +434,7 @@
   function defterGecir(w, k) { try { var i = k.indexOf('|'); return !!w.KidefYaziSayfasi.sinifaGec(k.slice(0, i), k.slice(i + 1)); } catch (e) { return false; } }
   function sabitAd(x) {
     var y = yerBul(x.u), K = y === YER[0] ? kurumlar() : null, k = K && K.l[kurumBul(K, siteAdresi(x.u)) - 1];
-    return k ? k.ad : y ? yerAd(y) : x.ad || '';
+    return k ? k.ad : y ? yerAd(y) : (alfBul(x.u) || x).ad || '';
   }
 
   var GENIS = '(min-width:1001px) and (min-height:560px)';      /* bilgisayar ve tahta: sekmeler ve yazıları büyük (Geylani, 24.12.2026) */
@@ -1445,7 +1467,7 @@
   window.KidefSekmeCekirdek = {
     EN_COK: EN_COK, CANLI_EN: CANLI_EN, cubuk: cubukKur, tam: TAM, gecmis: gecmisYap, siteAdresi: siteAdresi, anasayfaMi: anasayfaMi,
     adKisalt: adKisalt, yeniId: yeniId, YENI: 'yenisekme.html', ogrenciMi: ogrenciMi, ogretmenMi: ogretmenMi, okulGor: okulGor, sabitAd: sabitAd, okulAc: okulAc, gruplar: GRUP, stil: stilKur, YER: YER, aileDiz: aileDiz,
-    kurumlar: kurumlar, kurumYolu: kurumYolu, kurumSuz: kurumSuz, yerSim: yerSim, kurumRenk: kurumRenk,
+    kurumlar: kurumlar, kurumYolu: kurumYolu, kurumSuz: kurumSuz, yerSim: yerSim, alfabe: alfBul, kurumRenk: kurumRenk,
     KITAP: KITAP, kitapBag: kitapBag, sinifliKitap: sinifliKitap, ayniKitap: ayniKitap, sayfaAd: sayfaAd, acilis: acilis, kazanimMi: kazanimMi,
     sonSinif: sonSinif, defterMi: defterMi, defterYolu: defterYolu, defterGecir: defterGecir, evGizle: evGizle, yazi: YAZI
   };
