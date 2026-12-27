@@ -236,13 +236,15 @@ class Depo {
         File hedef = blob(ozet), gecici = new File(hedef.getPath() + ".tmp");
         hedef.getParentFile().mkdirs();
         IOException hata = null;
-        for (int tur = 0; tur < 3; tur++) {
+        boolean yogun = false;
+        for (int tur = 0; tur < (yogun ? 6 : 3); tur++) {              // GitHub çok istekte 429 verir: tek dosya yüzünden bütün indirme düşmesin, daha uzun beklenir
             for (String adres : dosyaAdresleri) {
                 if (izle.iptalMi()) throw new Iptal();
                 long bu = 0;
                 try {
                     HttpURLConnection c = ac(String.format(adres, yer[0], yer[1], kodla(yer[2])));
                     int kod = c.getResponseCode();
+                    if (kod == 429 || kod == 403 || kod >= 500) yogun = true;
                     if (kod != 200) { bosalt(c); throw new IOException("İndirilemedi (" + kod + "): " + yer[2]); }
                     long boyut = c.getContentLengthLong();
                     MessageDigest h = sha1();
@@ -267,7 +269,10 @@ class Depo {
                     hata = e;
                 }
             }
-            try { Thread.sleep((long) bekle * (tur + 1)); } catch (InterruptedException e) { throw new Iptal(); }
+            for (long son = System.nanoTime() + (long) bekle * (yogun ? 1 << tur : tur + 1) * 1_000_000; System.nanoTime() < son; ) {
+                if (izle.iptalMi()) throw new Iptal();
+                try { Thread.sleep(Math.min(200, bekle)); } catch (InterruptedException e) { throw new Iptal(); }
+            }
         }
         throw hata;
     }

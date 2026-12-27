@@ -1,2 +1,2 @@
-Güncellemeler sormadan, arka planda iner; mobil veride 50 MB'tan büyükse sorulur
-Android 12 ve üstünde uygulamanın yeni sürümü sen kullanmıyorken kurulur
+İndirme sırasında sunucu yoğunsa uygulama bekleyip yeniden dener, indirme yarıda kalmaz
+Yeni sürüm bilgisi eskidiyse kendiliğinden tazelenir
