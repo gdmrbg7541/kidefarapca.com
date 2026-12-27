@@ -52,6 +52,7 @@ class Sunucu {
     if ((m = url.match(/uygulamaAyar[/~](\w+)$/))) return this.ayar ? J(this._belge(m[1], this.ayar)) : yok();
     if ((m = url.match(/uygulamaHak\/(\w+)$/))) return this.hak[m[1]] ? J(this._belge(m[1], { bit: this.hak[m[1]] })) : yok();
     if ((m = url.match(/(?:uygulamaCihaz\/|global\/)(uygulamaCihaz~\w+|\w+)$/))) return this.cihazlar[m[1]] ? J(this._belge(m[1], this.cihazlar[m[1]])) : yok();
+    if (url.endsWith(':runQuery') && s.body.includes('ogrenciBaglari')) return J([{ readTime: 'x' }, ...(this.baglar || []).filter((b) => b.uid === kim).map((b, i) => ({ document: this._belge('b' + i, b) }))]);
     if (url.endsWith(':runQuery')) return J([{ readTime: 'x' }, ...Object.entries(this.cihazlar).filter(([, c]) => c.uid === kim).map(([id, c]) => ({ document: this._belge(id, c) }))]);
     if (url.endsWith(':commit')) {
       const y = JSON.parse(s.body).writes[0], id = y.update.name.split('/').pop(), o = {};
@@ -101,6 +102,48 @@ test('öğrenci ve onaysız öğretmen yalnız siteyi kullanır; onaylanınca ö
   s.kisiler.ali = { ...s._kisi(), ogretmenOnay: 'bekliyor' };
   await u.gir('y-ali'); assert.equal(u.durum(), 'site');
   s.kisiler.ali.ogretmenOnay = 'onayli'; s.hak.ali = s.saat + GUN; await u.tazele(); assert.equal(u.durum(), 'rolYok');
+});
+
+test('öğrenci: seçtiği kitap ve sınıfının her şeyi iner, değiştirince eskisi yenisi inince kalkar', async () => {
+  const s = new Sunucu(), u = s.bilgisayar('ev'), var_ = (yol) => !!siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/' + yol));
+  const D = { devlet: 'kitap/7-sinif-devlet-2026-2027/a.js', mektep: 'kitap/7-sinif-2026-2027/a.js', eski: 'kitap/7-sinif-mektep-2024-2025/a.js', gizli: 'kitap/7-sinif-2027-2028/a.js',
+    etkinlik: 'kitapetkinlikleri/7/unite_1/a.html', bes: 'kitap/5-sinif-2026-2027/a.js', belge: 'dosyalar/7-sinif/a.pdf' };
+  s.dosyalar = { 'index.html': 'ana', '7-sinif-devlet-2026-2027/ses/1.mp3': 'x', '7-sinif-2026-2027/ses/1.mp3': 'x', ...Object.fromEntries(Object.values(D).map((y) => [y, y])) };
+  const hal = () => Object.entries(D).filter(([, y]) => var_(y)).map(([a]) => a), ses = (k) => var_(`kidefarapca-materyal-7/${k}/ses/1.mp3`);
+  s.kisiler.ali.role = s.kisiler.veli.role = 'student';
+  await u.gir('y-ali'); assert.equal(u.kitabim().acik, false); assert.equal(u.kitabim().ogrenci, true);
+  await assert.rejects(u.kitabimSec('7-sinif-2026-2027', false, 1e11), /öğretmenin/);
+  s.baglar = [{ uid: 'ali', durum: 'bekliyor', seviyeAd: '7. Sınıflar' }, { uid: 'ali', durum: 'onayli', ky: '1', seviyeAd: '5' }];
+  await u.tazele(); assert.equal(u.kitabim().acik, false, 'bekleyen istek ve cihazdaki deneme bağı sayılmaz');
+  s.baglar[0].durum = 'onayli'; await u.tazele();
+  assert.deepEqual(u.kitabim().siniflar, [7]); assert.equal(u.kitabim().hal, '');
+  await assert.rejects(u.kitabimSec('5-sinif-2026-2027', false, 1e11), /senin sınıfının/); await assert.rejects(u.kitabimSec('yok', false, 1e11), /senin sınıfının/);
+  await assert.rejects(u.kitabimSec('7-sinif-devlet-2026-2027', false, 1e6), /yer yetmiyor/); assert.equal(u.kitabim().kitap, '');
+  await u.kitabimSec('7-sinif-devlet-2026-2027', false, 1e11);
+  assert.deepEqual(hal(), ['devlet', 'etkinlik', 'belge']); assert.equal(ses('7-sinif-devlet-2026-2027'), true); assert.equal(ses('7-sinif-2026-2027'), false);
+  assert.equal(u.kitabim().hal, 'hazir'); assert.equal(u.kitabim().kitap, '7-sinif-devlet-2026-2027');
+  await u.kitabimSec('7-sinif-mektep-2024-2025', false, 1e11);
+  assert.deepEqual(hal(), ['mektep', 'eski', 'etkinlik', 'belge'], 'eski baskı seslerini öbür kitaptan alır'); assert.equal(ses('7-sinif-2026-2027'), true);
+  /* çıkışta durur; aynı bilgisayarda kardeşin kitabı da eklenir */
+  u.cikis(); s.baglar.push({ uid: 'veli', durum: 'onayli', seviyeAd: '5. Sınıf' });
+  await u.gir('y-veli'); assert.equal(u.kitabim().kitap, ''); await u.kitabimSec('5-sinif-2026-2027', false, 1e11);
+  assert.deepEqual(hal(), ['mektep', 'eski', 'etkinlik', 'bes', 'belge']);
+  /* aynı bilgisayara öğretmen kurulursa atlanan baskılar da iner */
+  u.cikis(); s.kisiler.ali = s._kisi(); await u.gir('y-ali'); await u.anaYap();
+  assert.equal(u.sinifEksik(7).includes('k7'), true); await u.siteEsitle(true); assert.deepEqual(hal(), Object.keys(D)); assert.deepEqual(u.sinifEksik(7), []);
+});
+
+test('öğrenci kotalı bağlantıda: izin vermezse kablosuzu bekler, verirse iner; durdurunca önceki kitap kalır', async () => {
+  const s = new Sunucu(), u = s.bilgisayar('ev'), A5 = '5-sinif-2026-2027', B5 = '5-sinif-2024-2025', var_ = (k) => !!siteAynasi(u.kitaplik, new Request(`https://kidefarapca.com/kitap/${k}/a.js`));
+  s.dosyalar = { 'index.html': 'ana', [`kitap/${A5}/a.js`]: 'x', [`kitap/${B5}/a.js`]: 'y' };
+  s.kisiler.ali.role = 'student'; s.baglar = [{ uid: 'ali', durum: 'onayli', sinifAd: '5-A' }];
+  await u.gir('y-ali'); await u.yokla(true);
+  await u.kitabimSec(A5, false, 1e11); assert.equal(u.kitabim().hal, 'bekliyor'); assert.equal(var_(A5), false);
+  await u.yokla(true); assert.equal(var_(A5), false);
+  await u.yokla(false); assert.equal(var_(A5), true); assert.equal(u.kitabim().hal, 'hazir');
+  await u.yokla(true); const soz = u.kitabimSec(B5, true, 1e11); await new Promise((r) => setTimeout(r)); assert.equal(u.kitabim().hal, 'iner');
+  u.kitabimDurdur(); await assert.rejects(soz, /iptal/); assert.equal(u.kitabim().kitap, A5); assert.equal(u.kitabim().hal, 'hazir'); assert.equal(var_(A5), true);
+  await u.kitabimSec(B5, true, 1e11); assert.equal(var_(B5), true); assert.equal(var_(A5), false);
 });
 
 test('site kopyası: çekirdek kendiliğinden, «her şey» istenirse; iptal ve kapatma', async () => {

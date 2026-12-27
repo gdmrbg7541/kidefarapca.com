@@ -97,6 +97,8 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             WebView.setWebContentsDebuggingEnabled(true);
             String rol = getIntent().getStringExtra("deneme_rol");             // yalnız deneme derlemesinde: hesapsız sınama
             if (rol != null) u.kayit.edit().putString("uid", "deneme").putString("rol", rol).putLong("giris", System.currentTimeMillis()).commit();
+            String sinif = getIntent().getStringExtra("deneme_siniflar");
+            if (sinif != null) u.kayit.edit().putString("siniflar", sinif).commit();
             String surum = getIntent().getStringExtra("deneme_surum");
             if (surum != null) { Surum.adres = surum; Surum.bekle = getIntent().getLongExtra("deneme_bekle", Surum.bekle); }
             ara = getIntent().getLongExtra("deneme_ara", 0);
@@ -131,7 +133,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     /** Site uygulamayla birlikte, sorulmadan iner (Geylani, 25.12.2026); yarım kalan bölümler kablosuz ağda sürer. */
     private void arkaPlan() {
         if (u.depo.liste(Paketler.CEKIRDEK) == null) u.indir(Collections.singleton(Paketler.CEKIRDEK));
-        else if (!u.istenen().isEmpty() && u.sinirsizAg()) u.indir(u.istenen());
+        else if (!u.istenen().isEmpty() && (u.sinirsizAg() || u.kitabim.mobilIzinli())) u.indir(u.istenen());
         else u.ag.execute(() -> u.esitle(false));
         u.ag.execute(() -> Surum.denetle(u));
         sonDenetim = SystemClock.elapsedRealtime();
@@ -187,7 +189,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
     private static boolean kopruVar() { return WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER); }
     private String kopru() {
         try (InputStream g = getAssets().open("kopru.js")) {
-            JSONObject d = new JSONObject().put("temizle", u.kayit.getBoolean("temizle", false)).put("kisisel", u.kisiselCihaz()).put("simge", Simge.secili(this));
+            JSONObject d = new JSONObject().put("temizle", u.kayit.getBoolean("temizle", false)).put("kisisel", u.kisiselCihaz()).put("simge", Simge.secili(this)).put("kitaplar", Kitabim.boyutlar());
             return new String(Depo.hepsi(g), StandardCharsets.UTF_8).replace("__DURUM__", d.toString());
         } catch (IOException | JSONException e) { throw new IllegalStateException(e); }
     }
@@ -317,6 +319,14 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
                 sayfa.postMessage(Bildirim.durum(u).toString());
                 Bildirim.hazirla(u);
                 break;
+            case "kitabim":
+                sayfaEkle(sayfa);
+                sayfa.postMessage(u.kitabim.durum().toString());
+                break;
+            case "kitabimSec":
+                sayfa.postMessage(new JSONObject().put("t", "kitabimSonuc").put("no", m.getInt("no")).put("hata", u.kitabim.sec(m.getString("kitap"), m.optBoolean("mobil"))).toString());
+                break;
+            case "kitabimDurdur": u.kitabim.durdur(); break;
             case "bildirimIzin": bildirimIzni(m.optBoolean("ilk")); break;
             case "bildirimAcildi": Bildirim.acilacak = ""; break;
             case "oturum": u.oturum(m.getString("uid"), m.getString("jeton")); break;
@@ -384,8 +394,9 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
         return L;
     }
     @Override public void durumDegisti() {
-        String s = u.durum().toString();
-        for (JavaScriptReplyProxy p : sayfalar) p.postMessage(s);
+        String s = u.durum().toString(), k;
+        try { k = u.kitabim.durum().toString(); } catch (JSONException e) { throw new IllegalStateException(e); }
+        for (JavaScriptReplyProxy p : sayfalar) { p.postMessage(s); p.postMessage(k); }
         if (u.kayit.getBoolean("temizle", false) && web != null) { betikYenile(); web.loadUrl(Kidef.SITE + "index.html"); }
     }
     /** «Yenile» önerisi derste araya girmesin: saatte en çok bir kez çıkar; yeni sayfalar her açılışta zaten gelir. */

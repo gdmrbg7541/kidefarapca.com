@@ -14,6 +14,7 @@ const { kitapSun } = require('./kitapsun');
 const { SiteOnbellek, yedekle } = require('./siteonbellek');
 const { siteAynasi } = require('./siteayna');
 const Simge = require('./simge');
+const P = require('./parcalar');
 const A = require('./ayar');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'kidef', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
@@ -181,7 +182,7 @@ const siteden = (olay) => { const c = olay.senderFrame; return !!c && !c.parent 
 ipcMain.on('site-oturum', (olay) => {
   if (!siteden(olay)) { olay.returnValue = null; return; }
   if (girisModu) { olay.returnValue = { girisModu, karekod }; return; }
-  const rol = u.kayit.rol, kim = rol && rol.tur === 'sinif' ? { tur: 'sinif', sinif: rol.id.split('__').slice(1) } : { tur: rol ? rol.tur : 'site' };
+  const rol = u.kayit.rol, kim = rol && rol.tur === 'sinif' ? { tur: 'sinif', sinif: rol.id.split('__').slice(1) } : { tur: rol ? rol.tur : 'site', ...(!rol && { boyut: P.kitapBoyutlari() }) };
   olay.returnValue = u.siteGirisli() && siteKullanici ? { ...kim, ...siteKullanici } : kim;
 });
 ipcMain.on('site-oturumlu', (olay, giris) => { if (siteden(olay) && giris === String(u.kayit.giris)) u.siteOturumYaz(giris); });
@@ -359,6 +360,26 @@ ipcMain.on('surum-bas', (olay) => { if (gostergeli(olay.senderFrame)) surumBas()
 ipcMain.on('yenilik-bas', (olay) => { if (gostergeli(olay.senderFrame)) u.yenilikIndir().catch((e) => { if (e.kod !== 'iptal') console.warn('Yenilikler:', e.message); }).finally(() => { indirmeYay(); gonder('ozet'); }); });
 ipcMain.on('indirme-iptal', (olay, no) => { if (gostergeli(olay.senderFrame)) { u.indirmeler.iptal(no); indirmeYay(); } });
 
+/* --- öğrencinin kitabı: seçim ekranı sitededir (sistem/kitabim.js) --- */
+let sonKitabim = '';
+function kitabimYay(zorla) {
+  const d = u.kitabim(), s = JSON.stringify(d), w = sitePencere;
+  if ((s === sonKitabim && !zorla) || !w || w.isDestroyed() || !gostergeli(w.webContents.mainFrame)) return;
+  sonKitabim = s; w.webContents.send('kitabim', d);
+}
+ipcMain.handle('kitabim-sec', async (olay, kitap, mobil) => {
+  if (!siteden(olay)) return 'izin yok';
+  try { u.kotali = await sayacli(); await u.kitabimSec(String(kitap), !!mobil, await bosYer()); return ''; }
+  catch (e) { return e.kod === 'iptal' ? '' : e.message; } finally { kitabimYay(); }
+});
+ipcMain.on('kitabim-is', async (olay, is) => {
+  if (!siteden(olay)) return;
+  if (is === 'durdur') u.kitabimDurdur();
+  else if (is === 'tazele') await arkaPlan();
+  else if (u.kitabim().ogrenci) u.kotali = await sayacli();
+  kitabimYay(true);
+});
+
 /* --- arka plan --- */
 /* Depolardaki değişiklik (Geylani, 26.12.2026: «gitte repolarda bir değişiklik olduğunda otomatik algılayan bir sistem olursa iyi
    olur»): site, materyaller ve inmiş kitaplar açılışta, 10 dakikada bir ve pencereye dönünce yoklanır. Yeni sürüm yoksa depo
@@ -486,7 +507,7 @@ app.whenReady().then(() => {
   setInterval(siteYenile, A.SITE_YOKLAMA);
   setInterval(() => { u.saatIsle(); siteYedekle(); oturumDustu(); }, 15 * 60e3);
   setInterval(gizliceKur, 60e3);                            // pencere kapandığında içerik iniyorduysa bitince kurulur
-  setInterval(indirmeYay, 700);
+  setInterval(() => { indirmeYay(); kitabimYay(); }, 700);
   setInterval(() => { if (u.kilit.bostaMi()) u.kilit.kilitle(); }, 15e3);
   setInterval(() => { if (BrowserWindow.getAllWindows().some((w) => w.isVisible())) u.kilitYokla().then(oturumDustu).catch((e) => console.warn('Kilit:', e.message)); }, A.KILIT_YOKLAMA);
   setInterval(() => { arkaPlan(); kendiniGuncelle(); }, A.ESITLEME_ARASI + crypto.randomInt(600e3));   // tahtalar aynı anda sormasın

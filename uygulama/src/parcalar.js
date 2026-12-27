@@ -33,6 +33,25 @@ function parca(depo, yol) {
   const n = duzey(yol);
   return n ? 'b' + n : 'dosya';
 }
+/* Öğrencinin seçebildiği kitaplar (Geylani, 27.12.2026: «her şey insin o sınıfla ilgili, tabi kitabını da seçsin»): klasör →
+   birlikte inmesi gereken öbür klasörler (o baskının resim ya da seslerini kullananlar). Sınıfın seçilmeyen baskıları inmez.
+   Aynı liste: sistem/kitabim.js, uygulama-android/…/Paketler.java. */
+const KITAP = {
+  5: { '5-sinif-2026-2027': [], '5-sinif-2025-2026': ['5-sinif-2026-2027'], '5-sinif-2024-2025': [] },
+  6: { '6-sinif-2026-2027': [] },
+  7: { '7-sinif-devlet-2026-2027': [], '7-sinif-2026-2027': [], '7-sinif-mektep-2024-2025': ['7-sinif-2026-2027'] },
+  8: { '8-sinif-2026-2027': [] }, 9: { '9-sinif-2026-2027': [] },
+  10: { '10-sinif-2026-2027': [], '10-sinif-secmeli': [] }
+};
+const GIZLI = ['7-sinif-2027-2028'];
+const kitapNo = (kitap) => DUZEYLER.find((n) => Object.hasOwn(KITAP[n], kitap)) || 0;
+/* seçilen kitaplar → o sınıfların inmeyecek klasörleri */
+function haric(kitaplar) {
+  const gerek = new Set(kitaplar.flatMap((k) => [k, ...KITAP[kitapNo(k)][k]]));
+  return [...new Set(kitaplar.map(kitapNo))].sort((a, b) => a - b).flatMap((n) => [...Object.keys(KITAP[n]), ...GIZLI.filter((g) => g.startsWith(n + '-'))]).filter((k) => !gerek.has(k));
+}
+const kitapBoyutlari = () => Object.fromEntries(DUZEYLER.flatMap((n) => Object.keys(KITAP[n])).map((k) => [k, BOYUT[k]]));
+const haricMi = (yol, L) => !!L && L.length > 0 && yol.split('/').some((x) => L.includes(x));
 /* menüde görünen türler: neredeyse boş olan (1 MB) ayrı yazılmaz, kitapla birlikte iner */
 const turleri = (no) => Object.keys(TURLER).filter((t) => t === 'k' || BOYUT[t + no] > 1);
 const HEPSI = [...DUZEYLER.flatMap((n) => Object.keys(TURLER).map((t) => t + n)), ...Object.keys(GENEL)];
@@ -51,4 +70,4 @@ const arayuz = (yol) => /\.(html?|js|css|json|svg|ttf|woff2?)$/i.test(yol);
 const ad = (p) => GENEL[p] || `${p.slice(1)}. sınıf ${TURLER[p[0]].toLocaleLowerCase('tr')}`;
 const yer = (L) => L.reduce((a, p) => a + (BOYUT[p] || 0), 0) * 1e6;
 
-module.exports = { arayuz, turleri, parca, kume, depolar, sinifinki, ad, yer, HEPSI, TURLER, GENEL, DUZEYLER, BOYUT };
+module.exports = { KITAP, kitapBoyutlari, kitapNo, haric, haricMi, arayuz, turleri, parca, kume, depolar, sinifinki, ad, yer, HEPSI, TURLER, GENEL, DUZEYLER, BOYUT };

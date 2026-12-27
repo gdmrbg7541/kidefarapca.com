@@ -1,2 +1,3 @@
-İndirme sırasında sunucu yoğunsa uygulama bekleyip yeniden dener, indirme yarıda kalmaz
-Yeni sürüm bilgisi eskidiyse kendiliğinden tazelenir
+Öğrenciler ders kitabını seçer; kitap, sesler, videolar ve etkinlikler kendiliğinden iner
+Kitap sonradan değiştirilebilir, yenisi inince eskisi yer kaplamaz
+Mobil veride indirmeden önce boyutu gösterilir
