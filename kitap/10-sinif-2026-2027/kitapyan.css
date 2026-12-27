@@ -113,7 +113,7 @@
     background: none; border: 0; cursor: pointer; font-family: inherit;
     transition: background .15s, color .15s;
   }
-  html.yanli .yan-kapat:hover { background: rgba(255, 255, 255, .1); color: #fff }
+  html.yanli .yan-kapat:hover { background: #FDECEC; color: #B00E15 }   /* menü beyaz: yazı zeminde kaybolmasın */
   html.yanli .yan-kapat svg { flex: 0 0 auto; fill: none; stroke-linecap: round; stroke-linejoin: round;
     transition: transform .2s;
   }

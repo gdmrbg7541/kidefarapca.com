@@ -1907,7 +1907,7 @@
   var SABIT = 'kitap_yanSabit', kz = 0, ustte = false;
   function sabitMi() { try { return localStorage.getItem(SABIT) === '1'; } catch (e) { return false; } }
   function sabitYaz(v) { try { localStorage.setItem(SABIT, v ? '1' : '0'); localStorage.setItem('kitap_yanDar', v ? '0' : '1'); } catch (e) { } }
-  function dugmeYazi(t) { var d = document.querySelector('.yan-kapat'); if (d && d.lastChild) d.lastChild.textContent = t; }
+  function dugmeYazi(t) { var d = document.querySelector('.yan-kapat'); if (!d || !d.lastChild) return; d.lastChild.textContent = t; d.title = t === 'Açık tut' ? 'Menüyü açık tut' : (H.classList.contains('dar') ? 'Araç çubuğunu genişlet (Y)' : 'Araç çubuğunu daralt (Y)'); d.setAttribute('aria-label', d.title); }   /* ipucu yazıyla aynı şeyi söyler */
   function gecAc() {
     if (!genis() || !H.classList.contains('dar')) return;
     clearTimeout(kz); H.classList.add('yan-gecici'); H.classList.remove('dar'); dugmeYazi('Açık tut');
