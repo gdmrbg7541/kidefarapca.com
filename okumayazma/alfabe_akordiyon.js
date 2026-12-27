@@ -80,7 +80,7 @@
     var BOLUMLER = [
         {
             anahtar: 'p1',
-            baslik: 'Harf Tanıtımı',
+            baslik: 'Alfabe',
             not: function () { return soruSayisi + ' soru · okunuşu ve yazılışı benzeyen harfler'; },
             tipler: [1, 2, 3, 4, 7, 8],
             ikon: '<svg class="tab-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
@@ -2275,7 +2275,7 @@
             ad.className = 'tab-trigger ak-konu';
             ad.dataset.ihy = '1';
             /* 15.10.2026 — çok dilli site: bölüm adı anahtarıyla (dil.js çevirir) */
-            var kdA = { 'Harf Tanıtımı': 'alf.harf_tanitim', 'İstenen Harfi Yaz': 'alf.istenen_harf',
+            var kdA = { 'Alfabe': 'alf.alfabe', 'İstenen Harfi Yaz': 'alf.istenen_harf',
                         'Harf Birleştirme': 'alf.harf_birlestir', 'Okuma': 'alf.okuma',
                         'Dinle ve Yaz': 'alf.dinle_yaz' }[b.baslik];
             ad.title = b.baslik;
