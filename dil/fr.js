@@ -16,7 +16,7 @@ window.KIDEF_DIL['fr'] = {
   'bas.canli': 'Formules de cours en direct',
   'bas.talep': 'Réserver un cours',
   'bas.panelim': 'Mon tableau de bord',
-  'bas.istekler': 'Demandes d’élèves en attente',
+  'bas.bildirim': 'Notifications',
   'bas.yonetici': 'Panneau d’administration',
   'bas.giris': 'Se connecter / S’inscrire',
   'blm.imamhatip': 'Écoles Imam Hatip',

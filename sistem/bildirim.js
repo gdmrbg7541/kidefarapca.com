@@ -9,13 +9,14 @@
        kime ve ne zaman gideceğine sunucu karar verir (functions/bildirim.js).
      · Bu dosya: uygulamada girişli kişinin telefonunu hesabına yazar,
        çıkışta siler; profile «Bildirimler» bölümünü koyar (tür ve saat);
-       bildirime dokununca ilgili sayfayı açar.
+       bildirime dokununca ilgili sayfayı açar. Gelen ve geçmiş bildirimlerin
+       listesi ayrı dosyada: sistem/bildirimmerkezi.js
      · Kayıt kullanicilar/{uid}.bildirim (yeni kural gerekmez); biçimi
        functions/bildirim.js'in başında. TÜR adları functions/bildirimkural.js
        ile aynıdır; biri değişirse öbürü de değişir.
      · Akıllı tahtada uygulama bildirim köprüsü vermez: öğretmenin
        bildirimi sınıfın önünde görünmez.
-   İŞLEV: window.KidefBildirim = { cikis() }
+   İŞLEV: window.KidefBildirim = { cikis(), ac(tür), ayarAc() }
    ===================================================================== */
 (function () {
   'use strict';
@@ -93,9 +94,16 @@
       if (r === 'admin' && /^(kayit|destek|siparis|iletisim)$/.test(tur)) { changeView('admin-section'); renderAdminPanel(); }
       else if (r !== 'student' && tur === 'istek' && window.OH && OH.istekPaneliAc) OH.istekPaneliAc();
       else if (r !== 'student' && tur === 'sonuc' && window.GV && GV.panelAc) { GV.panelAc(); GV.sekme('sonuc'); }
-      else if (tur === 'duyuru') changeView('home-hub-section');
+      else if (tur === 'toplu' && window.KidefMerkez) KidefMerkez.ac();
+      else if (tur === 'yanit' && typeof openMyMessages === 'function') openMyMessages();
+      else if (tur === 'duyuru') { changeView('home-hub-section'); setTimeout(function () { var g = document.getElementById('guncellemeler'); if (g) g.scrollIntoView({ block: 'start' }); }, 350); }
       else if (tur !== 'canli' && appState.currentView !== 'student-profile-section') changeView('student-profile-section');      /* canlı dersin kartı kendisi çıkar */
     } catch (e) { console.warn('bildirim açılamadı:', e); }
+  }
+
+  function ayarAc() {
+    changeView('student-profile-section');
+    setTimeout(function () { var k = document.getElementById('tpBildirim'); if (k) { k.open = true; k.scrollIntoView({ block: 'start' }); } }, 350);
   }
 
   /* ------------------------------------------------- profildeki bölüm */
@@ -142,7 +150,7 @@
       (V.tur === 'saatler' ? '<div class="kb-saat">' + V.saatler.map(function (s, i) {
         return '<input type="time" data-kb-saat="' + i + '" aria-label="' + (i + 1) + '. saat" value="' + esc(s) + '">' + (V.saatler.length > 1 ? '<button type="button" class="sil" data-kb="sil" data-i="' + i + '" aria-label="' + esc(s) + ' saatini sil">×</button>' : '');
       }).join('') + (V.saatler.length < 4 ? '<button type="button" data-kb="ekle">Saat ekle</button>' : '') + '</div>' : '') +
-      '</div><div class="kb-alt"><button type="button" class="dolu" data-kb="dene"' + (C.length ? '' : ' disabled') + '>Bildirimi dene</button><span role="status">' + esc(mesaj) + '</span></div></div>';
+      '</div><div class="kb-alt"><button type="button" class="dolu" data-kb="dene"' + (C.length ? '' : ' disabled') + '>Bildirimi dene</button>' + (window.KidefMerkez ? '<button type="button" data-kb="gecmis">Geçmiş bildirimler</button>' : '') + '<span role="status">' + esc(mesaj) + '</span></div></div>';
   }
   function ciz() {
     var k = document.getElementById('tpBildirim'), u = kisi();
@@ -163,7 +171,7 @@
   }
   function dene(d) {
     d.disabled = true;
-    mesaj = 'Bildirim 10 saniye sonra gelecek. Ekranı kapatıp bekleyebilirsin.'; d.nextSibling.textContent = mesaj;
+    mesaj = 'Bildirim 10 saniye sonra gelecek. Ekranı kapatıp bekleyebilirsin.'; d.parentNode.querySelector('[role=status]').textContent = mesaj;
     firebase.app().functions('europe-west1').httpsCallable('bildirimDene')({}).then(function (r) { mesaj = r.data && r.data.giden ? 'Gönderildi.' : 'Telefona ulaşılamadı. Uygulamayı açıp yeniden dene.'; },
       function (e) { mesaj = /[çğıöşüÇĞİÖŞÜ]/.test(e && e.message) ? e.message : 'Gönderilemedi, biraz sonra yeniden dene.'; }).then(ciz);
   }
@@ -192,13 +200,14 @@
       if (!is) return;
       if (is === 'izin') K.izin();
       else if (is === 'dene') dene(d);
+      else if (is === 'gecmis') KidefMerkez.ac();
       else { V = vakit(KAYIT.b); if (is === 'ekle') V.saatler.push('20:00'); else V.saatler.splice(+d.getAttribute('data-i'), 1); kaydet('vakit', V); }
     });
     var yer = bolum.querySelector('.kd-dil-kart');
     bolum.insertBefore(k, yer);
   }
 
-  window.KidefBildirim = { cikis: cikis };
+  window.KidefBildirim = { cikis: cikis, ac: function (tur) { ac(tur, 0); }, ayarAc: ayarAc };
   function basla() {
     var b = document.getElementById('student-profile-section');
     if (b) { kart(b); new MutationObserver(function () { kart(b); }).observe(b, { childList: true }); }

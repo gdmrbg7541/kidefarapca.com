@@ -643,6 +643,11 @@
         var zr = document.getElementById('tab-istek-rozet');
         var zilYaz = function (goster, baslik, sayi) {
             if (!z) return;
+            /* 27.12.2026: zil artık bildirim merkezini açar (sistem/bildirimmerkezi.js); bekleyen istekler
+               orada en üstte durur. Akıllı tahtadaki uygulamada merkez yoktur, zil eskisi gibi çalışır.
+               Öğrencinin kendi katılım isteği öğretmenini bekler: yazısı görünür, sayısı zile eklenmez. */
+            OH.zilDurumu = { sayi: goster && ogretmenMi() ? sayi : 0, yazi: goster ? baslik : '' };
+            if (window.KidefMerkez) { KidefMerkez.rozet(OH.zilDurumu); return; }
             z.style.display = goster ? 'inline-flex' : 'none';
             if (!goster) { z.classList.remove('kd-var'); if (zr) zr.style.display = 'none'; return; }
             z.title = baslik;
@@ -659,9 +664,9 @@
         } else if (OH.epostaGirisiVar()) {
             var bek = 0, ony = 0;
             try { bek = OH.bekleyenBaglar().length; ony = OH.onayliBaglar().length; } catch (e) { }
-            zilYaz(true, bek ? (bek + ' katılım isteğin onay bekliyor — öğretmenlerin için tıkla')
-                             : (ony ? 'Öğretmenlerim — başka bir öğretmene katılmak için tıkla'
-                                    : 'Bir öğretmene katıl — kodunu buraya gir'), bek);
+            zilYaz(true, bek ? (bek + ' katılım isteğin onay bekliyor. Öğretmenlerini görmek için dokun.')
+                             : (ony ? 'Öğretmenlerini gör ya da başka bir öğretmene katıl.'
+                                    : 'Öğretmeninin kodunu girip sınıfına katıl.'), bek);
         } else {
             zilYaz(false);
         }

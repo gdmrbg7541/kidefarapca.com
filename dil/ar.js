@@ -16,7 +16,7 @@ window.KIDEF_DIL['ar'] = {
   'bas.canli': 'باقات الدروس المباشرة',
   'bas.talep': 'احجز درسًا',
   'bas.panelim': 'لوحتي',
-  'bas.istekler': 'طلبات الطلاب المعلّقة',
+  'bas.bildirim': 'الإشعارات',
   'bas.yonetici': 'لوحة الإدارة',
   'bas.giris': 'تسجيل الدخول / إنشاء حساب',
   'blm.imamhatip': 'مدارس إمام خطيب',

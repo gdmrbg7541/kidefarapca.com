@@ -16,7 +16,7 @@ window.KIDEF_DIL['id'] = {
   'bas.canli': 'Paket kelas langsung',
   'bas.talep': 'Pesan kelas',
   'bas.panelim': 'Dasbor saya',
-  'bas.istekler': 'Permintaan siswa yang tertunda',
+  'bas.bildirim': 'Notifikasi',
   'bas.yonetici': 'Panel admin',
   'bas.giris': 'Masuk / Daftar',
   'blm.imamhatip': 'Sekolah Imam Hatip',

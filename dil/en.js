@@ -25,7 +25,7 @@ window.KIDEF_DIL.en = {
   'bas.canli':    'Live lesson packages',
   'bas.talep':    'Book a lesson',
   'bas.panelim':  'My dashboard',
-  'bas.istekler': 'Pending student requests',
+  'bas.bildirim': 'Notifications',
   'bas.yonetici': 'Admin panel',
   'bas.giris':    'Sign in / Sign up',
 

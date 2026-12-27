@@ -16,7 +16,7 @@ window.KIDEF_DIL['zh'] = {
   'bas.canli': '直播课程包',
   'bas.talep': '预约课程',
   'bas.panelim': '我的面板',
-  'bas.istekler': '待处理的学生申请',
+  'bas.bildirim': '通知',
   'bas.yonetici': '管理面板',
   'bas.giris': '登录 / 注册',
   'blm.imamhatip': '伊玛目哈提普学校',

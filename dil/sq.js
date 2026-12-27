@@ -16,7 +16,7 @@ window.KIDEF_DIL['sq'] = {
   'bas.canli': 'Paketa mësimesh live',
   'bas.talep': 'Rezervo një mësim',
   'bas.panelim': 'Paneli im',
-  'bas.istekler': 'Kërkesa nxënësish në pritje',
+  'bas.bildirim': 'Njoftimet',
   'bas.yonetici': 'Paneli i administratorit',
   'bas.giris': 'Hyr / Regjistrohu',
   'blm.imamhatip': 'Shkollat Imam Hatip',

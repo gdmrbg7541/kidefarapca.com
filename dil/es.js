@@ -16,7 +16,7 @@ window.KIDEF_DIL['es'] = {
   'bas.canli': 'Paquetes de clases en vivo',
   'bas.talep': 'Reservar una clase',
   'bas.panelim': 'Mi panel',
-  'bas.istekler': 'Solicitudes de alumnos pendientes',
+  'bas.bildirim': 'Notificaciones',
   'bas.yonetici': 'Panel de administración',
   'bas.giris': 'Iniciar sesión / Registrarse',
   'blm.imamhatip': 'Escuelas İmam Hatip',

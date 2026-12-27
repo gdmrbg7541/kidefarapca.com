@@ -16,7 +16,7 @@ window.KIDEF_DIL['fa'] = {
   'bas.canli': 'بسته‌های کلاس زنده',
   'bas.talep': 'رزرو درس',
   'bas.panelim': 'پیشخوان من',
-  'bas.istekler': 'درخواست‌های در انتظارِ دانش‌آموزان',
+  'bas.bildirim': 'اعلان‌ها',
   'bas.yonetici': 'پنل مدیریت',
   'bas.giris': 'ورود / ثبت‌نام',
   'blm.imamhatip': 'مدارس امام خطیب',
