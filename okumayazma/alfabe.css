@@ -2272,6 +2272,9 @@
             background: linear-gradient(135deg, #20C997, #16A085); color: #fff;
             border-color: transparent; box-shadow: 0 4px 12px rgba(22, 160, 133, .32);
         }
+        /* «Karışık»: mod haplarından ayrı bir aç/kapa düğmesi */
+        .km-karisik { display: inline-flex; align-items: center; gap: 7px; margin-inline-start: 8px; }
+        .km-karisik svg { width: 1.1em; height: 1.1em; flex: none; }
         /* TURLAR — "Yazılış yeri" modunda 72 kart çıkıyor; hepsi tek
            ızgaraya basılırsa satırlar dikeyde eziliyordu. Kartlar artık
            tura bölünüp oklarla geziliyor; tek tur varsa şerit gizli
@@ -2778,6 +2781,7 @@
                hapı onun altında kalıyordu. Şerit sağa kayar, sığmazsa
                alt satıra iner. */
             .kart-mod { padding-left: 104px; row-gap: 7px; }
+            .km-karisik { margin-inline-start: 0; }
             .km-tur { margin-inline-start: 0; padding: 2px 5px; }
             .km-ok { width: 26px; height: 26px; font-size: 1.1rem; }
             .km-tur-yazi { font-size: .74rem; min-width: 58px; }

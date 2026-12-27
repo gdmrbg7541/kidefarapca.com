@@ -1185,6 +1185,8 @@ const ui = {
 const kartMod = {
     mod: 'ad',
     tur: 0,
+    karisik: false,     /* «Karışık» düğmesi: kapalıyken alfabe sırası */
+    sira: null,         /* karışık sıra; tur değişince ya da ızgara yeniden kurulunca bozulmaz */
     SAYFA: 28,          /* bir turda 7x4 = 28 kart; ızgara tam bu ölçüde */
     YER: [
         { alan: 'b', ad: 'Başta',  sinif: 'ab-c-yesil' },
@@ -1194,9 +1196,20 @@ const kartMod = {
     sec(m) {
         this.mod = (m === 'yer') ? 'yer' : 'ad';
         this.tur = 0;
-        document.querySelectorAll('#kartMod .km-hap').forEach(b => {
+        this.sira = null;
+        document.querySelectorAll('#kartMod .km-hap[data-km]').forEach(b => {
             b.classList.toggle('aktif', b.getAttribute('data-km') === this.mod);
         });
+        this.ciz();
+        if (typeof playClick === 'function') { try { playClick(); } catch (e) { } }
+    },
+    /* Her açılışta yeni bir sıra çıkar. Karıştırma bütün turları kapsar. */
+    karistir() {
+        this.karisik = !this.karisik;
+        this.tur = 0;
+        this.sira = null;
+        const b = document.getElementById('kmKarisik');
+        if (b) { b.classList.toggle('aktif', this.karisik); b.setAttribute('aria-pressed', String(this.karisik)); }
         this.ciz();
         if (typeof playClick === 'function') { try { playClick(); } catch (e) { } }
     },
@@ -1217,7 +1230,16 @@ const kartMod = {
                 }));
             });
         }
-        return l;
+        if (!this.karisik) return l;
+        if (!this.sira) {
+            const s = l.map((_, n) => n);
+            for (let n = s.length - 1; n > 0; n--) {
+                const r = Math.floor(Math.random() * (n + 1));
+                [s[n], s[r]] = [s[r], s[n]];
+            }
+            this.sira = s;
+        }
+        return this.sira.map(n => l[n]);
     },
     /* Turlar EŞİT bölünür: 72 kart 28+28+16 değil 24+24+24 olur, böylece
        hiçbir tur yarım kalmaz. Tur boyu 4'ün katına yuvarlanır ki ızgara
