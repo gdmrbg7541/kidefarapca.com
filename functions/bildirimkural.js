@@ -67,4 +67,15 @@ function ilkDuyuru(js) {
   return /^\d{4}-\d\d-\d\d$/.test(t) && b ? { t, b, m: al('m') } : null;
 }
 
-module.exports = { TURLER, vakitDuzen, neZaman, topla, kisa, ilkDuyuru, gunBasi, GUN, DK };
+/** Geçmiş: yeniden eskiye, 90 gün, en çok 100. Aynı ödevin teslimleri tek satır (en yenisi). */
+function gecmisDuzen(L, simdi) {
+  const gorulen = new Set();
+  return L.filter((x) => x.t > simdi - 90 * GUN).sort((a, b) => b.t - a.t).filter((x) => {
+    if (x.u !== 'sonuc') return true;
+    if (gorulen.has(x.e)) return false;
+    gorulen.add(x.e);
+    return true;
+  }).slice(0, 100);
+}
+
+module.exports = { TURLER, vakitDuzen, neZaman, topla, kisa, ilkDuyuru, gecmisDuzen, gunBasi, GUN, DK };

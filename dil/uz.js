@@ -16,7 +16,7 @@ window.KIDEF_DIL['uz'] = {
   'bas.canli': 'Jonli dars paketlari',
   'bas.talep': 'Darsga yozilish',
   'bas.panelim': 'Mening panelim',
-  'bas.istekler': 'Kutilayotgan o\'quvchi so\'rovlari',
+  'bas.bildirim': 'Bildirishnomalar',
   'bas.yonetici': 'Boshqaruv paneli',
   'bas.giris': 'Kirish / Ro\'yxatdan o\'tish',
   'blm.imamhatip': 'Imom Xatib maktablari',

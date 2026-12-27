@@ -16,7 +16,7 @@ window.KIDEF_DIL['ur'] = {
   'bas.canli': 'لائیو کلاس پیکجز',
   'bas.talep': 'کلاس بُک کریں',
   'bas.panelim': 'میرا پینل',
-  'bas.istekler': 'طلبہ کی زیرِ التوا درخواستیں',
+  'bas.bildirim': 'اطلاعات',
   'bas.yonetici': 'ایڈمن پینل',
   'bas.giris': 'سائن اِن / رجسٹریشن',
   'blm.imamhatip': 'امام خطیب اسکول',

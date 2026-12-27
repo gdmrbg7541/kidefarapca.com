@@ -16,7 +16,7 @@ window.KIDEF_DIL['bn'] = {
   'bas.canli': 'লাইভ ক্লাস প্যাকেজ',
   'bas.talep': 'ক্লাস বুক করুন',
   'bas.panelim': 'আমার ড্যাশবোর্ড',
-  'bas.istekler': 'শিক্ষার্থীদের অপেক্ষমাণ অনুরোধ',
+  'bas.bildirim': 'বিজ্ঞপ্তি',
   'bas.yonetici': 'অ্যাডমিন প্যানেল',
   'bas.giris': 'সাইন ইন / নিবন্ধন',
   'blm.imamhatip': 'ইমাম হাতিপ স্কুল',

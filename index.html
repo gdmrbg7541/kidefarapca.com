@@ -478,7 +478,7 @@ body.erisim-ogrenci-kisit #home-hub-section #youtube-kanallari { display: block 
 body.erisim-ogrenci-kisit .floating-tool-button.kaliplar-tablosu-btn,
 body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
 
-/* ==== BEKLEYEN İSTEK ZİLİ (#tab-istekler) ==============================
+/* ==== BİLDİRİM ZİLİ (#tab-istekler) ==============================
    Rozet doluyken zil hafifçe sallanır; boşken hiç oynamaz. Öğretmen
    sayfanın neresinde olursa olsun isteği fark etsin diye. */
 @keyframes kd-zil-salla {
@@ -1195,7 +1195,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
                      araniyordu. Artik sitenin HER sayfasinda gorunur, rozetiyle
                      birlikte. Gorunurlugu ogrencihesap.js -> OH.rozetGuncelle()
                      yonetir (yalniz ogretmen/yonetici + istek varken yanar). -->
-                <a href="#" id="tab-istekler" onclick="if(window.OH&&OH.istekPaneliAc) OH.istekPaneliAc(); event.preventDefault();" data-i18n-title="bas.istekler" title="Bekleyen öğrenci istekleri" aria-label="Bekleyen öğrenci istekleri" style="display:none; position:relative; color: rgba(255,255,255,0.8); text-decoration: none; align-items:center; justify-content:center; padding: 5px 9px; transition: all 0.2s; border-bottom: 3px solid transparent;" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="tab-istek-rozet" style="display:none; position:absolute; top:-2px; right:0; min-width:17px; height:17px; padding:0 5px; border-radius:9px; background:#E74C3C; color:#fff; font-size:.68rem; font-weight:700; line-height:17px; text-align:center; box-shadow:0 0 0 2px rgba(0,0,0,.12);"></span></a>
+                <a href="#" id="tab-istekler" onclick="if(window.KidefMerkez) KidefMerkez.ac(); else if(window.OH&&OH.istekPaneliAc) OH.istekPaneliAc(); event.preventDefault();" data-i18n-title="bas.bildirim" title="Bildirimler" aria-label="Bildirimler" style="display:none; position:relative; color: rgba(255,255,255,0.8); text-decoration: none; align-items:center; justify-content:center; padding: 5px 9px; transition: all 0.2s; border-bottom: 3px solid transparent;" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="tab-istek-rozet" style="display:none; position:absolute; top:-2px; right:0; min-width:17px; height:17px; padding:0 5px; border-radius:9px; background:#E74C3C; color:#fff; font-size:.68rem; font-weight:700; line-height:17px; text-align:center; box-shadow:0 0 0 2px rgba(0,0,0,.12);"></span></a>
                 <!-- TAHTAYA YANSIT (17.10.2026) — öğretmen: "index te güzel bi arayüz
                      ekleyelim". Yalnız giriş yapmış öğretmen/yönetici görür;
                      paneli sistem/tahtagir.js açar. -->
@@ -1219,7 +1219,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          hariç headerdeki tüm elementler sidebar olarak soldan açılsın".
          Başlığın hemen altında çağrılır ki telefonda başlık ilk boyanmadan
          yeni düzene geçsin. Açıklama: sistem/yanmenu.js -->
-    <script src="sistem/yanmenu.js?v=f34bbae9"></script>
+    <script src="sistem/yanmenu.js?v=0580de6f"></script>
 
     <!-- GENEL GİRİŞ MODALI (Header üzerinden tıklanırsa açılır) -->
     <!-- GİRİŞ PENCERESİ ARTIK BURADA DEĞİL (04.10.2026).
@@ -4182,7 +4182,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          sitenin farklı dillerde kullanılmasını istiyorum; öğrenci ve
          öğretmenler profil kısmından dil seçebilsinler".
          Yazılar data-i18n ile işaretli; sözlükler dil/<kod>.js. -->
-    <script src="sistem/dil.js?v=af51da17"></script>
+    <script src="sistem/dil.js?v=0a51492d"></script>
 <script src="sistem/kitaptakip.js?v=cc385c08"></script>
     <!-- SINIF DEFTERİ PENCERESİ (15.10.2026) — kart ayrı sekme açmadan
          bu haftanın öğrenme çıktısını pencerede gösterir. -->
@@ -8819,7 +8819,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script src="sistem/galeri.js?v=1ebb80f8"></script>
     <script src="hesap/listelerim.js?v=8214b0b1"></script>
     <!-- UYGULAMADA İNTERNETSİZ KULLANIM (25.12.2026): uyarılar ve eşitleme göstergesi; tarayıcıda çalışmaz -->
-    <script src="sistem/cevrimdisi.js?v=db5b0f35"></script>
+    <script src="sistem/cevrimdisi.js?v=13f330ef"></script>
     <script src="sistem/kitapesit.js?v=9867c31e"></script>
     <!-- SAAT İLK (02.12.2026): Sınıf Araçları › Saat (saniyeli saat, bitişe kalan, ders saatleri) -->
     <script src="sistem/sinifsaat.js?v=768fa73d"></script>
@@ -8843,7 +8843,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- Sınıf Defteri: şubenin 36 haftalık ders defteri.
          listelerim.js ve oturumguvenlik.js'ten SONRA: switchTab'ı sarıyor. -->
     <script src="hesap/sinifdefteri.js?v=e0ea05da"></script>
-    <script src="hesap/ogrencihesap.js?v=67e0331e"></script>
+    <script src="hesap/ogrencihesap.js?v=5ca2d9e0"></script>
     <script src="sistem/ihoneri.js?v=ce9c6951"></script>
     <!-- ÖĞRENCİ · SINIFIM (26.10.2026): giriş yapmış öğrenciye kendi sınıfının
          ders kitabı ve etkinlik kartları (öğretmen belgeleri yok). Öğretmen bağı
@@ -8861,7 +8861,9 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- PROFİL GÖRSELİ ve UYGULAMA SİMGESİ (26.12.2026): profildeki yuvarlağa basınca seçilir — sistem/profilgorsel.js -->
     <script src="sistem/profilgorsel.js?v=546f445a"></script>
     <!-- TELEFONA BİLDİRİM (27.12.2026): Android uygulamasına gelen bildirimlerin ayarı ve telefonun kaydı — sistem/bildirim.js -->
-    <script src="sistem/bildirim.js?v=66170242"></script>
+    <script src="sistem/bildirim.js?v=0f401183"></script>
+    <!-- BİLDİRİM MERKEZİ (27.12.2026): başlıktaki zil, yeni ve geçmiş bütün bildirimler — sistem/bildirimmerkezi.js -->
+    <script src="sistem/bildirimmerkezi.js?v=c0ef9e05"></script>
     <script src="sistem/profilgorunum.js?v=d5585503"></script>
     <!-- ÖĞRETMEN HESABINA GEÇİŞ İSTEĞİ (11.12.2026) — öğrenci olarak açılmış öğretmen hesabı profilinden istek gönderir;
          yönetici «Öğretmen olabilecek öğrenciler»den çevirir. hesap/ogretmengecis.js -->

@@ -46,7 +46,7 @@
     'bas.canli': 'Canlı Ders Paketleri',
     'bas.talep': 'Ders Talep Et',
     'bas.panelim': 'Panelim',
-    'bas.istekler': 'Bekleyen öğrenci istekleri',
+    'bas.bildirim': 'Bildirimler',
     'th.dugme': 'Tahtaya yansıt',
     'ks.dugme': 'Sekmeler ve tam ekran',
     'bas.yonetici': 'Yönetici Paneli'

@@ -16,7 +16,7 @@ window.KIDEF_DIL['hi'] = {
   'bas.canli': 'लाइव कक्षा पैकेज',
   'bas.talep': 'कक्षा बुक करें',
   'bas.panelim': 'मेरा डैशबोर्ड',
-  'bas.istekler': 'विद्यार्थियों के लंबित अनुरोध',
+  'bas.bildirim': 'सूचनाएँ',
   'bas.yonetici': 'व्यवस्थापक पैनल',
   'bas.giris': 'साइन इन / पंजीकरण',
   'blm.imamhatip': 'इमाम हातिप स्कूल',

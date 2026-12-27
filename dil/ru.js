@@ -16,7 +16,7 @@ window.KIDEF_DIL['ru'] = {
   'bas.canli': 'Пакеты онлайн-уроков',
   'bas.talep': 'Записаться на урок',
   'bas.panelim': 'Моя панель',
-  'bas.istekler': 'Заявки учеников в ожидании',
+  'bas.bildirim': 'Уведомления',
   'bas.yonetici': 'Панель администратора',
   'bas.giris': 'Войти / Регистрация',
   'blm.imamhatip': 'Школы имам-хатип',

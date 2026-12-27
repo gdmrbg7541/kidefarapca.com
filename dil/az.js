@@ -16,7 +16,7 @@ window.KIDEF_DIL['az'] = {
   'bas.canli': 'Canlı dərs paketləri',
   'bas.talep': 'Dərs sifariş et',
   'bas.panelim': 'Panelim',
-  'bas.istekler': 'Şagirdlərin gözləyən sorğuları',
+  'bas.bildirim': 'Bildirişlər',
   'bas.yonetici': 'İdarə paneli',
   'bas.giris': 'Daxil ol / Qeydiyyat',
   'blm.imamhatip': 'İmam Xətib məktəbləri',

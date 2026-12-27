@@ -16,7 +16,7 @@ window.KIDEF_DIL['bs'] = {
   'bas.canli': 'Paketi časova uživo',
   'bas.talep': 'Rezerviši čas',
   'bas.panelim': 'Moja ploča',
-  'bas.istekler': 'Zahtjevi učenika na čekanju',
+  'bas.bildirim': 'Obavijesti',
   'bas.yonetici': 'Administratorski panel',
   'bas.giris': 'Prijava / Registracija',
   'blm.imamhatip': 'Imam-hatib škole',

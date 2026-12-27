@@ -3,7 +3,7 @@
 'use strict';
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { vakitDuzen, neZaman, topla, ilkDuyuru } = require('../bildirimkural');
+const { vakitDuzen, neZaman, topla, ilkDuyuru, gecmisDuzen } = require('../bildirimkural');
 const an = (s) => Date.parse('2026-12-28T' + s + ':00+03:00'), GUN = 864e5;
 
 test('saat aralığı: içindeyse hemen, dışındaysa aralığın başı', () => {
@@ -41,6 +41,11 @@ test('sitedeki gerçek duyuru dosyası okunur', () => {
   const d = ilkDuyuru(require('fs').readFileSync(__dirname + '/../../sistem/siniftayeni.js', 'utf8'));
   assert.match(d.t, /^20\d\d-/); assert.ok(d.b.length > 5 && d.m.length > 20 && !/\\/.test(d.b + d.m)); console.log(d);
   assert.equal(ilkDuyuru('x'), null);
+});
+
+test('geçmiş en çok 100 kayıt ve 90 gün', () => {
+  const L = Array.from({ length: 130 }, (_, i) => ({ u: 'gorev', t: an('12:00') - i * GUN / 2, e: 'e' + i }));
+  assert.equal(gecmisDuzen(L, an('12:00')).length, 100); assert.equal(gecmisDuzen(L, an('12:00') + 60 * GUN).length, 60);
 });
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) return;
@@ -139,4 +144,29 @@ test('yarın son gün: yalnız bitirmeyene', async () => {
   await db.doc('gorevler/g2').set({ ogretmenUid: 'ogt', uids: ['ali'], baslik: 'Bugün', aktif: true, sonTarih: an('23:59') });
   await db.doc('gorevSonuc/g1_ali').set({ ogrenciUid: 'ali' });
   await _ic.sonGun(an('17:00')); assert.equal(kime(), 'veli:songun');
+});
+const gecmis = (uid, data = {}) => F.bildirimGecmisi.run({ auth: { uid, token: { firebase: { sign_in_provider: 'password' } } }, data });
+test('geçmiş: telefonu olmayana ve türü kapatana da yazılır, görülünce işaretlenir, aynı ödevin teslimleri tek satır', async () => {
+  await db.doc('kullanicilar/ogt').set({ role: 'teacher' }); await db.doc('gorevler/g1').set({ ogretmenUid: 'ogt', baslik: 'Renkler' });
+  assert.deepEqual((await gecmis('ogt', { duyuru: '2026-12-26|A' })).d, '2026-12-26|A');
+  await yeni('bildirimSonuc', 'gorevSonuc/g1_ali', { gorevId: 'g1', ogretmenUid: 'ogt', ogrenciUid: 'ali' });
+  await yeni('bildirimSonuc', 'gorevSonuc/g1_veli', { gorevId: 'g1', ogretmenUid: 'ogt', ogrenciUid: 'veli' });
+  await degis('bildirimBag', 'ogrenciBaglari/yabanci__ogt', { uid: 'yabanci', ogretmenUid: 'ogt', ad: 'Can', durum: 'bekliyor' });
+  assert.equal(giden.length, 0);
+  const r = await gecmis('ogt'); assert.deepEqual(r.l.map((x) => x.u), ['istek', 'sonuc']); assert.equal(r.l[1].m, '2 öğrenci tamamladı, en son veli.'); assert.ok(r.l.every((x) => x.t > r.g));
+  await gecmis('ogt', { goruldu: true, duyuru: '2026-12-27|B' }); const q = await gecmis('ogt', { duyuru: 'x' });
+  assert.ok(q.l.every((x) => x.t <= q.g)); assert.equal(q.d, '2026-12-27|B');
+  await assert.rejects(F.bildirimGecmisi.run({ auth: { uid: 'x', token: { firebase: { sign_in_provider: 'anonymous' } } }, data: {} }));
+  await assert.rejects(F.bildirimGecmisi.run({ data: {} }));
+});
+test('geçmişin ilk doldurulması: role göre, başkasınınki gelmez, hepsi görülmüş sayılır', async () => {
+  const t = new Date();
+  await db.doc('kullanicilar/y1').set({ role: 'teacher', ogretmenOnay: 'onayli', name: 'Ayşe', createdAt: t });
+  await db.doc('siparisler/a').set({ tur: 'destek', durum: 'onayli', tutar: 500, name: 'Ayşe', createdAt: t }); await db.doc('siparisler/b').set({ tur: 'destekKayit', tutar: 500, createdAt: t });
+  await db.doc('mesajlar/a').set({ from: 'user', uid: 'ogt', ad: 'Ayşe', text: 'Merhaba', createdAt: t }); await db.doc('mesajlar/b').set({ from: 'admin', uid: 'ogt', text: 'Selam', createdAt: t });
+  await db.doc('gorevler/g1').set({ ogretmenUid: 'ogt', uids: ['ali', 'yabanci'], baslik: 'Renkler' }); await db.doc('gorevSonuc/g1_ali').set({ gorevId: 'g1', ogretmenUid: 'ogt', ogrenciUid: 'ali' });
+  await db.doc('sinifMesajlari/s1').set({ ogretmenUid: 'ogt', uids: ['ali'], metin: 'Yarın sınav' }); await db.doc('ogrenciMesaj/m').set({ ogretmenUid: 'ogt', ogrenciUid: 'ali', ad: 'Ali', metin: 'Hocam' });
+  const tur = async (u) => { const r = await gecmis(u); assert.ok(r.l.every((x) => x.t <= r.g)); return r.l.map((x) => x.u).sort().join(' '); };
+  assert.equal(await tur('yon'), 'destek iletisim kayit'); assert.equal(await tur('ogt'), 'ogrmesaj sonuc yanit'); assert.equal(await tur('ali'), 'gorev sinifduyuru'); assert.equal(await tur('yabanci'), ''); assert.equal(await tur('hayalet'), '');
+  await gecmis('ali'); assert.equal((await gecmis('ali')).l.length, 2);
 });

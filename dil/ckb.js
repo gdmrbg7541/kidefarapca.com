@@ -16,7 +16,7 @@ window.KIDEF_DIL['ckb'] = {
   'bas.canli': 'پاکێجی وانەی ڕاستەوخۆ',
   'bas.talep': 'وانە تۆمار بکە',
   'bas.panelim': 'پانێڵی من',
-  'bas.istekler': 'داواکاری چاوەڕوانی خوێندکاران',
+  'bas.bildirim': 'ئاگادارکردنەوەکان',
   'bas.yonetici': 'پانێڵی بەڕێوەبەر',
   'bas.giris': 'چوونەژوورەوە / تۆمارکردن',
   'blm.imamhatip': 'قوتابخانەی ئیمام خەتیب',

@@ -16,7 +16,7 @@ window.KIDEF_DIL['ps'] = {
   'bas.canli': 'د ژوندي ټولګي بنډلونه',
   'bas.talep': 'ټولګی ونیسئ',
   'bas.panelim': 'زما پینل',
-  'bas.istekler': 'د زده‌کوونکو پاتې غوښتنې',
+  'bas.bildirim': 'خبرتیاوې',
   'bas.yonetici': 'د مدیریت پینل',
   'bas.giris': 'ننوتل / نوم‌لیکنه',
   'blm.imamhatip': 'د امام خطیب ښوونځي',

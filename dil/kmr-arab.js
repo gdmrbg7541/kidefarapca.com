@@ -16,7 +16,7 @@ window.KIDEF_DIL['kmr-arab'] = {
   'bas.canli': 'پاکێتێن دەرسێن زیندی',
   'bas.talep': 'دەرسەکێ تۆمار بکە',
   'bas.panelim': 'پانێلا من',
-  'bas.istekler': 'داخوازیێن شاگردان یێن لڤەمایی',
+  'bas.bildirim': 'ئاگەهداری',
   'bas.yonetici': 'پانێلا بەڕێڤەبەری',
   'bas.giris': 'چوونا ژوور / تۆمارکرن',
   'blm.imamhatip': 'دبستانێن ئیمام خەتیب',

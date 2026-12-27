@@ -25,7 +25,6 @@
     ['#tab-booking', 'Ders talebi'],
     ['#tab-paketler', 'Paketler'],
     ['#tab-tahta, #kcmDugme, #tab-tahta-bagla', 'Tahtaya yansıtma ve kumanda'],
-    ['#tab-istekler', 'Öğrenci istekleri'],
     ['#tab-admin-panel', 'Yönetici paneli'],
     ['[onclick*="llNotModSec(\'gorev\')"]', 'Görev gönderme'],
     ['[onclick*="kodlaOgrenciEkle"]', 'Kodla öğrenci ekleme'],
