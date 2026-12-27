@@ -35,6 +35,7 @@ public class DepoTest {
     private final AtomicInteger inenDosya = new AtomicInteger(), inenAgac = new AtomicInteger();
     private volatile String bozuk = "";
     private volatile boolean liste, listeEski;
+    private final AtomicInteger yogun = new AtomicInteger();                     // sunucu bu kadar isteğe 429 verir
     private static final String LISTE = "abcdef0123456789abcdef0123456789abcdef01";
     private Depo d;
 
@@ -81,7 +82,7 @@ public class DepoTest {
                 JSONArray L = new JSONArray();
                 for (Map.Entry<String, String> e : D.entrySet()) L.put(new JSONObject().put("type", "blob").put("path", e.getKey()).put("sha", ozet(e.getValue())).put("size", e.getValue().getBytes(StandardCharsets.UTF_8).length));
                 v = new JSONObject().put("commit", listeEski ? "eski" : commit(p[2])).put("tree", L).toString();
-            } else if (p[1].equals("ham")) { v = D.get(p[4]); inenDosya.incrementAndGet(); if (p[4].equals(bozuk)) v = "yarım"; }
+            } else if (p[1].equals("ham")) { v = D.get(p[4]); inenDosya.incrementAndGet(); if (p[4].equals(bozuk)) v = "yarım"; if (p[4].endsWith("s1.webp") && yogun.getAndDecrement() > 0) { c.write("HTTP/1.1 429 Yogun\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8)); return; } }
             byte[] b = v == null ? new byte[0] : v.getBytes(StandardCharsets.UTF_8);
             c.write(("HTTP/1.1 " + (v == null ? "404 Yok" : "200 OK") + "\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
             c.write(b);
@@ -177,6 +178,11 @@ public class DepoTest {
         d.esitle(d.bekleyenler(), new Depo.Izle() { @Override public void ilerledi(long i, long t) { d.sil("k5"); } @Override public boolean iptalMi() { return false; } });
         assertNull(d.liste("k5"));
         assertNull(yeni().liste("k5"));
+    }
+    @Test public void yogunSunucudaBeklenirIndirmeDusmez() throws IOException {
+        yogun.set(5);
+        d.esitle(Collections.singleton("k5"), SESSIZ);
+        assertEquals("sayfa1", oku("/kidefarapca-materyal-8/5-sinif-2026-2027/s1.webp"));
     }
     @Test public void araliklar() {
         assertArrayEquals(new long[] { 10, 99 }, Aralik.coz("bytes=10-", 100));
