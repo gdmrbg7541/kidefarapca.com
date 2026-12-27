@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const { Uygulama } = require('./uygulama');
 const { DenemeHesap } = require('./deneme');
+const { sayacli } = require('./sayacli');
 const { Kitaplik } = require('./kitaplik');
 const { kitapSun } = require('./kitapsun');
 const { SiteOnbellek, yedekle } = require('./siteonbellek');
@@ -240,7 +241,7 @@ async function siteYedekle() {
 /* --- arayüzün çağırdığı işler --- */
 const bosYer = async () => { const { bavail, bsize } = await fs.promises.statfs(app.getPath('userData')); return bavail * bsize; };
 const ISLER = {
-  ozet: () => ({ ...u.ozet(), surum: app.getVersion(), tahtaPaketi, tahta: TAHTA, tahtaVar: !TAHTA && fs.existsSync(TAHTA_YERI) }),
+  ozet: () => ({ ...u.ozet(), surum: app.getVersion(), surumHazir: surumHal && surumHal.durum === 'hazir' ? surumHal.surum : '', tahtaPaketi, tahta: TAHTA, tahtaVar: !TAHTA && fs.existsSync(TAHTA_YERI) }),
   girisAc: (kim) => girisAc(kim),
   cikis: () => { siteKapat(); u.cikis(); },
   anaYap: () => u.anaYap(),
@@ -290,6 +291,7 @@ const ISLER = {
   },
   cihazKaldir: (s) => u.cihazKaldir(s),
   tahtaDene, tahtaSil,
+  surumKur() { if (surumHal && surumHal.durum === 'hazir') yenidenAc(); },
   async paketKur(yer, tasi) {
     await u.paketKur(String(yer), (p) => gonder('paket', { yazi: 'Kuruluyor', p }), !!tasi);
     tahtaPaketi = '';
@@ -341,7 +343,8 @@ function siteKapat() {
 
 /* --- indirme göstergesi: uygulama ve site pencerelerinde (indirmegosterge.js) --- */
 let sonIndirme = '[]';
-const yenilik = () => { const icerik = u.yenilikler(); return surumHal || icerik.length ? { surum: surumHal, icerik } : null; };
+/* Düğme yalnız kotalı bağlantıda çıkar; öbür zaman her şey arkada iner */
+const yenilik = () => { const icerik = u.yenilikler(), surum = surumHal && !surumHal.sessiz ? surumHal : null; return surum || icerik.length ? { surum, icerik } : null; };
 const gostergeli = (c) => { const url = c && c.url; return !!url && (url.startsWith('file:') || url.startsWith(A.SITE)); };
 function indirmeYay() {
   const y = u.indirmeler.ozet(), g = yenilik(), s = JSON.stringify([y, g]);
@@ -364,6 +367,7 @@ async function siteYenile() {
   sonYoklama = Date.now();
   if (TAHTA && !u.kayit.rol) return;                       // içerik paketten gelecek
   try {
+    u.kotali = await sayacli();
     await u.siteEsitle(true);
     const L = await u.guncelle();
     if (L.length) gonder('guncellendi', L);
@@ -392,14 +396,16 @@ function acilistaBasla() {
   fs.writeFileSync(path.join(yer, 'kidef-arapca.desktop'),
     `[Desktop Entry]\nType=Application\nName=Kidef Arapça\nExec="${process.env.APPIMAGE || process.execPath}" --gizli\nX-GNOME-Autostart-enabled=true\n`);
 }
-/* Uygulamanın yeni sürümü (Geylani, 25.12.2026: «direkt indirme tuşu görünsün, basınca indirsin, boyutu da yazsın ki mobil veri
-   kullanan görsün»). Kendiliğinden inmez; indirmegosterge.js düğmesi: var → iniyor → hazir. */
+/* Uygulamanın yeni sürümü sorulmadan arkada iner, pencere kapanınca kurulur (Geylani, 27.12.2026: «mümkün olduğunca arka plandan otomatik
+   kullanıcının haberi olmadan güncelleyemez miyiz»). Açık pencere hiç kapatılmaz. Kotalı bağlantıda inmez, boyutuyla düğme çıkar
+   (Geylani, 25.12.2026: «boyutu da yazsın ki mobil veri kullanan görsün»): var → iniyor → hazir. */
 let guncelleyici = null, surumHal = null;
 function yenidenAc() { kapaniyor = true; siteKapat(); guncelleyici.quitAndInstall(true, true); }
-function surumBas() {
+/* sessiz: kullanıcı basmadı, düğme ve ilerleme görünmez */
+function surumBas(sessiz) {
   if (!surumHal || surumHal.durum === 'iniyor') return;
   if (surumHal.durum === 'hazir') { yenidenAc(); return; }
-  surumHal = { ...surumHal, durum: 'iniyor', p: 0 }; indirmeYay();
+  surumHal = { ...surumHal, durum: 'iniyor', p: 0, sessiz: sessiz === true }; indirmeYay();
   guncelleyici.downloadUpdate().catch((e) => { console.warn('Uygulama güncellemesi:', e.message); surumHal = { ...surumHal, durum: 'hata' }; indirmeYay(); });
 }
 /* Yeni sürüm indiyse ve kimse kullanmıyorsa kur; uygulama arka planda geri gelir */
@@ -415,13 +421,14 @@ function kendiniGuncelle() {
   if (!guncelleyici) {
     guncelleyici = autoUpdater;
     autoUpdater.autoDownload = false;
-    autoUpdater.on('update-available', (b) => {
-      if (surumHal && surumHal.surum === b.version && surumHal.durum !== 'hata') return;
+    autoUpdater.on('update-available', async (b) => {
+      if (surumHal && surumHal.surum === b.version && ['iniyor', 'hazir'].includes(surumHal.durum)) return;
       const dosya = b.files.find((f) => f.url.endsWith(process.platform === 'win32' ? '.exe' : '.AppImage'));
-      surumHal = { durum: 'var', surum: b.version, boyut: (dosya && dosya.size) || 0, notlar: String(b.releaseNotes || '').replace(/<[^>]*>/g, '').split('\n').map((x) => x.replace(/^[-*\s]+/, '').trim()).filter(Boolean) }; indirmeYay();
+      surumHal = { durum: 'var', surum: b.version, boyut: (dosya && dosya.size) || 0, notlar: String(b.releaseNotes || '').replace(/<[^>]*>/g, '').split('\n').map((x) => x.replace(/^[-*\s]+/, '').trim()).filter(Boolean), sessiz: true };
+      if (!(u.kotali = await sayacli())) surumBas(true); else { surumHal.sessiz = false; indirmeYay(); }
     });
     autoUpdater.on('download-progress', (b) => { surumHal = { ...surumHal, durum: 'iniyor', p: Math.floor(b.percent) }; });
-    autoUpdater.on('update-downloaded', () => { surumHal = { ...surumHal, durum: 'hazir' }; indirmeYay(); gizliceKur(); });   // pencere kapalıysa hemen, yoksa düğmeyle ya da kapanınca
+    autoUpdater.on('update-downloaded', () => { surumHal = { ...surumHal, durum: 'hazir' }; indirmeYay(); gonder('ozet'); gizliceKur(); });   // pencere kapalıysa hemen, yoksa düğmeyle ya da kapanınca
   }
   if (surumHal && surumHal.durum === 'iniyor') return;
   autoUpdater.checkForUpdates().catch((e) => console.warn('Uygulama güncellemesi:', e.message));

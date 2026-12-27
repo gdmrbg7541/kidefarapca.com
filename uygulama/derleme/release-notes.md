@@ -1,3 +1,4 @@
+- Kitap, ses, resim, belge güncellemeleri ve uygulamanın yeni sürümü artık sormadan, arka planda iner. Yeni sürüm pencereyi kapatınca kurulur. Kotalı bağlantıda (telefondan paylaşılan internet gibi) önce sorulur.
 - Uygulama, bu dönem destek veren öğretmenlere açıldı: kitapları indirir, sınıf bilgisayarı için paket hazırlarsın. Yeni destek onaylanınca uygulamayı yeniden açman yeter.
 - Sınıf bilgisayarına kurulum kolaylaştı: flaştaki sınıfa «Kur» de, çıkan karekodu telefonunla okut ve onayla. Telefon yoksa altındaki kodu ana bilgisayara yaz.
 - Her sınıf tek bilgisayarda açılır. Başka bilgisayara kurunca eskisi kapanır; «Bağlantıyı kaldır» ile uzaktan da kapatabilirsin.

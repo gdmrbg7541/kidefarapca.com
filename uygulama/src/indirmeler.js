@@ -5,11 +5,12 @@ const PENCERE = 6000;                                      // hız son 6 saniyen
 class Indirmeler {
   constructor(saat, haber) { this.saat = saat; this.haber = haber; this.L = []; this.kuyruk = {}; }
 
-  /* is(ilerle, sinyal): ilerle(oran, {inen, toplam, asama}). gizli: bir şey inmeye başlayana kadar gösterilmez (arka plan denetimi). */
+  /* is(ilerle, sinyal): ilerle(oran, {inen, toplam, asama}). gizli: bir şey inmeye başlayana kadar gösterilmez (arka plan denetimi);
+     'sessiz': inerken de gösterilmez (yenilikler kullanıcıyı meşgul etmez). */
   yap(no, ad, gizli, is) {
     const var_ = this.L.find((x) => x.no === no);
-    if (var_) { if (!gizli) { var_.gizli = var_.arka = false; this.haber(); } return var_.soz; }
-    const x = { no, ad, gizli, arka: gizli, asama: 'Sırada', oran: 0, inen: 0, toplam: 0, olcum: [], denetim: new AbortController() };
+    if (var_) { if (!gizli) { var_.gizli = var_.arka = var_.sessiz = false; this.haber(); } return var_.soz; }
+    const x = { no, ad, gizli: !!gizli, arka: !!gizli, sessiz: gizli === 'sessiz', asama: 'Sırada', oran: 0, inen: 0, toplam: 0, olcum: [], denetim: new AbortController() };
     const calis = async () => {
       try {
         x.denetim.signal.throwIfAborted();
@@ -25,7 +26,7 @@ class Indirmeler {
     return x.soz;
   }
   _ilerle(x, oran, { inen, toplam, asama, ek = '' }) {
-    const yeni = x.gizli; x.gizli = false;
+    const yeni = x.gizli && !x.sessiz; if (yeni) x.gizli = false;
     if (ek !== x.ek && x.ek != null) { x.olcum = []; x.toplam = 0; }
     x.ek = ek; x.oran = oran; x.asama = asama || 'İndiriliyor';
     if (toplam) x.toplam = toplam;
