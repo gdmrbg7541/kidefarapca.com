@@ -410,6 +410,7 @@ function arkaPlan() {
 }
 function acilistaBasla() {
   if (!app.isPackaged || TAHTA) return;
+  if (process.windowsStore) return;                                 // mağaza paketinde bu kayıt işlemez
   if (process.platform === 'win32') { app.setLoginItemSettings({ openAtLogin: true, args: ['--gizli'] }); return; }
   const yer = path.join(app.getPath('appData'), 'autostart');
   fs.mkdirSync(yer, { recursive: true });
@@ -440,7 +441,7 @@ function gizliceKur() {
   yenidenAc();
 }
 function kendiniGuncelle() {
-  if (!app.isPackaged || TAHTA || (process.platform === 'linux' && !process.env.APPIMAGE)) return;   // .deb yönetici şifresi ister
+  if (!app.isPackaged || process.windowsStore || TAHTA || (process.platform === 'linux' && !process.env.APPIMAGE)) return;   // .deb yönetici şifresi ister; mağaza sürümünü Microsoft Store günceller
   const { autoUpdater } = require('electron-updater');
   if (!guncelleyici) {
     guncelleyici = autoUpdater;

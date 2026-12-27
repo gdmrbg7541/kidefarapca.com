@@ -2,6 +2,8 @@
    7. UNIFIED CHECKOUT FLOW (ÖDEME VE KAYIT TEK SAYFADA)
    ========================================== */
 function openCheckoutFlow(type, packageId) {
+    // Google Play sürümünde uygulama içinden ders/paket ödemesi alınmaz (hesap/destek.js › playSurumu)
+    if (window.KIDEF_UYGULAMA && window.KIDEF_UYGULAMA.play) { showCustomAlert('Bu uygulamada ödeme alınmıyor. Hesabında açık olan her şeyi burada kullanabilirsin.'); return; }
     appState.paymentType = type; // Ne tür bir ödeme yapıldığını takip edelim
     
     const checkoutInfo = document.getElementById('checkout-package-info');

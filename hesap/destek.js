@@ -175,6 +175,12 @@
     var azHareket = false;
     try { azHareket = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { }
 
+    /* GOOGLE PLAY SÜRÜMÜ (27.12.2026): Play, içerik açan ödemenin uygulamanın içinde başka yoldan alınmasını yasaklar. O sürümde
+       (KIDEF_UYGULAMA.play) destek kartları ve hatırlatmalar görünmez, ödeme pencereleri açılmaz; sitede ödenen destek uygulamada geçerlidir. */
+    function playSurumu() {
+        try { return !!(window.KIDEF_UYGULAMA || window.top.KIDEF_UYGULAMA || {}).play; } catch (e) { return false; }
+    }
+    function playUyar() { uyar('Bu uygulamada ödeme alınmıyor. Hesabında açık olan her şeyi burada kullanabilirsin.'); }
     /* IBAN ve alıcı adı ödeme sayfasından (checkout.js) okunur. */
     function alici() {
         var iban = '', ad = '';
@@ -1992,6 +1998,7 @@
     }
 
     function odemeAc() {
+        if (playSurumu()) { playUyar(); return; }
         stilKur();
         _odemeKip = 'ogretmen';                                          /* ÖĞRENCİ DESTEK KİLİDİ (03.12.2026) */
         var v = _ben;
@@ -3447,6 +3454,7 @@
         return t;
     }
     function hatirlatKontrol(zorla) {
+        if (playSurumu()) return;
         if (!zorla && Date.now() - _hatirlatBak < 60e3) return;
         _hatirlatBak = Date.now();
         if (document.getElementById('dstHatirlat') || rol() !== 'teacher' || !_ben || _ben.hata || !_ben.ozet || _ben.uid !== benUid()) return;
@@ -3495,6 +3503,7 @@
 
     /* «Destekle, sınırsız olsun» → profil, destek kartı ve ödeme penceresi */
     function destekAcHak() {
+        if (playSurumu()) { playUyar(); return; }
         try {
             if (durum('currentView') !== 'student-profile-section' && typeof window.toggleStudentProfile === 'function') window.toggleStudentProfile();
         } catch (x) { }
@@ -3783,6 +3792,7 @@
     function ogrKodu(uid) { return String(ogretmenKodu(uid || benUid()) || '').replace(/^TCH-/, 'OGR-'); }
     function ogrAciklama(uid) { var k = ogrKodu(uid); return 'KİDEF DESTEK' + (k ? ' ' + k : ''); }
     function ogrOdemeAc(tekrar) {
+        if (playSurumu()) { playUyar(); return; }
         stilKur(); ogrStil();
         var u = benKim(), v = _ben;
         if (!u || u.isAnonymous || rol() !== 'student') return;
@@ -3924,6 +3934,7 @@
     /* kilit penceresindeki «Destek ol» (sistem/hak.js) ve index.html#destek: profildeki «Destek ol» bölümü (açık, görünür);
        ödeme penceresi oradaki tuşla açılır */
     function ogrDestekAc() {
+        if (playSurumu()) { playUyar(); return; }
         try {
             if (durum('currentView') !== 'student-profile-section' && typeof window.toggleStudentProfile === 'function') window.toggleStudentProfile();
         } catch (x) { }

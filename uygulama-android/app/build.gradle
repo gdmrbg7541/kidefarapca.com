@@ -14,6 +14,7 @@ android {
         targetSdk 36
         versionCode 9              // her yayında bir artar; kurulu uygulama buna bakıp kendini günceller
         versionName '0.8.0'
+        buildConfigField 'boolean', 'PLAY', 'false'
     }
     signingConfigs {
         if (imza.dosya) yayin {
@@ -28,6 +29,12 @@ android {
         release {
             minifyEnabled false
             signingConfig imza.dosya ? signingConfigs.yayin : null
+        }
+        /* Google Play sürümü (bundlePlay): kendini güncellemez, izinleri src/play/AndroidManifest.xml'de çıkarılır; site bu sürümde ödeme yollarını kapatır */
+        play {
+            initWith release
+            matchingFallbacks = ['release']
+            buildConfigField 'boolean', 'PLAY', 'true'
         }
     }
     buildFeatures { buildConfig true }

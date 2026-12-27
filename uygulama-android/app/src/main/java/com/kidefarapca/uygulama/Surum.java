@@ -33,7 +33,7 @@ import java.util.List;
     İzin yoksa, Android daha eskiyse ya da kurulum üç kez olmadıysa sitede düğmesi görünür. */
 final class Surum {
     static final String ADRES = "https://kidefarapca.com/indir/android/";
-    static volatile String adres = BuildConfig.DEBUG ? "" : ADRES;          // deneme derlemesi kendini güncellemez; sınama kendi adresini verir
+    static volatile String adres = BuildConfig.DEBUG || BuildConfig.PLAY ? "" : ADRES;   // deneme derlemesi ve Play sürümü kendini güncellemez; sınama kendi adresini verir
     static volatile String yeniAd = "";
     static volatile long yeniBoyut;
     static volatile List<String> notlar = Collections.emptyList();

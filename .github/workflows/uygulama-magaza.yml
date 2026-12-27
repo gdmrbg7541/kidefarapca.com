@@ -1,0 +1,53 @@
+# Microsoft Store paketi: derlenir, deneme imzasıyla kurulup açılır, imzasız asıl paket «magaza» adıyla saklanır (imzayı mağaza atar).
+name: Microsoft Store paketi
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['uygulama/**', '.github/workflows/uygulama-magaza.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uygulama-magaza-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: uygulama, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "uygulama\nhesap" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx electron-builder --config magaza.config.js --win appx --x64 --publish never -c.extraMetadata.version=1.0.${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with: { name: magaza, path: uygulama/cikti/kidef-arapca-magaza.appx }
+      - name: Kur ve aç
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item cikti\kidef-arapca-magaza.appx deneme.appx
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [IO.Compression.ZipFile]::OpenRead((Resolve-Path deneme.appx))
+          $o = New-Object IO.StreamReader(($z.Entries | Where-Object FullName -eq 'AppxManifest.xml').Open())
+          [xml]$m = $o.ReadToEnd(); $o.Close(); $z.Dispose()
+          $k = $m.Package.Identity
+          Write-Output "::notice::Kimlik: $($k.Name) $($k.Version) $($k.Publisher)"
+          $c = New-SelfSignedCertificate -Type Custom -Subject $k.Publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\LocalMachine\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          Export-Certificate -Cert $c -FilePath c.cer | Out-Null
+          Import-Certificate c.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate c.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $st = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Recurse -Filter signtool.exe | Where-Object FullName -like '*\x64\*' | Select-Object -Last 1
+          & $st.FullName sign /fd SHA256 /sm /s My /sha1 $c.Thumbprint deneme.appx
+          if ($LASTEXITCODE) { exit 1 }
+          Add-AppxPackage deneme.appx
+          $p = Get-AppxPackage -Name $k.Name
+          Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!KidefArapca"
+          Start-Sleep 20
+          $s = Get-Process | Where-Object { $_.Path -like "$($p.InstallLocation)*" }
+          if (-not $s) { Write-Output '::error::Mağaza paketi açılmadı'; exit 1 }
+          $kayit = Get-ChildItem "$env:LOCALAPPDATA\Packages\$($p.PackageFamilyName)", $env:APPDATA -Recurse -Filter kayit.bin -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $kayit) { Write-Output '::error::Uygulama açılmadı (kayıt yok)'; exit 1 }
+          Write-Output "::notice::Mağaza paketi kuruldu ve açıldı: $($kayit.FullName)"

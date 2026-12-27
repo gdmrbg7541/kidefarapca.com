@@ -33,7 +33,7 @@
   }) : null;
   function oturumYolla(k) { if (k && !k.isAnonymous) k.getIdToken().then(function (j) { yolla({ t: 'oturum', uid: k.uid, jeton: j }); }, function () { }); }
   if (UST) {
-    Object.defineProperty(window, 'KIDEF_UYGULAMA', { value: Object.freeze({ tur: 'ana', girisli: !!D.kisisel, android: true, bildirim: haber, kitabim: kitabim, uygulamaAc: function () { indirilenler(); },
+    Object.defineProperty(window, 'KIDEF_UYGULAMA', { value: Object.freeze({ tur: 'ana', girisli: !!D.kisisel, android: true, play: !!D.play, bildirim: haber, kitabim: kitabim, uygulamaAc: function () { indirilenler(); },
       simge: function () { return D.simge; },
       simgeSec: function (ad) { D.simge = ad; yolla({ t: 'simge', ad: ad }); return Promise.resolve({ mesaj: 'Simge seçildi. Uygulamadan çıkınca ana ekranda değişir.' }); } }) });
     try { sessionStorage.setItem('kidefVitrin', '1'); } catch (e) { }
@@ -74,6 +74,8 @@
   });
   var GIZLI = ['.ks-dug[data-ks="tam"]', '.ks-satir[data-km="tam"]', '#fullscreen-btn', '#fullscreen-btn-home', '#fullscreen-btn-game', '#tTamEkran', '#tTam',
     'button#dTam', 'button#tamEkran', 'button#tamekran', 'button#tam', '#slaytTamEkran', '[onclick^="toggleFullScreen"]', '[onclick^="toggleFullscreen"]'];
+  /* Google Play sürümünde ödeme yolu görünmez (hesap/destek.js › playSurumu) */
+  if (D.play) GIZLI.push('#tpDestek', '#prfDestek', '#dstHatirlat', '.kh-destek', 'a[href*="#destek"]', '[onclick*="KidefDestek.odemeAc"]', '[onclick*="confirmPurchase"]');
   function gizle() {
     var s = document.createElement('style');
     s.textContent = GIZLI.join(',') + '{display:none!important} .ks-satir:has(> input[data-ka="tam"]){display:none!important}';
