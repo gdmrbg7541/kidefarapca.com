@@ -967,13 +967,14 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
          anasayfadaki bina Esc ile kaybolmaz. Deneme: _kaynak/yedekler/betikler/kurum-ayri-sekme/dene_sekme.py -->
 </head>
 <body>
-    <!-- AÇILIŞ EKRANI (23.12.2026; önce çizgi, sonra animasyon 25.12.2026). Öğretmen: "ilk başta sadece çizgi çıksın sonra animasyon başlasın çünkü
-         animasyon zayıf cihazlarda kasabilir"; "site animasyon bitince açılsın"; "daha yavaş olsun, amacımız pürüzsüz olması". Ekrana dokununca geçilir.
-         1) ÇİZGİ: sayfa yüklenirken yalnız bu görünür, okunan betik sayısına göre dolar; çizim bu sırada hiç hazırlanmaz (display:none).
-         2) ANİMASYON: sayfa hazır olup (betikler okundu, kilit kararı çıktı) işlemci sakinleşince bir kez oynar: direkler örülür, çocuk العربية
-            harflerini tek tek kemere atar (kilit taşı ر en son), kapı takılır, «أَهْلًا» diye açılır; bitince site açılır.
-         Site içi sekmede, sınıf/okul sekmesinde ve «hareketi azalt» ayarında yalnız çizgi vardır. 12 sn'yi geçerse «Yeniden dene» görünür;
-         betik takılırsa 25. saniyede kendiliğinden kalkar. Çizimde yalnız transform ve opacity oynar; başka özellik oynatan hareket ekleme.
+    <!-- AÇILIŞ EKRANI (23.12.2026; 27.12.2026'da yükleme süresine bağlandı). Öğretmen: "site yüklenince bitsin animasyon ama animasyon hızı
+         yavaş olsun"; uygulamada "çok uzun, 1 saniye sürsün"; "ilk başta sadece çizgi çıksın"; "kasmasın, amacımız pürüzsüz olması".
+         SİTE: önce yalnız çizgi; yarım saniyede yüklenmediyse çizim yavaşça oynar (direkler örülür, çocuk العربية harflerini kemere atar, kapı
+            «أَهْلًا» diye açılır), çizgi altında dolmayı sürdürür. Sayfa hazır olunca (betikler okundu, kilit kararı çıktı) nerede olursa olsun
+            biter; çizim önce biterse baştan oynar.
+         UYGULAMA (window.KIDEF_UYGULAMA): çizim yok; seçili uygulama simgesi görünür, sayfa hazırsa 1. saniyede kalkar.
+         Site içi sekmede, sınıf/okul sekmesinde, girişte ve «hareketi azalt» ayarında yalnız çizgi vardır. 12 sn'yi geçerse «Yeniden dene»
+         görünür; betik takılırsa 25. saniyede kendiliğinden kalkar. Çizimde yalnız transform ve opacity oynar; başka özellik oynatan hareket ekleme.
          KidefAcilis.tut(ad, kurum): sınıf/okul sekmesi (sistem/sinifbag.js) listesi hazır olana kadar ekranı tutar; birak() bırakır. -->
     <div id="acilis" role="status" aria-label="kidefarapca.com açılıyor">
       <style>
@@ -987,11 +988,16 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         #acilis.ac-kur .ac-sahne,#acilis.ac-kur .ac-ad{display:block}
         #acilis.ac-oyna .ac-sahne,#acilis.ac-oyna .ac-ad{opacity:1}
         #acilis.ac-bitti .ac-sahne{transform:scale(1.7)}
-        #acilis .ac-sahne svg{position:absolute;overflow:visible;will-change:transform,opacity;animation:6500ms linear both paused}
+        #acilis .ac-sahne svg{position:absolute;overflow:visible;will-change:transform,opacity;animation:9000ms linear both paused}
         #acilis.ac-oyna .ac-sahne svg{animation-play-state:running}
         #acilis .ac-cubuk{position:absolute;top:50%;left:50%;width:min(60vw,260px);height:8px;margin:-4px 0 0;transform:translateX(-50%);border-radius:4px;background:#F6E3C1;overflow:hidden;transition:opacity .2s ease}
         #acilis .ac-cubuk i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#FFC107,#F39C12,#EF5350);will-change:transform;transform:translateX(-96%);transition:transform .5s ease-out}
-        #acilis.ac-kur .ac-cubuk,#acilis.ac-kur p{opacity:0;visibility:hidden;animation:none}
+        #acilis.ac-kur .ac-cubuk{position:static;margin:8px 0 0;transform:none;opacity:0;transition:none}
+        #acilis.ac-oyna .ac-cubuk,#acilis.ac-tur .ac-cubuk{opacity:1;transition:opacity .3s ease}
+        #acilis .ac-simge{width:min(38vw,150px);height:min(38vw,150px);border-radius:22%;animation:acSim .45s cubic-bezier(.2,.7,.3,1) both}
+        #acilis.ac-uyg .ac-ad{display:block;opacity:1}
+        #acilis.ac-uyg .ac-cubuk{position:static;margin:8px 0 0;transform:none}
+        @keyframes acSim{from{transform:scale(.8);opacity:0}}
         #acilis .ac-yer{position:absolute;top:calc(50% + 20px);left:0;right:0;font-size:1.25rem;color:#16A085}
         @keyframes acI{0%{transform:translate(0px,0px);opacity:0}71.5%{transform:translate(0px,0px);opacity:0}75.4%{transform:translate(0px,0px);opacity:1}100%{transform:translate(0px,0px);opacity:1}}
         @keyframes acW{0%{transform:translate(0px,calc(var(--u)*5)) scale(0.8);opacity:0;animation-timing-function:cubic-bezier(.2,.7,.3,1)}79.2%{transform:translate(0px,calc(var(--u)*5)) scale(0.8);opacity:0;animation-timing-function:cubic-bezier(.2,.7,.3,1)}86.9%{transform:translate(0px,0px) scale(1);opacity:1}100%{transform:translate(0px,0px) scale(1);opacity:1}}
@@ -1018,6 +1024,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
         html.kilit-bekle #acilis p,html.kilit-bekle #acilis p *{visibility:inherit!important}
         #acilis button{font:inherit;margin-top:8px;padding:12px 22px;border:0;border-radius:12px;background:#D84315;color:#fff;cursor:pointer}
         @keyframes acGor{to{opacity:1;visibility:visible}}
+        @media (max-height:480px){#acilis p{bottom:auto;top:14px;right:16px}}
         @media (prefers-reduced-motion:reduce){#acilis .ac-sahne,#acilis .ac-cubuk i{transition:none}}
       </style>
       <div class="ac-sahne" aria-hidden="true">
@@ -1052,10 +1059,11 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script>
     (function () {
       var a = document.getElementById('acilis'), H = document.documentElement, cizgi = a.querySelector('.ac-cubuk i'), BETIK = 123;      /* sayfadaki yaklaşık betik sayısı (yalnız çizginin dolması için) */
-      var bas = Date.now(), son = bas, sakin = 0, oran = 0, tutulan = false, kisa = false, hazirBas = 0, oynaBas = 0, z;
+      var bas = Date.now(), oran = 0, tutulan = false, kisa = false, oynaBas = 0, uyg = null, z;
       try { kisa = window.parent !== window && !window.parent.__kidefKabuk; } catch (e) { }      /* site içi sekme; tam ekranda yenileme (kabuk) sayılmaz */
       try { if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) kisa = true; } catch (e) { }
-      if (/[?&]giris=/.test(location.search)) kisa = true;                                             /* girişe gelen animasyonu beklemez (26.12.2026) */
+      if (/[?&](giris|okul|sinif)=/.test(location.search)) kisa = true;                               /* girişe gelen animasyonu beklemez (26.12.2026) */
+      try { uyg = window.KIDEF_UYGULAMA || window.parent.KIDEF_UYGULAMA || null; } catch (e) { }
       function kaldir() {
         if (!a) return;
         clearInterval(z);
@@ -1070,27 +1078,41 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
       function oyna() {
         oynaBas = Date.now();
         a.classList.add('ac-kur');                                                                 /* parçalar önce görünmeden hazırlanır */
-        setTimeout(function () { if (a) a.classList.add('ac-oyna'); }, 180);
+        setTimeout(function () { if (a && oynaBas) a.classList.add('ac-oyna'); }, 180);
+      }
+      function simgeGoster() {
+        var r = new Image(), ad = 'kapi';
+        try { ad = uyg.simge() || ad; } catch (e) { }
+        r.className = 'ac-simge'; r.alt = '';
+        r.onerror = function () { r.remove(); };
+        r.src = 'sistem/profil-gorsel/' + ad + '.webp?v=ed4aafd0';
+        a.insertBefore(r, a.querySelector('.ac-ad'));
+        a.classList.add('ac-uyg');
       }
       function bak() {
-        var t = Date.now(), gecikme = t - son - 80;
-        son = t;
-        if (t - bas > 25000 && !oynaBas) return kaldir();
-        if (oynaBas) { if (t - oynaBas > 9500) kaldir(); return; }                                  /* emniyet: «hareket bitti» gelmezse */
+        var t = Date.now();
+        if (t - bas > 25000) return kaldir();
         doldur(Math.min(.94, .04 + .9 * document.scripts.length / BETIK));
-        if (!hazir()) { hazirBas = sakin = 0; return; }
-        if (!hazirBas) { hazirBas = t; doldur(1); }
-        if (kisa) return kaldir();
-        sakin = gecikme < 40 ? sakin + 1 : 0;
-        if (sakin >= 4 || t - hazirBas > 2500) oyna();
+        if (hazir()) {
+          doldur(1);
+          if (kisa || t - bas >= (uyg ? 900 : oynaBas ? oynaBas - bas + 900 : 0)) kaldir();              /* yeni görünen resim göz kırpıp kaçmasın */
+          return;
+        }
+        if (!kisa && !uyg && !oynaBas && t - bas > 500) oyna();
       }
-      a.addEventListener('animationend', function (e) { if (e.animationName === 'acC') kaldir(); });      /* çocuğun hareketi turun sonuna kadar sürer */
-      a.addEventListener('click', function () { if (oynaBas) kaldir(); });                               /* beklemek istemeyen dokunup geçer */
+      a.addEventListener('animationend', function (e) {                                             /* çocuğun hareketi turun sonuna kadar sürer */
+        if (e.animationName !== 'acC' || !a) return;
+        a.classList.add('ac-tur'); a.classList.remove('ac-oyna');                                    /* yükleme sürüyor: çizim solar, baştan oynar */
+        setTimeout(function () { if (!a || !oynaBas) return; a.classList.remove('ac-kur'); void a.offsetWidth; oyna(); }, 280);
+      });
+      if (uyg && !kisa) simgeGoster();
       z = setInterval(bak, 80);
       window.KidefAcilis = {
         tut: function (ad, kurum) {
-          if (!a || oynaBas) return false;
-          tutulan = kisa = true;
+          if (!a) return false;
+          tutulan = kisa = true; oynaBas = 0;
+          a.classList.remove('ac-kur', 'ac-oyna', 'ac-tur', 'ac-uyg');
+          var r = a.querySelector('.ac-simge'); if (r) r.remove();
           a.querySelector('.ac-yer').textContent = [ad, kurum].filter(Boolean).join(' · ');
           return true;
         },
