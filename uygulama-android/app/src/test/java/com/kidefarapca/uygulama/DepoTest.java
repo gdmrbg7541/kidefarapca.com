@@ -263,5 +263,44 @@ public class DepoTest {
         assertEquals(4, inenAgac.get());
         assertEquals("ana 2", oku("/index.html"));
     }
+    @Test public void ogrencininKitabi() throws IOException {
+        String A5 = "5-sinif-2026-2027", B5 = "5-sinif-2024-2025", C5 = "5-sinif-2025-2026";
+        koy("kidefarapca.com", "kitap/" + B5 + "/index.html", "eski5");
+        koy("kidefarapca-materyal-8", B5 + "/s1.webp", "eski sayfa");
+        koy("kidefarapca.com", "kitap/" + C5 + "/index.html", "orta5");
+        assertEquals(C5 + "," + B5, Paketler.haric(5, Collections.singletonList(A5)));
+        assertEquals("bu baskı 2026-2027'nin seslerini kullanır", B5, Paketler.haric(5, Collections.singletonList(C5)));
+        assertEquals("kardeşlerin kitapları birlikte", C5, Paketler.haric(5, Arrays.asList(A5, B5, "7-sinif-2026-2027")));
+        assertEquals("", Paketler.haric(6, Collections.singletonList(A5)));
+        assertTrue(Paketler.haric(7, Collections.singletonList("7-sinif-2026-2027")).contains("7-sinif-2027-2028"));
+        for (String k : Paketler.KITAP.keySet()) { assertTrue(k, Paketler.KITAP_BOYUT.get(k) > 0); assertTrue(k, Paketler.sinifinki(Paketler.kitapNo(k)).size() > 1); }
+
+        d.esitle(Collections.singleton("k5"), false, Paketler.haric(5, Collections.singletonList(A5)), SESSIZ);
+        assertEquals("kitap5", oku("/kitap/" + A5 + "/")); assertEquals("etkinlik5", oku("/kitapetkinlikleri/5/e1/index.html"));
+        assertNull(oku("/kitap/" + B5 + "/")); assertNull(oku("/kidefarapca-materyal-8/" + B5 + "/s1.webp"));
+        d = yeni();
+        koy("kidefarapca.com", "kitap/" + A5 + "/index.html", "kitap5 yeni");
+        d.esitle(d.hazirlar(), true, SESSIZ);                          // kendiliğinden güncelleme seçimi bozmaz
+        assertEquals("kitap5 yeni", oku("/kitap/" + A5 + "/")); assertNull(oku("/kitap/" + B5 + "/"));
+        /* değiştirme: yenisi inene kadar eskisi durur */
+        bozuk = "kitap/" + B5 + "/index.html";
+        try { d.esitle(Collections.singleton("k5"), false, Paketler.haric(5, Collections.singletonList(B5)), SESSIZ); fail(); } catch (IOException e) { assertEquals("kitap5 yeni", oku("/kitap/" + A5 + "/")); }
+        bozuk = "";
+        d.esitle(Collections.singleton("k5"), false, Paketler.haric(5, Collections.singletonList(B5)), SESSIZ);
+        assertEquals("eski5", oku("/kitap/" + B5 + "/")); assertNull(oku("/kitap/" + A5 + "/")); assertEquals("etkinlik5", oku("/kitapetkinlikleri/5/e1/index.html"));
+        d.esitle(Collections.singleton("k5"), false, "", SESSIZ);      // öğretmen indirirse hepsi gelir
+        assertEquals("kitap5 yeni", oku("/kitap/" + A5 + "/")); assertEquals("orta5", oku("/kitap/" + C5 + "/"));
+    }
+    @Test public void ogrencininHakki() throws Exception {
+        String b = "{\"document\":{\"fields\":{\"durum\":{\"stringValue\":\"%s\"},\"seviyeAd\":{\"stringValue\":\"%s\"},\"sinifAd\":{\"stringValue\":\"%s\"}%s}}}";
+        assertNull(Hak.siniflar(new JSONArray("[{\"readTime\":\"x\"}]")));
+        assertNull("bekleyen istek", Hak.siniflar(new JSONArray("[" + String.format(b, "bekliyor", "7", "", "") + "]")));
+        assertNull("kendi kendine onay", Hak.siniflar(new JSONArray("[" + String.format(b, "onayli", "7", "", ",\"ky\":{\"integerValue\":\"1\"}") + "]")));
+        assertEquals("5,7", Hak.siniflar(new JSONArray("[" + String.format(b, "onayli", "7. Sınıflar", "7-A", "") + "," + String.format(b, "onayli", "Ortaokul", "5-B", ",\"ky\":{\"nullValue\":null}") + "]")));
+        assertEquals("5–10 dışı", "", Hak.siniflar(new JSONArray("[" + String.format(b, "onayli", "12. Sınıf", "12-A", "") + "]")));
+        Object[][] L = { { "5. Sınıflar", 5 }, { "5-A", 5 }, { "Yedinci sınıflar", 7 }, { "VII. Sınıf", 7 }, { "2026-2027 6. sınıf", 6 }, { "On birinci", 11 }, { "Hazırlık", 0 }, { "", 0 } };
+        for (Object[] x : L) assertEquals(x[0].toString(), x[1], Hak.duzey((String) x[0]));
+        assertTrue(Hak.ogrenciMi("student")); for (String x : new String[] { "", "admin", "teacher" }) assertFalse(x, Hak.ogrenciMi(x));
+    }
     @Test public void adresKodlama() { assertEquals("a%20b/%C5%9F.js", Depo.kodla("a b/ş.js")); assertEquals("a+b ş", Depo.yolCoz("a+b%20%C5%9F")); }
 }

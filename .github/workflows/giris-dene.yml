@@ -10,10 +10,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "uygulama\nhesap\nsistem" }
+        with: { sparse-checkout: "/*\n!/*/\n/uygulama/\n/hesap/\n/sistem/\n/kitap/7-sinif*/index.html\n/kitap/7-sinif*/kapak.webp", sparse-checkout-cone-mode: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm ci && npm i --no-save playwright-core@1.56.1 firebase@8.10.1 && node deneme/giris.js ../resim && node deneme/tahta.js ../resim
+      - run: npm ci && npm i --no-save playwright-core@1.56.1 firebase@8.10.1 && node deneme/giris.js ../resim && node deneme/tahta.js ../resim && node deneme/ogrenci.js ../resim
         working-directory: uygulama
         shell: bash
         timeout-minutes: 25

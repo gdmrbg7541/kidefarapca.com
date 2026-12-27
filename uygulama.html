@@ -30,7 +30,7 @@
 <header><a href="/">kidefarapca.com</a></header>
 <main>
 <h1>Uygulamalar</h1>
-<p>Kitapları ve etkinlikleri cihazına indir, internetsiz aç. Sınıf bilgisayarın için paketi de bilgisayar uygulaması hazırlar. Bu dönem destek veren öğretmenlere açıktır.</p>
+<p>Kitapları ve etkinlikleri cihazına indir, internetsiz aç. Sınıf bilgisayarın için paketi de bilgisayar uygulaması hazırlar. Bu dönem destek veren öğretmenlere ve öğretmeninin sınıfına katılmış öğrencilere açıktır.</p>
 <p class="not" id="apple" hidden>Bu cihaz Apple. Uygulama Mac, iPhone ve iPad’de henüz yok; burada siteyi tarayıcıdan kullanabilirsin. Öbür cihazların için dosyayı aşağıdan indirebilirsin.</p>
 <section id="indir" aria-live="polite"><p class="not">Hesabın denetleniyor…</p></section>
 
@@ -46,6 +46,16 @@
 <p id="durum" role="status"></p>
 </section>
 
+<div id="ogrenci" hidden>
+<h2>Nasıl kullanırım</h2>
+<ol>
+<li>Uygulamayı kur, site hesabınla giriş yap.</li>
+<li>Kitabını seç. Kitabın, sesleri, videoları ve etkinlikleriyle birlikte kendiliğinden iner.</li>
+<li>Kitabını sonra Sınıfım bölümündeki «Değiştir» düğmesiyle değiştirebilirsin.</li>
+</ol>
+</div>
+
+<div id="ogretmen">
 <h2>Ana bilgisayarın</h2>
 <ol>
 <li>Uygulamayı kur, site hesabınla giriş yap.</li>
@@ -61,12 +71,13 @@
 <li>Uygulama yalnız o sınıfı açar. Flaş başka bilgisayarda senin onayın olmadan çalışmaz.</li>
 <li>Site de uygulamanın içinde açılır. Sınıfta notları ve listeleri korumak için bir sınıf şifresi koy.</li>
 </ol>
+</div>
 
 <h2>Bilmen gerekenler</h2>
 <ul>
 <li>Uygulama ayda bir kez yeniden giriş ister. Kitaplar silinmez, girince kaldığın yerden sürer.</li>
-<li>Her sınıf tek bilgisayarda açılır. Başka bilgisayara kurarsan eskisi kapanır; bağlantıyı bu sayfadan da kaldırabilirsin.</li>
-<li>Ana bilgisayarın değişirse siteden bize yaz, hakkını sıfırlayalım.</li>
+<li data-ogretmen>Her sınıf tek bilgisayarda açılır. Başka bilgisayara kurarsan eskisi kapanır; bağlantıyı bu sayfadan da kaldırabilirsin.</li>
+<li data-ogretmen>Ana bilgisayarın değişirse siteden bize yaz, hakkını sıfırlayalım.</li>
 <li>Windows ilk açılışta «Bilinmeyen yayıncı» uyarısı gösterebilir: «Ek bilgi», sonra «Yine de çalıştır» de.</li>
 <li>Android ilk kurulumda sorarsa tarayıcına bu kaynaktan yükleme izni ver.</li>
 <li>Uygulama internet varken yeni sürümü haber verir. Yalnız Pardus’un .deb kurulumunda yeni dosyayı bu sayfadan indirmen gerekir.</li>
@@ -75,6 +86,6 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-<script src="sistem/uygulama.js?v=dfb90fb8"></script>
+<script src="sistem/uygulama.js?v=318265f5"></script>
 </body>
 </html>

@@ -47,6 +47,8 @@ class Depo {
         final Map<String, String> surumler = new HashMap<>();       // depo → sürüm
         final Map<String, Dosya> dosyalar = new HashMap<>();        // sitedeki yol → dosya
         long zaman, boyut, bekleyen;                                // bekleyen: yenisi çıkmış, daha inmemiş ses, resim ve belgeler (bayt)
+        /** Öğrencinin seçmediği, bu yüzden inmeyen baskılar («a,b»); hepsi indiyse  */
+        String haric() { String h = surumler.get("haric"); return h == null ? "" : h; }
         /** Aynı içerik cihazda bir kez durur. */
         void boyutla() {
             Map<String, Long> m = new HashMap<>();
@@ -124,7 +126,9 @@ class Depo {
     /** Paketleri son sürüme getirir (indirilmemişse indirir). → listesi değişen paketler */
     List<String> esitle(Collection<String> paketler, Izle izle) throws IOException { return esitle(paketler, false, izle); }
     /** yalnizArayuz: inmiş bölümlerin sayfa ve betikleri yenilenir; ses, resim ve belgelerin eskisi kalır, yenisinin boyutu «bekleyen» olur. */
-    List<String> esitle(Collection<String> paketler, boolean yalnizArayuz, Izle izle) throws IOException {
+    List<String> esitle(Collection<String> paketler, boolean yalnizArayuz, Izle izle) throws IOException { return esitle(paketler, yalnizArayuz, null, izle); }
+    /** haric: bölümlerin inmeyecek baskıları (öğrencinin kitap seçimi); null: inmişken neyse öyle kalır. */
+    List<String> esitle(Collection<String> paketler, boolean yalnizArayuz, String haric, Izle izle) throws IOException {
         Map<String, String> son = new HashMap<>();
         Map<String, Map<String, Dosya>> agaclar = new HashMap<>();
         Map<String, Liste> yeni = new LinkedHashMap<>();
@@ -132,7 +136,8 @@ class Depo {
         for (String id : paketler) {
             Paketler.Paket p = Paketler.HEPSI.get(id);
             Liste eski = liste(id);
-            boolean ayni = eski != null && Paketler.TANIM.equals(eski.surumler.get("tanim")) && (yalnizArayuz || eski.bekleyen == 0);
+            String h = haric != null ? haric : eski == null ? "" : eski.haric();
+            boolean ayni = eski != null && h.equals(eski.haric()) && Paketler.TANIM.equals(eski.surumler.get("tanim")) && (yalnizArayuz || eski.bekleyen == 0);
             for (String depo : p.depolar()) {
                 if (!son.containsKey(depo)) son.put(depo, sonSurum(depo));
                 ayni &= son.get(depo).equals(eski == null ? null : eski.surumler.get(depo));
@@ -140,12 +145,13 @@ class Depo {
             if (ayni) continue;
             Liste l = new Liste();
             l.surumler.put("tanim", Paketler.TANIM);
+            if (!h.isEmpty()) l.surumler.put("haric", h);
             for (String depo : p.depolar()) {
                 if (izle.iptalMi()) throw new Iptal();
                 if (!agaclar.containsKey(depo)) agaclar.put(depo, agac(depo, son.get(depo)));
                 l.surumler.put(depo, son.get(depo));
                 for (Map.Entry<String, Dosya> d : agaclar.get(depo).entrySet()) {
-                    if (p.icerir(depo, d.getKey())) l.dosyalar.put(Paketler.siteYolu(depo, d.getKey()), d.getValue());
+                    if (p.icerir(depo, d.getKey()) && !Paketler.haricMi(d.getKey(), h)) l.dosyalar.put(Paketler.siteYolu(depo, d.getKey()), d.getValue());
                 }
             }
             if (yalnizArayuz && eski != null && !id.equals(Paketler.CEKIRDEK)) beklet(eski, l);

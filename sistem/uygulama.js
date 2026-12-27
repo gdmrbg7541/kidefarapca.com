@@ -51,6 +51,17 @@
       return el('div', { className: 'satir' }, [el('div', {}, [d.ad, el('small', { textContent: d.not })]), el('a', { className: 'dugme', href: d.yol, textContent: 'İndir', ariaLabel: d.ad + ' için indir' })]);
     });
   }
+  /* ÖĞRENCİ (Geylani, 27.12.2026): öğretmeninin sınıfına katılmış öğrenci indirebilir; kural uygulamadakiyle aynı (uygulama/src/uygulama.js › _ogrenciHakki) */
+  function ogrenciBak() {
+    var u = uid;
+    $('ogrenci').hidden = false; $('ogretmen').hidden = true;
+    document.querySelectorAll('[data-ogretmen]').forEach(function (x) { x.hidden = true; });
+    return db.collection('ogrenciBaglari').where('uid', '==', u).get().then(function (s) {
+      if (u !== uid) return;
+      cizIndir(s.docs.some(function (d) { var b = d.data(); return b.durum === 'onayli' && !b.ky; }) ? dosyaSatirlari()
+        : yazili('Uygulama, öğretmeninin sınıfına katılınca açılır. Öğretmeninin verdiği kodu sitede yaz, onaylayınca bu sayfaya dön.', 'index.html', 'Siteye git'));
+    });
+  }
   function hakBak(yonetici) {
     var u = uid;
     return (yonetici ? Promise.resolve(true) : db.collection('uygulamaHak').doc(u).get().then(function (d) {
@@ -68,7 +79,9 @@
     var ben = uid;
     db.collection('kullanicilar').doc(ben).get().then(function (d) {
       if (ben !== uid) return;
-      deneme = !!d.exists && d.data().role === 'admin'; dinle(); return hakBak(deneme);
+      var rol = (d.exists && d.data().role) || '';
+      if (rol !== 'admin' && rol !== 'teacher') return ogrenciBak();
+      deneme = rol === 'admin'; dinle(); return hakBak(deneme);
     }).catch(function () { if (ben === uid) cizIndir([el('p', { className: 'not', textContent: 'Hesabın denetlenemedi. İnternetini denetleyip sayfayı yenile.' })]); });
   });
   function dinle() {

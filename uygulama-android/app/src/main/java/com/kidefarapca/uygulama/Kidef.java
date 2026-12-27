@@ -22,6 +22,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
@@ -42,6 +43,7 @@ public class Kidef extends Application {
     static Kidef uyg;
     Depo depo;
     Onbellek onbellek;
+    final Kitabim kitabim = new Kitabim(this);
     SharedPreferences kayit;
     final Handler ana = new Handler(Looper.getMainLooper());
     final ExecutorService ag = Executors.newCachedThreadPool();
@@ -78,12 +80,15 @@ public class Kidef extends Application {
         return Hak.indirebilir(kayit.getString("rol", ""), kayit.getLong("hakBit", 0), Hak.simdi(t, son)) && !Hak.sureDoldu(kayit.getLong("giris", 0), t, son);
     }
 
+    /** Bu bölüm bu hesapta iner ve açılır mı? */
+    boolean acik(String id) { return id.equals(Paketler.CEKIRDEK) || kitapAcik() || kitabim.acik(id); }
+
     /** Zaman ilerlesin; ay dolduysa giriş silinsin. → az önce dolduysa true */
     boolean saatIsle() {
         long t = Hak.simdi(System.currentTimeMillis(), kayit.getLong("sonGorulen", 0));
         kayit.edit().putLong("sonGorulen", t).apply();
         if (!Hak.sureDoldu(kayit.getLong("giris", 0), t, t)) return false;
-        kayit.edit().remove("uid").remove("rol").remove("hakBit").remove("giris").putBoolean("temizle", true).apply();
+        kayit.edit().remove("uid").remove("rol").remove("hakBit").remove("siniflar").remove("giris").putBoolean("temizle", true).apply();
         haber();
         return true;
     }
@@ -92,7 +97,7 @@ public class Kidef extends Application {
         if (!uid.matches("[A-Za-z0-9_-]{1,128}")) return;
         if (!uid.equals(kayit.getString("uid", ""))) {
             long t = System.currentTimeMillis();
-            kayit.edit().putString("uid", uid).remove("rol").remove("hakBit").putLong("giris", t).putLong("sonGorulen", t).apply();
+            kayit.edit().putString("uid", uid).remove("rol").remove("hakBit").remove("siniflar").putLong("giris", t).putLong("sonGorulen", t).apply();
         }
         ag.execute(() -> {
             try {
@@ -101,7 +106,8 @@ public class Kidef extends Application {
                 String rol = r.optString("stringValue");
                 /* hak kaydı yoksa destek yoktur; kurallar yayınlanmadıysa da okunamaz */
                 JSONObject h = "teacher".equals(rol) ? alan(jeton, "uygulamaHak/" + uid, "bit") : null;
-                if (uid.equals(kayit.getString("uid", ""))) kayit.edit().putString("rol", rol).putLong("hakBit", h == null ? 0 : Hak.an(h.optString("timestampValue"))).apply();
+                String sinif = Hak.ogrenciMi(rol) ? Kitabim.baglar(uid, jeton) : null;
+                if (uid.equals(kayit.getString("uid", ""))) (sinif == null ? kayit.edit().remove("siniflar") : kayit.edit().putString("siniflar", sinif)).putString("rol", rol).putLong("hakBit", h == null ? 0 : Hak.an(h.optString("timestampValue"))).apply();
                 haber();
             } catch (IOException | JSONException e) { Log.w(TAG, "Oturum: " + e.getMessage()); }
         });
@@ -115,9 +121,20 @@ public class Kidef extends Application {
         JSONObject f = new JSONObject(new String(Depo.hepsi(c.getInputStream()), StandardCharsets.UTF_8)).optJSONObject("fields");
         return f == null ? null : f.optJSONObject(ad);
     }
+    /** Firestore sorgusu; okuma izni yoksa boş liste */
+    static JSONArray sorgu(String jeton, JSONObject govde) throws IOException, JSONException {
+        HttpURLConnection c = Depo.ac("https://firestore.googleapis.com/v1/projects/kidefarapca-98f9c/databases/(default)/documents:runQuery");
+        c.setRequestProperty("Authorization", "Bearer " + jeton);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setDoOutput(true);
+        try (OutputStream o = c.getOutputStream()) { o.write(govde.toString().getBytes(StandardCharsets.UTF_8)); }
+        int kod = c.getResponseCode();
+        if (kod != 200) { Depo.bosalt(c); if (kod == 403) return new JSONArray(); throw new IOException("Hesap okunamadı: " + kod); }
+        return new JSONArray(new String(Depo.hepsi(c.getInputStream()), StandardCharsets.UTF_8));
+    }
     void cikti() {
         if (!kayit.contains("uid") || BuildConfig.DEBUG && "deneme".equals(kayit.getString("uid", ""))) return;
-        kayit.edit().remove("uid").remove("rol").remove("hakBit").remove("giris").apply();
+        kayit.edit().remove("uid").remove("rol").remove("hakBit").remove("siniflar").remove("giris").apply();
         Bildirim.topla(this);
         haber();
     }
@@ -148,7 +165,7 @@ public class Kidef extends Application {
     void indir(Collection<String> ids) {
         Set<String> s = istenen();
         boolean yeni = false;
-        for (String id : ids) if (Paketler.HEPSI.containsKey(id) && (id.equals(Paketler.CEKIRDEK) || kitapAcik())) { s.add(id); yeni = true; }
+        for (String id : ids) if (Paketler.HEPSI.containsKey(id) && acik(id)) { s.add(id); yeni = true; }
         if (!yeni) return;
         istenenYaz(s);
         hata = ""; iptal = false; yolVer = sessiz;
@@ -156,6 +173,11 @@ public class Kidef extends Application {
         Intent i = new Intent(this, IndirmeServisi.class);
         if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
     }
+    /** Kablosuz ağ gelince inecek (AnaEkran.arkaPlan, GuncellemeIsi) */
+    void iste(Collection<String> ids) { Set<String> s = istenen(); s.addAll(ids); istenenYaz(s); hata = ""; haber(); }
+    /** Süren bölüm bırakılır, istenenler durur: seçim değişti */
+    void yenidenBasla() { yeniden = true; }
+    private volatile boolean yeniden;
     void iptalEt() { iptal = true; istenenYaz(Collections.emptySet()); haber(); }
     void vazgec(String id) { Set<String> s = istenen(); s.remove(id); istenenYaz(s); haber(); }
     void sil(Collection<String> ids) {
@@ -171,12 +193,12 @@ public class Kidef extends Application {
     /** istenenler: yarım kalan bölümler de insin mi? (mobil veride kendiliğinden sürmez) */
     void esitle(boolean istenenler) {
         synchronized (this) { if (calisiyor) return; calisiyor = true; }
-        iptal = false; hata = "";
+        iptal = false; hata = ""; yeniden = false;
         Set<String> denenen = new HashSet<>();
         try {
             for (String id; istenenler && (id = siradaki(denenen)) != null; ) { denenen.add(id); isle(id, Collections.singleton(id)); }
             Set<String> var = depo.hazirlar();
-            if (!kitapAcik()) var.retainAll(Collections.singleton(Paketler.CEKIRDEK));
+            for (String id : depo.hazirlar()) if (!acik(id)) var.remove(id);
             if (!iptal && !var.isEmpty()) isle("guncelleme", var);
             var.retainAll(depo.bekleyenler());
             if (!iptal && !var.isEmpty() && sormadanIner(depo.bekleyenBoyut())) sessizIndir(var); else arkadaOlmadi = false;
@@ -184,8 +206,10 @@ public class Kidef extends Application {
         } catch (Depo.Iptal e) { /* kullanıcı durdurdu; inen dosyalar durur, yeniden istenince kaldığı yerden sürer */ }
         catch (IOException e) { hata = e.getMessage() == null || !internetVar() ? "İnternete ulaşılamadı. Bağlantı gelince yeniden dene." : e.getMessage(); Log.w(TAG, "Eşitleme", e); }
         finally {
+            boolean ayikla = istenen().isEmpty() && kitabim.ayikla();
             suren = ""; inen = toplam = hiz = 0;
             synchronized (this) { calisiyor = false; }
+            if (ayikla) ag.execute(() -> { synchronized (this) { if (calisiyor) return; } depo.temizle(); });
             haber();
         }
     }
@@ -211,18 +235,26 @@ public class Kidef extends Application {
     }
     private String siradaki(Set<String> denenen) {
         Set<String> s = istenen();
-        for (String id : Paketler.HEPSI.keySet()) if (s.contains(id) && !denenen.contains(id) && (id.equals(Paketler.CEKIRDEK) || kitapAcik())) return id;
+        for (String id : Paketler.HEPSI.keySet()) if (s.contains(id) && !denenen.contains(id) && acik(id)) return id;
         return null;
     }
     private void isle(String ad, Set<String> paketler) throws IOException {
         suren = ad; inen = toplam = hiz = 0; olcumZ = 0;
         haber();
-        List<String> L = depo.esitle(paketler, ad.equals("guncelleme"), new Depo.Izle() {
+        final boolean ders = !ad.equals("guncelleme") && !ad.equals(Paketler.CEKIRDEK);
+        List<String> L = depo.esitle(paketler, ad.equals("guncelleme"), ders ? kitabim.haric(ad) : null, new Depo.Izle() {
+            private volatile long bakis;
             @Override public void ilerledi(long i, long t) { ilerle(i, t); }
-            @Override public boolean iptalMi() { return iptal; }
+            @Override public boolean iptalMi() {
+                long z = android.os.SystemClock.elapsedRealtime();
+                if (ders && z - bakis > 1000) { bakis = z; if (kitabim.beklemeli()) iptal = true; }
+                return iptal || ders && yeniden;
+            }
         });
+        if (ders && yeniden) return;                                     // seçim bu arada değişti: bölüm istenmiş kalır
         /* Güncelleme yalnız arayüzü yeniler: o sürerken basılan bölüm istenmiş kalır, ses ve resmi ardından iner. */
         if (!ad.equals("guncelleme")) vazgec(ad);
+        if (ders) kitabim.indi(ad);
         if (ad.equals("guncelleme") && L.contains(Paketler.CEKIRDEK)) ana.post(() -> { for (Dinleyici d : dinleyiciler) d.siteYenilendi(); });
         haber();
         onbellekle(L);
@@ -260,8 +292,8 @@ public class Kidef extends Application {
             for (Paketler.Paket p : Paketler.HEPSI.values()) {
                 Depo.Liste l = depo.liste(p.id);
                 P.put(new JSONObject().put("id", p.id).put("no", p.no).put("ad", p.ad).put("mb", p.mb)
-                    .put("hazir", l != null).put("zaman", l == null ? 0 : l.zaman).put("boyut", l == null ? 0 : l.boyut).put("yeni", l == null ? 0 : l.bekleyen)
-                    .put("istendi", ist.contains(p.id)).put("izin", p.id.equals(Paketler.CEKIRDEK) || kitapAcik()));
+                    .put("hazir", l != null && (l.haric().isEmpty() || !kitapAcik())).put("zaman", l == null ? 0 : l.zaman).put("boyut", l == null ? 0 : l.boyut).put("yeni", l == null ? 0 : l.bekleyen)
+                    .put("istendi", ist.contains(p.id)).put("izin", acik(p.id)));
             }
             return new JSONObject().put("t", "durum").put("paketler", P).put("suren", suren).put("inen", inen).put("toplam", toplam).put("hiz", hiz)
                 .put("hata", hata).put("girisli", kayit.contains("uid")).put("rol", kayit.getString("rol", "")).put("surum", BuildConfig.VERSION_NAME)

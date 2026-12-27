@@ -28,7 +28,12 @@ if (location.origin === 'https://kidefarapca.com' && window === window.top) {   
 
   const girisli = !!(o && (o.kullanici || o.surer));
   if (o && !o.girisModu) contextBridge.exposeInMainWorld('KIDEF_UYGULAMA', { tur: o.tur, sinif: o.sinif, girisli, uygulamaAc: () => ipcRenderer.send('uygulama-ac'),
-    simge: () => ipcRenderer.sendSync('simge'), simgeSec: (ad) => ipcRenderer.invoke('simge-sec', ad) });
+    simge: () => ipcRenderer.sendSync('simge'), simgeSec: (ad) => ipcRenderer.invoke('simge-sec', ad),
+    /* öğrencinin kitabı (sistem/kitabim.js): dinle(f) durumu verir; sec'in sözü hata yazısı ya da '' */
+    ...(girisli && o.tur === 'site' && { kitabim: { boyut: o.boyut,
+      dinle: (f) => { ipcRenderer.on('kitabim', (_, d) => f(d)); ipcRenderer.send('kitabim-is', 'durum'); },
+      sec: (kitap, mobil) => ipcRenderer.invoke('kitabim-sec', kitap, !!mobil),
+      durdur: () => ipcRenderer.send('kitabim-is', 'durdur'), tazele: () => ipcRenderer.send('kitabim-is', 'tazele') } }) });
   if (o && (o.girisModu || girisli)) contextBridge.executeInMainWorld({
     func: (girisModu, girdi, cikti, karekod) => {
       if (karekod) window.KIDEF_TAHTA_KURULUM = true;                 // karekodun altında kısa kod da yazılır (hesap/qrgiris.js)

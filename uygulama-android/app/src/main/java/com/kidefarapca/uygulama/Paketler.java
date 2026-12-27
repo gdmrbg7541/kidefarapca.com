@@ -1,11 +1,15 @@
 package com.kidefarapca.uygulama;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -66,6 +70,41 @@ final class Paketler {
         String p = parca(depo, yol);
         if (p.isEmpty()) return depo.equals(SITE) ? CEKIRDEK : null;
         return kucuk(p) ? "k" + p.substring(1) : p;
+    }
+
+    /** Öğrencinin seçebildiği kitaplar: klasör → birlikte inmesi gereken öbür klasörler. Aynı liste: uygulama/src/parcalar.js › KITAP, sistem/kitabim.js. */
+    static final Map<String, List<String>> KITAP = new LinkedHashMap<>();
+    /** Kitap ve sınıfın bütün bölümleri, öbür baskılar hariç (MB). */
+    static final Map<String, Integer> KITAP_BOYUT = new HashMap<>();
+    private static final List<String> GIZLI = Collections.singletonList("7-sinif-2027-2028");
+    static {
+        kitap("5-sinif-2026-2027", 285); kitap("5-sinif-2025-2026", 372, "5-sinif-2026-2027"); kitap("5-sinif-2024-2025", 176);
+        kitap("6-sinif-2026-2027", 348);
+        kitap("7-sinif-devlet-2026-2027", 210); kitap("7-sinif-2026-2027", 293); kitap("7-sinif-mektep-2024-2025", 323, "7-sinif-2026-2027");
+        kitap("8-sinif-2026-2027", 717); kitap("9-sinif-2026-2027", 890);
+        kitap("10-sinif-2026-2027", 1007); kitap("10-sinif-secmeli", 284);
+    }
+    private static void kitap(String k, int mb, String... gerek) { KITAP.put(k, Arrays.asList(gerek)); KITAP_BOYUT.put(k, mb); }
+    /** Kitabın sınıfı; listede yoksa 0 */
+    static int kitapNo(String k) { return KITAP.containsKey(k) ? Integer.parseInt(k.substring(0, k.indexOf('-'))) : 0; }
+    static List<String> sinifinki(int no) {
+        List<String> L = new ArrayList<>();
+        for (Paket p : HEPSI.values()) if (p.no == no) L.add(p.id);
+        return L;
+    }
+    /** Seçilen kitaplara göre o sınıfın inmeyecek klasörleri («a,b»); o sınıftan seçim yoksa "" */
+    static String haric(int no, Collection<String> secilen) {
+        Set<String> gerek = new HashSet<>();
+        for (String k : secilen) if (kitapNo(k) == no) { gerek.add(k); gerek.addAll(KITAP.get(k)); }
+        if (gerek.isEmpty()) return "";
+        StringBuilder s = new StringBuilder();
+        List<String> L = new ArrayList<>(KITAP.keySet()); L.addAll(GIZLI);
+        for (String k : L) if (k.startsWith(no + "-") && !gerek.contains(k)) s.append(s.length() > 0 ? "," : "").append(k);
+        return s.toString();
+    }
+    static boolean haricMi(String yol, String haric) {
+        if (!haric.isEmpty()) for (String k : haric.split(",")) if (("/" + yol).contains("/" + k + "/")) return true;
+        return false;
     }
 
     private static final Pattern SINIF = Pattern.compile("(?:^|[/-])(\\d+)-sinif"), ARAPCA = Pattern.compile("(?:^|/)arapca-(\\d+)-"), ETKINLIK = Pattern.compile("^kitapetkinlikleri/(\\d+)/([^/]+)");

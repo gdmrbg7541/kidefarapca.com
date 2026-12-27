@@ -1190,6 +1190,7 @@ window.downloadFasikul = function(pkgId, pdfPath) {
 /* Menüdeki «Uygulamalar» (Geylani, 25.12.2026: «mobil sitede uygulama menüsünü göremedim») */
 function uygulamaIci() { try { return (window.KIDEF_UYGULAMA || window.top.KIDEF_UYGULAMA || {}).uygulamaAc || null; } catch (e) { return null; } }
 function uygulamalarAc() {
+    if (window.KidefKitabim && KidefKitabim.gorunur()) { KidefKitabim.ac(); return; }     /* öğrenci: kitabını seçer, değiştirir */
     var ac = uygulamaIci();
     if (ac) { ac(); return; }
     location.href = 'uygulama.html';
