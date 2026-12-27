@@ -254,6 +254,7 @@ public class Kidef extends Application {
         if (ders && yeniden) return;                                     // seçim bu arada değişti: bölüm istenmiş kalır
         /* Güncelleme yalnız arayüzü yeniler: o sürerken basılan bölüm istenmiş kalır, ses ve resmi ardından iner. */
         if (!ad.equals("guncelleme")) vazgec(ad);
+        if (ders) kitabim.indi(ad);
         if (ad.equals("guncelleme") && L.contains(Paketler.CEKIRDEK)) ana.post(() -> { for (Dinleyici d : dinleyiciler) d.siteYenilendi(); });
         haber();
         onbellekle(L);

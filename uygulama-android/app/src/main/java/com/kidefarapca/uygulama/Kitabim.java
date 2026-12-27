@@ -50,10 +50,16 @@ final class Kitabim {
     }
     /** Öğrencinin inmiş kitabı internetsiz açılsın mı? */
     boolean acikMi() { String k = kitap(); return !k.isEmpty() && acik("k" + Paketler.kitapNo(k)); }
-    /** Bölüm inerken atlanacak baskılar; öğretmende hepsi iner. */
+    private Set<String> benim() { return new HashSet<>(u.kayit.getStringSet("ogrPaket", Collections.emptySet())); }
+    /** Bölüm inerken atlanacak baskılar; öğretmende hepsi iner, öğretmenin indirdiği bölüm öğrencinin seçimiyle daralmaz. */
     String haric(String id) {
         Paketler.Paket p = Paketler.HEPSI.get(id);
-        return ogrenci() && p != null && p.no != 0 ? Paketler.haric(p.no, secilenler()) : "";
+        return ogrenci() && p != null && p.no != 0 && benim().contains(id) ? Paketler.haric(p.no, secilenler()) : "";
+    }
+    /** Bölüm indi: öğretmen indirdiyse artık öğretmenindir, öğrencinin kitap değişikliğiyle silinmez. */
+    void indi(String id) {
+        Set<String> s = benim();
+        if (!ogrenci() && s.remove(id)) u.kayit.edit().putStringSet("ogrPaket", s).apply();
     }
     private boolean inmis(String kitap) {
         Set<String> gerek = new HashSet<>(Paketler.KITAP.get(kitap)); gerek.add(kitap);
@@ -72,7 +78,7 @@ final class Kitabim {
         if (!siniflar().contains(no)) return "Bu kitap senin sınıfının değil.";
         List<String> ids = Paketler.sinifinki(no);
         String alan = ON + u.kayit.getString("uid", ""), once = u.kayit.getString(alan, "");
-        Set<String> benim = new HashSet<>(u.kayit.getStringSet("ogrPaket", Collections.emptySet()));
+        Set<String> benim = benim();
         for (String id : ids) if (u.depo.liste(id) == null) benim.add(id);
         SharedPreferences.Editor e = u.kayit.edit().putString(alan, kitap).putStringSet("ogrPaket", benim).putBoolean("mobilOnay", mobil).putBoolean("kitapDegisti", true);
         if (!once.isEmpty() && !once.equals(kitap) && inmis(once)) e.putString("once", once);
@@ -98,7 +104,7 @@ final class Kitabim {
         if (k.isEmpty() || !inmis(k)) return false;
         Set<Integer> gerek = new HashSet<>();
         for (String x : secilenler()) gerek.add(Paketler.kitapNo(x));
-        Set<String> benim = new HashSet<>(u.kayit.getStringSet("ogrPaket", Collections.emptySet())), kalan = new HashSet<>();
+        Set<String> benim = benim(), kalan = new HashSet<>();
         for (String id : benim) if (gerek.contains(Paketler.HEPSI.get(id).no)) kalan.add(id); else u.depo.sil(id);
         if (kalan.size() == benim.size() && !u.kayit.contains("kitapDegisti")) return false;
         u.kayit.edit().putStringSet("ogrPaket", kalan).remove("once").remove("mobilOnay").remove("kitapDegisti").apply();
