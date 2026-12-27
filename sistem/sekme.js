@@ -58,7 +58,7 @@
   'use strict';
   if (window.KidefSekmeCekirdek) return;
 
-  var EN_COK = 16, GRUP_SAYFA = 9, GRUP_EN = 20, SABIT_EN = 12, ACILIS_EN = 8;      /* ACILIS_EN: bir sınıfla açılan sekmeler (sınıf listesi dahil); iki sınıf birden açık kalabilsin diye EN_COK 16 (26.12.2026; önce 10) */
+  var EN_COK = 16, GRUP_SAYFA = 9, GRUP_EN = 20, SABIT_EN = 12, ACILIS_EN = 8, YAZILI_EN = 4;      /* ACILIS_EN: bir sınıfla açılan sekmeler (sınıf listesi dahil); iki sınıf birden açık kalabilsin diye EN_COK 16 (26.12.2026; önce 10) */
   /* CANLI_EN: bellekte duran sayfa sınırı (4 GB'ta bir sınıfın kazanım defteri, listesi, kitabı ve defteri + hazır bekleyen sınıf sığar).
      HAZIR_EN: henüz açılmamış sabit sekmeler ancak bu kadar sayfa varken önceden yüklenir. */
   var BELLEK = +navigator.deviceMemory || 0, GUCLU = BELLEK >= 8 && navigator.hardwareConcurrency >= 8;
@@ -384,7 +384,19 @@
     });
     return l;
   }
-  function aileDiz(l) { return grupDiz(defterDiz(sinifDiz(kurumYaz(l)))); }
+  function aileDiz(l) { return alfDiz(grupDiz(defterDiz(sinifDiz(kurumYaz(l))))); }
+  /* ALFABE ÖBEĞİ (Geylani, 27.12.2026: "alfabe HTML'den 2-3 sekme açıldığı zaman aynı okul ve o sınıfa ait kitapların sınıf listelerinin
+     öbeklendiği şekilde öbeklensin"): alfabe uygulamaları yan yana, tek parça durur. Bir sınıfla açılmış alfabeden açılanlar (ekDevral)
+     o sınıfın öbeğindedir. Kapalı sabit simge yerinden oynamaz. */
+  function alfMi(t, l) { return !(t.p && !t.acik) && !!alfBul(t.u) && !defterinSinifi(t, l); }
+  function alfDiz(l) {
+    var A = l.filter(function (t, i) { return i && alfMi(t, l); }), b = A.filter(function (t) { return t.p; })[0] || A[0], o = A.filter(function (t) { return t !== b && !t.p; });
+    if (!o.length) return l;
+    l = l.filter(function (t) { return o.indexOf(t) < 0; });
+    l.splice.apply(l, [l.indexOf(b) + 1, 0].concat(o));
+    return l;
+  }
+  function ekDevral(k, t) { var e = k && !t.p && alfBul(k.u) && alfBul(t.u) && ekOku(k)[0]; if (e) t.ek = e + '|' + t.u; }
   function sinifDiz(l) {
     var gor = {};
     l.slice(1).forEach(function (t) { if (aile(t) === 'sinif') gor[t.krn || 0] = 1; });
@@ -477,6 +489,7 @@
     '.ks-sekme.aile-son{border-start-end-radius:10px}',
     '.ks-sekme.aile .ks-sec,.ks-sekme.aile .ks-kapat{padding-top:4px!important}',
     '.ks-sekme.aile:not(.aile-ilk)::before{content:"";position:absolute;inset-inline-start:0;top:12px;bottom:7px;width:1.5px;background:#D9A566}',
+    '.ks-sekme.aile.alf{--ks-cati:#0E9F6E;background:#DDF5EC}.ks-sekme.aile.alf.etkin{background:#fff}.ks-sekme.aile.alf:not(.aile-ilk)::before{background:#7CC7AC}',
     '.ks-sekme.aile.etkin::before,.ks-sekme.aile.etkin+.aile::before{display:none}',
     '@media (prefers-reduced-motion:reduce){.ks-sekme.sinif{animation:none}.ks-sekme *{transition:none!important}}',
     '.ks-sira{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:0 4px 0 0;min-height:46px;border-radius:12px;background:#f1f5f9;user-select:none;-webkit-user-select:none}',
@@ -539,6 +552,11 @@
     ' .ks-dug{gap:8px;min-width:46px;padding:0 13px!important;margin-bottom:5px!important;font-size:16px!important}.ks-dug.yen svg{width:23px;height:23px}}',
     /* çarpı arkadaki açık sekmelerde de durur (Geylani, 26.12.2026) */
     /* DAR: kayan artık bütün çubuk; ana sayfa solda, kırmızı çıkış sağda yerinde durur, düğmeler ince çizgiyle sekmelerden ayrılır */
+    /* YAZISIZ SEKME (Geylani, 27.12.2026: "masa üstünde eğer 4 sekmeden fazla … açılırsa … yazılar kapansın, sadece SVG olarak açık
+       kalsın"): öndeki sekmenin yazısı ve çarpısı durur, öbürleri simgeye iner; sınıfın adı telefondaki gibi simgenin levhasındadır */
+    '@media (min-width:1001px),(min-width:641px) and (min-height:480px){.ks-cubuk .ks-sekme.yazisiz{min-width:0}.ks-cubuk .ks-sekme.yazisiz .ks-ad,.ks-cubuk .ks-sekme.yazisiz .ks-kapat{display:none}',
+    ' .ks-cubuk .ks-sekme.yazisiz .ks-sec{padding-inline:15px!important}.ks-cubuk .ks-sekme.yazisiz:not(.aile){background:rgba(255,255,255,.66)}',
+    ' .ks-sekme.yazisiz.adlisim .ks-sec svg:not(.ks-snf){display:none}.ks-cubuk .ks-sekme.yazisiz .ks-sec .ks-snf{display:block;height:28px;opacity:1}}',
     '@media ' + DAR + '{.ks-cubuk{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:56px;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}.ks-cubuk::-webkit-scrollbar{display:none}',
     ' .ks-liste{display:contents}.ks-sekme{min-width:0;max-width:none}.ks-sekme.ana{inset-inline-start:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));z-index:2}',
     ' .ks-sekme .ks-ad{display:none}.ks-sekme:not(.kucuk) .ks-kapat{width:36px}.ks-sekme:not(.ana) .ks-sec{justify-content:center;padding:0 13px!important}.ks-sekme:not(.ana):not(.kucuk):not(.adli) .ks-sec{padding-inline:12px 2px!important}',
@@ -928,10 +946,11 @@
         var a = i ? aile(t) : '';
         SAH[i] = a === 'sinif' ? t : a || !i ? null : defterinSinifi(t, l);
         if (!a && SAH[i]) a = 'defter';
-        return a;
+        return a || (i && alfMi(t, l) ? 'alfabe' : '');
       });
+      var cok = l.filter(function (t, i) { return i && (!t.sabit || t.acik); }).length > YAZILI_EN;
       /* yan yana iki sekme aynı kurumun ailesinden mi */
-      var no = l.map(function (t, i) { return A[i] ? (A[i] === 'defter' ? SAH[i].krn : t.krn) || 0 : -1; });
+      var no = l.map(function (t, i) { return A[i] ? A[i] === 'alfabe' ? 'alf' : (A[i] === 'defter' ? SAH[i].krn : t.krn) || 0 : -1; });
       var SN = l.map(function (t, i) { return A[i] === 'sinif' && !kazanimMi(t) ? sinifAdi(sinifAl(t)) || t.snfAd || t.ad || '' : ''; });
       function bitisik(i, j) { return !!A[i] && !!A[j] && no[i] === no[j]; }
       [].forEach.call(L.children, function (d) { eski[d.getAttribute('data-id')] = d; });
@@ -945,7 +964,7 @@
           [].forEach.call(d.children, function (b) { b.setAttribute('data-id', t.id); });
         }
         d.className = 'ks-sekme' + (i ? '' : ' ana') + (et ? ' etkin' : '') + (t.uyku ? ' uyku' : '') + (t.sabit ? ' sabit' : '') + (kucuk ? ' kucuk' : '') + (t.adli ? ' adli' : '') +
-          (A[i] === 'sinif' ? ' sinif' : '') + (SN[i] ? ' adlisim' : '') + (bitisik(i, i - 1) || bitisik(i, i + 1) ? ' aile' + (bitisik(i, i - 1) ? '' : ' aile-ilk') + (bitisik(i, i + 1) ? '' : ' aile-son') : '');
+          (A[i] === 'sinif' ? ' sinif' : A[i] === 'alfabe' ? ' alf' : '') + (cok && i && !et && !kucuk ? ' yazisiz' : '') + (SN[i] ? ' adlisim' : '') + (bitisik(i, i - 1) || bitisik(i, i + 1) ? ' aile' + (bitisik(i, i - 1) ? '' : ' aile-ilk') + (bitisik(i, i + 1) ? '' : ' aile-son') : '');
         if (no[i] > 1) d.style.setProperty('--ks-cati', kurumRenk(no[i])); else d.style.removeProperty('--ks-cati');
         var b = d.firstChild, sim = i ? yerSim(t.u, t.krn) + (SN[i] ? snfSim(SN[i], SN.filter(Boolean)) : '') : '', ic = i ? sim + '<span class="ks-ad" dir="auto">' + kac(ad) + '</span>' : SIM.ev;
         if (b.__ic !== ic) {
@@ -1467,7 +1486,7 @@
   window.KidefSekmeCekirdek = {
     EN_COK: EN_COK, CANLI_EN: CANLI_EN, cubuk: cubukKur, tam: TAM, gecmis: gecmisYap, siteAdresi: siteAdresi, anasayfaMi: anasayfaMi,
     adKisalt: adKisalt, yeniId: yeniId, YENI: 'yenisekme.html', ogrenciMi: ogrenciMi, ogretmenMi: ogretmenMi, okulGor: okulGor, sabitAd: sabitAd, okulAc: okulAc, gruplar: GRUP, stil: stilKur, YER: YER, aileDiz: aileDiz,
-    kurumlar: kurumlar, kurumYolu: kurumYolu, kurumSuz: kurumSuz, yerSim: yerSim, alfabe: alfBul, kurumRenk: kurumRenk,
+    kurumlar: kurumlar, kurumYolu: kurumYolu, kurumSuz: kurumSuz, yerSim: yerSim, alfabe: alfBul, ekDevral: ekDevral, kurumRenk: kurumRenk,
     KITAP: KITAP, kitapBag: kitapBag, sinifliKitap: sinifliKitap, ayniKitap: ayniKitap, sayfaAd: sayfaAd, acilis: acilis, kazanimMi: kazanimMi,
     sonSinif: sonSinif, defterMi: defterMi, defterYolu: defterYolu, defterGecir: defterGecir, evGizle: evGizle, yazi: YAZI
   };
@@ -1914,6 +1933,7 @@
       if (s.onde) t.onde = 1;
       t.ad = adKisalt(s.ad) || sayfaAd({ u: u }, ''); t.isim = isim; t.acan = ETKIN;
       if (t.f) { adAl(t, t.f.contentWindow); hazirla(); }                          /* hazır sayfanın adı bu sınıfsa ad değişmez, haber de gelmez: buradan okunur */
+      ekDevral(bul(ETKIN), t);
       SK.push(t);
     }
     okulAc(SK, t, function (a, ad) { var o = { id: yeniId(), u: a, ad: ad, isim: '', acan: 'ana', f: null, son: 0 }; SK.push(o); return o; });
