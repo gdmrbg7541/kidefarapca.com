@@ -5429,6 +5429,10 @@ function llOkulPopupAc() {
            kısmı açılsın … bi sınıf seçilmeden … ayarlar svg si de okul dışında olsun, yani okul svg si sadece sınıfları açmak için
            kullanılsın, öğretmen dökümanları da okul dışında olsun". Yalnız masaüstü yatayda görünür; telefonda bina eskisi gibidir
            (hesap/listelerim.css › OKULUN YANI). Sınıfı olmayan seviye soluk durur, «sınıf ekle» rafını açar. */
+        var kep = '<svg class="okul-kep" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+            '<path d="M2 9.4L12 4.6l10 4.8-10 4.8z" fill="#F1C40F"/>' +
+            '<path d="M6.4 12.4v3.4c0 1.5 2.6 2.8 5.6 2.8s5.6-1.3 5.6-2.8v-3.4L12 15.2z" fill="#F7DC6F"/>' +
+            '<path d="M20.6 10.2v4.6" stroke="#F1C40F" stroke-width="1.3" stroke-linecap="round"/></svg>';
         var yanSol = '<div class="okul-yan sol" role="group" aria-label="Sınıf materyalleri">' + [5, 6, 7, 8, 9, 10].map(function (n) {
             var ipucu = _dolu[n] ? n + '. sınıf materyalleri' : n + '. sınıfı ekle: materyaller sınıf ekleyince açılır';
             return '<button type="button" class="okul-yan-rakam' + (_dolu[n] ? '' : ' bos') + '" data-raf="' + n + '" title="' + ipucu + '" aria-label="' + ipucu + '"' +
@@ -5437,7 +5441,9 @@ function llOkulPopupAc() {
         var yanSag = '<div class="okul-yan sag">' + dokTus('okul-yan-tus dok') +
             '<button type="button" class="okul-yan-tus ayar" title="Okul ayarları: seviye ve sınıf ekle, düzenle"' +
             ' onclick="KidefOkulAyar.ac(\'' + _kHedef + '\')">' + llIcon('disli') + '<span>Ayarlar</span></button></div>';
-        return '<div class="okul-yer" data-kurum="' + behKacis(kId || 'GENEL') + '">' + yanSol +
+        return '<div class="okul-yer" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
+            /* Geylani (27.12.2026): "okul ismi de svg nin üstünde olsun, sınıfların üstünde boş satır görünüyor" */
+            '<div class="okul-yer-ad">' + kep + '<span>' + behKacis(ad) + '</span></div>' + yanSol +
             '<div class="okul-gorsel" data-kurum="' + behKacis(kId || 'GENEL') + '"><div class="okul-sahne" style="' + KidefOkulGorsel.en(_dizi) + '">' +
             '<div class="okul-bina' + (genelMi ? ' genel' : '') + buyuk + '" data-kurum="' + behKacis(kId || 'GENEL') + '">' +
             '<svg class="okul-bayrak" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
@@ -5447,10 +5453,7 @@ function llOkulPopupAc() {
                 '<path d="M50 0 L98 18 H2 Z" fill="' + (genelMi ? '#78909C' : '#C0392B') + '"/>' +
                 '<path d="M50 0 L98 18 H88 L50 3.6 L12 18 H2 Z" fill="rgba(255,255,255,.14)"/></svg>' +
             '<div class="okul-sacak"></div>' +
-            '<div class="okul-tabela"><svg class="okul-kep" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-                '<path d="M2 9.4L12 4.6l10 4.8-10 4.8z" fill="#F1C40F"/>' +
-                '<path d="M6.4 12.4v3.4c0 1.5 2.6 2.8 5.6 2.8s5.6-1.3 5.6-2.8v-3.4L12 15.2z" fill="#F7DC6F"/>' +
-                '<path d="M20.6 10.2v4.6" stroke="#F1C40F" stroke-width="1.3" stroke-linecap="round"/></svg>' +
+            '<div class="okul-tabela">' + kep +
                 '<span>' + behKacis(ad) + '</span>' + ayarTus + '</div>' +
             '<div class="okul-govde">' + katlar + '</div>' +
             '<div class="okul-giris">' + pencere +
