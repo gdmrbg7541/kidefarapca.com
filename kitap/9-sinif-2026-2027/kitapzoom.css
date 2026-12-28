@@ -1160,6 +1160,7 @@ html.ds-ders .ds-ebd > .ds-yon.aktif { background: rgba(250, 204, 21, .14); box-
 .ds-vek .cv-yaz > .cv-cz { position: absolute; left: 0; right: 0; height: 0; border-top: max(1px, .07cqw) solid #EADAD1; pointer-events: none; }
 .ds-vek .cv-yaz > .cv-cz ~ b { position: relative; }
 .ds-vek .cv-yaz.cv-pul { background: rgba(255, 255, 255, .94); border-radius: 1cqw; box-shadow: 0 .1cqw .4cqw rgba(0, 0, 0, .18); }
+.ds-vek .cv-yaz.cv-daire { background: #fff; border-radius: 50%; box-shadow: none; }   /* pul:2 = kitaptaki beyaz daire gibi (28.12.2026, 6 s.156) */
 /* YAZI YÖNÜ (11.11.2026): Arapça olmayan yazı soldan sağa yazılır */
 .ds-vek .ds-ciz.cv-yaz b.cv-sol { animation-name: dsCvYazSol; font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 @keyframes dsCvYazSol { from { clip-path: inset(-20% 100% -20% -5%); } to { clip-path: inset(-20% -5% -20% -5%); } }
