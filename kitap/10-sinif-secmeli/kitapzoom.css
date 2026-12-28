@@ -2291,7 +2291,12 @@ html:not(.yanli) header.ust { visibility: hidden; animation: kzUstGec 0s linear 
 
 /* VURGU HARFİ KAPATMASIN (16.12.2026, Padlet: 7/1 genel, 6/2 s.15, 7/6 s.157 ve 165): turuncu çizgi / numara aynı renkte,
    ama alttaki harf ve hareke içinden görünür (çarpma karışımı perdede: perde kendi katmanı olduğu için çocukta işlemez) */
-.yuz > .ksv-perde:not(.ksv-karsi) { mix-blend-mode: multiply; }
+.yuz > .ksv-perde:not(.ksv-karsi):not(.ksv-net) { mix-blend-mode: multiply; }
+/* VURGU GÖRSELİN ÜSTÜNDE (28.12.2026) — öğretmen: «vurgu kutuları ve rakamları görselin arkasına mı düşmüş», «sayılar çerçeve altında kalıyor»:
+   çarpma karışımı koyu görselin üstünde turuncuyu ve numarayı yok ediyordu. Net yazı katmanı (saydam SVG) olan sayfada karışım yok; harfler
+   görünsün diye çizginin ve numaranın geçtiği yerde yazı katmanı bir kez daha en üste konur (ksYaziUst). Katmansız sayfada eskisi gibi. */
+.ksv-perde > .ksv-yazi { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; pointer-events: none; background: center / contain no-repeat; }
+.ksv-perde:not(.ksv-net) > .ksv-yazi, .ksv-perde.ksv-tk > .ksv-yazi { display: none; }
 
 /* KIRMIZI ÇARPI + HASSAS HIZ (20.12.2026) — öğretmen: «ses kısımlarındaki çarpı da kırmızı dolgulu olsun … 0,50 ile 1 arasında 25 kademelik
    hassas hız ayarı … duraklatma tuşunun yanında … tıklayınca popup … ses kısımlarının üstünde yatay olarak geniş … başka hız rakamı olmasın» */
