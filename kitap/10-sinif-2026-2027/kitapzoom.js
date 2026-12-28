@@ -7540,7 +7540,19 @@
     function dsTurAdi(a) {
       return { yakin: 'Yakınlaş', kaynak: 'Kaynağı aç', cevap: 'Cevap', not: 'Not', ortu: 'Cevabı aç', md: 'Ses / video', dk: 'Dokunma', bg: 'Bağlantı', dv: 'Dokunulacak yerler', eb: 'Etkinlik' }[a.t] || 'Adım';
     }
-    function dsBarYaz() {
+    /* KART KENDİ ETKİNLİĞİNDE (28.12.2026, Padlet 8 s.24/16): cevap kartı alttaki etkinliğin üstüne taşabilir; o etkinliğe geçince görünmez */
+    function dsKartGizle() {
+      try {
+        if (!DS.aktif || !document.querySelector('.cv-kart')) return;
+        var L = dsAdimlar(DS.s), eb = function (k) { for (k = Math.min(k, L.length - 1); k >= 0; k--) if (L[k] && L[k].t === 'eb') return k; return -1; }, su = eb(DS.i), y = kkYuz(DS.s);
+        if (y) [].forEach.call(y.querySelectorAll('.ds-cevap.ds-vek'), function (e) {
+          if (!e.querySelector('.cv-kart')) return;
+          var j = +e.getAttribute('data-ds'), g = eb(j) !== su, o = y.querySelector('.ds-cvd[data-cvd="' + j + '"]');
+          e.classList.toggle('ds-kart-gizli', g); if (o) o.classList.toggle('ds-kart-gizli', g);
+        });
+      } catch (x) { }
+    }
+    function dsBarYaz() { dsKartGizle();
       var b = DS.bar; if (!b) return;
       var L = dsAdimlar(DS.s), bitti = L.length > 0 && DS.i >= L.length, a = (DS.i >= 0 && !bitti) ? L[DS.i] : null, izle = dsIzleyen();
       b.hidden = !L.length;                                      /* adımsız sayfada çubuk yok */
