@@ -4855,6 +4855,7 @@
           }
         }
         if (!U) return a;
+        if (e >= 0 && L[e].tur === 'tablo') U.tb = 1;
         if (nY > 1) {                                                   /* ZAMAN ŞERİDİNDEKİ BANTLAR (06.12.2026): sığmayan etkinlikte her bant belirtildiği gibi */
           if (nS) { DS_EBS = 1; return a; }
           try { var gk = dsSayfaKutu(s); if (gk.en > 0 && gk.h > 0 && gk.boy * (U.y2 - U.y1) / 100 * (gk.w / gk.en * 0.985) > gk.h * 0.9) { DS_EBS = 1; return a; } } catch (h) { }
@@ -5107,7 +5108,7 @@
     }
     var DS_CV_OLC = null;
     function dsCvGen(t) {                                              /* 1cqw boyda yazının eni (cqw) */
-      try { if (!DS_CV_OLC) DS_CV_OLC = document.createElement('canvas').getContext('2d'); DS_CV_OLC.font = '700 100px Arakom, "Geeza Pro", serif'; return DS_CV_OLC.measureText(t).width / 100; }
+      try { if (!DS_CV_OLC) DS_CV_OLC = document.createElement('canvas').getContext('2d'); DS_CV_OLC.font = '700 100px Arakom, "Geeza Pro", serif'; return Math.max.apply(null, String(t).split('\n').map(function (z) { return DS_CV_OLC.measureText(z).width; })) / 100; }   /* iki satırlık cevap: en uzun satır */
       catch (e) { return t.length * 0.5; }
     }
     var DS_CV_TIK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="100" d="M4 12.8l5.2 5.2L20.5 6"/></svg>',   /* CEVAP VURGU: pathLength → çizilerek */
@@ -5145,7 +5146,7 @@
       var zr = /⟦[pm]:/.test(t); if (zr) var ham = t, t = t.replace(/⟦[pm]:([^⟧]*)⟧/g, '$1');   /* ZAMİR RENGİ (10.12.2026): ⟦p:…⟧ pembe · ⟦m:…⟧ mavi */
       var b = Math.min(+by > 0 ? +by : Math.min(fs || 3.6, r[3] * oran * 0.8), r[2] * (+by > 0 ? 1.21 : 0.94) / Math.max(dsCvGen(t), 0.01));   /* by: betik yanlardaki boşluğa bakıp ölçtü; metin sonradan uzarsa sınır 1,21 kutu */
       var arv = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(t);   /* YAZI YÖNÜ (11.11.2026): Arapça değilse soldan sağa */
-      return '<b' + (arv ? ' lang="ar" dir="rtl"' : ' dir="ltr" class="cv-sol"') + ' style="font-size:' + Math.max(0.6, b).toFixed(2) + 'cqw' + (typeof tb === 'number' ? ';--tb:' + (tb / r[3] * 100).toFixed(2) + '%' : ort ? ';position:relative;top:' + dsCvOrtaKay(t).toFixed(3) + 'em' : '') + '">' + (zr ? kkEsc(ham).replace(/⟦([pm]):([^⟧]*)⟧/g, '<span class="cv-z$1">$2</span>') : kkEsc(t)) + '</b>';
+      return '<b' + (arv ? ' lang="ar" dir="rtl"' : ' dir="ltr" class="cv-sol"') + ' style="font-size:' + Math.max(0.6, b).toFixed(2) + 'cqw' + (typeof tb === 'number' ? ';--tb:' + (tb / r[3] * 100).toFixed(2) + '%' : ort ? ';position:relative;top:' + dsCvOrtaKay(t).toFixed(3) + 'em' : '') + '">' + (zr ? kkEsc(ham).replace(/⟦([pm]):([^⟧]*)⟧/g, '<span class="cv-z$1">$2</span>') : kkEsc(t)).replace(/\n/g, '<br>') + '</b>';
     }
     function dsCvCizgi(a, b) {                                         /* iki kutu arası eğri (sayfa yüzdesi) */
       var ax = a[0] + a[2] / 2, bx = b[0] + b[2] / 2, ay = a[1] + a[3] / 2, by = b[1] + b[3] / 2, m;
@@ -5714,6 +5715,9 @@
       Q.forEach(function (q, qi) {
         if (!q) return;
         var X = q.x || [], B = function (i) { return rk[qi + ':' + i]; };
+        /* CEVAP KARTI (28.12.2026, Padlet 8 s.24 ve 28): sığmayan cevaplar sayfaya serpiştirilmez, sınırlı bir kartta toplanır.
+           fill kt: [[x, y, en, boy, «etiket»?], …] — kart cevap adımında hep görünür, cevaplar içinde tek tek açılır; cevapta \n = alt satır */
+        if (q.t === 'fill' && Array.isArray(q.kt)) q.kt.forEach(function (k) { if (Array.isArray(k) && k.length >= 4) h += dsCvKutu(k, 'cv-kart', k[4] ? '<i>' + kkEsc(String(k[4])) + '</i>' : '', null); });
         if (q.t === 'pick' && dsKav(q)) { var ka = dsKavAnah(q); dsKav(q).forEach(function (w, n) { h += dsKavCiz(X, w, 'cv-fill cv-kav kav-' + (n % 10), B(ka[n]), oran); }); }   /* KELİME AVI LİSTE: renk · çapraz kelime eğik kapsül */   /* KELİME AVI */
         else if (q.t === 'pick') (q.ok || []).forEach(function (i) { var r = X[i], m = q.m || 'ring'; if (!r) return; if (Array.isArray(q.ls) && Array.isArray(q.ls[i]) && q.ls[i].length === 4) h += dsCvKutu(q.ls[i], 'cv-ustciz', '', B(i));   /* BULMACA İPUCU DA ÇİZİLİR (17.12.2026) — öğretmen: «kelimenin üstünün çizilmesi»: ipucu kelimesi açılınca listede üstü çizilir */ if (m === 'hrk') { h += dsCvHareke((q.bx && q.bx[i]) || r, (q.h || [])[i], B(i)); return; }   /* HAREKE ÇİZİM (01.12.2026) */ if (m === 'renk') { h += dsCvRenk((q.bx && q.bx[i]) || r, B(i), y); return; } h += dsCvKutu(r, 'cv-' + m, m === 'tick' ? DS_CV_TIK : '', B(i)); if (q.tik && m !== 'tick') { var tw0 = 3.2, th0 = tw0 / (+((kok.KITAP_VERI || {}).oran) > 0 ? +kok.KITAP_VERI.oran : 1.41), tq = q.tik; h += Array.isArray(tq) && tq.length === 4 ? dsCvKutu([r[0] + r[2] * tq[0], r[1] + r[3] * tq[1], r[2] * tq[2], r[3] * tq[3]], 'cv-tick', DS_CV_TIK, B(i)) : dsCvKutu([r[0] + r[2] - tw0 * 0.55, r[1] - th0 * 0.45, tw0, th0], 'cv-tick cv-ektik', DS_CV_TIK, B(i)); }   /* DOĞRUYA TİK (10.12.2026): «tik» 1 = köşede · [x, y, en, boy] kutuya oranla (ör. şıkkın dairesi) */ dsCvEk(q, i).forEach(function (r2) { h += dsCvKutu(r2, 'cv-ring2 cv-ek', '', B(i)); if (q.ekm === 'tik') { var tw = 3.2, th = tw / (+((kok.KITAP_VERI || {}).oran) > 0 ? +kok.KITAP_VERI.oran : 1.41); h += dsCvKutu([r2[0] + r2[2] - tw * 0.55, r2[1] - th * 0.45, tw, th], 'cv-tick cv-ektik', DS_CV_TIK, B(i)); } }); });   /* EK KUTU (04.12.2026) · EK KUTUDA TİK (09.12.2026): «ekm» tik */   /* HAREKE KIRMIZI (01.12.2026) */
         else if (q.t === 'tf') X.forEach(function (r, i) { if (!r) return; var d = +(q.a || [])[i] === 1; h += dsCvKutu(r, d ? 'cv-dogru' : 'cv-yanlis', d ? DS_CV_TIK : DS_CV_CARPI, B(i)); });
@@ -11280,6 +11284,7 @@
         if (!DS.aktif || !ksVurguVar(p) || !dsBantVar(hd) || hd.ay || +hd.yk > 0) return null;
         var ep = dsPrSec(s, hd, p); if (ep) return ep;                 /* ELLE PARÇA (23.12.2026) */
         var eb = dsEtkinlikBandi(s, hd), g = dsSayfaKutu(s);
+        if (eb && (eb.tam || eb.tb)) return null;                     /* TABLO BÜTÜN KALIR (28.12.2026, Padlet 8 s.149): sütun başlıkları (saatler) görünmeden işaret konamaz; «tam» da dinlerken bölünmez */
         if (eb && !DS_EBS && g.en > 0 && g.h > 0 && g.boy * (dsYuzde(eb.y2, 100) - dsYuzde(eb.y1, 0)) / 100 * (g.w / g.en * 0.985) > g.h * 0.9)
           return { t: 'yakin', ay: 1, x1: 0, x2: 100, y1: Math.max(0, +p.y1 - 3), y2: Math.min(100, +p.y2 + 3) };
       } catch (e) { }
