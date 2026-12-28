@@ -122,7 +122,20 @@
   position: absolute; z-index: 15; box-sizing: border-box; transform: translateY(-50%); margin: 0; padding: .04em .22em;
   border: 0; border-bottom: .07em dashed currentColor; border-radius: .14em; outline: none;
   background: rgba(255, 255, 255, .6); box-shadow: 0 0 0 .08em rgba(30, 91, 216, .22); line-height: 1.35; caret-color: currentColor;
+  touch-action: none;
 }
+/* YAZI KUTUSU TAŞINIR (28.12.2026): tutamak ve kutunun kendisi sürüklenir (kitapzoom.js ceTasBas) */
+.yuz > .kk-ce-tut {
+  position: absolute; z-index: 16; box-sizing: border-box; margin: 0; padding: 0; transform: translateX(-50%); border: 0; border-radius: 50%;
+  background: #1E5BD8; color: #fff; box-shadow: 0 2px 7px rgba(15, 35, 90, .35); cursor: grab; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.yuz > .kk-ce-tut::before { content: ''; position: absolute; inset: -14%; border-radius: 50%; }   /* parmağa pay */
+.yuz > .kk-ce-tut svg { display: block; width: 62%; height: 62%; margin: 19%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+html.kk-ce-tasiniyor, html.kk-ce-tasiniyor * { cursor: grabbing !important; }
+html.kk-ce-tasiniyor .yuz > .kk-ce-girdi { box-shadow: 0 0 0 .1em #1E5BD8, 0 .2em .6em rgba(15, 35, 90, .28); }
+html.kk-ce-tasiniyor .yuz > .kk-ce-girdi::selection { background: transparent; }
+html.kk-ce-tasiniyor .kz-klavye { opacity: .3; pointer-events: none; }
 .yuz > .ds-isaret { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 13; pointer-events: none; mix-blend-mode: multiply; overflow: visible; }
 .ds-isaret path:not(.kk-kd) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .ds-isaret .kk-kd { stroke: none; }
@@ -683,9 +696,9 @@ html.ds-ders .nokta { visibility: hidden !important; pointer-events: none !impor
   .ds-bar .ds-sayfa { display: none; }
 }
 /* SIZMASIN: çevrilen yaprağın öbür yüzündeki kutular görünmesin */
-.yaprak.cevrildi > .yuz.on > .ds-cevap, .yaprak.cevrildi > .yuz.on > .ds-ortu, .yaprak.cevrildi > .yuz.on > .ds-isaret, .yaprak.cevrildi > .yuz.on > .kk-ce-girdi,
+.yaprak.cevrildi > .yuz.on > .ds-cevap, .yaprak.cevrildi > .yuz.on > .ds-ortu, .yaprak.cevrildi > .yuz.on > .ds-isaret, .yaprak.cevrildi > .yuz.on > .kk-ce-girdi, .yaprak.cevrildi > .yuz.on > .kk-ce-tut,
 .yaprak:not(.cevrildi) > .yuz.arka > .ds-cevap, .yaprak:not(.cevrildi) > .yuz.arka > .ds-ortu, .yaprak:not(.cevrildi) > .yuz.arka > .ds-isaret,
-.yaprak:not(.cevrildi) > .yuz.arka > .kk-ce-girdi { visibility: hidden; }
+.yaprak:not(.cevrildi) > .yuz.arka > .kk-ce-girdi, .yaprak:not(.cevrildi) > .yuz.arka > .kk-ce-tut { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .yuz > .ds-cevap, .yuz > .ds-cevap .ds-yazi, .ds-isaret .kk-ce { animation: none; }
   .yuz > .ds-ortu { transition: none; }

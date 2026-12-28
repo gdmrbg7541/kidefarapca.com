@@ -145,6 +145,7 @@
       kkSeritZamanla();                  /* yüzen kalem şeridi (8. bölüm, 25.10.2026) */
       kkPxZamanla();                     /* çok ince kalem çizgisi (8. bölüm, 25.12.2026) */
       if (metinYukselt) metinYukselt();  /* 2K zemin (9. bölüm, 25.10.2026) */
+      if (KK && KK.yazi) ceYaziYer();    /* YAZI KUTUSU TAŞINIR: tutamağın ekrandaki boyu yakınlığa uysun */
     }
 
     /* --------------------------------------------------------------
@@ -1711,6 +1712,7 @@
       ckCihazKapat(inp);
       inp.addEventListener('pointerdown', function () { if (CK.istem && !(CK.el && !CK.el.hidden)) ceKlavye(true, inp); });   /* ✕ ile kapandıysa satıra dokununca bizim klavye döner */
       o.yuz.appendChild(inp);
+      ceTutKur(KK.yazi);
       ceYaziYer();
       if (CK.istem) ceKlavye(true, inp); else CK.hedef = inp;
       try { inp.focus({ preventScroll: true }); } catch (x2) { inp.focus(); }
@@ -1747,6 +1749,94 @@
       el.style.width = en + '%';
       if (rt) { el.style.left = ''; el.style.right = (100 - xp) + '%'; el.style.textAlign = 'right'; el.setAttribute('dir', 'rtl'); }
       else { el.style.right = ''; el.style.left = xp + '%'; el.style.textAlign = 'left'; el.setAttribute('dir', 'ltr'); }
+      ceTutYer(rt);
+    }
+    /* YAZI KUTUSU TAŞINIR (28.12.2026) — öğretmen: «motordaki klavyeden yazma kısmında yazı kutusu çıkan yeri dokunarak veya fareyle
+       sayfada hareket ettirebileyim, dokunarak kolaylıkla hareket ettirebilelim»: kutunun altındaki (sayfanın dibinde üstündeki) mavi
+       tutamaktan ya da doğrudan kutudan sürüklenir; öbür sayfaya da geçer. Kitap yakınken kenara gelince sayfa kendisi kayar.
+       Sürüklerken klavye soluklaşır, bırakınca kutuyu örtüyorsa kenara çekilir. Kıpırdatmadan dokunmak eskisi gibi imleci koyar. */
+    var CE_TUT_IK = '<path d="M12 3v18M3 12h18M9 5.8L12 3l3 2.8M9 18.2l3 2.8 3-2.8M5.8 9L3 12l2.8 3M18.2 9l2.8 3-2.8 3"/>';
+    function ceTutKur(Y) {
+      var t = Y.tut = document.createElement('button');
+      t.type = 'button'; t.className = 'kk-ce-tut'; t.tabIndex = -1;
+      t.title = 'Yazı kutusunu taşı: tut, sürükle'; t.setAttribute('aria-label', t.title);
+      t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + CE_TUT_IK + '</svg>';
+      ['touchstart', 'click', 'dblclick', 'wheel', 'contextmenu'].forEach(function (a) { t.addEventListener(a, function (e) { e.stopPropagation(); }, { passive: true }); });
+      Y.o.yuz.appendChild(t);
+      t.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); ceTasBas(e, Y, 3); });
+      t.addEventListener('mousedown', function (e) { e.preventDefault(); });          /* yazı satırı odaktan çıkmasın */
+      Y.el.addEventListener('pointerdown', function (e) { ceTasBas(e, Y, e.pointerType === 'mouse' ? 6 : 10); });
+      Y.el.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    }
+    function ceTutYer(rt) {                                         /* tutamak parmağa göre: ekranda en az 46 piksel */
+      var Y = KK.yazi, t = Y && Y.tut;
+      if (!t) return;
+      var W = Y.o.yuz.offsetWidth || 1, H = Y.o.yuz.offsetHeight || 1, b = Math.max(46 / (z.o || 1), Y.boy * W / KK_EN * 1.3);
+      var yari = Y.el.offsetHeight / 2, x = Y.x / KK_EN * W + (rt ? -1 : 1) * b * .7, y = Y.y / KK_BOY * H, ara = b * .12;
+      var ust = y + yari + ara + b > H;
+      t.style.width = t.style.height = b + 'px';
+      t.style.left = (Math.max(b / 2, Math.min(W - b / 2, x)) / W * 100) + '%';
+      t.style.top = ((ust ? y - yari - ara - b : y + yari + ara) / H * 100) + '%';
+    }
+    function ceTasBas(e, Y, esik) {
+      if (Y.tas || KK.yazi !== Y || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      var r = Y.o.yuz.getBoundingClientRect(), T = Y.tas = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, oynadi: false, kare: 0 };
+      T.dx = r.left + Y.x / KK_EN * r.width - e.clientX; T.dy = r.top + Y.y / KK_BOY * r.height - e.clientY;      /* kutu parmağın altına sıçramasın */
+      T.a = Y.el.selectionStart; T.b = Y.el.selectionEnd;
+      T.en = 0;
+      try { var cs = getComputedStyle(Y.el), cx = document.createElement('canvas').getContext('2d'); cx.font = cs.fontSize + ' ' + cs.fontFamily; T.en = (cx.measureText(Y.el.value).width / parseFloat(cs.fontSize) + .5) * Y.boy; } catch (x) { }
+      function koy() {
+        var ax = T.x + T.dx, ay = T.y + T.dy, o = kkNoktadaki(ax, ay);
+        if (!o) o = { s: Y.s, yuz: Y.o.yuz, r: Y.o.yuz.getBoundingClientRect() };
+        if (o.s !== Y.s) { Y.s = o.s; o.yuz.appendChild(Y.el); o.yuz.appendChild(Y.tut); }                       /* öbür sayfaya geçti */
+        Y.o = o;
+        var b = kkBirim(o, ax, ay), pay = Y.boy * .7, v = Y.el.value, rt = v ? ceRtl(v) : CK.dil !== 'tr', en = Math.min(KK_EN - pay, Math.max(pay, T.en));   /* yazılan kelime sayfadan taşmasın */
+        Y.x = rt ? Math.max(en, Math.min(KK_EN - 4, b[0])) : Math.max(4, Math.min(KK_EN - en, b[0])); Y.y = Math.max(pay, Math.min(KK_BOY - pay, b[1]));
+        ceYaziYer();
+      }
+      function kenar() {                                            /* kitap yakınken kenarda sayfa kayar */
+        T.kare = 0;
+        if (Y.tas !== T || z.o <= 1.02 || engelli() || sunumElleKapali()) return;
+        var r = sahne.getBoundingClientRect(), P = 56, x = z.x, y = z.y;
+        var hiz = function (v, a, b) { return v < a + P ? Math.min(1, (a + P - v) / P) * 11 : v > b - P ? -Math.min(1, (v - b + P) / P) * 11 : 0; };
+        var hx = hiz(T.x, r.left, r.right), hy = hiz(T.y, r.top, r.bottom);
+        if (!hx && !hy) return;
+        z.x += hx; z.y += hy; sinirla();
+        if (z.x === x && z.y === y) return;
+        zUygula(false); koy();
+        T.kare = requestAnimationFrame(kenar);
+      }
+      function oynat(ev) {
+        if (ev.pointerId !== T.id) return;
+        if (KK.yazi !== Y) { bitir(ev); return; }
+        T.x = ev.clientX; T.y = ev.clientY;
+        if (!T.oynadi) {
+          if (Math.hypot(T.x - T.x0, T.y - T.y0) < esik) return;
+          T.oynadi = true;
+          document.documentElement.classList.add('kk-ce-tasiniyor');
+        }
+        ev.preventDefault(); ev.stopPropagation();
+        koy();
+        if (!T.kare) T.kare = requestAnimationFrame(kenar);
+      }
+      function bitir(ev) {
+        if (ev.pointerId !== T.id) return;
+        window.removeEventListener('pointermove', oynat, true);
+        window.removeEventListener('pointerup', bitir, true);
+        window.removeEventListener('pointercancel', bitir, true);
+        if (T.kare) cancelAnimationFrame(T.kare);
+        Y.tas = null;
+        document.documentElement.classList.remove('kk-ce-tasiniyor');
+        if (KK.yazi !== Y) return;
+        if (T.oynadi) {
+          ev.stopPropagation();
+          try { Y.el.focus({ preventScroll: true }); if (T.a != null) Y.el.setSelectionRange(T.a, T.b); } catch (x) { }        /* fareyle sürüklerken seçilen yazı eski hâline */
+        }
+        if (CK.el && !CK.el.hidden && !CK.sayi) ckYerlestir();
+      }
+      window.addEventListener('pointermove', oynat, true);
+      window.addEventListener('pointerup', bitir, true);
+      window.addEventListener('pointercancel', bitir, true);
     }
     function ceYaziBitir(kaydet) {
       var Y = KK.yazi;
@@ -1755,6 +1845,7 @@
       if (CK.hedef === Y.el) CK.hedef = null;
       var m = String(Y.el.value || '').replace(/\s+/g, ' ').trim();
       if (Y.el.parentNode) Y.el.parentNode.removeChild(Y.el);
+      if (Y.tut && Y.tut.parentNode) Y.tut.parentNode.removeChild(Y.tut);
       if (kaydet && m) ceEkle(Y.s, ceDamga({ a: 'Y', r: Y.r, w: Y.w, x: kkR(Y.x), y: kkR(Y.y), s: Y.boy, m: m }));
     }
     /* ---------- şeritte «Cevapla» takımı ---------- */
@@ -2004,6 +2095,10 @@
          olmazsa en az örten yer seçilir. Yazı uzadıkça her tuştan sonra yeniden bakılır. */
       var t = CK.hedef, tr = null;
       if (t && t.isConnected && !CK.sayi) { try { tr = t.getBoundingClientRect(); } catch (e) { tr = null; } }
+      if (tr && KK.yazi && KK.yazi.el === t && KK.yazi.tut) {      /* YAZI KUTUSU TAŞINIR: tutamak da klavyenin altında kalmasın */
+        var tt = KK.yazi.tut.getBoundingClientRect(), sl = Math.min(tr.left, tt.left), us = Math.min(tr.top, tt.top), sg = Math.max(tr.right, tt.right), al = Math.max(tr.bottom, tt.bottom);
+        tr = { left: sl, top: us, right: sg, bottom: al, width: sg - sl, height: al - us };
+      }
       if (tr && (tr.width || tr.height)) {
         var P = 14, A = { l: tr.left - P, t: tr.top - P, r: tr.right + P, b: tr.bottom + P };
         var kenar = function (a, b) { return Math.max(4, Math.min(b - 4, a)); };
@@ -2734,7 +2829,7 @@
     /* ---------- dokunuşlar (kalem kipinde) ---------- */
     function kkBas(e) {
       if (!KK.acik || !e.target || !e.target.closest || !e.target.closest('.kitap')) return;
-      if (e.target.closest('.kk-ce-girdi')) return;                 /* CEVAPLA: yazı satırına yazılıyor */
+      if (e.target.closest('.kk-ce-girdi, .kk-ce-tut')) return;                 /* CEVAPLA: yazı satırına yazılıyor */
       if (e.pointerType === 'pen') kkKalemUcu();                  /* kalem ucu: parmak gezsin */
       KK.sonGez = kkGezinir(e);
       if (KK.sonGez) return;                                      /* imleç / parmak: sayfada gezer */
