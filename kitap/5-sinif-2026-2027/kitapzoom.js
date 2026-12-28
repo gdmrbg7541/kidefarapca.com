@@ -8193,7 +8193,7 @@
     }
     function dsIleri() {
       if (!DS.aktif) return;
-      try { if (dsBasitSonBitir(true)) return; } catch (x) { }       /* MOD AYARLARI: cevaplar açıktı → sıradaki etkinlik */
+      try { if (!DS.bosTik && dsBasitSonBitir(true)) return; } catch (x) { }       /* MOD AYARLARI: cevaplar açıktı → sıradaki etkinlik */
       if (dsZsAdim(1)) return;                                    /* YALNIZ İLERİ: dinleme etkinliğinde sıradaki konum */
       if (dsKcIleri()) return;                                    /* KISIM BEKLE: bekleyen kısımdan sonra açılacak cevap yoksa sıradaki kısım */
       if (dsKsIleri(1)) return;                                   /* KISIM İLERİ: tek çalınan kısmın sıradakisi */
@@ -8208,6 +8208,7 @@
         } catch (x) { }
       }
       try { if (basitTercih().cv === 'son' && dsCevaplarVar() && dsBasitEtkSonu() && dsBasitSonGoster()) return; } catch (x) { }   /* MOD AYARLARI: basitte cevaplar etkinlik sonunda */
+      if (dsBosSon(L)) { dsBosIpucu(); return; }                      /* BOŞ YERE DOKUNUŞ: etkinlikten çıkılmaz */
       if (L.length && DS.i < L.length - 1) { dsAdimaGit(DS.i + 1, true); return; }
       if (L.length && DS.i === L.length - 1 && dsBuyuk()) { try { dsEtkKapat(); } catch (x) { } dsAdimaGit(L.length, true); return; }   /* BİTİNCE SES KAPANIR (30.11.2026) */   /* önce küçült, sonra çevir */
       var p = dsGorunenAdimli().filter(function (x) { return x > DS.s; })[0];   /* yayılımda adımı olan öbür sayfa */
@@ -8303,8 +8304,42 @@
       if (basitSayfa(DS.s) && !basitTercih().dokun) return true;     /* BASİT MOD AYARLARI: dokununca ilerleme kapalı (oklar / düğmeler ilerletir) */
       if (dsIlkCevap(e.clientX, e.clientY)) return true;
       if (dsPrDokun(e.clientX, e.clientY)) return true;              /* ELLE PARÇA */
-      dsIleri();
+      if (dsBosCevap()) { dsBosIpucu(); return true; }               /* BOŞ YERE DOKUNUŞ */
+      DS.bosTik = true;
+      try { dsIleri(); } finally { DS.bosTik = false; }
       return true;
+    }
+    /* BOŞ YERE DOKUNUŞ (28.12.2026, Padlet 9/3 «sayfanın herhangi bir yerine tıklanınca cevap görünmesin», s.136 «boş yere tıklayınca
+       diğer etkinliğe geçiyor»): etkinliğin boş yerine dokununca adım yine ilerler, ama (1) dokunarak açılan cevapta, ekranda açılmamış
+       cevap yeri varken cevap açılmaz; (2) etkinlik bitince sıradaki etkinliğe / sayfaya geçilmez. İkisini ok, ileri düğmesi ve
+       kumanda yapar; boş dokunuşta ileri oku kısa süre parlar. */
+    function dsBosCevap() {
+      try {
+        var J = DS.i >= 0 ? dsCvEtkinJ(DS.s, DS.i) : -1, a = J >= 0 ? dsAdimlar(DS.s)[J] : null;
+        if (!a || dsCvMod(a) !== 'dok' || !dsCvKalan()) return false;
+        var yz = kkYuz(DS.s); if (!yz || !yz.querySelector('.ds-cevap.ds-vek[data-ds="' + J + '"]')) return false;
+        var k = yz.getBoundingClientRect(), A = dsCvL(DS.s, J);
+        return dsCvNoktalar(dsCevapVeri(a)).some(function (q) {
+          if (q.b === 'y' || A.indexOf(q.b) >= 0) return false;
+          return (q.x || []).some(function (r) {
+            if (!Array.isArray(r) || r.length < 4) return false;
+            var x = k.left + (r[0] + r[2] / 2) * k.width / 100, y = k.top + (r[1] + r[3] / 2) * k.height / 100;
+            return x > 0 && y > 0 && x < kok.innerWidth && y < kok.innerHeight;
+          });
+        });
+      } catch (e) { return false; }
+    }
+    function dsBosSon(L) {                                             /* etkinliğin son adımı: sıradaki adım başka etkinliğin */
+      return !!(DS.bosTik && L.length && DS.i >= 0 && DS.i < L.length && (DS.i === L.length - 1 || (L[DS.i + 1] && L[DS.i + 1].t === 'eb')));
+    }
+    function dsBosIpucu() {
+      try {
+        dsOkTus(true).forEach(function (o) {
+          if (o.disabled || o.classList.contains('ds-ok-ipucu')) return;
+          o.classList.add('ds-ok-bos'); clearTimeout(o._bosZ);
+          o._bosZ = setTimeout(function () { o.classList.remove('ds-ok-bos'); }, 1300);
+        });
+      } catch (e) { }
     }
     /* İLK DOKUNUŞ CEVAP SAYILIR (17.12.2026, Padlet 5/4 «cevabı tıklamadan alt satır öne geliyor»): yakınlaşma adımındayken sıradaki
        adım cevapsa ve dokunulan yer bir cevap kutusuysa sayfa kaymaz; cevap adımına geçilir, doğru kutuysa açılır. */

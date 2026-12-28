@@ -1199,6 +1199,7 @@ html.ds-ders .ds-ebd > .ds-yon.aktif { background: rgba(250, 204, 21, .14); box-
 @keyframes dvParmak { from { margin-bottom: 0; } to { margin-bottom: .2em; } }
 /* OK İPUCU (06.11.2026): derste kenardaki ileri / geri oku nasıl ilerleneceğini gösterir */
 .ok.ds-ok-ipucu { background: #2563EB !important; color: #fff !important; border-color: #2563EB !important; animation: dsOkNabiz 1.3s ease-in-out infinite; }
+.ok.ds-ok-bos { background: #2563EB !important; color: #fff !important; border-color: #2563EB !important; animation: dsOkNabiz .65s ease-in-out 2; }   /* BOŞ YERE DOKUNUŞ (28.12.2026) */
 .ok.ds-ok-hafif { background: #DBEAFE !important; color: #1D4ED8 !important; border-color: #93C5FD !important; animation: dsOkNabizH 1.3s ease-in-out infinite; }
 @keyframes dsOkNabiz { 0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .5); } 55% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); } }
 @keyframes dsOkNabizH { 0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .25); } 55% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); } }
