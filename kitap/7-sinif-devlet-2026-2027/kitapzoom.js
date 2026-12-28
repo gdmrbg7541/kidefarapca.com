@@ -5113,7 +5113,8 @@
     var DS_CV_TIK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="100" d="M4 12.8l5.2 5.2L20.5 6"/></svg>',   /* CEVAP VURGU: pathLength → çizilerek */
         DS_CV_CARPI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="100" d="M6 6l12 12M18 6 6 18"/></svg>',
         DS_CV_SEKIL = { c: '<circle pathLength="100" cx="20" cy="20" r="17"/>', t: '<path pathLength="100" d="M20 3 37 36H3Z"/>', s: '<rect pathLength="100" x="3" y="3" width="34" height="34"/>' };
-    function dsCvKutu(r, ek, ic, b) { if (/^cv-ring/.test(ek) && Array.isArray(r) && r.length >= 4) { var gx = ek.indexOf('cv-ring2') === 0 ? 0.04 : 0.08, gy = ek.indexOf('cv-ring2') === 0 ? 0.12 : 0.2; r = [r[0] - r[2] * gx, r[1] - r[3] * gy, r[2] * (1 + 2 * gx), r[3] * (1 + 2 * gy)]; }   /* DAİRE SÖZCÜĞÜ KAPATMASIN (13.12.2026): daire kutudan biraz büyük, çizgi ince ve yarı saydam */
+    function dsCvKutu(r, ek, ic, b) { if (/^cv-ring/.test(ek) && Array.isArray(r) && r.length >= 4) { var r2 = ek.indexOf('cv-ring2') === 0, gx = r2 ? Math.min(0.04, 0.5 / (r[2] || 1)) : 0.08, gy = r2 ? Math.min(0.12, 0.55 / (r[3] || 1)) : 0.2;   /* UZUN HALKA TAŞMASIN (28.12.2026, Padlet 6 s.145): pay yüzdeyle büyüyüp bulmacada komşu kareye giriyordu */
+      r = [r[0] - r[2] * gx, r[1] - r[3] * gy, r[2] * (1 + 2 * gx), r[3] * (1 + 2 * gy)]; }   /* DAİRE SÖZCÜĞÜ KAPATMASIN (13.12.2026): daire kutudan biraz büyük, çizgi ince ve yarı saydam */
       var bs = Array.isArray(b) ? b.filter(function (x) { return x != null; }) : (b != null ? [b] : []); return '<span class="cv ' + ek + '"' + (bs.length ? ' data-b="' + Math.min.apply(null, bs) + '" data-bs="' + bs.join(',') + '"' : '') + ' style="left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%">' + (ic || '') + '</span>'; }
     /* YAZI ÇİZGİSİ SİLİNMEZ (22.12.2026, Padlet 5/1 s.73): beyaz cevap zemininin altında kalan defter çizgileri yeniden çizilir — cz: çizgilerin yeri (sayfa %) */
     function dsCvCizgiler(q, r) {
@@ -8053,7 +8054,7 @@
             }
             e.classList.toggle('dv-sakli', gizle);
           });
-          if (src && o._sgB !== src) { o._sgB = src; if (dsCvKarisik(a, I)) { dsKcVurguGoster(); return; } }   /* SIRASI KARIŞIK BOŞLUKLAR (27.12.2026) */
+          if (src && o._sgB !== src) { o._sgB = src; if (dsCvKarisik(a, I, P)) { dsKcVurguGoster(); return; } }   /* SIRASI KARIŞIK BOŞLUKLAR (27.12.2026) */
           if (o._sm === false && !o._smB && src) {                   /* kısmında yanlış şıkkı olmayan doğru tek başına yanmasın: şıkların hepsi birlikte */
             o._smB = 1; var kD = [], kY = [];
             [].forEach.call(I, function (e) { if (e._ks >= 0) { if (e.getAttribute('data-b') === 'y') kY = kY.concat(e._ksL || [e._ks]); else kD.push(e._ks); } });
@@ -8200,12 +8201,16 @@
     /* SIRASI KARIŞIK BOŞLUKLAR (27.12.2026, Padlet 6 s.50, 51 · 8 s.94: «tüm seçenekler değil, doğru seçenek sadece belirtiliyor»).
        Dinleyip numara / harf yazılan etkinlikte sesin sırası boşlukların okuma sırasından farklıysa, yalnız sıradaki boşluğun yanması
        cevabı söyler. Böyle grupta (aynı cevap kaydı) boşluklar birlikte yanar; sırası gelmemişine dokunuş kısa ✗ (dinle seç gibi). */
-    function dsCvKarisik(a, I) {
+    function dsCvKarisik(a, I, P) {
       try {
         var Q = dsCevapVeri(a), U = Q ? dsCvBirimler(Q) : [], G = {}, var1 = false;
         [].forEach.call(I, function (e) {
           e._sg = false;
           var u = U[+e.getAttribute('data-b')], qi = u ? +u.k.split(':')[0] : -1;
+          if (u && Q[qi] && Q[qi].t === 'pick' && !dsKav(Q[qi]) && e._ks >= 0 && !ksVurguVar(P[e._ks] || {})) {   /* ŞIKLARIN HEPSİ DOĞRU (28.12.2026, Padlet 6 s.105): yanlış şık yok, kısmın çerçevesi de yok — yalnız sıradakinin yanması cevabı söyler */
+            var qp = Q[qi]; if ((qp.ok || []).length > 1 && (qp.x || []).every(function (x, n) { return !x || qp.ok.indexOf(n) >= 0; })) { e._sg = true; var1 = true; }
+            return;
+          }
           if (!u || !Q[qi] || Q[qi].t !== 'fill' || !(e._ks >= 0) || !/^[\u0621-\u064A\u0660-\u06691-9]$/.test(String((Q[qi].a || [])[+u.k.split(':')[1]] || '').trim())) return;   /* yalnız tek rakam / tek harf (sıra numarası) */
           (G[qi] = G[qi] || []).push({ e: e, k: e._ks, x: parseFloat(e.style.left), y: parseFloat(e.style.top), w: parseFloat(e.style.width), h: parseFloat(e.style.height) });
         });

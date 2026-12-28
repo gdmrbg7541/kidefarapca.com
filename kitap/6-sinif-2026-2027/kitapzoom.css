@@ -1518,6 +1518,7 @@ html.ds-ders .ds-ebd > .ds-yon.aktif { background: rgba(250, 204, 21, .14); box-
 #mcTablo .mt-nok > i.acik { background: #2563EB; transform: scale(1.3); }
 .hs-calisma .mc-pdf { display: inline-flex; align-items: center; gap: .3em; padding: .28em .8em; border: .1em solid #C7D2FE; border-radius: 99em; background: #fff; color: #3730A3; font: 700 .6em/1.2 system-ui, sans-serif; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .yuz:has(> .hs-kat) > .kk-m { z-index: 12; }
+.yuz:has(> .ds-cevap) > .kk-m, .yuz:has(> .ds-cevap) > .ds-isaret { z-index: 14; }   /* KALEM CEVABIN ÜSTÜNDE (28.12.2026, Padlet 6 s.127): açılan cevabın zemini öğretmenin çizdiğini örtüyordu */
 .sahne.kk-acik:not(.kk-gez):not(.kk-parmak) .kitap .yuz > .hs-kat > .hs-calisma { pointer-events: none !important; }
 #mcCicek .mc-oz { background: radial-gradient(circle at 35% 28%, #A9743E 0, #7C4A1E 58%, #5A3414 100%); border: 5px solid #E7C89A; box-shadow: 0 6px 22px rgba(60, 30, 5, .5), inset 0 0 0 2px rgba(60, 30, 5, .35); color: #FFF3DC; }
 #mcCicek .mc-oz > b { color: #FFF3DC; text-shadow: 0 2px 3px rgba(40, 18, 0, .55); font-size: clamp(30px, 8.2vmin, 84px); white-space: nowrap; }
