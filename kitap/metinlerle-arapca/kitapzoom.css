@@ -1248,6 +1248,9 @@ html.ds-ders .ds-ebd > .ds-yon.aktif { background: rgba(250, 204, 21, .14); box-
    Kitabın varsayılan cevap rengi (ds-rkv) ✓ imini boyamaz; ✓ yeşil, ✗ kırmızı kalır. Tezgâh'ta cevaba kendi rengi verilirse o geçer. */
 .ds-vek.ds-rkv .cv-tick svg, .ds-vek.ds-rkv .cv-dogru svg { stroke: #1E8E3E; }
 .ds-vek.ds-rk .cv-ring, .ds-vek.ds-rk .cv-ring2, .ds-vek.ds-rk .cv-box, .ds-vek.ds-rk .cv-es { border-color: var(--rk); }
+/* SEÇMELİDE DOĞRU YEŞİL (28.12.2026, Padlet 8 s.17) — yanlışa basınca kırmızı ✗ çıkıyor, doğrunun çerçevesi de kırmızıydı.
+   Yanlış şıkkı olan seçmede (cv-sec) doğru çerçeve yeşil; Tezgâh'ta cevaba kendi rengi verilirse o geçer. */
+.ds-vek.ds-rkv .cv-ring.cv-sec, .ds-vek.ds-rkv .cv-ring2.cv-sec, .ds-vek.ds-rkv .cv-box.cv-sec { border-color: #1E8E3E; }
 
 /* CEVAP PANELİ (11.11.2026): derste cevaplı etkinlikte sağ kenarda okla açılan ayarlar */
 .ds-cp { position: fixed; right: 0; top: 96px; z-index: 2147482000; display: flex; align-items: flex-start; font: 13px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1f2937; transform: translateX(calc(100% - 34px)); transition: transform .25s ease; pointer-events: none; }
