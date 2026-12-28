@@ -10867,7 +10867,29 @@
       if (p && p.tk && p.kw && K.vel && K.vel.isConnected) {            /* TAKİP ÖBEK ÖBEK (06.12.2026): çizgi öbeğin içinde kelimeden kelimeye */
         var wi = ksKelime(K, p); if (wi !== K.vkw) { K.vkw = wi; var wq = p.kw[wi]; if (wq) dsKonum(K.vel, { x1: +wq[0], y1: +wq[1], x2: +wq[2], y2: +wq[3] }); }
       }
+      ksYaziUst(K, p);
       ksKarsiYaz(K, p && !p.tk && K.vel && K.vel.isConnected ? p.sayfa : 0);
+    }
+    /* VURGU GÖRSELİN ÜSTÜNDE (28.12.2026): net yazı katmanı varsa perde karışımsız çizilir (görselin üstünde kaybolmaz); harfler kapanmasın diye
+       katmanın yazısı yalnız turuncu çizginin ve numaranın üstüne yeniden konur; başka yere konursa aynı yazı iki kez çizilip kalınlaşır. */
+    function ksYaziUst(K, p) {
+      var perde = K.vel && K.vel.isConnected ? K.vel.parentNode : null; if (!p || !perde) return;
+      var im = perde.parentNode.querySelector('img'), src = im && im.src && /\.svg(\?|$)/.test(im.src) && !p.tk ? im.src : '', imza = K.vimza + '|' + src;
+      if (perde._yaziImza === imza) return;
+      perde._yaziImza = imza;
+      perde.classList.toggle('ksv-net', !!src);
+      [].slice.call(perde.querySelectorAll('.ksv-yazi')).forEach(function (e) { perde.removeChild(e); });
+      if (!src) return;
+      var koy = function (kes) {
+        var e = document.createElement('i'); e.className = 'ksv-yazi'; e.setAttribute('aria-hidden', 'true');
+        e.style.backgroundImage = 'url("' + src.replace(/["\\]/g, '\\$&') + '")'; e.style.clipPath = kes; perde.appendChild(e);
+      };
+      var n = function (v, d) { return 'calc(' + (+v) + '% ' + (d < 0 ? '- ' : '+ ') + Math.abs(d) + 'px)'; };
+      var k = function (w, d) {                                       /* kutunun d piksel dışındaki dikdörtgen */
+        return [[0, 1, -d, -d], [2, 1, d, -d], [2, 3, d, d], [0, 3, -d, d], [0, 1, -d, -d]].map(function (a) { return n(w[a[0]], a[2]) + ' ' + n(w[a[1]], a[3]); });
+      };
+      [[p.x1, p.y1, p.x2, p.y2]].concat(p.dv || []).forEach(function (w) { koy('polygon(evenodd, ' + k(w, 2).concat(k(w, -1)).join(', ') + ')'); });   /* çizgi: outline 3px, -1px */
+      if (K.vel.firstChild && K.vel.firstChild.textContent) koy('circle(max(8px, 1.84cqw) at ' + (+p.x1) + '% ' + (+p.y1) + '%)');   /* .ks-no: 1,6em / 2 */
     }
     function ksDevamKur(el, p) {                                       /* ALT SATIRDAKİ DEVAM (26.12.2026): «dv» yerleri, dokununca asıl kutu gibi */
       var kap = el.parentNode; if (!kap) return;
