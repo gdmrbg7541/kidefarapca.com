@@ -1618,6 +1618,19 @@
       sessionStorage.setItem('kidefSekmeler', JSON.stringify({ a: ETKIN, l: SK.slice(1).map(function (t) { return { id: t.id, u: t.u, ad: t.ad, isim: t.isim || '', p: t.p || '', acik: t.acik ? 1 : 0, snf: t.snf ? 1 : 0, snfK: t.snfK || '', snfAd: t.snfAd || '', dsnf: t.dsnf || '', bag: t.bag || '', ek: t.ek || '', krn: t.krn || 0, son: t.son || 0 }; }) }));
     } catch (e) { }
   }
+  /* kumandadan önceki sekmeler (k) + kumandada açık olanlar; önde kumandada bakılan */
+  function donusEkle(k, don) {
+    k = k && k.l ? k : { l: [] };
+    k.a = 'ana';
+    don.l.forEach(function (x) {
+      var t = k.l.filter(function (y) { return x.p ? y.p === x.p : y.u === x.u || (x.isim && y.isim === x.isim); })[0];
+      if (!t) k.l.push(t = { id: yeniId() });
+      Object.keys(x).forEach(function (o) { t[o] = x[o]; });
+      t.acik = 1; t.son = Date.now();
+      if (don.a && x.u === don.a) k.a = String(t.id);
+    });
+    return k;
+  }
   function ciz() { SK = aileDiz(SK); if (CB) CB.ciz(); kaydet(); }
   function sustur(w, kat) {                           /* arkaya geçen sekmede ses ve video durur */
     try {
@@ -2310,6 +2323,9 @@
       if (KABUKTA && sessionStorage.getItem('kidefYenile')) nt = 'reload';
       sessionStorage.removeItem('kidefYenile');
       if (KABUKTA) history.replaceState(history.state, '', location.pathname + location.hash);
+      var don = JSON.parse(sessionStorage.getItem('kidefKumandaDon') || 'null');      /* kumandadan dönüldü (sistem/tahta.js › skDonus): oradaki sekmeler burada sürer */
+      sessionStorage.removeItem('kidefKumandaDon');
+      if (don && don.l) { k = donusEkle(k, don); nt = 'reload'; }
       if ((nt === 'reload' || nt === 'back_forward') && k && k.l && k.l.length) {
         ITILDI = !!(history.state && history.state.kidefSekme);
         k.l.slice(0, EN_COK + SABIT_EN + 10).forEach(function (x) { var u = siteAdresi(x.u); if (u) SK.push({ id: String(x.id), u: u, ad: String(x.ad || ''), isim: x.isim || '', p: x.p ? siteAdresi(x.p) || '' : '', acik: x.acik, snf: x.snf, snfK: x.snfK || '', snfAd: x.snfAd || '', krn: +x.krn || 0, dsnf: x.dsnf || '', bag: x.bag || '', ek: x.ek || '', acan: x.snf ? '' : 'ana', f: null, son: +x.son || 0 }); });

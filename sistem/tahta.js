@@ -1151,7 +1151,27 @@
       }
     } catch (e) { }
     var u = adres || 'index.html';
+    if (CIHAZ === 'bilgisayar') u = skDonus(u);
     setTimeout(function () { location.href = u; }, isaret ? 300 : 120);
+  }
+  /* KUMANDA BİTİNCE SEKMELER KALIR (29.12.2026, Geylani: "kumanda olan cihazdaki defterde sekmeler görünmemeye başlıyor ve
+     anasayfa tuşu görünüyor"): kumandadan çıkınca açık sayfa tek başına açılmaz; ana sayfa açılır, kumandadaki sekmeler onun
+     çubuğunda sürer (sistem/sekme.js › kur, kidefKumandaDon), öndeki yine önde. */
+  function skDonus(u) {
+    if (!CEK) return u;
+    var on = CEK.siteAdresi(u) || '', l = [], a = '';
+    try {
+      if (skVar()) SK.l.forEach(function (t) {
+        var y = t === SK.et ? on || t.u : t.u;
+        if (t.f && t !== SK.et) { try { y = CEK.siteAdresi(adresAl(t.f.contentWindow)) || y; } catch (e) { } }
+        if ((!t.acik && t !== SK.et) || CEK.anasayfaMi(y)) return;
+        l.push({ u: y, ad: t.id === '0' ? CEK.sayfaAd({ u: y }, '') : t.ad || '', isim: t.isim || '', p: t.p || '', snf: t.snf ? 1 : 0, snfK: t.snfK || '', snfAd: t.snfAd || '', dsnf: t.dsnf || '', bag: t.bag || '', ek: t.ek || '', krn: t.krn || 0 });
+        if (t === SK.et) a = y;
+      });
+      else if (on && !CEK.anasayfaMi(on)) { l.push({ u: on, ad: CEK.sayfaAd({ u: on }, '') }); a = on; }
+      sessionStorage.setItem('kidefKumandaDon', JSON.stringify({ a: a, l: l }));
+    } catch (e) { return u; }
+    return 'index.html';
   }
   /* BİRLİKTE ÇIKIŞ (26.10.2026): öbür cihaz bilerek çıktı — bu cihaz da çıkar.
      Tahta: kumanda «Bitir» dedi → ana sayfa. Kumanda: Sınıf Ekranı kapandı → açık
@@ -3461,6 +3481,7 @@
             : kd('th.b_devir_yok', 'Kumanda başka bir sekmeye geçti. Bu sekme kumanda değil.')), 4000);
     var w = CERCEVE.contentWindow, u = gercekSayfa(w) ? adresAl(w) : '';
     if (!u || /\/tahta\.html/.test(u)) u = 'index.html';
+    if (CIHAZ === 'bilgisayar') u = skDonus(u);
     setTimeout(function () { location.href = u; }, 1500);
   }
   function ekranSahiplen() {

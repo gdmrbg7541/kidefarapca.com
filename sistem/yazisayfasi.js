@@ -2632,7 +2632,7 @@
         if (kaydir) {
             if (_cz) {                                           /* ikinci parmak: yarım çizgi bırakılır */
                 var ek = _cz.ek || 0;
-                _cz = null;
+                _cz = null; yCizBirak();
                 while (ek-- > 0 && D.sayfalar.length > 1 && bosMu(D.sayfalar.slice(-1))) D.sayfalar.pop();   /* v27: ilk parmağın açtığı boş sayfa da */
                 sayfaCiz();
             }
@@ -2996,7 +2996,7 @@
         yIslem('e', yer);
         kaydirGit(yer);
     }
-    function sayfaKaldir() {
+    function sayfaKaldir(sorulu) {
         genelKapat();
         if (D.sayfalar.length < 2) return;
         var sy = sayfa();
@@ -3006,8 +3006,8 @@
             D.kirli = true;
             kaydirGit(Math.min(D.aktif, D.sayfalar.length - 1), true);
         };
-        if (!sy.cizimler.length && !(sy.silik && sy.silik.length)) { yap(); return; }
-        soru('Bu sayfa (' + (D.aktif + 1) + '. sayfa) üzerindeki yazılarla birlikte kaldırılsın mı?', 'Kaldır', true, yap);
+        if (!sy.cizimler.length && !(sy.silik && sy.silik.length)) { if (!sorulu) yap(); return; }
+        soru('Bu sayfa (' + (D.aktif + 1) + '. sayfa) üzerindeki yazılarla birlikte kaldırılsın mı?', 'Kaldır', true, yap, null, ['ss']);
     }
     function modSec() { /* tek düzen: çizgili defter (çizgi sayısı / güzel yazı: cizgiSec) */ }
     function tercihKaydet() { tercihYaz({ vs: TERCIH_SURUM, renk: T.renk, kal: T.kal, mm: T.mm, hmm: T.hmm, mod: T.mod, cizgi: T.cizgi, yon: T.yon, uc: T.uc, silme: T.silme, sayi: T.sayi, sk: T.sk, kyer: T.ky }); }
@@ -3217,7 +3217,7 @@
         if (UI && UI.genel) { UI.genel.remove(); UI.genel = null; }
     }
     /* «Tüm sayfalar»daki «−»: sayfa silinir (yazılıysa sorarak), görünüm tazelenir */
-    function sayfaSilGenel(i) {
+    function sayfaSilGenel(i, sorulu) {
         if (!D || D.sayfalar.length < 2 || i < 0 || i >= D.sayfalar.length) return;
         var sy = D.sayfalar[i];
         var yap = function () {
@@ -3233,8 +3233,8 @@
             genelAc();
             bildir((i + 1) + '. sayfa silindi');
         };
-        if (!sy.cizimler.length && !(sy.silik && sy.silik.length)) { yap(); return; }
-        soru((i + 1) + '. sayfa üzerindeki yazılarla birlikte silinsin mi?', 'Sil', true, yap);
+        if (!sy.cizimler.length && !(sy.silik && sy.silik.length)) { if (!sorulu) yap(); return; }
+        soru((i + 1) + '. sayfa üzerindeki yazılarla birlikte silinsin mi?', 'Sil', true, yap, null, ['sg', i]);
     }
 
     /* ---------------- «Tüm sayfayı sil» sorusu; silgide (secenek) silme biçimi de (v30) ---------------- */
@@ -3418,6 +3418,7 @@
         if (h) T.hmm = kalOturt('h', v, T.hmm); else T.mm = kalOturt('y', v, T.mm);
         T.kal = kalHarf(h ? 'h' : 'y', kalMm() * MM).toLowerCase();
         kalinlikGuncelle();
+        yDuZamanla(70);
     }
     var _kl = null, KL_PAY = 15;                                      /* çizginin iki ucundaki pay: topun yarısı (px) */
     /* İNCE AYAR OKLARI (26.12.2026, Geylani: "0.10 ile 2 mm arasında hassas geçiş yapabilmek için ileri geri
@@ -3659,8 +3660,9 @@
         UI.sahne.appendChild(b);
         setTimeout(function () { b.remove(); }, 2700);
     }
-    function soru(metin, evetYazi, kirmizi, evet, girdi) {
+    function soru(metin, evetYazi, kirmizi, evet, girdi, iz) {      /* iz: [tür, no] — öbür cihazda da aynı soru açılır (ySoru) */
         var o = document.createElement('div');
+        o._iz = iz || null;
         o.className = 'ys-soru-ort';
         o.innerHTML = '<div class="ys-soru" role="alertdialog"><p>' + esc(metin) + '</p>' +
             (girdi != null ? '<input type="text" maxlength="60" value="' + esc(girdi) + '">' : '') +
@@ -3701,8 +3703,9 @@
         UI.panel.classList.toggle('acik', a);
         if (a) panelCiz();
     }
+    function panelSekme(s) { [].forEach.call(UI.ort.querySelectorAll('[data-sek]'), function (b) { b.classList.toggle('sec', b.getAttribute('data-sek') === s); }); }
     function panelCiz() {
-        [].forEach.call(UI.ort.querySelectorAll('[data-sek]'), function (b) { b.classList.toggle('sec', b.getAttribute('data-sek') === UI.sek); });
+        panelSekme(UI.sek);
         var ic = UI.panelIc;
         ic.innerHTML = '<p class="ys-yok">Yükleniyor…</p>';
         if (UI.sek === 'gecmis') {
@@ -3768,18 +3771,19 @@
                 if (D && D.id === id) { D.id = yeniId(); D.kirli = true; }
                 panelCiz();
             });
-        });
+        }, null, ['gs', id]);
     }
 
     /* ---------------- seviye notları ---------------- */
-    function notKaydetSor() {
+    function notKaydetSor(sessiz) {
+        if (sessiz && (!benKim() || bosMu(D.sayfalar))) return;
         if (!benKim()) { bildir('Seviye notları için giriş yapmalısın.', true); return; }
         if (bosMu(D.sayfalar)) { bildir('Sayfa boş — önce bir şeyler yaz.', true); return; }
         var varsayilan = D.notAd || (kisaTarih(Date.now()) + (D.sube ? ' · ' + D.sube : '') + ' · ' + kayitSayfalari(D.sayfalar).length + ' sayfa');
         soru(D.notId ? 'Seviye notu güncellensin mi? Adını değiştirebilirsin:' :
              sinifAdi(D.sinif) + ' seviye notlarına kaydedilsin. Bir ad ver:', D.notId ? 'Güncelle' : 'Kaydet', false, function (ad) {
             notKaydet(ad || varsayilan);
-        }, varsayilan);
+        }, varsayilan, ['nk']);
     }
     function notKaydet(ad) {
         var sy = kayitSayfalari(D.sayfalar);
@@ -3837,7 +3841,7 @@
                 panelCiz();
                 bildir('Not silindi');
             }).catch(function (e) { bildir('Silinemedi: ' + ((e && (e.code || e.message)) || e), true); });
-        });
+        }, null, ['ns', id]);
     }
 
     /* ------------------------------------------------------------------
@@ -4030,12 +4034,16 @@
                cz: null, czZ: null, uzak: {}, v: null, vSon: null, vZ: null, odak: null, tz: 0 };
         YK.tz = setInterval(yansitTara, 250);
         yansitAlan();
+        if (!UI.ort._yDu) {                                       /* v31: kalem ve menüler hemen geçsin (tarama 250 ms) */
+            UI.ort._yDu = 1;
+            ['click', 'pointerup', 'input', 'change', 'keyup', 'scroll'].forEach(function (o) { UI.ort.addEventListener(o, function () { yDuZamanla(); }, true); });
+        }
         /* lider defteri (yeniden) açtıysa öbür ekran da bu defteri görsün */
         setTimeout(function () { if (YK && YK.k === k && yLider()) yGonder(yAnlik()); }, 120);
     }
     function yansitBirak() {
         if (!YK) return;
-        clearInterval(YK.tz); clearTimeout(YK.czZ); clearTimeout(YK.vZ);
+        clearInterval(YK.tz); clearTimeout(YK.czZ); clearTimeout(YK.vZ); clearTimeout(YK.duZ);
         try { if (YK.k && YK.k.birak) YK.k.birak(); } catch (e) { }
         if (UI && UI.ort) UI.ort.removeAttribute('data-tahta-kanal');
         YK = null;
@@ -4049,15 +4057,16 @@
         if (!YK || !UI || !D) return;
         yansitAlan();
         if (!yLider()) {
-            if (yIzleyen() && UI.silik && !UI.silik.hidden) silikKapat();      /* izleyen ekran yalnız gösterir */
-            YK.kodlar = null; YK.vSon = null;
+            YK.kodlar = null; YK.vSon = null; YK.duSon = null;
             /* izleyen: bitişi gelmeyen uzak çizgi 8 sn sonra silinir */
             var simdi = Date.now(), sil = false;
             for (var k in YK.uzak) if (simdi - YK.uzak[k].z > 8000) { delete YK.uzak[k]; sil = true; }
             if (sil) sayfaCiz();
             return;
         }
+        if (YK.ayna) { YK.ayna = false; if (UI.panel.classList.contains('acik')) panelCiz(); }      /* kontrol geçti: bu cihazın kendi geçmişi */
         yFark();
+        yDuBak();
     }
     /* lider: son gönderilenden bu yana olan değişiklik (karşılaştırma tabanı: YK.kodlar) */
     function yFark() {
@@ -4086,7 +4095,7 @@
         if (!D || !UI) return null;
         if (YK) { YK.kodlar = tumKodlar(); YK.imza = yImza(); YK.ayar = yAyar(); YK.vSon = null; }
         var go = yGorusOlc();
-        return { t: 'h', id: D.id, kod: defterKodla(D.sayfalar, D.pw, cizgiDuzeni()), cy: go.cy, lh: go.lh,
+        return { t: 'h', id: D.id, kod: defterKodla(D.sayfalar, D.pw, cizgiDuzeni()), cy: go.cy, lh: go.lh, yk: go.yk, mx: go.mx, my: go.my, ub: go.ub, gl: go.gl, du: yDuAl(),
                  s: String(D.sinif || ''), sb: String(D.sube || ''), sa: String((TEK && TEK.seviyeAd) || (BAGLI && BAGLI.seviyeAd) || '') };   /* v26: defterin kimliği */
     }
     /* lider: gönderilen işlemden sonra taban */
@@ -4103,6 +4112,12 @@
         YK.say++;
         YK.cz = { k: YK.on + YK.say, j: cz.j, c: cz.c, g: 0 };
         clearTimeout(YK.czZ); YK.czZ = setTimeout(yCizGonder, 0);
+    }
+    function yCizBirak() {
+        var a = YK && YK.cz;
+        if (!a) return;
+        clearTimeout(YK.czZ); YK.czZ = null; YK.cz = null;
+        if (a.g) yGonder({ t: 'ci', k: a.k });
     }
     function yCizZamanla() { if (YK && YK.cz && !YK.czZ) YK.czZ = setTimeout(yCizGonder, 40); }
     function yCizGonder() {
@@ -4133,19 +4148,22 @@
         }
     }
     /* lider: baktığı yer */
-    /* v27: liderin yakınlaşması öbür ekrana geçmez: aynı yerin üstü, bütün sayfa eninin ölçüsüyle gider */
+    /* v31 (29.12.2026, Geylani: "kumanda cihazda defterde yaklaştırma uzaklaştırma çalışmıyor"): yakınlaşma da geçer.
+       yk = kat, (mx, my) = ekranda görünen yerin ortası, ub = görünen yerin üstü. cy ve lh eski sürüm içindir. */
     function yGorusOlc() {
-        var k = UI.yak || 1, up = UI.ustPay || 0;
-        return { cy: Math.round(((UI.cy || 0) + up - up * k) * 2) / 2, lh: Math.round((UI.Lh || 0) * k) };
+        var k = UI.yak || 1, up = UI.ustPay || 0, cy = UI.cy || 0, y2 = function (x) { return Math.round(x * 2) / 2; };
+        return { cy: y2(cy + up - up * k), lh: Math.round((UI.Lh || 0) * k), yk: Math.round(k * 1000) / 1000,
+                 mx: y2((UI.vx0 || 0) + (UI.Lw || 0) / 2), my: y2(cy + up + ((UI.Lh || 0) - up) / 2), ub: y2(cy + up), gl: Math.round(UI.Lh || 0) };
     }
     function yGorusZamanla() { if (YK && !YK.vZ && yLider()) YK.vZ = setTimeout(yGorusGonder, 70); }
     function yGorusGonder() {
         if (!YK) return;
         YK.vZ = null;
         if (!UI || !D || UI.cy == null || !yLider()) return;
-        var go = yGorusOlc(), cy = go.cy, lh = go.lh, s = YK.vSon;
-        if (s && Math.abs(s.cy - cy) < 0.5 && s.lh === lh) return;
-        if (yGonder({ t: 'v', cy: cy, lh: lh })) YK.vSon = { cy: cy, lh: lh };
+        var go = yGorusOlc(), s = YK.vSon;
+        if (s && Math.abs(s.cy - go.cy) < 0.5 && s.lh === go.lh && s.yk === go.yk && Math.abs(s.mx - go.mx) < 0.5 && s.ub === go.ub) return;
+        go.t = 'v';
+        if (yGonder(go)) YK.vSon = go;
     }
 
     /* izleyen: gelen */
@@ -4161,6 +4179,8 @@
             else if (t === 'e') yEUygula(m);
             else if (t === 'r') yRUygula(m);
             else if (t === 'v') yGorus(m);
+            else if (t === 'du') yDuUygula(m.du);
+            else if (t === 'ci') { if (YK.uzak[m.k]) { delete YK.uzak[m.k]; sayfaCiz(); } }      /* v31: yarım çizgi bırakıldı */
             else if (t === 'a') yHarfAnim(m);
             else if (t === 'ra') yRehber(m);                     /* v24: rehber harfin yazılışı */
         } catch (e) { yIste(); }
@@ -4175,9 +4195,10 @@
         defterHazirla(D);
         YK.uzak = {}; YK.odak = null;
         var so = UI.ort.querySelector('.ys-son'); if (so) so.remove();        /* bu cihazın «son defter» önerisi */
-        if (m.cy != null) YK.v = { cy: m.cy, lh: m.lh || UI.Lh };
+        if (m.cy != null) YK.v = yGorusAl(m);
         cizimAyarla();
         yGorusUygula(true);
+        if (m.du) yDuUygula(m.du);
     }
     function yParca(m) {
         var p = noktaCoz(m.p);
@@ -4281,31 +4302,213 @@
         cizimAyarla();
         if (m.uz && D.sayfalar.length !== m.uz) yIste();
     }
+    function yGorusAl(m) { return { cy: m.cy, lh: m.lh || UI.Lh, yk: m.yk || 1, mx: m.mx, my: m.my, ub: m.ub, gl: m.gl || m.lh }; }
     function yGorus(m) {
-        if (YK.odak && YK.odak.cy !== m.cy) YK.odak = null;               /* lider kaydırdı: yazı izlemesi biter */
-        YK.v = { cy: m.cy, lh: m.lh || UI.Lh };
+        var v = yGorusAl(m);
+        if (YK.odak && (YK.odak.cy !== v.cy || YK.odak.yk !== v.yk)) YK.odak = null;      /* lider kaydırdı: yazı izlemesi biter */
+        YK.v = v;
         yGorusUygula();
     }
     function yOdak(j, y) {
         if (y == null) return;
-        YK.odak = { y: j * sayfaYuk() + y, cy: YK.v ? YK.v.cy : null };
+        YK.odak = { y: j * sayfaYuk() + y, cy: YK.v ? YK.v.cy : null, yk: YK.v ? YK.v.yk : 1 };
         yGorusUygula();
     }
-    /* izleyen: liderin baktığı yer, üstleri hizalı (defter yukarıdan okunur: sayfaya gidilince
-       sayfanın başı); ekranı daha kısaysa (yatay tahta, dikey telefon) yazılan yer görünür kalır */
+    /* izleyen: liderin baktığı yer. Bütün sayfa eniyle bakılırken üstleri hizalı (defter yukarıdan okunur: sayfaya
+       gidilince sayfanın başı); yakınlaştıkça ortaları hizalı (v31). Ekranı daha kısaysa (yatay tahta, dikey telefon)
+       yazılan yer görünür kalır */
     function yGorusUygula(aninda) {
         if (!YK || !UI || !D || UI.kucuk || !dikeyMi() || UI.cy == null) return;
         var g = YK.v;
         if (!g) return;
-        var Lh = UI.Lh, o = YK.odak, hedef;
-        if (o && Lh < g.lh - 1 && o.cy === g.cy) {
+        var k = Math.max(1, Math.min(YAK_EN_COK, g.yk || 1)), ayni = Math.abs(k - UI.yak) < 0.0005;
+        var Lh = UI.Lh * UI.yak / k, up = Math.min(Lh * 0.4, UI.ustPx * D.pw / k / UI.gw), Lw = D.pw / k;       /* bu ekranın o kattaki ölçüsü */
+        var o = YK.odak, hedef, hx = k > 1 && g.mx != null ? sinirliX2(g.mx - Lw / 2, Lw) : SOLX();
+        if (o && Lh < g.gl - 1 && o.cy === g.cy && o.yk === g.yk) {
             var pay = Lh * 0.12;
-            if (o.y >= UI.cy + pay && o.y <= UI.cy + Lh - pay) return;     /* yazılan yer zaten ekranda */
+            if (ayni && Math.abs(hx - UI.vx0) < 1 && o.y >= UI.cy + pay && o.y <= UI.cy + Lh - pay) return;     /* yazılan yer zaten ekranda */
             hedef = o.y - Lh * 0.4;
-        } else hedef = g.cy;
-        hedef = sinirliY(hedef);
-        if (Math.abs(hedef - UI.cy) < 1) return;
-        kaydirHedef(hedef, !!aninda);
+        } else if (g.ub == null) hedef = g.cy;                                                                  /* eski sürüm */
+        else {
+            var t = Math.min(1, (k - 1) / 0.5);
+            hedef = (g.ub - up) * (1 - t) + (g.my - up - (Lh - up) / 2) * t;
+        }
+        if (ayni && Math.abs(hx - UI.vx0) < 1) {
+            hedef = sinirliY(hedef);
+            if (Math.abs(hedef - UI.cy) >= 1) kaydirHedef(hedef, !!aninda);
+            return;
+        }
+        yYakGit(k, hx, hedef, !!aninda);
+    }
+    function sinirliX2(x, Lw) { return Math.max(SOLX(), Math.min(SAG() - Lw, x)); }
+    /* izleyen: yakınlaşma ve yana kayma, iki ileti arasında yumuşak */
+    function yYakGit(k, x, y, aninda) {
+        if (UI.anim) { cancelAnimationFrame(UI.anim); UI.anim = 0; }
+        var k0 = UI.yak, x0 = UI.vx0, y0 = UI.cy, t0 = 0;
+        var koy = function (e) {
+            UI.yak = e < 1 ? k0 * Math.pow(k / k0, e) : k;
+            olcuDikey();
+            UI.cx = sinirliX(x0 + (x - x0) * e); UI.cy = sinirliY(y0 + (y - y0) * e);
+            kaydirUygula();
+            kalinlikGuncelle();
+        };
+        if (aninda) { koy(1); return; }
+        var adim = function (t) {
+            if (!UI || !dikeyMi()) return;
+            if (!t0) t0 = t - 16;
+            var e = Math.min(1, (t - t0) / 110);
+            koy(e);
+            UI.anim = e < 1 ? requestAnimationFrame(adim) : 0;
+        };
+        UI.anim = requestAnimationFrame(adim);
+    }
+
+    /* ------------------------------------------------------------------
+       KALEM VE MENÜLER İKİ CİHAZDA AYNI (v31, 29.12.2026) — Geylani: "menü özelliklerine kumanda cihazından açınca
+       tahtada görünmüyor" · "en son hangisi seçilmişse iki cihazda aynısı seçilmeli". Defterin düğmeleri kabukça
+       yansıtılmaz (data-tahta-kanal); lider kalemini ve açık menülerini 'du' iletisiyle taşır:
+         k  kalem: araç, renk, uç, kalınlıklar, silme biçimi, kalemlerin yeri
+         m  açık menüler: p ☰, k kalınlık, q silgi seçenekleri / sayfayı sil, d Defterler, g tüm sayfalar, s silik yazı,
+            n geçmiş / notlar, o soru
+       İzleyen aynısını açar: menüler gerçektir, kontrol o cihaza geçince oradan sürer. Yalnız geçmiş listesi bu
+       tarayıcınındır: izleyende liderinkinin görüntüsü durur, kontrol geçince kendi listesi çizilir.
+       ------------------------------------------------------------------ */
+    function yOran(e) { var u = e ? e.scrollHeight - e.clientHeight : 0; return u > 4 ? Math.round(e.scrollTop / u * 200) / 200 : 0; }
+    function yOranKoy(e, o) { if (e && o != null) { var u = e.scrollHeight - e.clientHeight; if (u > 4 && Math.abs(yOran(e) - o) > 0.006) e.scrollTop = u * o; } }
+    function yDuAl() {
+        if (!UI || !D || !T) return null;
+        var m = {}, so = UI.ort.querySelector('.ys-soru-ort'), y;
+        if (UI.perdeAcik) m.p = yOran(UI.perde);
+        if (kalpenAcik()) m.k = 1;
+        if (UI.silSor) m.q = UI.silSor.classList.contains('secenek') ? 2 : 1;
+        if (UI.dlAcik) m.d = yOran(UI.dl);
+        if (UI.genel) m.g = [D.sayfalar.length, D.aktif, yOran(UI.genel.querySelector('.ys-genel-izgara'))];
+        if (UI.silik && !UI.silik.hidden) {
+            y = UI.ort.querySelector('#ysSlGirdi');
+            m.s = { sek: T.sk.sek, sinif: skSinif(), ders: T.sk.ders[skSinif()] || '', kl: UI.skKlavye ? 1 : 0, g: y ? y.value : (UI.skGirdi || ''),
+                    a: ['tekrar', 'bosK', 'bosH', 'harfSilik', 'anim'].map(function (x) { return T.sk[x] ? 1 : 0; }).join(''), y: yOran(UI.slIc) };
+        }
+        if (UI.panel.classList.contains('acik')) {
+            m.n = { sek: UI.sek, y: yOran(UI.panelIc) };
+            if (UI.sek === 'gecmis' && UI.panelIc.querySelector('.ys-bilgi')) m.n.h = yGecmisGoruntu();
+        }
+        if (so && so._iz) { y = so.querySelector('input'); m.o = { k: so._iz[0], i: so._iz[1] == null ? '' : so._iz[1], v: y ? y.value : '' }; }
+        return { k: { a: T.arac, r: T.renk, u: T.uc, mm: T.mm, hm: T.hmm, s: T.silme, y: T.ky }, m: m };
+    }
+    /* geçmiş listesinin görüntüsü (küçük resimler sığdığı kadar) */
+    function yGecmisGoruntu() {
+        var k = UI.panelIc, im = k.childNodes.length + '|' + k.textContent.length + '|' + (k.textContent || '').slice(0, 400);
+        if (YK && YK.gg && YK.gg.im === im) return YK.gg.L;
+        var kalan = 60000, L = [].map.call(k.querySelectorAll('.ys-oge'), function (o) {
+            var r = o.querySelector('img'), s = r ? r.getAttribute('src') || '' : '';
+            if (s.length > kalan || !/^data:image\//.test(s)) s = '';
+            kalan -= s.length;
+            return [o.querySelector('b').textContent, o.querySelector('span').textContent, o.classList.contains('simdi') ? 1 : 0, s];
+        });
+        if (YK) YK.gg = { im: im, L: L };
+        return L;
+    }
+    function yDuZamanla(ms) { if (YK && !YK.duZ && yLider()) YK.duZ = setTimeout(yDuBak, ms > 0 ? ms : 40); }
+    function yDuBak() {
+        if (!YK) return;
+        clearTimeout(YK.duZ); YK.duZ = null;
+        if (!UI || UI.kucuk || !D || !yLider() || !YK.kodlar) return;
+        var d = yDuAl(), j = JSON.stringify(d);
+        if (j === YK.duSon) return;
+        if (yGonder({ t: 'du', du: d })) YK.duSon = j;
+    }
+    function yDuUygula(d) {
+        if (!d || !T || !UI || !D) return;
+        var k = d.k, m = d.m || {};
+        if (k) {
+            var once = JSON.stringify([T.arac, T.renk, T.uc, T.mm, T.hmm, T.silme, T.ky]);
+            if (/^(kalem|silgi|el)$/.test(k.a)) T.arac = k.a;
+            if (RENKLER[k.r]) T.renk = k.r;
+            T.uc = k.u === 'h' ? 'h' : 'y';
+            if (k.mm) T.mm = kalOturt('y', k.mm, T.mm);
+            if (k.hm) T.hmm = kalOturt('h', k.hm, T.hmm);
+            T.kal = kalHarf(T.uc === 'h' ? 'h' : 'y', kalMm() * MM).toLowerCase();
+            T.silme = k.s === 'c' ? 'c' : 'y';
+            if (k.y && k.y !== T.ky) kalemYerSec(k.y);
+            if (once !== JSON.stringify([T.arac, T.renk, T.uc, T.mm, T.hmm, T.silme, T.ky])) { tercihKaydet(); aracGuncelle(); }
+        }
+        yMenuler(m);
+    }
+    function yGorunen(sec) { return [].filter.call(UI.ort.querySelectorAll(sec), function (b) { return b.offsetWidth > 0; })[0] || null; }
+    function yMenuler(m) {
+        var b, e;
+        if (m.p == null) perdeKapat(); else if (!UI.perdeAcik) perdeAc();
+        if (m.p != null) yOranKoy(UI.perde, m.p);
+        if (m.d == null) defterlerKapat(); else if (!UI.dlAcik) defterlerAc(true);
+        if (m.d != null) yOranKoy(UI.dl, m.d);
+        if (!m.g) genelKapat();
+        else {
+            if (!UI.genel || YK.genelIm !== m.g[0] + '|' + m.g[1]) { genelAc(); YK.genelIm = m.g[0] + '|' + m.g[1]; }
+            yOranKoy(UI.genel.querySelector('.ys-genel-izgara'), m.g[2]);
+        }
+        ySilik(m.s);
+        yPanel(m.n);
+        if (!m.k) kalpenKapat();
+        else { b = yGorunen('[data-renk="' + T.renk + '"]'); if (b && UI.kalpenB !== b) kalpenAc(b); }
+        e = UI.silSor ? (UI.silSor.classList.contains('secenek') ? 2 : 1) : 0;
+        if ((m.q || 0) !== e) {
+            silSorKapat();
+            b = m.q ? yGorunen('[data-is="' + (m.q === 2 ? 'silgi' : 'temizle') + '"]') : null;
+            if (b) silSorAc(b, m.q === 2);
+        }
+        ySoru(m.o);
+    }
+    function ySilik(s) {
+        if (!s) { silikKapat(); return; }
+        var A = ['tekrar', 'bosK', 'bosH', 'harfSilik', 'anim'], ac = !UI.silik || UI.silik.hidden;
+        var im = [s.sek, s.sinif, s.ders, s.a].join('|'), ben = [T.sk.sek, skSinif(), T.sk.ders[skSinif()] || '', A.map(function (x) { return T.sk[x] ? 1 : 0; }).join('')].join('|');
+        T.sk.sek = s.sek === 'h' ? 'h' : 'k';
+        UI.skSinif = s.sinif; if (s.ders) T.sk.ders[s.sinif] = s.ders;
+        A.forEach(function (x, i) { T.sk[x] = s.a.charAt(i) === '1'; });
+        var kl = !!UI.skKlavye !== !!s.kl, g;
+        UI.skKlavye = !!s.kl; UI.skGirdi = String(s.g || '');
+        if (ac) silikAc(); else if (im !== ben || kl) { g = UI.ort.querySelector('#ysSlGirdi'); if (g) g.value = UI.skGirdi; silikCiz(); }
+        g = UI.ort.querySelector('#ysSlGirdi');
+        if (g && g.value !== UI.skGirdi) g.value = UI.skGirdi;
+        yOranKoy(UI.slIc, s.y);
+        if (s.y) { clearTimeout(YK.slZ); YK.slZ = setTimeout(function () { if (YK && UI && UI.slIc && yIzleyen()) yOranKoy(UI.slIc, s.y); }, 600); }      /* kelimeler sonradan gelir */
+    }
+    function yPanel(n) {
+        var acik = UI.panel.classList.contains('acik');
+        YK.ayna = false;
+        if (!n) { UI.panel.classList.remove('acik'); YK.pim = ''; return; }
+        if (n.sek === 'gecmis' && !n.h) { YK.ayna = true; if (!acik) { UI.sek = 'gecmis'; panelSekme('gecmis'); UI.panel.classList.add('acik'); UI.panelIc.innerHTML = '<p class="ys-yok">Yükleniyor…</p>'; YK.pim = ''; } return; }
+        if (n.sek === 'gecmis') {
+            YK.ayna = true;
+            var im = JSON.stringify(n.h);
+            UI.panel.classList.add('acik');
+            if (UI.sek !== 'gecmis' || YK.pim !== im || !acik) {
+                UI.sek = 'ayna'; YK.pim = im;                  /* süren çizim bunun üstüne yazmasın */
+                panelSekme('gecmis');
+                UI.panelIc.innerHTML = '<p class="ys-bilgi">' + esc(sinifAdi(D.sinif)) + ' — öbür cihazda yazılanlar.</p>' + (n.h.length ? n.h.map(function (o) {
+                    return '<div class="ys-oge' + (o[2] ? ' simdi' : '') + '">' + (/^data:image\//.test(o[3]) ? '<img alt="" src="' + esc(o[3]) + '">' : '<canvas width="240" height="150"></canvas>') +
+                        '<div><b>' + esc(o[0]) + '</b><span>' + esc(o[1]) + '</span></div></div>';
+                }).join('') : '<p class="ys-yok">Henüz kayıtlı sayfa yok.</p>');
+                UI.sek = 'gecmis';
+            }
+        } else if (!acik || UI.sek !== n.sek) { UI.sek = n.sek; YK.pim = ''; UI.panel.classList.add('acik'); panelCiz(); }
+        yOranKoy(UI.panelIc, n.y);
+    }
+    function ySoru(o) {
+        var so = UI.ort.querySelector('.ys-soru-ort'), v;
+        if (so && !so._iz) return;                                       /* bu cihazın kendi sorusu (ör. defteri buraya al) */
+        if (so && (!o || so._iz[0] !== o.k || String(so._iz[1] == null ? '' : so._iz[1]) !== String(o.i))) { so.remove(); so = null; }
+        if (!o) return;
+        if (!so) {
+            if (o.k === 'sg') sayfaSilGenel(+o.i, true);
+            else if (o.k === 'ss') sayfaKaldir(true);
+            else if (o.k === 'nk') notKaydetSor(true);
+            else if (o.k === 'ns') notSilSor(String(o.i));
+            else if (o.k === 'gs') gecmisSilSor(String(o.i));
+            so = UI.ort.querySelector('.ys-soru-ort');
+        }
+        v = so && so.querySelector('input');
+        if (v && v.value !== o.v) v.value = o.v;
     }
 
     /* ------------------------------------------------------------------
@@ -6286,9 +6489,9 @@
         if (!UI || !UI.dl || !UI.arac) return;
         UI.dl.style.maxHeight = Math.max(160, UI.kutu.clientHeight - UI.arac.offsetTop - UI.arac.offsetHeight) + 'px';
     }
-    function defterlerAc() {
+    function defterlerAc(gelen) {                  /* gelen: yöneten cihazda açıldı (yMenuler) */
         if (!UI || !UI.dl || !D) return;
-        if (yIzleyen()) { bildir('Defter, yöneten cihazdan değiştirilir', true); return; }
+        if (yIzleyen() && gelen !== true) { bildir('Defter, yöneten cihazdan değiştirilir', true); return; }
         perdeKapat(true); silSorKapat(); genelKapat();
         clearTimeout(UI.dlZ);
         UI.dlAcik = true;

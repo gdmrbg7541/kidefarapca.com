@@ -1027,6 +1027,7 @@
       if (ip) m.ip = ip;
       var ds = dsAnlik();                                        /* + ders modu (12. bölüm) */
       if (ds) m.ds = ds;
+      try { m.pr = prAnlik(); } catch (e) { }                    /* + kalem seçimi */
       return m;
     }
     /* lider: değişim bitince (en çok 90 ms'de bir) yazar */
@@ -1047,12 +1048,14 @@
       if (m && m.t === 'dk') { TK.canli = true; dkGelen(m); return; }                                     /* dokunma alanları (15. bölüm) */
       if (m && m.t === 'ip') { TK.canli = true; ipGelen(m); return; }                                     /* ayraç ipi (11. bölüm) */
       if (m && typeof m.t === 'string' && m.t.charAt(0) === 'k') { TK.canli = true; kkGelen(m); return; }   /* kalem (8. bölüm) */
+      if (m && m.t === 'pr') { TK.canli = true; prGelen(m.kr); return; }                                   /* kalem seçimi (KALEM BİRLİKTE) */
       if (!m || (m.t !== 'g' && m.t !== 'h')) return;
       TK.canli = true;
       if (m.t === 'h' && m.k) kkGelen({ t: 'kb', bk: m.k.bk, L: m.k.L });
       if (m.t === 'h' && m.ip) ipGelen(m.ip);
       if (m.t === 'h') dsGelen(m.ds || { a: 0 });                /* ders modu: liderde açıksa aynı adım, yoksa kapat */
       kkKipEsitle(m);
+      if (m.t === 'h' && m.pr) prGelen(m.pr);
       TK.son = '';
       TK.bek = m;
       tkUygulaZamanla(0);
@@ -1407,6 +1410,59 @@
       if (bilgi) { bilgi.textContent = m; bilgi.classList.add('gor'); setTimeout(function () { if (z.o <= 1.02) bilgi.classList.remove('gor'); }, 2600); }
     }
     function kkMisafirKip() { return !!(TK && TK.k && TK.canli && tkIzleyen()); }
+    /* KALEM BİRLİKTE (29.12.2026) — Geylani: «kalem kumandada da veya tahtada en son hangisi seçilmişse iki cihazda aynısı seçilmeli»:
+       lider kalemini ve şeridin menülerini yazar (t:'pr'), izleyen uygular; şerit izleyende de görünür. Kontrol o cihaza geçince
+       aynı kalemle sürer. */
+    var PR = { g: null, kr: false, son: '' };
+    function kkSeritYok() { return kkMisafirKip() && !PR.kr; }
+    function kkKrYanki(e) { return kkYanki(e) && PR.kr; }
+    function prMenu() {
+      var L = [];
+      if (KK.boyAcik) L.push('b:' + (KK.boyB && KK.boyB.getAttribute('data-kk') || ''));
+      if (KK.silMenuAcik) L.push('s');
+      if (KK.dahaAcik) L.push('d');
+      if (KK.ceSayiAcik) L.push('n');
+      return KK.acik ? L.join('|') : '';
+    }
+    function prAnlik() { return { a: KK.arac, so: KK.sonArac, r: KK.renk, mm: KK.mm, fm: KK.fmm, s: KK.silme, n: KK.ceSayi || 1, k: KK.kucuk ? 1 : 0, m: prMenu() }; }
+    function prUygula() {
+      var k = PR.g; if (!k || !KK || KK.cz || KK.sil) return;
+      var o = prAnlik(), g = KK.arac === 'g', a = k.a, ayni = true;
+      if (!KK.acik) { a = KK.arac; k = JSON.parse(JSON.stringify(k)); k.k = o.k; k.m = o.m; }
+      else if (a === 'cy' || KK.arac === 'cy') a = KK.arac;
+      ['so', 'r', 'mm', 'fm', 's', 'n', 'k'].forEach(function (x) { if (k[x] !== o[x]) ayni = false; });
+      if (a !== KK.arac) ayni = false;
+      if (!ayni) {
+        KK.arac = a; KK.sonArac = k.so; KK.silme = k.s === 'y' ? 'y' : 'c'; KK.ceSayi = +k.n || 1; KK.kucuk = !!k.k;
+        if (KK_SIRA.indexOf(k.r) >= 0) KK.renk = k.r;
+        KK.mm = kkKalOturt('k', k.mm, KK.mm); KK.fmm = kkKalOturt('f', k.fm, KK.fmm); KK.kal = kkKalHarf('k', KK.mm);
+        kkTercihYaz();
+        if (KK.arac !== 's') kkSilgiImlec(null);
+        kkPaletGuncelle(); kkKalGuncelle(); kkImlec();
+        if (!!k.k !== !!o.k) kkSeritYerlestir();
+        if (KK.acik && g !== (KK.arac === 'g')) zUygula(false);
+      }
+      if (KK.acik && KK.palet && KK.palet.classList.contains('kk-izle')) { kkPaletGuncelle(); kkSeritYerlestir(); }
+      if (KK.acik && KK.palet && k.m !== prMenu()) {
+        var M = String(k.m || '').split('|'), b = M.filter(function (x) { return x.charAt(0) === 'b'; })[0];
+        kkBoyMenu(false);
+        if (b) { KK.boyB = KK.palet.querySelector('[data-kk="' + b.slice(2).replace(/\W/g, '') + '"]'); KK.boyT = 0; kkBoyMenu(true, KK.boyB); }
+        if (!!KK.silMenuAcik !== (M.indexOf('s') >= 0)) kkSilMenu(!KK.silMenuAcik);
+        if (!!KK.ceSayiAcik !== (M.indexOf('n') >= 0)) ceSayiMenu(!KK.ceSayiAcik);
+      }
+    }
+    function prGelen(kr) { if (!kr || tkLider()) return; PR.g = kr; PR.kr = true; try { prUygula(); } catch (e) { } }
+    function prBak() {
+      var d = tkDurum(); if (!d || !d.oturum || !KK) return;
+      if (!d.lider) { PR.son = ''; if (PR.g) try { prUygula(); } catch (e) { } return; }
+      PR.g = null;
+      var m = prAnlik(), s = JSON.stringify(m); if (s === PR.son) return;
+      try { if (TK.k.gonder({ t: 'pr', kr: m })) PR.son = s; } catch (e) { }
+    }
+    if (TK.k) {
+      setInterval(prBak, 250);
+      ['click', 'pointerup', 'keyup'].forEach(function (o) { document.addEventListener(o, function () { setTimeout(prBak, 40); }, true); });
+    }
     /* izleyende kabuğun yinelediği tık / tuş: yazıyı değiştiren işi yapma (sonucu kanaldan gelir) */
     function kkYanki(e) {
       if (!kkMisafirKip()) return false;
@@ -3071,7 +3127,7 @@
       if (KK.palet) { KK.palet.classList.toggle('kk-cevapta', ceAracMi(KK.arac)); ceSayiGoster(); if (KK.arac !== 'cn' && KK.ceSayiAcik) ceSayiMenu(false); }
       document.documentElement.classList.toggle('kk-acik', KK.acik);
       document.documentElement.classList.toggle('kk-gez', KK.acik && KK.arac === 'g');
-      var izle = kkMisafirKip(), renk = KK.sonArac === 'f' ? '#C9A400' : KK_RENK[KK.renk];
+      var izle = kkSeritYok(), renk = KK.sonArac === 'f' ? '#C9A400' : KK_RENK[KK.renk];
       [KK.palet, KK.ayar].forEach(function (p) {
         if (!p) return;
         p.classList.toggle('kk-izle', izle);
@@ -3425,14 +3481,14 @@
     /* İKİNCİ BASIŞ (25.12.2026): seçili kaleme ya da renge yine basınca kalınlık açılır, bir daha basınca kapanır. Seçili düğmeye
        hızlı çift dokunuşta ikinci dokunuş açılanı kapatmasın. Döner: basış kalınlık için miydi */
     function kkBoyIki(b) {
-      if (!kkBoyVar() || KK.kucuk || kkMisafirKip() || !b.classList.contains('secili')) { kkBoyMenu(false); return false; }
+      if (!kkBoyVar() || KK.kucuk || kkSeritYok() || !b.classList.contains('secili')) { kkBoyMenu(false); return false; }
       if (KK.boyAcik && KK.boyB === b) { if (Date.now() - KK.boyT > 450) kkBoyMenu(false); }
       else { KK.boyB = b; KK.boyT = Date.now(); kkBoyMenu(true, b); }
       return true;
     }
     function kkBoyMenu(ac, b) {
       var m = KK.boyMenu;
-      ac = !!ac && !!m && KK.acik && kkBoyVar() && !KK.kucuk && !kkMisafirKip();
+      ac = !!ac && !!m && KK.acik && kkBoyVar() && !KK.kucuk && !kkSeritYok();
       KK.boyAcik = ac;
       if (!m) return;
       m.hidden = !ac;
@@ -3452,6 +3508,7 @@
       if (ac) KK.temizZ = setTimeout(function () { kkTemizOnay(b, false); }, 3200);
     }
     function kkPaletTik(e) {
+      if (kkKrYanki(e)) { e.preventDefault(); return; }
       var cnb = e.target.closest && e.target.closest('[data-cnb]');      /* KALEM MENÜSÜ DÜZENİ: rakam boyu */
       if (cnb && KK.palet && KK.palet.contains(cnb)) { e.preventDefault(); try { localStorage.setItem('kitap_ceNB', cnb.getAttribute('data-cnb')); } catch (x) { } ceSayiGoster(); return; }
       var cn = e.target.closest && e.target.closest('[data-cn]');
@@ -3519,7 +3576,7 @@
     }
     function kkSilMenu(ac) {
       var m = KK.silMenu;
-      ac = !!ac && !!m && KK.acik && KK.arac === 's' && !KK.kucuk && !kkMisafirKip();
+      ac = !!ac && !!m && KK.acik && KK.arac === 's' && !KK.kucuk && !kkSeritYok();
       KK.silMenuAcik = ac;
       if (!m) return;
       m.hidden = !ac;
@@ -3712,6 +3769,7 @@
       }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (k === 'z' || k === 'Z')) { e.preventDefault(); e.stopPropagation(); if (!kkYanki(e)) kkGeriAl(); return; }
       if (!tus) return;
+      if (/^[1-6eEvV]$/.test(k) && kkKrYanki(e)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
       if (/^[1-5]$/.test(k)) { e.preventDefault(); e.stopPropagation(); kkAracSec('k', KK_SIRA[+k - 1]); }
       else if (k === '6') { e.preventDefault(); e.stopPropagation(); kkAracSec('f'); }
       else if (k === 'e' || k === 'E') { e.preventDefault(); e.stopPropagation(); kkAracSec('s'); }
