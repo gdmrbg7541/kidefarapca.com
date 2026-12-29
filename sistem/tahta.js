@@ -2686,7 +2686,7 @@
   SK.et = SK.l[0];
   function skVar() { return !!CEK && !CANLI; }
   function skBul(id) { for (var i = 0; i < SK.l.length; i++) if (SK.l[i].id === id) return SK.l[i]; return null; }
-  function skJson() { return JSON.stringify(SK.l.map(function (t) { return [t.id, t.u, t.ad || '', t.p || '', t.acik ? 1 : 0, t.snf ? 1 : 0, t.krn || 0, t.bag || '', t.ek || '']; })); }
+  function skJson() { return JSON.stringify(SK.l.map(function (t) { return [t.id, t.u, t.ad || '', t.p || '', t.acik ? 1 : 0, t.snf ? 1 : 0, t.krn || 0, t.bag || '', t.ek || '', t.el || '']; })); }
   function skBelgeninki(d) {
     if (!d || !skVar()) return null;
     for (var i = 0; i < SK.l.length; i++) { try { if (SK.l[i].f && SK.l[i].f.contentDocument === d) return SK.l[i]; } catch (e) { } }
@@ -2879,7 +2879,7 @@
       skLiderGec(d.id);
     }
     skSil(t);
-    if (t.p) { t.acik = 0; t.u = t.p; t.isim = ''; t.dsnf = t.ek = ''; t.ad = CEK.sabitAd({ u: t.p, ad: t.pad }); } else SK.l.splice(SK.l.indexOf(t), 1);
+    if (t.p) { t.acik = 0; t.u = t.p; t.isim = ''; t.dsnf = t.ek = t.el = ''; t.ad = CEK.sabitAd({ u: t.p, ad: t.pad }); } else SK.l.splice(SK.l.indexOf(t), 1);
     skYayinla();
   }
   /* sabit sekmeler: öğretmenin hesabındaki seçim (yalnız kumanda ekler; tahta listeyi yayından alır) */
@@ -2907,7 +2907,7 @@
     var y = g.slice(0, 30).map(function (x) {
       var t = skBul(String(x[0])), u = CEK.siteAdresi(x[1]) || '/index.html';
       if (!t) t = skYeni(String(x[0]), u, '', '', 0);
-      t.u = u; t.ad = String(x[2] || '').slice(0, 60); t.p = CEK.siteAdresi(x[3] || '') && x[3] ? CEK.siteAdresi(x[3]) : ''; t.acik = x[4] ? 1 : 0; t.snf = x[5] ? 1 : 0; t.krn = +x[6] || 0; t.bag = String(x[7] || '').slice(0, 130); t.ek = String(x[8] || '').slice(0, 430);
+      t.u = u; t.ad = String(x[2] || '').slice(0, 60); t.p = CEK.siteAdresi(x[3] || '') && x[3] ? CEK.siteAdresi(x[3]) : ''; t.acik = x[4] ? 1 : 0; t.snf = x[5] ? 1 : 0; t.krn = +x[6] || 0; t.bag = String(x[7] || '').slice(0, 130); t.ek = String(x[8] || '').slice(0, 430); t.el = String(x[9] || '').slice(0, 130);
       return t;
     });
     if (!y.some(function (t) { return t.id === onde; })) return;
@@ -2986,7 +2986,13 @@
     SK.cb = CEK.cubuk({
       liste: function () { return SK.l.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== SK.et && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p, snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, bag: t.bag, ek: t.ek, don: t.don, krn: t.krn }; }); },
       etkin: function () { return SK.a; }, sec: skSec, kapat: skKapat,
-      yeni: function () { if (skKontrol()) skAc(CEK.YENI); },
+      yeni: function () { if (skKontrol()) skAc(CEK.YENI); }, sabitOlur: CEK.gruplar.sabitOlur,
+      tasi: function (plan, Y) {                       /* sekme sürüklendi: sıra yayındaki listeyle öbür cihaza geçer */
+        if (!skKontrol()) return;
+        SK.l = CEK.tasiUygula(SK.l, plan, Y);
+        if (plan.sabit) CEK.gruplar.sabitSira(SK.l.filter(function (t) { return t.p; }).map(function (t) { return t.p; })).catch(function () { });
+        skYayinla();
+      },
       grupAc: function (l) {
         if (!skKontrol()) return;
         var ilk = null;

@@ -3542,9 +3542,9 @@
        olayı devralıyoruz: böylece kutunun kendi 5 aşamalı döngüsü
        (handleBoxClick) ve .ref'in çekim penceresi hiç tetiklenmiyor.
        Kök seçiliyse hiç karışmıyoruz — eski davranış aynen sürüyor. */
-    /* "فعل" GERÇEK BİR KÖK DEĞİL: veznin kendi harfleri. Sayfa ilk üç
-       ziyarette onu tanıtım amacıyla kendiliğinden yüklüyor
-       (kaliplartablosu.js, fialLoadCount). Öğrenci bir kök seçmiş
+    /* "فعل" GERÇEK BİR KÖK DEĞİL: veznin kendi harfleri. (Sayfa eskiden
+       ilk üç ziyarette onu kendiliğinden yüklüyordu, 29.12.2026'da
+       kalktı.) Öğrenci bir kök seçmiş
        sayılmaz — bu yüzden o da "kök seçilmedi" kabul ediliyor. */
     var NOTR_KOK = 'فعل';
     function kokSecili() {
