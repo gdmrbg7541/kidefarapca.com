@@ -73,15 +73,84 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with: { name: pardus, path: "uygulama/cikti/*linux.deb\nuygulama/cikti/*.AppImage\nuygulama/cikti/latest-linux.yml" }
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: uygulama } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "uygulama\nhesap" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - name: Derle (indirilen dosya iki işlemcide de çalışır; güncelleme yalnız gereken işlemcininkini indirir)
+        run: |
+          S=0.2.0-deneme.${{ github.run_number }}
+          npx electron-builder --mac zip --arm64 --x64 --publish never -c.extraMetadata.version=$S
+          npx electron-builder --mac dmg --universal --publish never -c.extraMetadata.version=$S
+          node derleme/macsurum.js $S
+          ls -la cikti
+      - name: Kur ve aç
+        run: |
+          hata() { echo "::error::$1"; screencapture -x cikti/ekran-hata.png; exit 1; }
+          D=$(hdiutil attach -nobrowse cikti/kidef-arapca-mac.dmg | grep -o '/Volumes/.*' | tail -1)
+          cp -R "$D/Kidef Arapca.app" /Applications/ && hdiutil detach "$D"
+          A='/Applications/Kidef Arapca.app'
+          codesign --verify --deep --strict "$A" || hata 'İmza bozuk: Mac «hasarlı» der'
+          lipo -archs "$A/Contents/MacOS/Kidef Arapca"
+          spctl -a -vv "$A" 2>&1 | head -3 || true
+          open "$A"; sleep 20
+          P=$(pgrep -f "$A/Contents/MacOS/Kidef Arapca" | head -1); [ -n "$P" ] || hata 'Uygulama kapandı'
+          V="$HOME/Library/Application Support/kidef-arapca"
+          [ -f "$V/kayit.bin" ] || hata 'Uygulama açılmadı (kayıt yok)'
+          security dump-keychain | grep -i 'safe storage' && hata 'Anahtar zinciri kullanıldı'
+          screencapture -x cikti/ekran-acildi.png || true
+          echo "::notice::Mac kurulumu açıldı"
+          # güncelleme: gerçek paket iner, denetlenir, açık uygulama kapanınca yerine konur ve yeniden açılır
+          touch "$A/Contents/eski-surum"
+          (cd cikti && python3 -m http.server 8123 >/dev/null 2>&1 &)
+          sleep 1
+          node -e '
+            const { MacGuncelle, uygulamaYeri } = require("./src/macguncelle"), y = uygulamaYeri(process.argv[1] + "/Contents/MacOS/x");
+            const g = new MacGuncelle({ getir: fetch, adres: "http://127.0.0.1:8123/", surum: "0.0.1", uygulama: y, klasor: process.argv[2] + "/yeni-surum" });
+            g.checkForUpdates().then(() => g.downloadUpdate()).then(() => { g.yerlestir(Number(process.argv[3])).unref(); process.exit(0); }).catch((e) => { console.error(e); process.exit(1); });
+          ' "$A" "$V" "$P" || hata 'Güncelleme inmedi'
+          osascript -e 'tell application "Kidef Arapca" to quit' || kill "$P"
+          sleep 25
+          [ ! -e "$A/Contents/eski-surum" ] || hata 'Yeni sürüm yerine konmadı'
+          Y=$(pgrep -f "$A/Contents/MacOS/Kidef Arapca" | head -1); [ -n "$Y" ] && [ "$Y" != "$P" ] || hata 'Güncellenen uygulama açılmadı'
+          codesign --verify --deep --strict "$A" || hata 'Güncellemeden sonra imza bozuk'
+          echo "::notice::Güncelleme kuruldu ve açıldı"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: mac-ekran, path: "uygulama/cikti/ekran-*.png" }
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: "uygulama/cikti/kidef-arapca-mac.dmg\nuygulama/cikti/kidef-arapca-mac-*.zip\nuygulama/cikti/mac.json" }
   yayin:
     if: github.ref == 'refs/heads/main'
     needs: [windows, pardus]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
-        with: { merge-multiple: true }
+        with: { name: windows }
+      - uses: actions/download-artifact@v4
+        with: { name: pardus }
       - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
         run: |
           gh release view uygulama >/dev/null 2>&1 || gh release create uygulama --latest=false --title 'Bilgisayar uygulaması' --notes 'Windows ve Pardus kurulum dosyaları (kidefarapca.com/uygulama.html).'
           gh release upload uygulama --clobber *.exe *.blockmap *.deb *.AppImage
           gh release upload uygulama --clobber *.yml        # sürüm bilgisi en son: dosyadan önce yayınlanırsa özet tutmaz
+  # ayrı iş: Mac derlemesindeki bir aksaklık Windows ve Pardus sürümünü bekletmesin
+  yayin-mac:
+    if: github.ref == 'refs/heads/main'
+    needs: mac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: mac }
+      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          gh release view uygulama >/dev/null 2>&1 || gh release create uygulama --latest=false --title 'Bilgisayar uygulaması' --notes 'Kurulum dosyaları (kidefarapca.com/uygulama.html).' || true
+          gh release upload uygulama --clobber *.dmg *.zip
+          gh release upload uygulama --clobber mac.json    # en son: dosyadan önce yayınlanırsa özet tutmaz

@@ -605,3 +605,20 @@ test('yerleştirme yarıda kalırsa ya da kayıt kaybolursa inmiş dosya yeniden
   assert.equal(inen(), ilk + 1);
   assert.equal(fs.readFileSync(k.dosya(depo, 'kitap/ses.mp3'), 'utf8'), 'yeni ses');
 });
+test('Mac: yeni sürüm bilgisi, özet denetimi ve yer değiştirme', async () => {
+  const { MacGuncelle, yeniMi, uygulamaYeri } = require('../src/macguncelle');
+  assert.equal(yeniMi('0.2.0-deneme.100', '0.2.0-deneme.99'), true); assert.equal(yeniMi('0.2.0-deneme.99', '0.2.0-deneme.99'), false); assert.equal(yeniMi('0.2.0-deneme.9', '0.2.0-deneme.10'), false);
+  assert.equal(uygulamaYeri('/private/var/folders/x/AppTranslocation/1/d/K.app/Contents/MacOS/K'), '');
+  const k = fs.mkdtempSync(path.join(os.tmpdir(), 'kidef-mac-')), kur = (surum, mac) => new MacGuncelle({ surum, mimari: 'arm64', adres: 'https://x/', uygulama: path.join(k, 'K.app'), klasor: path.join(k, 'yeni'),
+    getir: async (u) => (u.endsWith('mac.json') ? new Response(JSON.stringify(mac)) : new Response('bozuk')) });
+  const mac = { surum: '0.2.0-deneme.5', notlar: '- yeni', dosyalar: { arm64: { ad: 'kidef-arapca-mac-arm64.zip', boyut: 5, sha512: 'baska' } } };
+  assert.equal(await kur('0.2.0-deneme.5', mac).checkForUpdates(), null);
+  assert.equal(await kur('0.2.0-deneme.4', { ...mac, dosyalar: { arm64: { ad: '../kotu.zip' } } }).checkForUpdates(), null);
+  const g = kur('0.2.0-deneme.4', mac); let olay; g.on('update-available', (b) => { olay = b; });
+  await g.checkForUpdates(); assert.equal(olay.version, '0.2.0-deneme.5'); assert.equal(olay.files[0].size, 5);
+  await assert.rejects(g.downloadUpdate(), /özeti tutmuyor/);
+  for (const [ad, v] of [['K.app', 'eski'], ['yeni.app', 'yeni']]) { fs.mkdirSync(path.join(k, ad)); fs.writeFileSync(path.join(k, ad, 's'), v); }
+  g.yeni = path.join(k, 'yeni.app');
+  await new Promise((r) => g.yerlestir(2 ** 30).on('exit', r));
+  assert.equal(fs.readFileSync(path.join(k, 'K.app', 's'), 'utf8'), 'yeni'); assert.equal(fs.existsSync(path.join(k, 'K.app.eski')), false);
+});

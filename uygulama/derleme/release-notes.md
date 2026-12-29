@@ -1,3 +1,4 @@
+- Uygulama artık Mac için de var; indirme sayfasından kurulur.
 - Öğretmeninin sınıfına katılmış öğrenciler uygulamada kitabını seçer; kitap, sesler, videolar, etkinlikler ve belgeler kendiliğinden iner, internetsiz açılır. Kitap sonradan değiştirilebilir.
 - İndirme bittikten sonra çıkan «İnmedi, yeniden dene» hatası düzeltildi.
 - Kitap, ses, resim, belge güncellemeleri ve uygulamanın yeni sürümü artık sormadan, arka planda iner. Yeni sürüm pencereyi kapatınca kurulur. Kotalı bağlantıda (telefondan paylaşılan internet gibi) yalnız 50 MB’tan büyükse sorulur.

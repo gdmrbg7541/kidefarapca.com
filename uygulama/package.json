@@ -15,7 +15,8 @@
     "start": "electron .",
     "test": "node --test test/*.test.js",
     "windows": "electron-builder --win nsis --x64",
-    "pardus": "electron-builder --linux deb AppImage --x64"
+    "pardus": "electron-builder --linux deb AppImage --x64",
+    "mac": "electron-builder --mac dmg --universal"
   },
   "dependencies": {
     "electron-updater": "6.8.11",
@@ -53,6 +54,50 @@
       "uninstallDisplayName": "Kidef Arapça",
       "deleteAppDataOnUninstall": false,
       "language": "1055"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "artifactName": "kidef-arapca-mac-${arch}.${ext}",
+      "icon": "derleme/icon.png",
+      "category": "public.app-category.education",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "minimumSystemVersion": "13.0",
+      "extendInfo": {
+        "CFBundleName": "Kidef Arapça",
+        "CFBundleDisplayName": "Kidef Arapça",
+        "CFBundleDevelopmentRegion": "tr",
+        "NSCameraUsageDescription": "Karekod okutmak ve canlı derste görüntünü göstermek için.",
+        "NSMicrophoneUsageDescription": "Canlı derste ve ses kaydederken sesini almak için.",
+        "NSAudioCaptureUsageDescription": "Canlı derste ekranını sesiyle paylaşmak için.",
+        "NSRemovableVolumesUsageDescription": "Sınıf paketini flaş belleğe yazmak ve oradan kurmak için."
+      }
+    },
+    "dmg": {
+      "artifactName": "kidef-arapca-mac.dmg",
+      "title": "Kidef Arapça",
+      "background": "derleme/mac-arkaplan.png",
+      "iconSize": 96,
+      "window": {
+        "width": 600,
+        "height": 420
+      },
+      "contents": [
+        {
+          "x": 160,
+          "y": 150
+        },
+        {
+          "x": 440,
+          "y": 150,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "linux": {
       "target": [
