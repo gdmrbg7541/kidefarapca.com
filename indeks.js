@@ -529,7 +529,7 @@ function ozellikGuncelle(p){
 
 /* ============ 5 · DİJİTAL BİLGİ YARIŞMASI + 5b · FABRİKA ============ */
 /* Sahneler tamamen CSS animasyonlu; kaydırmayla yumuşak belirme JS'ten sürülür. */
-const yarismaIc = $('yarismaIc'), fabrikaIc = $('fabrikaIc');
+const yarismaIc = $('yarismaIc'), fabrikaIc = $('fabrikaIc'), cihazIc = $('cihazIc'), cihazPerde = $('cihazPerde');
 
 /* ---------- tuvaller ---------- */
 function boyutlaTuvaller(){
@@ -588,6 +588,14 @@ function dongu(zaman){
       const g = eV(kirp(p/.45, 0, 1));
       fabrikaIc.style.opacity = .12 + g*.88;
       fabrikaIc.style.transform = 'translateY(' + ((1-g)*56) + 'px) scale(' + (.93 + g*.07) + ')';
+    }
+  }
+
+  { /* her cihazda sahnesi: kaydırdıkça belirir */
+    if (cihazIc){
+      const g = eV(kirp(perdeP(cihazPerde)/.45, 0, 1));
+      cihazIc.style.opacity = .12 + g*.88;
+      cihazIc.style.transform = 'translateY(' + ((1-g)*56) + 'px) scale(' + (.93 + g*.07) + ')';
     }
   }
 

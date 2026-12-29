@@ -43,6 +43,18 @@ ATLA_KLASOR = {'.git', 'node_modules', '_kidef_tmp', '_to_delete', 'functions',
 # tek başına açılmayan yardımcı sayfalar.
 ATLA_SAYFA_KLASOR = {'alfabe github', 'flipbooks'}
 
+# 29.12.2026 — kitaplara gömülen dış paketler (EBA/Storyline: tek paket onlarca boş
+# yardımcı sayfa ve binlerce satır hazır kod), yalnız basılan belgeler ve
+# uygulamaların kendi iç ekranları SİTENİN sayfası sayılmaz: 285 sayfa bir anda
+# 669'a çıkıyor, oranları ve kod sayılarını bozuyordu.
+ATLA_HER = {'eicerik', 'karekod', 'uygulama', 'uygulama-android'}
+
+def disPaket(dizin, dosyalar):
+    ad = os.path.basename(dizin)
+    if ad in ATLA_HER or 'story.html' in dosyalar:
+        return True
+    return ad == 'belgeler' and 'kitapetkinlikleri' in dizin.split(os.sep)
+
 def oku(yol):
     try:
         return io.open(yol, encoding='utf-8', errors='ignore').read()
@@ -193,6 +205,9 @@ def sayfalariOlc():
         klasorler[:] = [k for k in klasorler
                         if k not in ATLA_KLASOR and k not in ATLA_SAYFA_KLASOR
                         and not k.startswith('.')]
+        if disPaket(kokDizin, dosyalar):
+            klasorler[:] = []
+            continue
         for ad in sorted(dosyalar):
             if not ad.endswith('.html') or ad in HARIC:
                 continue
@@ -216,6 +231,9 @@ def yapiOlc():
     etkilesim = svg = anim = satir = 0
     for kokDizin, klasorler, dosyalar in os.walk(KOK):
         klasorler[:] = [k for k in klasorler if k not in ATLA_KLASOR and not k.startswith('.')]
+        if disPaket(kokDizin, dosyalar):
+            klasorler[:] = []
+            continue
         for d in dosyalar:
             if not d.endswith(('.js', '.css', '.html')):
                 continue
@@ -237,7 +255,7 @@ def yuzde(pay, payda):
 
 def hedefYaz(s, etiket, deger):
     """<span data-hedef="X">0</span><span>ETİKET</span> kalıbındaki X'i değiştirir."""
-    kal = re.compile(r'(<span data-hedef=")\d+(">0</span></b><span>' + re.escape(etiket) + r'</span>)')
+    kal = re.compile(r'(<span data-hedef=")\d+(">0</span></b><span[^>]*>' + re.escape(etiket) + r'</span>)')
     yeni, n = kal.subn(lambda m: m.group(1) + str(deger) + m.group(2), s)
     return yeni, n
 

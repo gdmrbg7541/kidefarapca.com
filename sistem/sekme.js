@@ -2125,7 +2125,7 @@
      (renkleri hücre hücre yazılı) beyaz kalır, yazdırırken ve PDF alırken renkler geçici olarak eskiye döner. */
   /* rengi satır içinde yazılı olanlar: sözlük klavyesinin açık renkli tuşlarında harf koyu kalır */
   var KOYU_CSS = '.szk-tus[style*="--szk-bg"]{color:#181a1b!important;filter:brightness(.85)}';
-  var KOYU_YOL = 'sistem/koyu.js?v=956944b6', GOR = 'acik';
+  var KOYU_YOL = 'sistem/koyu.js?v=b95eaef8', GOR = 'acik';
   function kagitMi(u) { return /\/kitap\/|\/flipbooks\//.test(u || '') || defterMi(u) || /\/(defter|kaliplartablosu\w*)\.html/.test(u || ''); }
   function koyuAc(w) {
     var D = w.DarkReader;
