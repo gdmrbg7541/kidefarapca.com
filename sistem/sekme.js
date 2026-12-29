@@ -1325,7 +1325,7 @@
       }
       function yaziHtml() {
         return '<div class="ks-yzk" style="--r:#B0225F;--t:#FCE6EF">' + yaziSatir(['hep', 'Yazı boyutu', '']) +
-          bolum('yazi', '#B0225F', '#FCE6EF', '', kd('ks.yazi_ayr', 'Ayrıntılı: her yeri ayrı ayarla'), '<p>' + kac(kd('ks.yazi_ac', 'Değişiklik hemen görünür ve yalnız bu cihazda geçerlidir. Kitap ve defter kendi içinde yakınlaşır.')) + '</p>' +
+          bolum('yazi', '#B0225F', '#FCE6EF', '', kd('ks.yazi_ayr', 'Ayrıntılı: her yeri ayrı ayarla'), '<p>' + kac(kd('ks.yazi_ac', 'Değişiklik hemen görünür. Telefonun ve büyük ekranın boyu ayrı tutulur. Kitap ve defter kendi içinde yakınlaşır.')) + '</p>' +
             yaziYer.map(yaziSatir).join('') + '<button type="button" class="ks-satir" data-km="yaziasil">' + SIM.yenile + kac(kd('ks.yazi_asil', 'Hepsini sitenin kendi boyuna döndür')) + '</button>') + '</div>';
       }
       /* --- tarayıcı özellikleri: her satırın altında şu anki seçim yazar, seçenekler tam cümledir */
