@@ -1824,6 +1824,8 @@ html.ds-ders .zOk-yukari, html.ds-ders .zOk-asagi { display: none !important; }
 .ds-vek .cv-yaz.cv-otur { grid-template-rows: 100%; align-items: start; }
 .ds-vek .cv-yaz.cv-otur b { position: relative; top: calc(var(--tb) - 2em); }
 .ds-vek .cv-yaz.cv-otur b::before { content: ''; display: inline-block; width: 0; height: 2em; }
+.ds-vek .cv-yaz.cv-nk b { isolation: isolate; }   /* CEVABIN ALTINDAKİ NOKTALAR SOLUK (29.12.2026): sayfa renginde ince bant, yalnız yazının altında */
+.ds-vek .cv-yaz.cv-nk b::after { content: ''; position: absolute; z-index: -1; left: -.12em; right: -.12em; top: calc(2em - .167em); height: .26em; opacity: .84; background: linear-gradient(90deg, transparent, var(--nk) .16em, var(--nk) calc(100% - .16em), transparent); }
 .ds-vek .cv-yaz.cv-sag { justify-items: start; padding-inline-start: .5cqw; }   /* CEVAP SATIRI SAĞDAN BAŞLAR (26.12.2026) */
 
 /* DERS ÇUBUĞU KIRMIZI (30.11.2026): «Sayfa bitti» çubuğu ve kapat düğmesi kırmızı dolgu, beyaz yazı */
