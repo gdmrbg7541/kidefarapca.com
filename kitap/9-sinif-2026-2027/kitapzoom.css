@@ -118,12 +118,17 @@
 .kk-m .kk-f { stroke-opacity: .72; }
 /* CEVAPLA (29.10.2026) — kitapzoom.js 8. bölüm: ✓ ✗ ◯ rakam ok yazı (kalemle aynı katman) ve ders işaretleri */
 .kk-m .kk-ce-hayal { opacity: .45; }
-.yuz > .kk-ce-girdi {
-  position: absolute; z-index: 15; box-sizing: border-box; transform: translateY(-50%); margin: 0; padding: .04em .22em;
-  border: 0; border-bottom: .07em dashed currentColor; border-radius: .14em; outline: none;
-  background: rgba(255, 255, 255, .6); box-shadow: 0 0 0 .08em rgba(30, 91, 216, .22); line-height: 1.35; caret-color: currentColor;
-  touch-action: none;
+/* SATIRLI YAZI (29.12.2026): textarea saydam, yazıyı altındaki ayna gösterir (renkli madde işaretleri). İkisinin ölçüsü birebir aynı kalmalı;
+   satır aralığı ve paylar kitapzoom.js'teki CE_SATIR / CE_PAY / CE_UST ile aynı */
+.yuz > .kk-ce-girdi, .yuz > .kk-ce-ayna {
+  position: absolute; z-index: 15; box-sizing: border-box; margin: 0; padding: .1em .22em; border: 0; border-radius: .14em; outline: none;
+  line-height: 1.5; letter-spacing: normal; word-spacing: normal; text-indent: 0; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 4;
 }
+.yuz > .kk-ce-girdi { display: block; resize: none; overflow: hidden; background: transparent; -webkit-text-fill-color: transparent; caret-color: currentColor; box-shadow: 0 .07em 0 currentColor; touch-action: none; }
+.yuz > .kk-ce-girdi::selection { background: rgba(30, 91, 216, .28); }
+.yuz > .kk-ce-ayna { pointer-events: none; background: rgba(255, 255, 255, .94); box-shadow: 0 0 0 .08em rgba(30, 91, 216, .3); }   /* arkadaki sayfa yazısı okunmasın */
+.yuz > .kk-ce-ayna > div { min-height: 1.5em; }
+.yuz > .kk-ce-ayna i { font-style: normal; }
 /* YAZI KUTUSU TAŞINIR (28.12.2026): tutamak ve kutunun kendisi sürüklenir (kitapzoom.js ceTasBas) */
 .yuz > .kk-ce-tut {
   position: absolute; z-index: 16; box-sizing: border-box; margin: 0; padding: 0; transform: translateX(-50%); border: 0; border-radius: 50%;
@@ -696,9 +701,9 @@ html.ds-ders .nokta { visibility: hidden !important; pointer-events: none !impor
   .ds-bar .ds-sayfa { display: none; }
 }
 /* SIZMASIN: çevrilen yaprağın öbür yüzündeki kutular görünmesin */
-.yaprak.cevrildi > .yuz.on > .ds-cevap, .yaprak.cevrildi > .yuz.on > .ds-ortu, .yaprak.cevrildi > .yuz.on > .ds-isaret, .yaprak.cevrildi > .yuz.on > .kk-ce-girdi, .yaprak.cevrildi > .yuz.on > .kk-ce-tut,
+.yaprak.cevrildi > .yuz.on > .ds-cevap, .yaprak.cevrildi > .yuz.on > .ds-ortu, .yaprak.cevrildi > .yuz.on > .ds-isaret, .yaprak.cevrildi > .yuz.on > .kk-ce-girdi, .yaprak.cevrildi > .yuz.on > .kk-ce-tut, .yaprak.cevrildi > .yuz.on > .kk-ce-ayna,
 .yaprak:not(.cevrildi) > .yuz.arka > .ds-cevap, .yaprak:not(.cevrildi) > .yuz.arka > .ds-ortu, .yaprak:not(.cevrildi) > .yuz.arka > .ds-isaret,
-.yaprak:not(.cevrildi) > .yuz.arka > .kk-ce-girdi, .yaprak:not(.cevrildi) > .yuz.arka > .kk-ce-tut { visibility: hidden; }
+.yaprak:not(.cevrildi) > .yuz.arka > .kk-ce-girdi, .yaprak:not(.cevrildi) > .yuz.arka > .kk-ce-tut, .yaprak:not(.cevrildi) > .yuz.arka > .kk-ce-ayna { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .yuz > .ds-cevap, .yuz > .ds-cevap .ds-yazi, .ds-isaret .kk-ce { animation: none; }
   .yuz > .ds-ortu { transition: none; }
@@ -1779,7 +1784,7 @@ html.ds-odakli .yuz > .ds-ebd { z-index: 20; }   /* SÜTUN ODAĞI: yönerge çer
 .kk-serit.kk-kucuk .kk-kapa { touch-action: none; cursor: grab; }
 .kk-serit.kk-kucuk.kk-tasiniyor .kk-kapa { cursor: grabbing; }
 /* SAYFAYA YAZILANLAR İNCE (25.11.2026) — öğretmen: "bold olmasın kitapta hiçbir yazı · rakamlar da": kalemle konan rakam ve yazı, ders işaretleri Arakom, normal kalınlık */
-.kk-m .kk-ce-ar, .ds-isaret .kk-ce-ar, .yuz > .kk-ce-girdi, .kk-m .kk-ce-tr, .ds-isaret .kk-ce-tr, .yuz > .kk-ce-girdi[dir="ltr"] { font-family: Arakom, 'Geeza Pro', serif !important; font-weight: 400 !important; font-synthesis: none; }
+.kk-m .kk-ce-ar, .ds-isaret .kk-ce-ar, .yuz > .kk-ce-ayna, .yuz > .kk-ce-girdi, .kk-m .kk-ce-tr, .ds-isaret .kk-ce-tr, .yuz > .kk-ce-girdi[dir="ltr"] { font-family: Arakom, 'Geeza Pro', serif !important; font-weight: 400 !important; font-synthesis: none; }
 .kk-s.kk-ce .kk-ce-n { font-family: Arakom, 'Geeza Pro', serif !important; font-weight: 400 !important; font-synthesis: none; }
 .ds-dv > i > .dvm-sayi text { font-family: Arakom, 'Geeza Pro', serif !important; font-weight: 400 !important; font-synthesis: none; }
 
@@ -2156,6 +2161,16 @@ html.kk-acik .ds-bar .ds-kl.acik { background: #1E5BD8; color: #fff; }
 .kz-kl-ra { -webkit-appearance: none; appearance: none; height: 24px; padding: 0 9px; border: 0; border-radius: 8px; background: #E0F2EF; color: #0F5132;
   cursor: pointer; font: 700 12px/1 'Segoe UI', Roboto, Helvetica, sans-serif; white-space: nowrap; }
 .kz-kl-ra:hover { background: #C8EAE4; }
+/* SATIRLI YAZI (29.12.2026): hizalama · madde · sıra düğmeleri klavye başlığında */
+.kz-kl-bicim { display: flex; gap: 4px; flex: none; }
+.kz-kl-b { -webkit-appearance: none; appearance: none; width: 42px; height: 36px; padding: 0; border: 0; border-radius: 9px; background: #EEF2FF; color: #334155; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.kz-kl-b svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; pointer-events: none; }
+.kz-kl-b.secili { background: #CFE0FF; box-shadow: inset 0 0 0 2px #1E5BD8; }
+.kz-kl-b.basili { filter: brightness(.9); }
+.kz-kl-b:disabled { opacity: .4; cursor: default; }
+.kz-kl-b:nth-child(4) { margin-left: 8px; }
+.kz-kl-t.kz-ozel.kz-satir { font-size: 20px; flex: 1 1 0; }
+@media (max-width: 600px) { .kz-kl-ad { display: none; } .kz-kl-b { width: 38px; } .kz-kl-bicim { gap: 3px; } .kz-kl-b:nth-child(4) { margin-left: 3px; } }
 .kz-klavye.kz-sayi, .kz-klavye.kz-sayi.kz-np-iki { width: auto; }
 .kz-klavye.kz-sayi .kz-kl-sag { padding-left: 0; border-left: 0; }
 .kz-klavye.kz-sayi .kz-kl-t.kz-np-t { min-height: 52px; }
