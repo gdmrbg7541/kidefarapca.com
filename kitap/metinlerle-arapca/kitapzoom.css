@@ -2508,3 +2508,13 @@ html:not(.yanli) header.ust { visibility: hidden; animation: kzUstGec 0s linear 
 
 /* SAYFA GELMEDİ (27.12.2026): bağlantı kesilince kendiliğinden yeniden denenir (flip.js) */
 .kitap .yuz.uretilmedi.uretilmedi::after { content: 'Sayfa yüklenemedi, yeniden deneniyor'; top: auto; bottom: 16%; left: 0; right: 0; width: auto; background: none; text-align: center; text-transform: none; letter-spacing: 0; font-size: 15px; color: #6B7A90; }
+/* SUNUMDA ELLE YAKINLAŞ (29.12.2026): ders çubuğunda büyüteç; açıkken solunda (dar ekranda altında) − % + */
+.ds-bar .ds-yk { width: 34px; height: 34px; }
+.ds-bar .ds-yk svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ds-bar .ds-yk.acik { background: #1E5BD8; color: #fff; }
+.ds-ykp { position: absolute; top: 50%; right: calc(100% + 6px); transform: translateY(-50%); display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(17, 27, 48, .92); box-shadow: 0 8px 22px rgba(10, 20, 40, .3); }
+.ds-ykp[hidden], .ds-bar.ds-izle .ds-ykp { display: none; }
+.ds-bar .ds-ykp button { width: 40px; height: 40px; }
+.ds-bar .ds-ykp svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.ds-bar .ds-ykp .ds-yko { width: 62px; border-radius: 20px; background: none; font-size: 15px; }
+@media (max-width: 700px) { .ds-ykp { top: calc(100% + 6px); right: 44px; transform: none; } }
