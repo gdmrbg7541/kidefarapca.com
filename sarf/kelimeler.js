@@ -28,6 +28,8 @@ function _kokAc(kok, kalipId) {
     if (typeof selectRootFromMenu === 'function') { selectRootFromMenu(kok, kalipId); return; }
     var u = 'kaliplartablosu.html?kok=' + encodeURIComponent(kok);
     if (kalipId) u += '&kalip=' + encodeURIComponent(kalipId);
+    /* site sekmesinde tablo kendi sekmesinde öne gelir, bu liste kaldığı yerde durur */
+    if (window.__kidefSekme || window.__kidefSekmeli) { window.open(u, '_blank'); return; }
     location.href = u;
 }
 /* Kök harflerini renklendiren saf işlev. Tablo sayfası kendi sürümünü

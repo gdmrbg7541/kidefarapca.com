@@ -123,7 +123,9 @@
     /* Kısa bir bilgi şeridi: hangi kelimeden gelindiği belli olsun.
        Aynı kök için tekrar tekrar gösterilmez (zorla() birkaç kez deneyebilir). */
     var sonSelam = '', sonSelamAn = 0;
+    var selamsiz = false;            /* site sekmesinden gelen kökte şerit çıkmaz: gelinen yer Muhâdese olmayabilir */
     function selam(kok) {
+        if (selamsiz) return;
         var simdi = (window.performance && performance.now) ? performance.now() : 0;
         if (kok === sonSelam && simdi - sonSelamAn < 6000) return;
         sonSelam = kok; sonSelamAn = simdi;
@@ -178,6 +180,17 @@
             if (!oturduMu(kok) && tur < 6) zorla(kok, tur + 1);
         }, 700);
     }
+
+    /* SİTE SEKMESİ (29.12.2026): tablo zaten açıkken Kelime Dağarcığı'ndan ya da
+       Muhâdeseden gelen kök buradan verilir (sistem/sekme.js › vezKok); sayfa
+       yenilenmez. Kök zaten kuruluysa tabloya dokunulmaz. */
+    window.KidefSarfKok = function (kok) {
+        if (tabloYolu(kok) && oturduMu(kok)) { perdeleriKapat(true); return; }
+        selamsiz = true;
+        setTimeout(function () { selamsiz = false; }, 3000);
+        denemeSayaci = 0;
+        dene(kok);
+    };
 
     /* ---- 1) Adres satırındaki ?kok= ------------------------------- */
     function adrestenOku() {
