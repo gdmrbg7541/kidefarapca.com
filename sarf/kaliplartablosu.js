@@ -9698,28 +9698,6 @@ window.initBabIcons = function() {
 
 document.addEventListener("DOMContentLoaded", () => {
     initBabIcons();
-    
-    // Otomatik yükleme sayacı (Kullanıcı 3 kez görene kadar 'فعل' kökünü yükler)
-    try {
-        let loadCount = localStorage.getItem('fialLoadCount');
-        if (!loadCount) {
-            loadCount = 0;
-        } else {
-            loadCount = parseInt(loadCount, 10);
-        }
-        
-        if (loadCount < 3) {
-            localStorage.setItem('fialLoadCount', loadCount + 1);
-            // Kök yükleme için küçük bir gecikme (DOM'un tam hazır olması için)
-            setTimeout(() => {
-                if (typeof selectRootFromMainKeyboard === 'function' && typeof sozlukVerileri !== 'undefined' && sozlukVerileri['فعل']) {
-                    selectRootFromMainKeyboard('فعل');
-                }
-            }, 300);
-        }
-    } catch (e) {
-        console.error("Otomatik yükleme hatası:", e);
-    }
 });
 if (document.readyState === "complete" || document.readyState === "interactive") {
     setTimeout(() => {
@@ -13374,10 +13352,8 @@ window.fdmCekimHazirla = function () {
 };
 
 /* Kök seçilir seçilmez (hazır fiil ya da elle girilen kök) hazırlık.
-   Yalnız ÖĞRETMEN bir kök seçtiğinde: sayfa ilk açılışlarda kendiliğinden
-   فعل kökünü yüklüyor (fialLoadCount < 3), o tanıtım seçimi için rıhtım
-   açılmıyor — sayfa açılır açılmaz köşede yüzen bir simge belirmesin,
-   üstelik dokunulmadan ses de çalınamaz. İlk dokunuş/tuş/tıklamadan
+   Yalnız ÖĞRETMEN bir kök seçtiğinde: dokunulmadan ses çalınamaz,
+   köşede kendiliğinden simge de belirmesin. İlk dokunuş/tuş/tıklamadan
    sonraki her kök seçimi hazırlığı başlatıyor. */
 (function () {
     window._fdmEtkilesim = window._fdmEtkilesim || false;
