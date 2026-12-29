@@ -3,7 +3,7 @@ name: Microsoft Store paketi
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['uygulama/**', '.github/workflows/uygulama-magaza.yml']
+    paths: ['uygulama/**', '!uygulama/deneme/**', '.github/workflows/uygulama-magaza.yml']
   workflow_dispatch:
 permissions:
   contents: read

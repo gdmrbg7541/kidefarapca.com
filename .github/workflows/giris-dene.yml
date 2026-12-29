@@ -1,13 +1,14 @@
-# Windows'ta giriş, çıkış ve yeniden giriş, sonra «Burada dene» ile sınıf kurulumu: gerçek fare ve klavyeyle, sahte hesapla (uygulama/deneme).
+# Windows'ta ve Mac'te giriş, çıkış ve yeniden giriş, sonra «Burada dene» ile sınıf kurulumu: gerçek fare ve klavyeyle, sahte hesapla (uygulama/deneme).
 name: Giriş denemesi
 on:
   push:
     branches: ['claude/**']
-    paths: ['uygulama/src/**', 'uygulama/arayuz/**', 'uygulama/deneme/**', 'uygulama/package*.json', 'hesap/qrgiris.js', '.github/workflows/giris-dene.yml']
+    paths: ['uygulama/src/**', 'uygulama/arayuz/**', 'uygulama/deneme/**', '!uygulama/deneme/iphone/**', 'uygulama/package*.json', 'hesap/qrgiris.js', '.github/workflows/giris-dene.yml']
 permissions: { contents: read }
 jobs:
-  windows:
-    runs-on: windows-latest
+  dene:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-15-intel] } }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: "/*\n!/*/\n/uygulama/\n/hesap/\n/sistem/\n/kitap/7-sinif*/index.html\n/kitap/7-sinif*/kapak.webp", sparse-checkout-cone-mode: false }
@@ -19,4 +20,4 @@ jobs:
         timeout-minutes: 25
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: resim, path: resim }
+        with: { name: 'resim-${{ matrix.os }}', path: resim }

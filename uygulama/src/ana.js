@@ -9,6 +9,8 @@ const { Uygulama } = require('./uygulama');
 const { DenemeHesap } = require('./deneme');
 const { sayacli } = require('./sayacli');
 const { surumIndir } = require('./surumindir');
+const { MacGuncelle, uygulamaYeri } = require('./macguncelle');
+const macMenu = require('./macmenu');
 const { Kitaplik } = require('./kitaplik');
 const { kitapSun } = require('./kitapsun');
 const { SiteOnbellek, yedekle } = require('./siteonbellek');
@@ -16,9 +18,13 @@ const { siteAynasi } = require('./siteayna');
 const Simge = require('./simge');
 const P = require('./parcalar');
 const A = require('./ayar');
+const MAC = process.platform === 'darwin';
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'kidef', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 app.setName('Kidef Arapça');
+/* Mac'te anahtar zinciri kullanılmaz: ücretli Apple imzası olmadığı için sistem her yeni sürümü başka uygulama sayar ve her güncellemede
+   öğretmene Mac şifresini sorardı. Kayıt, Pardus'taki gibi yalnız uygulamanın kendi klasöründe durur. */
+if (MAC) app.commandLine.appendSwitch('use-mock-keychain');
 if (app.isPackaged) app.setPath('userData', path.join(app.getPath('appData'), 'kidef-arapca'));   // güncellemede ve kaldırmada yerinde kalır
 /* Tahta denemesi (Geylani, 26.12.2026: «kendi cihazımda başka cihaza kurmuş gibi denemek istiyorum»): aynı program, ayrı veri klasörü
    ve ayrı bilgisayar kimliğiyle ikinci kez açılır; hiç kurulmamış bir sınıf bilgisayarı gibi davranır. Bkz. tahtaDene. */
@@ -33,6 +39,13 @@ if (app.isPackaged && YASAK.some((s) => app.commandLine.hasSwitch(s))) app.exit(
 if (!app.requestSingleInstanceLock() || TAHTA_BITIR) app.exit(0);
 
 const simge = () => nativeImage.createFromPath(Simge.resim(Simge.secili()));
+/* üst çubuktaki küçük simge: Mac'in ekranı için iki katı da konur */
+function tepsiSimgesi() {
+  if (!MAC) return simge().resize({ width: 22, height: 22 });
+  const s = nativeImage.createEmpty();
+  for (const k of [1, 2]) s.addRepresentation({ scaleFactor: k, buffer: simge().resize({ width: 18 * k, height: 18 * k }).toPNG() });
+  return s;
+}
 const GIZLI = process.argv.includes('--gizli');            // bilgisayar açılışında arka planda başlar
 let u, pencere, pano = null, sitePencere, tepsi, kapaniyor = false, siteKullanici = null, girisModu = null, karekod = false, tahtaPaketi = '';
 
@@ -41,6 +54,7 @@ function makineKimligi() {
     if (process.platform === 'win32') {
       return execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { encoding: 'utf8', windowsHide: true }).match(/REG_SZ\s+(\S+)/)[1];
     }
+    if (MAC) return execFileSync('/usr/sbin/ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], { encoding: 'utf8' }).match(/"IOPlatformUUID" = "([^"]+)"/)[1];
     return fs.readFileSync('/etc/machine-id', 'utf8').trim();
   } catch (e) { return os.hostname(); }
 }
@@ -133,8 +147,8 @@ ipcMain.on('simge', (olay) => { olay.returnValue = Simge.secili(); });
 ipcMain.handle('simge-sec', (olay, ad) => {
   if (!siteden(olay)) throw new Error('izin yok');
   Simge.sec(ad);
-  for (const w of BrowserWindow.getAllWindows()) w.setIcon(simge());
-  if (tepsi) tepsi.setImage(simge().resize({ width: 22, height: 22 }));
+  if (MAC) app.dock.setIcon(simge()); else for (const w of BrowserWindow.getAllWindows()) w.setIcon(simge());
+  if (tepsi) tepsi.setImage(tepsiSimgesi());
 });
 /* Yeni kurulan bilgisayarda flaş takılıysa kurulum sayfası kendiliğinden gelsin */
 async function paketVarsaAc() { if (u.durum() === 'rolYok' && (await Uygulama.paketAra(suruculer())).length) anaPencere(); }
@@ -158,7 +172,7 @@ function sitePenceresi() {
   const w = sitePencere = icerikPenceresi(A.SITE + u.siteYolu(), 'persist:site', siteIci, 'siteonyukleme.js', sinifEki());
   w.on('close', (e) => {
     e.preventDefault();
-    Promise.race([siteYedekle(), new Promise((r) => setTimeout(r, 2000))]).finally(() => w.destroy());
+    Promise.race([siteYedekle(), new Promise((r) => setTimeout(r, 2000))]).finally(() => { w.destroy(); if (kapaniyor) app.quit(); });   // «Çık» denmişse yedekten sonra çıkış sürer
   });
   w.on('closed', () => {
     if (sitePencere !== w) return;
@@ -329,6 +343,7 @@ async function tahtaDene(s) {
 function suruculer() {
   if (TAHTA) return [path.join(TAHTA_YERI, 'paket')];
   if (process.platform === 'win32') return 'DEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((h) => h + ':\\').filter((y) => fs.existsSync(y));
+  if (MAC) { try { return fs.readdirSync('/Volumes').map((a) => path.join('/Volumes', a)); } catch (e) { return []; } }
   const L = ['/mnt'];
   for (const k of ['/media', '/run/media']) {
     L.push(k);
@@ -410,7 +425,7 @@ function arkaPlan() {
 }
 function acilistaBasla() {
   if (!app.isPackaged || TAHTA) return;
-  if (process.windowsStore) return;                                 // mağaza paketinde bu kayıt işlemez
+  if (process.windowsStore || MAC) return;                          // mağaza paketinde bu kayıt işlemez; Mac'te uygulama kendiliğinden başlamaz
   if (process.platform === 'win32') { app.setLoginItemSettings({ openAtLogin: true, args: ['--gizli'] }); return; }
   const yer = path.join(app.getPath('appData'), 'autostart');
   fs.mkdirSync(yer, { recursive: true });
@@ -438,17 +453,20 @@ const SESSIZ = () => path.join(app.getPath('userData'), 'sessiz-ac');
 function gizliceKur() {
   if (!surumHal || surumHal.durum !== 'hazir' || kapaniyor || u.indirmeler.L.length || BrowserWindow.getAllWindows().some((w) => w.isVisible())) return;
   fs.writeFileSync(SESSIZ(), '');
+  guncelleyici.arkada = true;                              // Mac: öne geçmeden açılır (macguncelle.js)
   yenidenAc();
 }
 function kendiniGuncelle() {
   if (!app.isPackaged || process.windowsStore || TAHTA || (process.platform === 'linux' && !process.env.APPIMAGE)) return;   // .deb yönetici şifresi ister; mağaza sürümünü Microsoft Store günceller
-  const { autoUpdater } = require('electron-updater');
+  if (MAC && !uygulamaYeri()) return;                        // yazma izni yok: yeni dosya siteden kurulur
+  const autoUpdater = guncelleyici || (MAC ? new MacGuncelle({ getir: (url, s) => net.fetch(url, s), adres: A.SURUM_ADRESI, surum: app.getVersion(), uygulama: uygulamaYeri(), klasor: path.join(app.getPath('userData'), 'yeni-surum') })
+    : require('electron-updater').autoUpdater);
   if (!guncelleyici) {
     guncelleyici = autoUpdater;
     autoUpdater.autoDownload = false;
     autoUpdater.on('update-available', async (b) => {
       if (surumHal && surumHal.surum === b.version && surumHal.durum === 'hazir') return;
-      const iniyor = surumHal && surumHal.durum === 'iniyor' ? surumHal : null, dosya = b.files.find((f) => f.url.endsWith(process.platform === 'win32' ? '.exe' : '.AppImage'));
+      const iniyor = surumHal && surumHal.durum === 'iniyor' ? surumHal : null, dosya = b.files.find((f) => f.url.endsWith(process.platform === 'win32' ? '.exe' : MAC ? '.zip' : '.AppImage'));
       surumHal = { durum: 'var', surum: b.version, boyut: (dosya && dosya.size) || 0, notlar: String(b.releaseNotes || '').replace(/<[^>]*>/g, '').split('\n').map((x) => x.replace(/^[-*\s]+/, '').trim()).filter(Boolean), sessiz: true };
       if (iniyor) { surumHal = { ...surumHal, durum: 'iniyor', p: 0, sessiz: iniyor.sessiz }; return; }       // indirmeden önceki tazeleme (surumindir.js)
       if (surumHal.boyut <= A.SORMA_SINIRI || !await sayacli()) surumBas(true); else { surumHal.sessiz = false; indirmeYay(); }
@@ -468,13 +486,20 @@ function ac() {
 app.on('second-instance', (o, argv) => { if (argv.includes('--tahta-bitir')) { app.exit(0); return; } ac(); });
 app.on('window-all-closed', () => { if (!tepsi) app.quit(); });
 app.on('before-quit', () => { kapaniyor = true; });
+/* Mac: İndirilenler'den ya da disk kalıbından açılan uygulama kendini güncelleyemez; Uygulamalar klasörüne taşınması önerilir */
+function macTasi() {
+  if (!MAC || !app.isPackaged || TAHTA || app.isInApplicationsFolder()) return false;
+  const c = dialog.showMessageBoxSync({ message: 'Kidef Arapça, Uygulamalar klasörüne taşınsın mı?', detail: 'Orada durursa yeni sürümler kendiliğinden kurulur.', buttons: ['Taşı', 'Şimdi değil'], defaultId: 0, cancelId: 1 });
+  try { return c === 0 && app.moveToApplicationsFolder(); } catch (e) { console.warn('Taşınamadı:', e.message); return false; }
+}
 app.whenReady().then(() => {
+  if (macTasi()) return;
   const veri = app.getPath('userData');
   u = new Uygulama({
     hesap: new DenemeHesap((url, s) => net.fetch(url, s), sifreliDepo(path.join(veri, 'deneme.bin'))),
     getir: (url, s) => net.fetch(url, s), kitaplik: new Kitaplik(path.join(veri, 'kitaplar'), (url, s) => net.fetch(url, s)),
     depo: sifreliDepo(path.join(veri, 'kayit.bin')), makine: makineKimligi() + (TAHTA ? '|tahta' : ''), bilgisayarAdi: TAHTA ? 'Deneme tahtası' : os.hostname(),
-    isletim: process.platform === 'win32' ? 'windows' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => { gonder('ozet'); if (u) { kilitUygula(); indirmeYay(); } }
+    isletim: process.platform === 'win32' ? 'windows' : MAC ? 'mac' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => { gonder('ozet'); if (u) { kilitUygula(); indirmeYay(); } }
   });
   const kitap = session.fromPartition('persist:kitap');
   kitap.protocol.handle('kidef', (istek) => kitapSun(u, istek));
@@ -492,12 +517,13 @@ app.whenReady().then(() => {
   onYukle(kitap, 'tamekransiz.js');
   const onbellek = new SiteOnbellek(path.join(veri, 'site'), (istek) => site.fetch(istek, { bypassCustomProtocolHandlers: true }));
   site.protocol.handle('https', (istek) => siteAynasi(u.kitaplik, istek) || onbellek.ver(istek));
-  Menu.setApplicationMenu(null);
+  Menu.setApplicationMenu(MAC ? Menu.buildFromTemplate(macMenu(ac)) : null);
+  if (MAC) { app.on('activate', ac); if (Simge.secili() !== Simge.VARSAYILAN) app.dock.setIcon(simge()); }
   try {
-    tepsi = new Tray(simge().resize({ width: 22, height: 22 }));
+    tepsi = new Tray(tepsiSimgesi());
     tepsi.setToolTip(TAHTA ? 'Deneme tahtası' : 'Kidef Arapça');
     tepsi.setContextMenu(Menu.buildFromTemplate([{ label: 'Kidef Arapça’yı aç', click: ac }, { label: 'Kapat', click: () => app.quit() }]));
-    tepsi.on('click', ac);
+    if (!MAC) tepsi.on('click', ac);                         // Mac'te basınca menüsü açılır
   } catch (e) { tepsi = null; }
   const sessiz = GIZLI || fs.existsSync(SESSIZ());
   fs.rmSync(SESSIZ(), { force: true });

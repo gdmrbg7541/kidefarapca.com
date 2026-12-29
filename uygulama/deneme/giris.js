@@ -9,6 +9,7 @@ const ps = (k) => execFileSync('powershell', ['-NoProfile', '-Command', k], { en
 fs.mkdirSync(RESIM, { recursive: true });
 let no = 0;
 function cek(ad) {
+  if (process.platform === 'darwin') try { execFileSync('screencapture', ['-x', path.resolve(RESIM, `${String(++no).padStart(2, '0')}-${ad}.png`)]); } catch (e) { }
   if (win) ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save('${path.resolve(RESIM, `${String(++no).padStart(2, '0')}-${ad}.png`)}')`);
 }
 /* ekran resminin küçüğü günlüğe yazılır (base64) */

@@ -311,7 +311,7 @@ test('site sayfası internetsiz de açılır, damga kopyayı değiştirmez', asy
   let ag = true;
   const o = new SiteOnbellek(klasor(), async (i) => { if (!ag) throw new TypeError('ağ'); return new Response('içerik ' + new URL(i.url).pathname, { headers: { 'content-type': 'text/html' } }); });
   await (await o.ver(new Request('https://kidefarapca.com/'))).text();
-  await new Promise((r) => setTimeout(r, 50));
+  await new Promise((r) => setTimeout(r, 500));                    // kopya arkada diske yazılır; yavaş Mac sunucusunda 50 ms yetmiyordu
   ag = false;
   const y = await o.ver(new Request('https://kidefarapca.com/index.html?sinif=a&v=2'));
   assert.equal(await y.text(), 'içerik /'); assert.equal(y.headers.get('content-type'), 'text/html');
@@ -338,7 +338,7 @@ test('sınıf açılışı internet beklemez: kitaplıklar kopyadan, damgası tu
   const { SiteOnbellek } = require('../src/siteonbellek');
   let n = 0;
   const kok = klasor(), o = new SiteOnbellek(kok, async () => { n++; return new Response('k' + n); }), al = async (u) => (await o.ver(new Request(u))).text();
-  const F = 'https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js', bekle = () => new Promise((r) => setTimeout(r, 60));
+  const F = 'https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js', bekle = () => new Promise((r) => setTimeout(r, 500));
   assert.equal(await al(F), 'k1'); await bekle(); assert.equal(await al(F), 'k1'); assert.equal(n, 1);
   for (const a of fs.readdirSync(kok)) fs.utimesSync(path.join(kok, a), 1, 1);
   assert.equal(await al(F), 'k1'); await bekle(); assert.equal(await al(F), 'k2', 'haftada bir arkada yenilenir'); assert.equal(n, 2);
@@ -604,4 +604,22 @@ test('yerleştirme yarıda kalırsa ya da kayıt kaybolursa inmiş dosya yeniden
   await k.esitle(depo);
   assert.equal(inen(), ilk + 1);
   assert.equal(fs.readFileSync(k.dosya(depo, 'kitap/ses.mp3'), 'utf8'), 'yeni ses');
+});
+test('Mac: yeni sürüm bilgisi, özet denetimi ve yer değiştirme', async () => {
+  const { MacGuncelle, yeniMi, uygulamaYeri } = require('../src/macguncelle');
+  assert.equal(yeniMi('0.2.0-deneme.100', '0.2.0-deneme.99'), true); assert.equal(yeniMi('0.2.0-deneme.99', '0.2.0-deneme.99'), false); assert.equal(yeniMi('0.2.0-deneme.9', '0.2.0-deneme.10'), false);
+  assert.equal(uygulamaYeri('/private/var/folders/x/AppTranslocation/1/d/K.app/Contents/MacOS/K'), '');
+  const k = fs.mkdtempSync(path.join(os.tmpdir(), 'kidef-mac-')), kur = (surum, mac) => new MacGuncelle({ surum, mimari: 'arm64', adres: 'https://x/', uygulama: path.join(k, 'K.app'), klasor: path.join(k, 'yeni'),
+    getir: async (u) => (u.endsWith('mac.json') ? new Response(JSON.stringify(mac)) : new Response('bozuk')) });
+  const mac = { surum: '0.2.0-deneme.5', notlar: '- yeni', dosyalar: { arm64: { ad: 'kidef-arapca-mac-arm64.zip', boyut: 5, sha512: 'baska' } } };
+  assert.equal(await kur('0.2.0-deneme.5', mac).checkForUpdates(), null);
+  assert.equal(await kur('0.2.0-deneme.4', { ...mac, dosyalar: { arm64: { ad: '../kotu.zip' } } }).checkForUpdates(), null);
+  const g = kur('0.2.0-deneme.4', mac); let olay; g.on('update-available', (b) => { olay = b; });
+  await g.checkForUpdates(); assert.equal(olay.version, '0.2.0-deneme.5'); assert.equal(olay.files[0].size, 5);
+  await assert.rejects(g.downloadUpdate(), /özeti tutmuyor/);
+  if (process.platform === 'win32') return;                  // yerleştirme betiği Mac kabuğu içindir
+  for (const [ad, v] of [['K.app', 'eski'], ['yeni.app', 'yeni']]) { fs.mkdirSync(path.join(k, ad)); fs.writeFileSync(path.join(k, ad, 's'), v); }
+  g.yeni = path.join(k, 'yeni.app');
+  await new Promise((r) => g.yerlestir(2 ** 30).on('exit', r));
+  assert.equal(fs.readFileSync(path.join(k, 'K.app', 's'), 'utf8'), 'yeni'); assert.equal(fs.existsSync(path.join(k, 'K.app.eski')), false);
 });

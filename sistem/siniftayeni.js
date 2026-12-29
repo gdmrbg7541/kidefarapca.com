@@ -41,10 +41,10 @@ window.KIDEF_SINIFTA_YENI = [
   { t: '2026-12-26', e: 'Uygulama', g: 'uygulama',
     a: { h: 'uygulama.html', y: 'Uygulamalar sayfasını aç' },
     b: 'Kitapların internetsiz de açılsın',
-    m: 'Kidef Arapça uygulaması Windows, Pardus ve Android için hazır. Kitapları ve etkinlikleri cihazına indirirsin; okulda internet kesilse de dersin sürer.',
+    m: 'Kidef Arapça uygulaması Windows, Mac, Pardus ve Android için hazır; iPhone ve iPad\'de site ana ekrandan uygulama gibi açılır. Kitapları ve etkinlikleri cihazına indirirsin; okulda internet kesilse de dersin sürer.',
     L: [
       'Uygulama, bu dönem Kidef\'e destek veren öğretmenlere açık.',
-      'Üst menüdeki «Uygulamalar»a dokun, cihazına uygun dosyayı indirip kur; site hesabınla giriş yap.',
+      'Üst menüdeki «Uygulamalar»a dokun, cihazına uygun dosyayı indirip kur (iPhone ve iPad için anlatım aynı sayfada); site hesabınla giriş yap.',
       'İstediğin sınıfın kitabını, seslerini ve etkinliklerini seçip indir; gerisi yer kaplamaz.',
       'Bilgisayar uygulamasında sınıfın için paket hazırla, flaşla sınıf bilgisayarına taşı; telefonunla karekodu okutup onayla.',
       'Sınıf bilgisayarında yalnız o sınıf açılır; istersen listeleri ve notları şifreyle korursun.',
@@ -2043,8 +2043,8 @@ window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
     '<rect x="322" y="62" width="74" height="122" rx="12" fill="#2B3A4A"/><rect x="329" y="74" width="60" height="96" rx="4" fill="#fff"/><circle cx="359" cy="177" r="3.5" fill="#8395A7"/>' +
     INEN(126, 118, 1.25) + INEN(359, 122, .95) + TIK(182, 88) + TIK(384, 82) +
     '</svg><div class="ty-cipler gy-cipler">' +
-    CIP('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', 'Windows ve Pardus') +
-    CIP('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 'Android telefon ve tablet') +
+    CIP('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', 'Windows, Mac ve Pardus') +
+    CIP('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 'Android, iPhone ve iPad') +
     CIP('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', 'İnternetsiz açılır') +
     CIP('<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>', 'Destek verenlere açık') +
     '</div></div>';

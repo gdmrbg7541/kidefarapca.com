@@ -1,0 +1,3 @@
+/* Finder, Dock ve menüde görünen ad. CFBundleName ASCII kalır: Electron yardımcı uygulamalarını onunla bulur, "ç" olunca uygulama açılmıyordu. */
+"CFBundleDisplayName" = "Kidef Arapça";
+"CFBundleName" = "Kidef Arapça";

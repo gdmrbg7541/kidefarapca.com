@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iPhone denemesi</title>
+<body style="font:18px sans-serif;padding:16px"><pre id="g" style="white-space:pre-wrap"></pre>
+<script>
+/* sahte hesap: yönetici; dosya listesi yerelden */
+const kisi = { uid: 'ali', isAnonymous: false }, asil = window.fetch;
+window.firebase = { apps: [1], auth: () => ({ currentUser: kisi, onAuthStateChanged: (f) => setTimeout(() => f(kisi), 50) }),
+  firestore: () => ({ collection: () => ({ doc: () => ({ get: async () => ({ exists: true, data: () => ({ role: 'admin' }) }) }) }) }) };
+window.fetch = (u, s) => asil(String(u).startsWith('https://raw.githubusercontent.com/') ? (String(u).endsWith('agac.json') ? '/__liste?kdindir=1' : '/__yok?kdindir=1') : u, s);
+</script>
+<script src="/sistem/iosparca.js"></script><script src="/sistem/iosuygulama.js"></script>
+<script>
+const O = {}, dur = (ms) => new Promise((r) => setTimeout(r, ms));
+const yolla = (x) => { document.getElementById('g').textContent = JSON.stringify(x, null, 1); return asil('/__rapor?kdindir=1', { method: 'POST', body: JSON.stringify(x) }).catch(() => { }); };
+const bekle = async (f, sn, ad) => { for (let i = 0; i < sn * 5; i++) { if (await f()) return; await dur(200); } throw new Error('olmadı: ' + ad); };
+(async () => {
+  try {
+    O.aygit = navigator.userAgent;
+    await bekle(() => navigator.serviceWorker && navigator.serviceWorker.controller, 30, 'çevrimdışı katman');
+    await bekle(() => KidefIos.durum().uid && KidefIos.durum().S.hak, 10, 'hesap');
+    KIDEF_UYGULAMA.uygulamaAc(); await dur(500);
+    const t = Date.now(), B = [...document.getElementById('kidef-indirme-pano').shadowRoot.querySelectorAll('button')];
+    B.find((x) => x.getAttribute('aria-label').startsWith('Metinlerle Arapça')).click();
+    await bekle(() => { const d = KidefIos.durum(); return !d.suren && (d.S.biten.length || d.D.hata); }, 240, 'indirme');
+    const d = KidefIos.durum(); if (d.D.hata) throw new Error(d.D.hata);
+    O.sure = Date.now() - t;
+    const c = await caches.open('kd-inen'), K = (await c.keys()).map((x) => x.url); O.dosya = K.length;
+    if (!K.length) {
+      const y = async (ad, f) => { try { O[ad] = await f(); } catch (e) { O[ad] = 'hata ' + e.name + ' ' + e.message; } };
+      await y('adlar', async () => (await caches.keys()).join(','));
+      await y('kayitta', async () => { const r = await c.match(new URL('__kidef/kidefarapca.com.json', location.href).href); return r ? Object.keys((await r.json()).dosyalar).length : 'yok'; });
+      await y('yazma', async () => { await c.put('/__x', new Response('a')); return [!!(await c.match('/__x')), (await c.keys()).length].join(' '); });
+      await y('baslikli', async () => { await c.put('/__z', new Response(new Uint8Array(3).buffer, { headers: { 'Content-Length': '3', 'x-kidef-ozet': 'a' } })); return [!!(await c.match('/__z')), (await c.keys()).length].join(' '); });
+      O.S = d.S; O.D = d.D;
+    }
+    O.yer = !navigator.storage ? 'ölçülemez' : await navigator.storage.estimate().then((x) => Math.round(x.quota / 1e9) + ' GB').catch(() => '?');
+    await yolla(O);
+    await asil('/__kes?kdindir=1');
+    const kitap = K.find((x) => x.endsWith('/kitap/metinlerle-arapca/index.html')), r = await asil(kitap); O.kitap = r.status + ' ' + (await r.text()).length;
+    const s = K.find((x) => /\.mp3$/.test(x)), p = await asil(s, { headers: { Range: 'bytes=0-99' } }); O.parca = p.status + ' ' + (await p.arrayBuffer()).byteLength;
+    const a = new Audio(s); a.muted = true; a.preload = 'auto';
+    O.ses = await new Promise((ok) => { a.onloadedmetadata = () => ok(a.duration); a.onerror = () => ok('hata ' + (a.error && a.error.code)); a.load(); setTimeout(() => ok('süre'), 15000); });
+    const f = document.createElement('iframe'); f.src = kitap; f.style.cssText = 'width:100%;height:300px'; document.body.append(f);
+    await new Promise((ok) => { f.onload = ok; setTimeout(ok, 15000); }); O.cerceve = f.contentDocument.title;
+    O.tamam = O.kitap.startsWith('200') && O.parca === '206 100' && typeof O.ses === 'number' && /Metinlerle/.test(O.cerceve);
+  } catch (e) { O.hata = e.message; }
+  O.son = true; await yolla(O);
+})();
+</script>
