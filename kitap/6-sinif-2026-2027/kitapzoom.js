@@ -1282,6 +1282,10 @@
       if (bilgi) { bilgi.textContent = m; bilgi.classList.add('gor'); setTimeout(function () { if (z.o <= 1.02) bilgi.classList.remove('gor'); }, 2600); }
     }
     function kkMisafirKip() { return !!(TK && TK.k && TK.canli && tkIzleyen()); }
+    /* ŞERİT İKİ CİHAZDA (29.12.2026) — Geylani: «menü özelliklerine kumanda cihazından açınca tahtada görünmüyor»: izleyende şerit gizliydi;
+       lider kalemini ve şeridin menülerini yazıyorsa (pn.kr) izleyende de görünür, liderin seçtikleriyle. */
+    function kkSeritYok() { return kkMisafirKip() && !(PN && PN.kr); }
+    function kkKrYanki(e) { return kkYanki(e) && !!(PN && PN.g && PN.g.kr); }        /* yinelenen basış: sonucu pn.kr ile gelir */
     /* izleyende kabuğun yinelediği tık / tuş: yazıyı değiştiren işi yapma (sonucu kanaldan gelir) */
     function kkYanki(e) {
       if (!kkMisafirKip()) return false;
@@ -3316,7 +3320,7 @@
       document.documentElement.classList.toggle('kk-acik', KK.acik);
       document.documentElement.classList.toggle('kk-arac-kip', KK.acik && !!KK.aracKip);   /* YAN ARAÇLAR */
       document.documentElement.classList.toggle('kk-gez', KK.acik && KK.arac === 'g');
-      var izle = kkMisafirKip(), renk = KK.sonArac === 'f' && KK.renk === 0 ? '#C9A400' : KK_RENK[KK.renk];
+      var izle = kkSeritYok(), renk = KK.sonArac === 'f' && KK.renk === 0 ? '#C9A400' : KK_RENK[KK.renk];
       [KK.palet].forEach(function (p) {
         if (!p) return;
         p.classList.toggle('kk-izle', izle);
@@ -3680,6 +3684,7 @@
       if (ac) KK.temizZ = setTimeout(function () { kkTemizOnay(b, false); }, 3200);
     }
     function kkPaletTik(e) {
+      if (kkKrYanki(e)) { e.preventDefault(); return; }
       var cn = e.target.closest && e.target.closest('[data-cn]');
       if (cn && KK.palet && KK.palet.contains(cn)) { e.preventDefault(); KK.ceSayi = +cn.getAttribute('data-cn') || 1; ceSayiMenu(false); ceSayiGoster(); return; }   /* CEVAPLA: rakam seçimi */
       var sm = e.target.closest && e.target.closest('[data-sm]');
@@ -3765,7 +3770,7 @@
     }
     function kkEkMenu(ac) {
       var m = KK.ek;
-      ac = !!ac && !!m && KK.acik && !KK.kucuk && !KK.klavyeKip && !kkMisafirKip();
+      ac = !!ac && !!m && KK.acik && !KK.kucuk && !KK.klavyeKip && !kkSeritYok();
       KK.ekAcik = ac;
       if (!m) return;
       if (ac) { kkSilMenu(false); kkBoyMenu(false); kkDahaMenu(false); ceSayiMenu(false); KK.ekKip = !!KK.aracKip; }
@@ -3859,14 +3864,14 @@
     /* İKİNCİ BASIŞ (25.12.2026): seçili kaleme ya da renge yine basınca kalınlık açılır, bir daha basınca kapanır. Seçili düğmeye
        hızlı çift dokunuşta ikinci dokunuş açılanı kapatmasın. Döner: basış kalınlık için miydi */
     function kkBoyIki(b) {
-      if (!kkBoyVar() || KK.kucuk || kkMisafirKip() || !b.classList.contains('secili')) { kkBoyMenu(false); return false; }
+      if (!kkBoyVar() || KK.kucuk || kkSeritYok() || !b.classList.contains('secili')) { kkBoyMenu(false); return false; }
       if (KK.boyAcik && KK.boyB === b) { if (Date.now() - KK.boyT > 450) kkBoyMenu(false); }
       else { KK.boyB = b; KK.boyT = Date.now(); kkBoyMenu(true, b); }
       return true;
     }
     function kkBoyMenu(ac, b) {
       var m = KK.boyMenu;
-      ac = !!ac && !!m && KK.acik && kkBoyVar() && !KK.kucuk && !kkMisafirKip();
+      ac = !!ac && !!m && KK.acik && kkBoyVar() && !KK.kucuk && !kkSeritYok();
       KK.boyAcik = ac;
       if (!m) return;
       m.hidden = !ac;
@@ -3879,7 +3884,7 @@
     }
     function kkDahaMenu(ac) {
       var m = KK.dahaMenu;
-      ac = !!ac && !!m && KK.acik && !KK.kucuk && !kkMisafirKip();
+      ac = !!ac && !!m && KK.acik && !KK.kucuk && !kkSeritYok();
       KK.dahaAcik = ac;
       if (!m) return;
       m.hidden = !ac;
@@ -3923,7 +3928,7 @@
     }
     function kkSilMenu(ac) {
       var m = KK.silMenu;
-      ac = !!ac && !!m && KK.acik && KK.arac === 's' && !KK.kucuk && !kkMisafirKip();
+      ac = !!ac && !!m && KK.acik && KK.arac === 's' && !KK.kucuk && !kkSeritYok();
       KK.silMenuAcik = ac;
       if (!m) return;
       m.hidden = !ac;
@@ -4168,6 +4173,7 @@
       if (!KK.acik) return;
       if (k === 'Escape' || k === 'Esc') {
         e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        if (kkKrYanki(e)) return;
         if (KK.silMenuAcik) kkSilMenu(false);                       /* silgi seçenekleri (25.10.2026) */
         else if (KK.boyAcik) kkBoyMenu(false);                      /* KALEM POPUP */
         else if (KK.ekAcik) kkEkMenu(false);                        /* İKİ POPUP BİR ARADA */
@@ -4182,6 +4188,7 @@
       }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (k === 'z' || k === 'Z')) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if (!kkYanki(e)) kkGeriAl(); return; }
       if (!tus) return;
+      if (/^[1-6eEvV]$/.test(k) && kkKrYanki(e)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
       if (/^[1-5]$/.test(k)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); kkRenkSec(KK_SIRA[+k - 1]); }   /* KALEM POPUP: renk ortak */
       else if (k === '6') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); kkAracSec('f'); }
       else if (k === 'e' || k === 'E') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); kkAracSec('s'); }
@@ -8758,6 +8765,10 @@
        açılmasın», w = açık öbür pencereler, kp = kalem şeridi (k | a | y; '' kapalı), ms = {m, ba, sa} mod ve ayarları.
        CEVAPLAR BİRLİKTE (26.12.2026): izleyen, vurgulu cevap adımının bütün cevaplarını birden açıyordu; artık liderde açılanlar kadar.
        cv = [sayfa, adım, açık birimler] | 0 · kl = {p: açık sayfalar, k: o sayfalarda yazılı kalan cevaplar}. cv'siz eski lider: hepsi açık.
+       KALEM BİRLİKTE (29.12.2026) — Geylani: «kalem kumandada da veya tahtada en son hangisi seçilmişse iki cihazda aynısı seçilmeli …
+       flipbooklar ve diğer tüm uygulamalarda aynı». kr = {a: araç, so: son kalem, r, rk, rf: renkler, mm, fm: kalınlıklar, s: silgi biçimi,
+       n: rakam, k: şerit küçük, m: açık alt menüler (b:düğme kalınlık · s silgi · e öbür popup · d daha · n rakamlar)}. İzleyen uygular;
+       kontrol o cihaza geçince aynı kalemle sürer. mm = telefonun menü çekmecesi (kitapyan.js KitapMenu): '' | bölüm | bos.
        -------------------------------------------------------------- */
     var PN = { son: '', g: null, z: 0, imza: '', bek: {}, canli: false };
     var PN_PEN = [                                                     /* [seçici, kapatma düğmesi (pencerenin içinde), dışarıdaysa kapsayıcı] */
@@ -8776,8 +8787,51 @@
       pnAciklar().forEach(function (x) { w[x.k] = 1; });
       return {
         tn: T && T.sahne ? T.sahne() : -1, md: M ? M.acik() : 0, sc: M ? M.secili() : '', ak: T && T.acma && T.acma() ? 1 : 0, w: Object.keys(w).join('|'),
+        mm: kok.KitapMenu ? kok.KitapMenu.acik() : '', kr: pnKrAnlik(),
         kp: !KK.acik ? '' : KK.klavyeKip ? 'y' : KK.aracKip ? 'a' : 'k', cv: pnCvAnlik(), kl: pnKlAnlik(), ms: { m: basitSecim(), ba: basitTercih(), sa: sunumTercih() }
       };
+    }
+    function pnKrMenu() {
+      var L = [];
+      if (KK.ekAcik) L.push('e');
+      if (KK.boyAcik) L.push('b:' + (KK.boyB && KK.boyB.getAttribute('data-kk') || ''));
+      if (KK.silMenuAcik) L.push('s');
+      if (KK.dahaAcik) L.push('d');
+      if (KK.ceSayiAcik) L.push('n');
+      return KK.acik ? L.join('|') : '';
+    }
+    function pnKrAnlik() {
+      return { a: KK.arac, so: KK.sonArac, r: KK.renk, rk: KK.renkK == null ? -1 : KK.renkK, rf: KK.renkF == null ? -1 : KK.renkF, mm: KK.mm, fm: KK.fmm, s: KK.silme, n: KK.ceSayi || 1, k: KK.kucuk ? 1 : 0, m: pnKrMenu() };
+    }
+    function pnKrUygula(k) {
+      if (!k || KK.cz || KK.sil) return;
+      var o = pnKrAnlik(), g = KK.arac === 'g', a = k.a, ayni = true;
+      if (!KK.acik) { a = KK.arac; k = JSON.parse(JSON.stringify(k)); k.k = o.k; k.m = o.m; }          /* kapalıyken yalnız renk ve kalınlık: açılınca aynısı */
+      else if (a === 'cy' || KK.arac === 'cy') a = KK.arac;                    /* klavye: kp ile açılır, kapanır */
+      ['so', 'r', 'rk', 'rf', 'mm', 'fm', 's', 'n', 'k'].forEach(function (x) { if (k[x] !== o[x]) ayni = false; });
+      if (a !== KK.arac) ayni = false;
+      if (!ayni) {
+        KK.arac = a; KK.sonArac = k.so; KK.silme = k.s === 'y' ? 'y' : 'c'; KK.ceSayi = +k.n || 1; KK.kucuk = !!k.k;
+        if (KK_SIRA.indexOf(k.r) >= 0) KK.renk = k.r;
+        if (KK_SIRA.indexOf(k.rk) >= 0) KK.renkK = k.rk;
+        if (KK_SIRA.indexOf(k.rf) >= 0) KK.renkF = k.rf;
+        KK.mm = kkKalOturt('k', k.mm, KK.mm); KK.fmm = kkKalOturt('f', k.fm, KK.fmm); KK.kal = kkKalHarf('k', KK.mm);
+        kkTercihYaz();
+        if (KK.arac !== 's') kkSilgiImlec(null);
+        kkPaletGuncelle(); kkKalGuncelle(); kkImlec();
+        if (!!k.k !== !!o.k) kkSeritYerlestir();
+        if (KK.acik && g !== (KK.arac === 'g')) zUygula(false);
+      }
+      if (KK.acik && KK.palet && KK.palet.classList.contains('kk-izle')) { kkPaletGuncelle(); kkSeritYerlestir(); }
+      if (KK.acik && KK.palet && k.m !== pnKrMenu()) {
+        var M = String(k.m || '').split('|'), b = M.filter(function (x) { return x.charAt(0) === 'b'; })[0];
+        if (KK.ekAcik !== (M.indexOf('e') >= 0)) kkEkMenu(!KK.ekAcik);
+        kkBoyMenu(false);
+        if (b) { KK.boyB = KK.palet.querySelector('[data-kk="' + b.slice(2).replace(/\W/g, '') + '"]'); KK.boyT = 0; kkBoyMenu(true, KK.boyB); }
+        if (!!KK.silMenuAcik !== (M.indexOf('s') >= 0)) kkSilMenu(!KK.silMenuAcik);
+        if (!!KK.dahaAcik !== (M.indexOf('d') >= 0)) kkDahaMenu(!KK.dahaAcik);
+        if (!!KK.ceSayiAcik !== (M.indexOf('n') >= 0)) ceSayiMenu(!KK.ceSayiAcik);
+      }
     }
     function pnCvAnlik() {
       try { if (!DS.aktif || DS.i < 0) return 0; var L = dsAdimlar(DS.s), j = dsCvEtkinJ(DS.s, DS.i); return L[j] && dsCvMod(L[j]) ? [DS.s, j, dsCvL(DS.s, j).slice()] : 0; } catch (e) { return 0; }
@@ -8820,7 +8874,7 @@
     }
     function pnGelen(m) {
       if (!m || tkLider()) return;
-      PN.g = m; PN.canli = true;
+      PN.g = m; PN.canli = true; PN.kr = !!m.kr;
       pnModUygula(m.ms);
       pnCevapUygula();
       pnUygula();
@@ -8832,10 +8886,13 @@
       try {
         var kp = !KK.acik ? '' : KK.klavyeKip ? 'y' : KK.aracKip ? 'a' : 'k';
         if (m.kp != null && m.kp !== kp) { if (!m.kp) kkKapat(); else if (m.kp === 'a') kkAracKipi(true); else if (m.kp === 'y') kkKlavyeAc(); else if (KK.acik) kkKalemKipi(); else kkAc(); }
+        pnKrUygula(m.kr);
       } catch (e) { }
+      try { if (kok.KitapMenu && m.mm != null) kok.KitapMenu.uygula(m.mm); } catch (e) { }
       var W = String(m.w || '').split('|'), simdi = Date.now(), B = {};
       pnAciklar().forEach(function (x) {                               /* liderde kapalı: yinelenen tıkla kapanmadıysa kapat */
         if (W.indexOf(x.k) >= 0) return;
+        if (/mm-cekmece/.test(x.k) ? W.indexOf('#pIcindekiler') >= 0 : x.k === '#pIcindekiler' && m.mm === 'ic') return;      /* telefonda çekmecedeki liste = bilgisayardaki pencere */
         B[x.k] = PN.bek[x.k] || simdi;
         if (simdi - B[x.k] < 400) return;
         var d = (x.p[2] ? x.e.parentNode : x.e).querySelector(x.p[1]);
@@ -8861,6 +8918,8 @@
     if (TK.k) {
       setInterval(pnBak, 250);
       document.addEventListener('click', function () { setTimeout(pnBak, 40); }, true);
+      document.addEventListener('pointerup', function () { setTimeout(pnBak, 40); }, true);      /* kalınlık çizgisi, tuşlar */
+      document.addEventListener('keyup', function () { setTimeout(pnBak, 40); }, true);
     }
     /* ---------- önizleme (Ders Tezgâhı) ---------- */
     function dsUst() { try { return (DS.yerel && window.parent && window.parent !== window) ? window.parent : null; } catch (e) { return null; } }

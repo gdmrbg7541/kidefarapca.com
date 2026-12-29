@@ -1151,7 +1151,27 @@
       }
     } catch (e) { }
     var u = adres || 'index.html';
+    if (CIHAZ === 'bilgisayar') u = skDonus(u);
     setTimeout(function () { location.href = u; }, isaret ? 300 : 120);
+  }
+  /* KUMANDA BİTİNCE SEKMELER KALIR (29.12.2026, Geylani: "kumanda olan cihazdaki defterde sekmeler görünmemeye başlıyor ve
+     anasayfa tuşu görünüyor"): kumandadan çıkınca açık sayfa tek başına açılmaz; ana sayfa açılır, kumandadaki sekmeler onun
+     çubuğunda sürer (sistem/sekme.js › kur, kidefKumandaDon), öndeki yine önde. */
+  function skDonus(u) {
+    if (!CEK) return u;
+    var on = CEK.siteAdresi(u) || '', l = [], a = '';
+    try {
+      if (skVar()) SK.l.forEach(function (t) {
+        var y = t === SK.et ? on || t.u : t.u;
+        if (t.f && t !== SK.et) { try { y = CEK.siteAdresi(adresAl(t.f.contentWindow)) || y; } catch (e) { } }
+        if ((!t.acik && t !== SK.et) || CEK.anasayfaMi(y)) return;
+        l.push({ u: y, ad: t.id === '0' ? CEK.sayfaAd({ u: y }, '') : t.ad || '', isim: t.isim || '', p: t.p || '', snf: t.snf ? 1 : 0, snfK: t.snfK || '', snfAd: t.snfAd || '', dsnf: t.dsnf || '', bag: t.bag || '', ek: t.ek || '', krn: t.krn || 0 });
+        if (t === SK.et) a = y;
+      });
+      else if (on && !CEK.anasayfaMi(on)) { l.push({ u: on, ad: CEK.sayfaAd({ u: on }, '') }); a = on; }
+      sessionStorage.setItem('kidefKumandaDon', JSON.stringify({ a: a, l: l }));
+    } catch (e) { return u; }
+    return 'index.html';
   }
   /* BİRLİKTE ÇIKIŞ (26.10.2026): öbür cihaz bilerek çıktı — bu cihaz da çıkar.
      Tahta: kumanda «Bitir» dedi → ana sayfa. Kumanda: Sınıf Ekranı kapandı → açık
@@ -2700,7 +2720,9 @@
     if (t.f !== CERCEVE) t.f = null;
     t.r = null; t.kn = null; SK.G.sil(t.id);
   }
+  function skTercih() { try { return CEK.gruplar.yerel().t || {}; } catch (e) { return {}; } }      /* öğretmenin sekme ayarları (sekme.js): yeni sekmenin yeri, sınır, arkadaki ses */
   function skSustur(w, kat) {
+    if (skTercih().ses === 0) return;
     try {
       [].forEach.call(w.document.querySelectorAll('video,audio'), function (m) { try { m.pause(); } catch (e) { } });
       if (kat < 3) for (var i = 0; i < w.frames.length; i++) skSustur(w.frames[i], kat + 1);
@@ -2805,12 +2827,15 @@
         skSil(t);
       } else if (t.p === a && !t.acik) t.u = a;
     } else {
-      if (SK.l.filter(function (x) { return !x.p || x.acik; }).length >= CEK.EN_COK) {
+      if (SK.l.filter(function (x) { return !x.p || x.acik; }).length >= (skTercih().en || CEK.EN_COK)) {
         var e = SK.l.filter(function (x) { return x.id !== '0' && x.id !== SK.a && !x.p; }).sort(function (x, y) { return x.sonZ - y.sonZ; })[0];
         if (e) { skSil(e); SK.l.splice(SK.l.indexOf(e), 1); }
       }
       t = skYeni(CEK.yeniId(), a, CEK.sayfaAd({ u: a }, ''), '', 1);
-      t.acan = SK.a; CEK.ekDevral(SK.et, t); SK.l.push(t);
+      t.acan = SK.a; CEK.ekDevral(SK.et, t);
+      var yan = !arkada && skTercih().yer === 'yan' ? SK.l.indexOf(SK.et) : 0;      /* baktığım sekmenin yanında; sabitlerin arasına girmez */
+      while (yan > 0 && SK.l[yan + 1] && SK.l[yan + 1].p) yan++;
+      if (yan > 0) SK.l.splice(yan + 1, 0, t); else SK.l.push(t);
       CEK.okulAc(SK.l, t, function (u2, ad2) { var o = skYeni(CEK.yeniId(), u2, ad2, '', 1); o.acan = '0'; SK.l.push(o); return o; });      /* sınıfla birlikte okulu */
       SK.l = CEK.aileDiz(SK.l);
     }
@@ -2912,6 +2937,50 @@
   }
   /* --- çubuk */
   function skCiz() { if (SK.cb) SK.cb.ciz(); }
+  /* AYNA (29.12.2026): bir cihazda açılan ayarlar penceresi (çubuktaki dişli) öbüründe de görünür. Açan cihaz görüntüsünü tahta/<uid>/ayna'ya
+     yazar ({ i: cihaz, h: içerik, g: geniş, y: kaydırma }); kapatınca kayıt silinir. Öbür cihazda × ya da dışı kaydı siler, pencere açanda da kapanır. */
+  var AYN = { z: null, son: '', bak: null, sahip: '' };
+  function aynaYolla() {
+    AYN.z = null;
+    if (!S.kok || !SK.cb) return;
+    var g = Y.durak || (CIHAZ === 'tahta' && !cift()) ? null : SK.cb.goruntu(), j;
+    if (g && g.h.length > 200000) return;
+    if (g) { g.i = BEN; SK.cb.ayna(null); }
+    j = JSON.stringify(g);
+    if (j === AYN.son || (!g && !AYN.son)) return;
+    try {
+      var r = S.kok.child('ayna');
+      if (g && !AYN.son) r.onDisconnect().remove(); else if (!g) r.onDisconnect().cancel();
+      AYN.son = g ? j : '';
+      r.set(g).catch(function () { });
+    } catch (e) { }
+  }
+  function aynaZamanla() { if (!AYN.z) AYN.z = setTimeout(aynaYolla, 120); }
+  function aynaKur() {
+    if (!window.MutationObserver) return;
+    var m = null, ic = new MutationObserver(aynaZamanla);
+    new MutationObserver(function () {
+      var y = SK.cb.menuEl();
+      if (y === m) return;
+      ic.disconnect(); m = y;
+      if (m) {
+        ic.observe(m, { childList: true, subtree: true, attributes: true, characterData: true });
+        m.addEventListener('scroll', aynaZamanla, { passive: true }); m.addEventListener('input', aynaZamanla);
+      }
+      aynaZamanla();
+    }).observe(document.body, { childList: true });
+  }
+  function aynaGeldi(v) {
+    if (!SK.cb) return;
+    if (v && v.i === BEN) return;
+    if (!v && AYN.son && SK.cb.menuEl()) { AYN.son = ''; try { S.kok.child('ayna').onDisconnect().cancel(); } catch (e) { } SK.cb.menuKapat(); }      /* öbür cihazda kapatıldı */
+    if (v) AYN.son = '';
+    SK.cb.ayna(v && v.h ? v : null, function () {
+      if (CIHAZ === 'tahta' && !cift()) return;
+      SK.cb.ayna(null);
+      try { S.kok.child('ayna').remove(); } catch (e) { }
+    });
+  }
   function skArayuz() {
     if (!skVar() || SK.cb) return;
     SK.cb = CEK.cubuk({
@@ -2927,8 +2996,10 @@
       },
       /* tahtada çubuk yalnız ders sürerken ve birden çok sekme açıkken */
       gor: function (l) { return CIHAZ === 'tahta' ? (S.lider || oturumVar()) && l.filter(function (t) { return !t.sabit || t.acik; }).length > 1 : !!S.kok; },
-      serit: function (acik) { document.body.classList.toggle('th-sekmeli', acik); }
+      serit: function (acik) { document.body.classList.toggle('th-sekmeli', acik); },
+      tercih: { az: true }
     });
+    aynaKur();
     if (CIHAZ === 'bilgisayar') {
       CEK.gruplar.haber.push(skSabit);
       window.addEventListener('storage', function (e) {        /* çerçevedeki sayfa sınıf listesini indirdi: kurumlar belli oldu */
@@ -3439,7 +3510,7 @@
     S.lider = false; S.kok = null;
     try {
       if (k) {
-        ['olay', 'yayin', 'kay', 'alan', 'ayar', 'izle', 'ekran', 'isaret', 'gorus', 'kanal', 'kanalIste', 'cikis'].forEach(function (p) { try { k.child(p).off(); } catch (e) { } });
+        ['olay', 'yayin', 'kay', 'alan', 'ayar', 'izle', 'ekran', 'isaret', 'gorus', 'kanal', 'kanalIste', 'cikis', 'ayna'].forEach(function (p) { try { k.child(p).off(); } catch (e) { } });
         k.child('yayin').onDisconnect().cancel();
         k.child('izle/' + BEN).onDisconnect().cancel();
         k.child('izle/' + BEN).remove();
@@ -3461,6 +3532,7 @@
             : kd('th.b_devir_yok', 'Kumanda başka bir sekmeye geçti. Bu sekme kumanda değil.')), 4000);
     var w = CERCEVE.contentWindow, u = gercekSayfa(w) ? adresAl(w) : '';
     if (!u || /\/tahta\.html/.test(u)) u = 'index.html';
+    if (CIHAZ === 'bilgisayar') u = skDonus(u);
     setTimeout(function () { location.href = u; }, 1500);
   }
   function ekranSahiplen() {
@@ -6205,6 +6277,7 @@
       if (CANLI_OGR && S.lider && !cift()) { try { liderBirak(null); } catch (e) { } }
       arayuzTazele();
     });
+    kok.child('ayna').on('value', function (s) { aynaGeldi(s.val()); });      /* öbür cihazda açılan ayarlar penceresi */
     kok.child('izle').on('value', izleGeldi);
     kok.child('ekran').on('value', function (s) { ekranGeldi(s.val()); });     /* tek Sınıf Ekranı (21.10.2026) */
     if (CIHAZ === 'tahta') kok.child('isaret').on('value', isaretGeldi);       /* lazer · büyüteç (22.10.2026) */

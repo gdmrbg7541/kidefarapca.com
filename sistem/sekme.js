@@ -671,7 +671,7 @@
     '[dir=rtl] .ks-ust{padding:6px 16px 6px 8px}',
     '.ks-ust button{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:12px;background:#f1f5f9;color:#0f2a43}',
     '.ks-ust button:hover{background:#e2e8f0}',
-    '.ks-menu{padding-top:0;scroll-padding-top:68px}',
+    '.ks-menu{padding-top:0;scroll-padding-top:68px}.ks-ayna input,.ks-ayna button:not([data-km=kapat]),.ks-ayna summary{pointer-events:none}',
     '.ks-menu h3{margin:0 0 8px;font-size:calc(17px*var(--ks-yz-ayar,1));line-height:1.3;color:#0f2a43}',
     '.ks-menu p{margin:0 0 10px;color:#53606E;font-size:calc(14px*var(--ks-yz-ayar,1));font-weight:500}',
     '.ks-menu button{font:inherit;cursor:pointer;margin:0;-webkit-tap-highlight-color:transparent}',
@@ -1077,7 +1077,7 @@
       '<div class="ks-dugler"><button type="button" class="ks-dug" data-ks="menu"></button><button type="button" class="ks-dug yen" data-ks="yenile">' + SIM.yenile + '</button><button type="button" class="ks-dug" data-ks="tam"></button></div><button type="button" class="ks-dug cik" data-ks="tam"></button>';      /* çıkış hep en sağda (Geylani, 23.12.2026) */
     document.body.appendChild(el);
     var L = el.firstChild, dArti = el.children[1], dG = el.children[2], dMenu = dG.children[0], dYen = dG.children[1], dTam = dG.children[2], dCik = el.children[3];
-    function kilitli() { return !!(B.tercih && B.tercih.kilitli()); }
+    function kilitli() { return !!(B.tercih && B.tercih.kilitli && B.tercih.kilitli()); }
     function kayan() { return getComputedStyle(L).display === 'contents' ? el : L; }      /* telefonda bütün çubuk kayar */
     function ciz() {
       var l = B.liste(), e = B.etkin(), tam = TAM.acik();
@@ -1310,7 +1310,7 @@
       menu = document.createElement('div'); menu.className = 'ks-menu'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', kd('ks.ayarlar', 'Ayarlar'));
       var acik = acikSayfalar(), YENI = acik.slice(), bekler = 0; gAcik = '';      /* YENI: kaydedilecek yeni grubun sayfaları; açık sekmeler baştan seçili */
       /* bölüm: aynı renkte başlık ve altındakiler; aynı anda biri açık durur */
-      var TER = B.tercih && !ogr ? B.tercih : null, EKR = ekranTuru();
+      var TER = B.tercih && !ogr ? B.tercih : null, EKR = ekranTuru(), HEP = TER && !TER.az;      /* az: kumanda ve tahta kabuğu, yalnız orada işleyen ayarlar (yeni sekme, sınır, ses) */
       function obekAd(ad, ic) { return TER && ic ? '<h4 class="ks-obek" dir="auto">' + kac(ad) + '</h4>' + ic : ic; }
       function bolum(ad, r, t, sim, baslik, govde, acik) {
         return '<details class="ks-b" data-b="' + ad + '" style="--r:' + r + ';--t:' + t + '"' + (acik ? ' open' : '') + '><summary>' + sim + '<span dir="auto">' + kac(baslik) + (TER ? '<small data-alt="' + ad + '"></small>' : '') + '</span>' + SIM.asagi + '</summary><div class="ks-bg">' + govde + '</div></details>';
@@ -1357,13 +1357,13 @@
       }
       function tercihCiz() {
         if (!TER || !menu) return;
-        var t = GRUP.yerel().t, e = t.e[EKR], K = TER.kapananlar(), g = liste.filter(function (x) { return x.id === t.acg; })[0], ac = t.ac === 'g' && !g ? 'ana' : t.ac;
-        var sc = menu.querySelector('[data-sc=site]'), od = sc.contains(document.activeElement) && document.activeElement.getAttribute('data-v');
-        sc.innerHTML = secenek('ac', 'ana', SIM.ev, kd('ks.st_ana', 'Ana sayfa')) + secenek('ac', 'son', SIM.donus, kd('ks.st_son', 'Kaldığım yer'), kd('ks.st_son_ac', 'En son açık bıraktığım sekmeler')) +
+        var t = GRUP.yerel().t, e = t.e[EKR], K = HEP ? TER.kapananlar() : [], g = liste.filter(function (x) { return x.id === t.acg; })[0], ac = t.ac === 'g' && !g ? 'ana' : t.ac;
+        var sc = menu.querySelector('[data-sc=site]'), od = sc && sc.contains(document.activeElement) && document.activeElement.getAttribute('data-v');
+        if (sc) sc.innerHTML = secenek('ac', 'ana', SIM.ev, kd('ks.st_ana', 'Ana sayfa')) + secenek('ac', 'son', SIM.donus, kd('ks.st_son', 'Kaldığım yer'), kd('ks.st_son_ac', 'En son açık bıraktığım sekmeler')) +
           liste.map(function (x) { return secenek('ac', 'g:' + x.id, SIM.grup, x.ad, x.s.map(function (y) { return sabitAd(y) || y.ad; }).join(', ')); }).join('') + (liste.length ? '' : '<p style="margin:4px 2px 0">' + kac(kd('ks.st_grup', 'Hazır sekme grubu kurarsan burada onu da seçebilirsin.')) + '</p>');
         var v = { ac: ac === 'g' ? 'g:' + g.id : ac, yer: t.yer, en: t.en, ses: t.ses, kis: t.kis, gor: e.gor, cub: e.cub };
         [].forEach.call(menu.querySelectorAll('[data-km=ter]'), function (b) { b.setAttribute('aria-pressed', String(v[b.getAttribute('data-a')]) === b.getAttribute('data-v')); if (od && b.getAttribute('data-v') === od) b.focus({ preventScroll: true }); });
-        menu.querySelector('[data-kapanan]').innerHTML = K.length ? K.map(function (x, i) {
+        if (HEP) menu.querySelector('[data-kapanan]').innerHTML = K.length ? K.map(function (x, i) {
           return '<div class="ks-grup"><button type="button" class="ks-gac" data-km="geriac" data-i="' + i + '">' + yerSim(x.u) + '<span><b dir="auto">' + kac(x.ad) + '</b><small>' + kac(ncOnce(x.z)) + '</small></span></button></div>';
         }).join('') : '<p style="margin:0">' + kac(kd('ks.kp_yok', 'Henüz kapattığın sayfa yok.')) + '</p>';
         function sectigi(a) { var b = [].filter.call(menu.querySelectorAll('[data-km=ter][data-a=' + a + '][aria-pressed=true]'), Boolean)[0], s = b && b.querySelector('span'); return s ? s.firstChild.textContent : ''; }
@@ -1385,17 +1385,17 @@
             '<button type="submit">' + kac(kd('ks.kaydet', 'Kaydet')) + '</button></form>' +
           '<details class="ks-yeni"><summary>' + SIM.kareler + '<span></span>' + SIM.asagi + '</summary><div class="ks-yerler"></div></details>' +
           (kullanici() ? '' : '<p style="margin:10px 0 0">' + kac(kd('ks.girissiz', 'Giriş yapmadın: gruplar yalnız bu cihazda durur.')) + '</p>'), liste.length > 0)) +
-          (TER ? kapananBolum() + kilitBolum() : '')) +
-        obekAd(kd('ks.ob_acilis', 'Açılış'), (TER ? bolum('site', '#0F7285', '#DFF3F6', SIM.ev, kd('ks.site', 'Site açılınca'), '<p>' + kac(kd('ks.site_ac', 'Siteyi açtığında karşına ne gelsin?')) + '</p><div class="ks-secim" data-sc="site"></div>') : '') +
+          (HEP ? kapananBolum() + kilitBolum() : '')) +
+        obekAd(kd('ks.ob_acilis', 'Açılış'), (HEP ? bolum('site', '#0F7285', '#DFF3F6', SIM.ev, kd('ks.site', 'Site açılınca'), '<p>' + kac(kd('ks.site_ac', 'Siteyi açtığında karşına ne gelsin?')) + '</p><div class="ks-secim" data-sc="site"></div>') : '') +
         (ogt && siniflar().length ? bolum('acilis', '#1B5CB8', '#E4EEFB', SIM.kapi, kd('ks.acilis', 'Sınıf açılınca'), '<p>' + kac(kd('ks.acilis_ac', 'Bir sınıfa bastığında listesindeki sayfalar buradaki sırayla sekme olur, ilk sıradaki önde açılır. Sırayı değiştirmek için satırı basılı tutup sürükle.')) + '</p><div class="ks-acilis"></div>') : '')) +
         obekAd(kd('ks.ob_sekme', 'Sekmeler'), (TER ? davranisBolum() : '') +
-        (ogt ? bolum('sabit', '#6A3CC0', '#EEE8FB', SIM.igne, kd('ks.sabit', 'Sabit sekmeler'), '<p>' + kac(kd('ks.sabit_ac', 'Seçtiklerin çubukta simge olarak durur, site açılınca arkada hazır beklerler.')) + '</p><div class="ks-yerler ks-sabitler"></div>') : '') + (TER ? kisayolBolum() : '')) +
-        obekAd(kd('ks.ob_gorunus', 'Görünüş'), (TER ? gorunumBolum() : '') + (ogt ?
+        (ogt ? bolum('sabit', '#6A3CC0', '#EEE8FB', SIM.igne, kd('ks.sabit', 'Sabit sekmeler'), '<p>' + kac(kd('ks.sabit_ac', 'Seçtiklerin çubukta simge olarak durur, site açılınca arkada hazır beklerler.')) + '</p><div class="ks-yerler ks-sabitler"></div>') : '') + (HEP ? kisayolBolum() : '')) +
+        obekAd(kd('ks.ob_gorunus', 'Görünüş'), (HEP ? gorunumBolum() : '') + (ogt ?
           (B.duzen ? bolum('duzen', '#A84D08', '#FDEEDC', SIM.dizi, kd('ks.duzen', 'Ana sayfa düzeni'), '<p>' + kac(kd('ks.duzen_ac', 'Kategorileri tutup sürükle ya da oklarla taşı.')) + '</p><div class="ks-sirala"></div>' +
             '<button type="button" class="ks-satir" data-km="asil">' + SIM.yenile + kac(kd('ks.asil', 'Sitenin kendi sırasına dön')) + '</button>') : '') : '') +
         (function (g) { return g ? bolum('ekran', '#3C5068', '#E7EDF3', SIM.tam, kd('ks.ekran', 'Ekran'), g) : ''; })((TAM.olur() ? '<button type="button" class="ks-satir" data-km="tam">' + (TAM.acik() ? SIM.cik : SIM.tam) + kac(TAM.acik() ? kd('th.tam_cik', 'Tam ekrandan çık') : kd('th.tam_ekran', 'Tam ekran')) + '</button>' : '') +
           (B.ayarlar ? B.ayarlar() : ''))) +
-        (TER ? '<button type="button" class="ks-sifirla" data-km="sifirla">' + SIM.yenile + '<span>' + kac(kd('ks.sifirla', 'Ayarları ilk hâline döndür')) + '</span></button>' : '');
+        (HEP ? '<button type="button" class="ks-sifirla" data-km="sifirla">' + SIM.yenile + '<span>' + kac(kd('ks.sifirla', 'Ayarları ilk hâline döndür')) + '</span></button>' : '');
       document.body.appendChild(perde); document.body.appendChild(menu);
       document.addEventListener('keydown', esc, true);
       var hata = menu.querySelector('.ks-hata'), kb = menu.querySelector('[data-kb]');
@@ -1698,7 +1698,41 @@
       menu = perde = null;
     }
     document.addEventListener('kidef:destek', function () { if (menu && !destekci()) menuKapat(); });      /* çıkış yapıldı */
-    return { el: el, ciz: ciz, menu: menuAc };
+    /* AYARLAR İKİ CİHAZDA (29.12.2026, Geylani: "menü özelliklerine kumanda cihazından açınca tahtada görünmüyor"): açık pencerenin
+       görüntüsü öbür cihaza gider (sistem/tahta.js › AYNA). Kapalı bölümlerin içi yollanmaz; orada yalnız × ve pencerenin dışı çalışır. */
+    var AY = null;
+    function goruntu() {
+      if (!menu) return null;
+      var k = menu.cloneNode(true), gi = menu.querySelectorAll('input'), H = menu.scrollHeight - menu.clientHeight;
+      [].forEach.call(k.querySelectorAll('input'), function (x, i) { x.setAttribute('value', gi[i].value); });
+      [].forEach.call(k.querySelectorAll('.ks-b:not([open])>.ks-bg'), function (x) { x.remove(); });
+      return { h: k.innerHTML, g: menu.classList.contains('genis') ? 1 : 0, y: H > 0 ? Math.round(menu.scrollTop / H * 1000) / 1000 : 0 };
+    }
+    function ayna(v, kapat) {
+      if (!v) { if (AY) { AY.p.remove(); AY.m.remove(); AY = null; } return; }
+      menuKapat();
+      if (!AY) {
+        AY = { p: document.createElement('div'), m: document.createElement('div'), h: '' };
+        AY.p.className = 'ks-perde'; AY.p.addEventListener('click', kapat);
+        AY.m.setAttribute('role', 'dialog'); AY.m.setAttribute('aria-label', kd('ks.ayarlar', 'Ayarlar'));
+        AY.m.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (e.target.closest('[data-km=kapat]')) kapat(); }, true);
+        document.body.appendChild(AY.p); document.body.appendChild(AY.m);
+      }
+      document.documentElement.style.setProperty('--ks-m', (el.hidden ? 0 : YUK) + 'px');
+      AY.m.className = 'ks-menu ks-ayna' + (v.g ? ' genis' : '');
+      if (AY.h !== v.h) {
+        var d = new DOMParser().parseFromString(String(v.h || ''), 'text/html');
+        [].forEach.call(d.querySelectorAll('script,iframe,object,embed,link,meta,base,form[action]'), function (x) { x.remove(); });
+        [].forEach.call(d.querySelectorAll('*'), function (x) {
+          [].slice.call(x.attributes).forEach(function (a) { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) x.removeAttribute(a.name); });
+          if (/^(INPUT|BUTTON)$/.test(x.tagName) && x.getAttribute('data-km') !== 'kapat') x.setAttribute('tabindex', '-1');
+        });
+        AY.h = v.h; AY.m.innerHTML = '';
+        while (d.body.firstChild) AY.m.appendChild(document.adoptNode(d.body.firstChild));
+      }
+      AY.m.scrollTop = (+v.y || 0) * (AY.m.scrollHeight - AY.m.clientHeight);
+    }
+    return { el: el, ciz: ciz, menu: menuAc, menuKapat: menuKapat, menuEl: function () { return menu; }, goruntu: goruntu, ayna: ayna };
   }
 
   /* ANA SAYFA TUŞLARI SEKMEDE GİZLİ (Geylani, 26.12.2026: "artık flipbook ve diğer html lerde anasayfaya giden sol köşedeki tuşlara
@@ -1782,6 +1816,19 @@
       sessionStorage.setItem('kidefSekmeler', k);
       if (ACILDI && uidSimdi() && !ogrenciMi()) localStorage.setItem('kidefSonSekmeler', k);      /* «Site açılınca: kaldığım yer» */
     } catch (e) { }
+  }
+  /* kumandadan önceki sekmeler (k) + kumandada açık olanlar; önde kumandada bakılan */
+  function donusEkle(k, don) {
+    k = k && k.l ? k : { l: [] };
+    k.a = 'ana';
+    don.l.forEach(function (x) {
+      var t = k.l.filter(function (y) { return x.p ? y.p === x.p : y.u === x.u || (x.isim && y.isim === x.isim); })[0];
+      if (!t) k.l.push(t = { id: yeniId() });
+      Object.keys(x).forEach(function (o) { t[o] = x[o]; });
+      t.acik = 1; t.son = Date.now();
+      if (don.a && x.u === don.a) k.a = String(t.id);
+    });
+    return k;
   }
   function ciz() { SK = aileDiz(SK); if (CB) CB.ciz(); kaydet(); }
   function sustur(w, kat) {                           /* arkaya geçen sekmede ses ve video durur (ayar: «Başka sekmeye geçince ses ve video») */
@@ -2709,6 +2756,9 @@
       if (KABUKTA && sessionStorage.getItem('kidefYenile')) nt = 'reload';
       sessionStorage.removeItem('kidefYenile');
       if (KABUKTA) history.replaceState(history.state, '', location.pathname + location.hash);
+      var don = JSON.parse(sessionStorage.getItem('kidefKumandaDon') || 'null');      /* kumandadan dönüldü (sistem/tahta.js › skDonus): oradaki sekmeler burada sürer */
+      sessionStorage.removeItem('kidefKumandaDon');
+      if (don && don.l) { k = donusEkle(k, don); nt = 'reload'; }
       if ((nt === 'reload' || nt === 'back_forward') && k && k.l && k.l.length) {
         ITILDI = !!(history.state && history.state.kidefSekme); ACILDI = !!k.o;      /* açılış ayarı daha işlemediyse (girişten sonra yenilenen sayfa) şimdi işler */
         geriGetir(k);
