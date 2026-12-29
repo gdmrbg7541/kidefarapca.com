@@ -1450,7 +1450,7 @@
       function acilisCiz() {
         if (!ak || acTasi()) return;
         if (SEC) { secCiz(); return; }
-        var h = acilisHtml(acVeri(), function (x, no, n) { return x.k in ACK ? ACK[x.k] : genis || n < 3 || !no; }), o = ak.contains(document.activeElement) && document.activeElement;
+        var h = acilisHtml(acVeri(), function (x) { return !!ACK[x.k]; }), o = ak.contains(document.activeElement) && document.activeElement;
         if (h === ak.__h) return;
         var iz = o && [o.closest('[data-c]'), o.closest('[data-o]'), o.getAttribute('data-km')];
         if (iz) iz = [iz[0] && iz[0].getAttribute('data-c'), iz[1] && iz[1].getAttribute('data-o'), iz[2]];
@@ -1483,7 +1483,7 @@
         if (genis) ak.querySelector('input').focus({ preventScroll: true });
       }
       function secKapat() {
-        var k = SEC.k; SEC = null; ACK[k] = true; acilisCiz();
+        var k = SEC.k; SEC = null; ACK = {}; ACK[k] = true; acilisCiz();
         var d = bulC(k); if (!d) return;
         d.scrollIntoView({ block: 'center' });
         (d.querySelector('[data-km=acsec]') || d.querySelector('summary')).focus({ preventScroll: true });
@@ -1501,7 +1501,15 @@
           if (!SEC) { acilisCiz(); return; }
           var y = ak.querySelector('input').value; ak.innerHTML = secHtml(acVeri(), SEC); secCiz(); ak.querySelector('input').value = y; secSuz();
         }, function () { });                                                      /* gelmezse kategorilerin kartları eksik kalır, gerisi çalışır */
-        ak.addEventListener('toggle', function (e) { var k = e.target.getAttribute('data-c'); if (k && e.target.isConnected) ACK[k] = e.target.open; }, true);
+        /* sınıflar kapalı gelir, biri açılınca öbürü kapanır (Geylani, 29.12.2026) */
+        ak.addEventListener('toggle', function (e) {
+          var b = e.target, k = b.getAttribute('data-c');
+          if (!k || !b.isConnected || !!ACK[k] === b.open) return;
+          if (!b.open) { delete ACK[k]; return; }
+          ACK = {}; ACK[k] = true;
+          [].forEach.call(ak.querySelectorAll('.ks-ac[open]'), function (x) { if (x !== b) x.open = false; });
+          b.scrollIntoView({ block: 'nearest' });
+        }, true);
         ak.addEventListener('input', secSuz);
         ak.addEventListener('contextmenu', function (e) { if (e.target.closest('.ks-sira')) e.preventDefault(); });
         ak.addEventListener('keydown', function (e) {
