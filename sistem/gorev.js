@@ -1882,7 +1882,7 @@
                 'style="display:inline-block; padding:9px 16px; border-radius:9px; text-decoration:none;' +
                 'font-weight:700; font-size:.85rem; color:#fff; background:linear-gradient(135deg,' +
                 (r ? '#20C997,#16A085' : '#F39C12,#D84315') + ');">' + (r ? 'Tekrar oyna' : 'Göreve başla') + '</a>';
-            return '<div style="background:#fff; border:1px solid #F3E2D3; border-radius:13px; padding:13px 15px;' +
+            return '<div data-gorev="' + esc(v._id) + '" style="background:#fff; border:1px solid #F3E2D3; border-radius:13px; padding:13px 15px;' +
                 'margin-bottom:11px; box-shadow:0 2px 7px rgba(216,67,21,.06);">' +
                 '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
                 '<span style="font-size:.98rem; color:#9C3B0C; font-weight:700;">' + esc(v.baslik || oyunAdi(v.oyun)) + '</span>' + durum + '</div>' +

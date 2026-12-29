@@ -105,7 +105,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             String haber = getIntent().getStringExtra("deneme_bildirim");      // sunucudan gelmiş gibi, 20 sn sonra
             if (haber != null) {
                 Map<String, String> v = new HashMap<>();
-                v.put("uid", "deneme"); v.put("tur", haber); v.put("baslik", "Yeni öğretmen kaydı"); v.put("metin", "Ayşe Yılmaz onayını bekliyor.");
+                v.put("uid", "deneme"); v.put("tur", haber); v.put("etiket", haber + ":deneme1"); v.put("baslik", "Yeni öğretmen kaydı"); v.put("metin", "Ayşe Yılmaz onayını bekliyor.");
                 u.ana.postDelayed(() -> Bildirim.goster(u, v), 20000);
             }
         }
@@ -313,6 +313,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
             case "dinle":
                 sayfaEkle(sayfa);
                 sayfa.postMessage(u.durum().toString());
+                if (!Bildirim.acilacak.isEmpty()) sayfa.postMessage(Bildirim.durum(u).toString());      // uygulama bildirimle açıldı
                 break;
             case "bildirim":
                 sayfaEkle(sayfa);
@@ -328,7 +329,7 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
                 break;
             case "kitabimDurdur": u.kitabim.durdur(); break;
             case "bildirimIzin": bildirimIzni(m.optBoolean("ilk")); break;
-            case "bildirimAcildi": Bildirim.acilacak = ""; break;
+            case "bildirimAcildi": Bildirim.acildi(); break;
             case "oturum": u.oturum(m.getString("uid"), m.getString("jeton")); break;
             case "cikti": u.cikti(); break;
             case "temizlendi": u.kayit.edit().remove("temizle").apply(); betikYenile(); break;
@@ -365,9 +366,20 @@ public class AnaEkran extends Activity implements Kidef.Dinleyici {
         String tur = i.getStringExtra("bildirim");
         if (tur == null) return;
         i.removeExtra("bildirim");
-        Bildirim.acilacak = tur;
+        String etiket = i.getStringExtra("etiket");
+        Bildirim.acilacak = tur; Bildirim.acilacakEtiket = etiket == null ? "" : etiket;
+        while (!pencereler.isEmpty()) pencereKapat(pencereler.peek());        // ayrı pencere ya da tam ekran video ilgili yerin üstünde kalmasın
+        tamEkranKapat();
         bildirimDegisti();
+        u.ana.removeCallbacks(anaSayfaya);
+        u.ana.postDelayed(anaSayfaya, 2500);
     }
+    /** İlgili yeri yalnız ana sayfa açabilir: kitap gibi tek başına açılmış bir sayfadaysa oraya dönülür, bildirim orada açılır. */
+    private final Runnable anaSayfaya = () -> {
+        String adres = web == null ? null : web.getUrl(), yol = adres == null ? null : Uri.parse(adres).getPath();
+        if (Bildirim.acilacak.isEmpty() || yol == null || yol.equals("/") || yol.equals("/index.html") || yol.startsWith("/__uygulama/")) return;
+        web.loadUrl(Kidef.SITE + "index.html");
+    };
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); dokunulan(i); }
     @Override public void bildirimDegisti() {
         try {

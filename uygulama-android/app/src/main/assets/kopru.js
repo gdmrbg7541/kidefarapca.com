@@ -260,7 +260,10 @@
     d.replaceChildren.apply(d, P);
   }
   function baslat() {
-    window.KidefAndroid.dinle(function (o) { if (o.t === 'durum') { son = o; cikisDenetle(o); ciz(); guncelleme(); } });
+    window.KidefAndroid.dinle(function (o) {
+      if (o.t === 'durum') { son = o; cikisDenetle(o); ciz(); guncelleme(); }
+      if (o.t === 'bildirim' && o.ac === 'indirme') { yolla({ t: 'bildirimAcildi' }); if (!pano) indirilenler(); }      /* «indiriliyor» bildirimine dokunuldu */
+    });
     var n = 0, z = setInterval(function () { ciz(); if (son) guncelleme(); if ((dug && dug.isConnected) || ++n > 60) clearInterval(z); }, 500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', baslat); else baslat();

@@ -599,7 +599,7 @@
       : (doldu ? '<span style="color:#E74C3C;font-weight:700;">süresi doldu</span>' : '<span style="color:#B34700;font-weight:700;">seni bekliyor</span>');
     var s = v.sinav || {};
     var tus = (!r && doldu) ? '' : '<a href="sinavcoz.html?gorev=' + esc(v._id) + '" target="_blank" rel="opener" style="display:inline-block;padding:9px 16px;border-radius:9px;text-decoration:none;font-weight:700;font-size:.85rem;color:#fff;background:linear-gradient(135deg,' + (r ? '#20C997,#16A085' : '#F39C12,#D84315') + ');">' + (r ? 'Sonucu gör' : 'Sınava başla') + '</a>';
-    return '<div style="background:#fff;border:1px solid #F3E2D3;border-radius:13px;padding:13px 15px;margin-bottom:11px;box-shadow:0 2px 7px rgba(216,67,21,.06);">' +
+    return '<div data-gorev="' + esc(v._id) + '" style="background:#fff;border:1px solid #F3E2D3;border-radius:13px;padding:13px 15px;margin-bottom:11px;box-shadow:0 2px 7px rgba(216,67,21,.06);">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:.98rem;color:#9C3B0C;font-weight:700;">' + esc(v.baslik || s.ad || 'Sınav') + '</span>' + durum + '</div>' +
       '<div style="font-size:.8rem;color:#A6836E;margin-bottom:10px;">Sınav · ' + ((s.sorular || []).length) + ' soru' + (s.sureDk ? ' · ' + s.sureDk + ' dakika' : '') + (v.sonTarih ? ' · son tarih: ' + trTarih(v.sonTarih) : '') + '</div>' + tus + '</div>';
   };

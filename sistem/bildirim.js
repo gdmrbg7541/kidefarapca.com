@@ -7,6 +7,10 @@
    gelsin".
      · Bildirimi Android uygulaması gösterir (ekran kapalıyken de, sesli);
        kime ve ne zaman gideceğine sunucu karar verir (functions/bildirim.js).
+     · Bildirime basınca (29.12.2026, Geylani: "bildirime basıldığında ilgili
+       yere gitsin") yalnız sayfa değil, bildirimin kendi kaydı açılır: ödev,
+       mesaj, istek, sipariş… öne getirilir ve kısa süre çerçevelenir (hedefe).
+       Kaydın kimliği etikettedir: '<tür>:<kimlik>' (functions/bildirim.js › YAZ).
      · Bu dosya: uygulamada girişli kişinin telefonunu hesabına yazar,
        çıkışta siler; profile «Bildirimler» bölümünü koyar (tür ve saat);
        bildirime dokununca ilgili sayfayı açar. Gelen ve geçmiş bildirimlerin
@@ -16,7 +20,7 @@
        ile aynıdır; biri değişirse öbürü de değişir.
      · Akıllı tahtada uygulama bildirim köprüsü vermez: öğretmenin
        bildirimi sınıfın önünde görünmez.
-   İŞLEV: window.KidefBildirim = { cikis(), ac(tür), ayarAc() }
+   İŞLEV: window.KidefBildirim = { cikis(), ac(tür, etiket), ayarAc() }
    ===================================================================== */
 (function () {
   'use strict';
@@ -85,19 +89,160 @@
   }
 
   /* ------------------------------------------------- bildirime dokunulunca */
-  function ac(tur, kalan) {
+  var SIRA = 0;                                                            /* yeni dokunuş öncekinin aramasını durdurur */
+  function kacS(x) { return String(x).replace(/["\\]/g, '\\$&'); }
+  function bul(sec) { return function () { return document.querySelector(sec); }; }
+  /* f doğru dönene dek bekler (en çok sn saniye), sonra is() */
+  function bekle(f, sn, is) {
+    var no = SIRA, son = Date.now() + sn * 1000;
+    (function bak() {
+      if (no !== SIRA) return;
+      var t = false; try { t = f(); } catch (e) { }
+      if (t || Date.now() > son) is(); else setTimeout(bak, 250);
+    })();
+  }
+  function isaretle(e) {
+    if (!document.getElementById('kbHedefStil')) {
+      var s = document.createElement('style');
+      s.id = 'kbHedefStil';
+      s.textContent = '@keyframes kbHedef{0%,100%{outline-color:transparent}15%,75%{outline-color:#F39C12}}' +
+        '.kb-hedef{outline:4px solid transparent; outline-offset:2px; border-radius:12px; animation:kbHedef 3s ease both;}' +
+        '@media (prefers-reduced-motion:reduce){.kb-hedef{animation:none; outline-color:#F39C12;}}';
+      document.head.appendChild(s);
+    }
+    for (var d = e.parentElement; d; d = d.parentElement) if (d.tagName === 'DETAILS' && !d.open) d.open = true;
+    if (e.tagName === 'DETAILS') e.open = true;
+    e.classList.add('kb-hedef');
+    e.scrollIntoView({ block: e.offsetHeight > innerHeight * 0.7 ? 'start' : 'center' });
+    setTimeout(function () { e.classList.remove('kb-hedef'); }, 3200);
+  }
+  /* Kaydı arar, öne getirir. Liste buluttan gelince yeniden çizilebilir: bulunduktan sonra 3 saniye izlenir.
+     Kişi bu arada sayfaya dokunursa bırakılır. Kayıt yoksa (silinmiş, işi bitmiş) yalnız bölümü açık kalır. */
+  function hedefe(f) {
+    var no = SIRA, son = Date.now() + 12000, once = null, bitti = false, olay = ['pointerdown', 'wheel', 'keydown'];
+    function birak() { bitti = true; olay.forEach(function (o) { document.removeEventListener(o, birak, true); }); }
+    setTimeout(function () { if (!bitti) olay.forEach(function (o) { document.addEventListener(o, birak, true); }); }, 0);
+    (function bak() {
+      if (bitti) return;
+      if (no !== SIRA || Date.now() > son) { birak(); return; }
+      var e = null; try { e = f(); } catch (x) { }
+      if (e && e !== once && e.getClientRects().length + (e.closest('details:not([open])') ? 1 : 0)) {
+        if (!once) son = Date.now() + 3000;
+        once = e; isaretle(e);
+      }
+      setTimeout(bak, 250);
+    })();
+  }
+  function kayitOku(ad, id) {
+    return Promise.race([firebase.firestore().collection(ad).doc(id).get().then(function (s) { return (s.exists && s.data()) || null; }),
+      new Promise(function (ok) { setTimeout(ok, 4000, null); })]).catch(function () { return null; });
+  }
+  function profil() { if (appState.currentView !== 'student-profile-section') changeView('student-profile-section'); }
+  function yonetici(bolum) {
+    changeView('admin-section'); renderAdminPanel();
+    var d = document.getElementById(bolum); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); }
+  }
+  /* birden çok öğretmeni olan öğrencide kaydın öğretmeni öne alınır; bağlar açılışta geç gelebilir */
+  function ogretmeniyle(ad, id, is) {
+    var no = SIRA;
+    bekle(function () { return window.OH && OH.bagliMi && OH.bagliMi(); }, 8, function () {
+      if (!id) { is(); return; }
+      kayitOku(ad, id).then(function (v) {
+        if (no !== SIRA) return;
+        if (v && v.ogretmenUid && window.OH && OH.ogretmenSec) OH.ogretmenSec(v.ogretmenUid);
+        is();
+      });
+    });
+  }
+  function kidefYazisma() {                                                /* openMyMessages öğretmende ve bağlı öğrencide sınıf mesajlarını açar */
+    var m = document.getElementById('myMsgModal'), c = document.getElementById('mymsg-mode');
+    m.style.display = 'block';
+    if (c) c.style.display = rol() === 'student' || (typeof imVar === 'function' && imVar()) ? 'flex' : 'none';
+    myMsgMod('yonetici');
+  }
+  function ogrenciYeri(uid) {
+    var b = null, L = (typeof data !== 'undefined' && data && data.levels) || {};
+    Object.keys(L).forEach(function (l) {
+      var S = L[l].classes || {};
+      Object.keys(S).forEach(function (c) { (S[c].students || []).forEach(function (o, i) { if (!b && o && o.hesapUid === uid) b = [l, c, i]; }); });
+    });
+    return b;
+  }
+  var YONETICI = {
+    kayit: function (id) { yonetici('admin-onay-details'); if (id) hedefe(bul('.aon-satir[data-aon-uid="' + kacS(id) + '"]')); },
+    destek: function (id) { if (window.KidefDestek) KidefDestek.onbellekDusur(); yonetici('admin-orders-details'); if (id) hedefe(function () { var d = document.querySelector('#admin-destek-bekleyen [data-id="' + kacS(id) + '"]'); return d && d.closest('.dst-y-sat'); }); },
+    siparis: function (id) {
+      var no = SIRA;
+      (id ? kayitOku('siparisler', id) : Promise.resolve(null)).then(function (v) {
+        if (no !== SIRA) return;
+        if (v && v.tur === 'magaza' && window.KidefMagaza) {
+          var P = KidefMagaza._durum(); P.yAlt = 'siparisler'; P.suzgec = v.durum === 'bekliyor' ? 'bekleyen' : 'hepsi';
+          KidefMagaza.ac('yonetim');
+          hedefe(bul('.mgz-sip[data-sip="' + kacS(id) + '"]'));
+        } else { yonetici('admin-orders-details'); if (id) hedefe(bul('#admin-orders-list [data-siparis="' + kacS(id) + '"]')); }
+      });
+    },
+    iletisim: function (id) {
+      var no = SIRA;
+      (id ? kayitOku('mesajlar', id) : Promise.resolve(null)).then(function (v) {
+        if (no !== SIRA) return;
+        if (v && v.tur === 'kitapHata') {
+          _kht.suz.durum = 'hepsi'; _kht.suz.kitap = ''; _kht.suz.ara = ''; _kht.zaman = 0;      /* önbellek değil, yeni kayıt da gelsin */
+          yonetici('admin-kitaphata-details');
+          hedefe(bul('.kht-kart[data-id="' + kacS(id) + '"]'));
+        } else {
+          yonetici('admin-messages-details');
+          if (v) hedefe(bul('#admin-feedback-list [data-yazan="' + kacS(v.uid || 'anon-' + id) + '"]'));
+        }
+      });
+    }
+  };
+  var OGRETMEN = {
+    istek: function (id) { OH.istekPaneliAc(); if (id) hedefe(function () { return document.getElementById('ohKart_' + id); }); },
+    ogrmesaj: function (id) {
+      openMyMessages();
+      var y = null;
+      if (id) bekle(function () { return (y = ogrenciYeri(id)); }, 10, function () { if (y) { myMsgMod('sinif'); imGit('thread', y[0], y[1], y[2]); } });
+    },
+    sonuc: function (id) {
+      var varMi = function () { return GV.gorevlerim.some(function (g) { return g._id === id; }); };
+      if (id) GV._seciliGorev = id;
+      GV.panelAc(); GV.sekme('sonuc');
+      if (id) bekle(function () { return GV.gorevlerim.length; }, 10, function () { if (GV.gorevlerim.length) { if (!varMi()) GV._seciliGorev = null; GV.sekme('sonuc'); } });      /* ödev silinmişse en yenisi */
+    }
+  };
+  function odev(id) { ogretmeniyle('gorevler', id, function () { GV.ogrPanelAc(); if (id) hedefe(bul('#gvOgrGovde [data-gorev="' + kacS(id) + '"]')); }); }
+  var OGRENCI = {
+    gorev: odev, songun: odev,
+    not: function (id) { odev(id.replace(/_[^_]*$/, '')); },               /* sinavNot kimliği: <ödev>_<öğrenci> */
+    sinifduyuru: function () { ogretmeniyle('', '', function () { if (OH.bagliMi()) ogrMesajAc(); else profil(); }); },
+    onay: function () { bekle(function () { return OH.bagliMi(); }, 8, function () { OH.ogretmenPaneliAc(); }); },
+    meydan: function (id) {
+      ogretmeniyle('meydan', id, function () { profil(); if (window.KidefMeydan) KidefMeydan.yukle(true); hedefe(function () { return (id && document.querySelector('[data-meydan="' + kacS(id) + '"]')) || document.getElementById('prfMeydan'); }); });
+    }
+  };
+  var HERKES = {
+    toplu: function () { KidefMerkez.ac(); },
+    yanit: kidefYazisma,
+    duyuru: function (imza) {
+      changeView('home-hub-section');
+      if (window.KidefDuyuru) KidefDuyuru.git(imza);
+      setTimeout(function () { hedefe(bul('#guncellemeler .gd-kayit')); }, 350);
+    },
+    canli: function () { }, deneme: function () { }                        /* canlı dersin kartı kendisi çıkar; denemenin bakılacak yeri yok */
+  };
+  function ac(tur, etiket, kalan) {
+    if (!tur || tur === 'indirme') return;                                 /* indirme bildirimi uygulamanın kendi penceresini açar (kopru.js) */
     var u = kisi(), hazir = false;
     try { hazir = !!u && appState.currentUser !== 'Misafir Öğrenci' && !document.querySelector('#acilis:not([hidden])'); } catch (e) { }
-    if (!hazir) { if (kalan > 0) setTimeout(function () { ac(tur, kalan - 1); }, 500); return; }
-    var r = rol();
+    if (!hazir) { if (kalan > 0) setTimeout(function () { ac(tur, etiket, kalan - 1); }, 500); return; }
+    SIRA++;
+    etiket = String(etiket || '');
+    var r = rol(), id = etiket.indexOf(':') > 0 ? etiket.slice(etiket.indexOf(':') + 1) : '';
+    var is = HERKES[tur] || (r === 'admin' && YONETICI[tur]) || (r !== 'student' ? OGRETMEN[tur] : OGRENCI[tur]) || profil;
     try {
-      if (r === 'admin' && /^(kayit|destek|siparis|iletisim)$/.test(tur)) { changeView('admin-section'); renderAdminPanel(); }
-      else if (r !== 'student' && tur === 'istek' && window.OH && OH.istekPaneliAc) OH.istekPaneliAc();
-      else if (r !== 'student' && tur === 'sonuc' && window.GV && GV.panelAc) { GV.panelAc(); GV.sekme('sonuc'); }
-      else if (tur === 'toplu' && window.KidefMerkez) KidefMerkez.ac();
-      else if (tur === 'yanit' && typeof openMyMessages === 'function') openMyMessages();
-      else if (tur === 'duyuru') { changeView('home-hub-section'); setTimeout(function () { var g = document.getElementById('guncellemeler'); if (g) g.scrollIntoView({ block: 'start' }); }, 350); }
-      else if (tur !== 'canli' && appState.currentView !== 'student-profile-section') changeView('student-profile-section');      /* canlı dersin kartı kendisi çıkar */
+      if (window.KidefSekme && KidefSekme.etkin() !== 'ana') KidefSekme.sec('ana');      /* önde kitap ya da oyun sekmesi varsa altında kalmasın */
+      is(id);
     } catch (e) { console.warn('bildirim açılamadı:', e); }
   }
 
@@ -207,7 +352,7 @@
     bolum.insertBefore(k, yer);
   }
 
-  window.KidefBildirim = { cikis: cikis, ac: function (tur) { ac(tur, 0); }, ayarAc: ayarAc };
+  window.KidefBildirim = { cikis: cikis, ac: function (tur, etiket) { ac(tur, etiket, 0); }, ayarAc: ayarAc };
   function basla() {
     var b = document.getElementById('student-profile-section');
     if (b) { kart(b); new MutationObserver(function () { kart(b); }).observe(b, { childList: true }); }
@@ -220,7 +365,7 @@
         SON = d;
         if (ilk && !d.izin && kisi()) K.izin(true);
         telefonYaz();
-        if (d.ac) { K.acildi(); ac(d.ac, 60); }
+        if (d.ac && d.ac !== 'indirme') { K.acildi(); ac(d.ac, d.etiket, 60); }
         if (!ilk) ciz();
       });
     });

@@ -22,11 +22,13 @@ function sonuc(ad, tamam, ek = '') { if (!tamam) hata++; ozet.push(`${tamam ? '+
 let soket = null, no = 0;
 const cevaplar = new Map();
 async function baglan(uygun = (u) => u.includes('kidefarapca.com')) {
+  let acik = '';
   for (let i = 0; i < 60; i++) {
     try {
       const pid = kabuk(`pidof ${PAKET}`).trim();
       adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
       const L = await (await fetch('http://127.0.0.1:9222/json')).json(), h = L.find((x) => x.type === 'page' && uygun(x.url));
+      acik = L.map((x) => x.type + ' ' + x.url).join(', ');
       if (h) {
         if (soket) soket.close();
         soket = new WebSocket(h.webSocketDebuggerUrl.replace(/ws:\/\/[^/]*/, 'ws://127.0.0.1:9222'));
@@ -37,7 +39,7 @@ async function baglan(uygun = (u) => u.includes('kidefarapca.com')) {
     } catch (e) { /* uygulama açılıyor */ }
     await bekle(1000);
   }
-  throw new Error('Sayfaya bağlanılamadı');
+  throw new Error('Sayfaya bağlanılamadı, açık olan: ' + acik);
 }
 async function js(kod, sure = 60000) {
   const id = ++no;
@@ -173,9 +175,21 @@ await adim('Bildirim ekran kapalıyken sesli gelir, dokununca uygulama açılır
   for (let i = 0; i < 8 && !m; i++) { if (i) { kabuk('cmd statusbar expand-notifications'); await bekle(2000); } try { m = /text="Yeni öğretmen kaydı"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(kabuk('rm -f /sdcard/e.xml; uiautomator dump /sdcard/e.xml >/dev/null; cat /sdcard/e.xml')); } catch (e) { /* ekran değişiyor */ } }
   if (m) kabuk(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
   await bekle(4000); await baglan(); await olana(`!!(window.KIDEF_UYGULAMA && KIDEF_UYGULAMA.bildirim)`, 60);
-  const d = await js(`new Promise((r) => KIDEF_UYGULAMA.bildirim.dinle((o) => r(JSON.stringify({ ac: o.ac, izin: o.izin, no: !!o.no }))))`);
+  const d = await js(`new Promise((r) => KIDEF_UYGULAMA.bildirim.dinle((o) => r(JSON.stringify({ ac: o.ac, etiket: o.etiket, izin: o.izin, no: !!o.no }))))`);
   const on = kabuk('dumpsys activity activities | grep -i "ResumedActivity"');
-  return [uyku !== 'Awake' && onem === '4' && !!ses && ses !== 'null' && !!m && on.includes(PAKET) && d === '{"ac":"kayit","izin":true,"no":true}', `${uyku} | önem ${onem} | ses ${ses} | ${m ? 'dokunuldu' : 'bildirim ekranda yok'} | ${d} | ${on}`];
+  return [uyku !== 'Awake' && onem === '4' && !!ses && ses !== 'null' && !!m && on.includes(PAKET) && d === '{"ac":"kayit","etiket":"kayit:deneme1","izin":true,"no":true}', `${uyku} | önem ${onem} | ses ${ses} | ${m ? 'dokunuldu' : 'bildirim ekranda yok'} | ${d} | ${on}`];
+});
+const bildirimle = (tur, etiket) => kabuk(`am start -W -n ${ETKINLIK} --es bildirim ${tur} --es etiket ${etiket}`);
+/* Sayfa içinden location.href verilirse site sayfayı kendi sekmesinde açar (sistem/sekme.js), adres değişmez; burada pencerenin kendisi gezdirilir.
+   hesapsil.html girişsiz de açılır; kitabı site ana sayfaya çevirirdi (sistem/kapi.js). */
+await adim('Başka sayfa açıkken bildirime dokununca ana sayfaya dönülür, kaydın kimliği korunur', async () => {
+  await js(`KIDEF_UYGULAMA.bildirim.acildi()`); soket.send(JSON.stringify({ id: ++no, method: 'Page.navigate', params: { url: 'https://kidefarapca.com/hesapsil.html' } })); await bekle(4000); await baglan((u) => u.includes('/hesapsil'));
+  bildirimle('gorev', 'gorev:deneme2'); await baglan((u) => /kidefarapca\.com\/(index\.html)?([?#]|$)/.test(u)); await olana(`!!(window.KIDEF_UYGULAMA && KIDEF_UYGULAMA.bildirim)`, 60);
+  const d = await js(`new Promise((r) => KIDEF_UYGULAMA.bildirim.dinle((o) => r(o.ac + ' ' + o.etiket)))`); return [d === 'gorev gorev:deneme2', d];
+});
+await adim('İndirme bildirimine dokununca indirmeler açılır', async () => {
+  await olana(`document.getElementById('kidef-indirme')`, 60); await js(`KIDEF_UYGULAMA.bildirim.acildi()`); bildirimle('indirme', '-');
+  const v = await olana(`!!document.getElementById('kidef-indirme-pano')`, 15); if (v) await js(`document.getElementById('kidef-indirme').click()`); return [!!v];
 });
 await adim('Geri tuşu uygulamayı kapatmaz', async () => { kabuk('input keyevent 4; input keyevent 4; input keyevent 4'); await bekle(1500); return [!!kabuk(`pidof ${PAKET}`).trim()]; });
 await adim('Uygulama donmadı', async () => { const v = adb('logcat', '-d', '-b', 'events', '-s', 'am_anr'), donuk = v.includes(PAKET);

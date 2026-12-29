@@ -276,7 +276,7 @@ function loadAdminFeedback() {
             order.reverse().forEach(function(k){
                 var g = groups[k];
                 var canReply = !!g.email;
-                html += '<div style="border:1px solid #E9EEF5; border-radius:10px; padding:10px; margin-bottom:12px; background:#fff;">';
+                html += '<div data-yazan="' + _fbEsc(k) + '" style="border:1px solid #E9EEF5; border-radius:10px; padding:10px; margin-bottom:12px; background:#fff;">';
                 html += '<div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:#16A085;">' + _fbEsc(g.ad) + '</strong>' + (g.unread ? '<span style="background:#EF5350; color:#fff; border-radius:10px; padding:1px 8px; font-size:11px;">' + g.unread + ' yeni</span>' : '') + '</div>';
                 html += '<div style="font-size:12px; color:#888; margin-bottom:6px;">' + (g.email ? _fbEsc(g.email) : 'Anonim ziyaretçi (cevaplanamaz)') + '</div>';
                 html += '<div style="max-height:200px; overflow-y:auto; background:#f7f9fc; border-radius:8px; padding:6px;">';
@@ -570,7 +570,7 @@ function loadPaymentOrders() {
                 if (o.type === 'online' && o.slots && o.slots.length) {
                     slotsHtml = '<div style="font-size:0.82rem; color:#555; margin-top:6px;">' + _aik('takvim') + o.slots.length + ' ders saati: ' + o.slots.map(function (s) { return _fbEsc(s); }).join(' &nbsp;•&nbsp; ') + '</div>';
                 }
-                html += '<div style="border:1px solid #E9EEF5; border-radius:10px; padding:12px; margin-bottom:12px; background:#fff;">' +
+                html += '<div data-siparis="' + _fbEsc(x.id) + '" style="border:1px solid #E9EEF5; border-radius:10px; padding:12px; margin-bottom:12px; background:#fff;">' +
                     '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
                         '<strong style="color:#16A085;">' + _fbEsc(o.name || 'Öğrenci') + '</strong>' +
                         '<span style="background:' + (o.type === 'online' ? '#4facfe' : '#20C997') + '; color:#fff; padding:2px 10px; border-radius:12px; font-size:0.72rem;">' + (o.type === 'online' ? 'Canlı Ders' : 'Çevrimdışı Paket') + '</span>' +

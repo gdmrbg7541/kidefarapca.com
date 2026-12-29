@@ -1337,7 +1337,7 @@ function llGovdeyeAl(id) {
             window._llTasiyiciBekci = setInterval(function () {
                 var s = document.getElementById('listelerim-section');
                 if (!s || !s.classList.contains('ll-modal-tasiyici')) return;
-                var acikVar = ['lvlModal', 'tatilModal', 'behModal', 'skillModal', 'noteModal', 'defterModal'].some(function (mid) {
+                var acikVar = ['lvlModal', 'tatilModal', 'behModal', 'skillModal', 'noteModal', 'defterModal', 'ogrMesajModal'].some(function (mid) {
                     var m = document.getElementById(mid);
                     return m && m.style.display && m.style.display !== 'none';
                 });
@@ -7929,6 +7929,7 @@ function ogrMesajAc() {
     const k = ogrMesajKatman();
     ogrMesajCiz();
     k.style.display = 'flex';
+    llGovdeyeAl('ogrMesajModal');      /* profilden, ana sayfadan ya da bildirimden açılınca da görünsün (29.12.2026) */
     // Açılınca hepsi okundu sayılır
     ogrenciMesajlari().forEach(m => ogrenciMesajOkundu(m.id));
     const r = document.getElementById('ogrMesajRozet');

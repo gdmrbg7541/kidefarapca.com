@@ -126,7 +126,7 @@
       else if (!S.a) sag = '<a class="my-btn" href="' + esc(m.oyun) + '?meydan=' + encodeURIComponent(m._id) + '" target="_blank" rel="opener">' + IK.oyna + 'Oyna</a>' + (S.b ? '<small style="color:#8E7A99"> rakibin oynadı</small>' : '');
       else sag = '<span class="puan">%' + S.a.y + '</span> <small style="color:#8E7A99">rakibin bekleniyor</small>';
     }
-    return '<div class="my-m' + cls + '"><span class="vs">' + ust + '</span>' + sag + '</div>';
+    return '<div class="my-m' + cls + '" data-meydan="' + esc(m._id) + '"><span class="vs">' + ust + '</span>' + sag + '</div>';
   }
   MY.ogrHtml = function (akordiyon) {
     var u = oturum(), b = bag(); if (!u || !b || typeof akordiyon !== 'function' || ogretmenMi()) return '';

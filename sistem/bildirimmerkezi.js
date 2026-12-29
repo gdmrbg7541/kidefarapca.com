@@ -4,7 +4,7 @@
    27.12.2026 — Geylani: "Bildirimler ve geçmiş bildirimlerin açıldığı
    bi yer yok tam olarak sanki, tüm bildirimler için bi şey yapalım".
      · Başlıktaki zil (#tab-istekler) burayı açar: yeni ve geçmiş bütün
-       bildirimler tek listede; dokununca ilgili sayfa açılır. Eskiden zil
+       bildirimler tek listede; dokununca bildirimin kendi kaydı açılır (sistem/bildirim.js). Eskiden zil
        yalnız öğrenci isteklerini açıyordu; o panel listenin üstünde durur.
      · Kayıtları sunucu tutar (functions/bildirim.js › bildirimGecmisi).
        Telefona bildirim almayan da burada görür. Site duyuruları sunucuda
@@ -60,7 +60,7 @@
   function siteDuyurulari() {
     if (rol() === 'student') return [];                                    /* duyurular öğretmenlere yazılır */
     return (window.KIDEF_SINIFTA_YENI || []).filter(function (x) { return x && x.t && x.b; })
-      .map(function (x) { return { u: 'duyuru', b: x.b, m: x.m || '', t: Date.parse(x.t + 'T09:00:00+03:00'), i: x.t + '|' + x.b, gunluk: true }; });
+      .map(function (x) { return { u: 'duyuru', b: x.b, m: x.m || '', t: Date.parse(x.t + 'T09:00:00+03:00'), i: x.t + '|' + x.b, e: 'duyuru:' + x.t + '|' + x.b, gunluk: true }; });
   }
   function ustDuyuru() { var L = siteDuyurulari(); return L.length ? L[0].i : ''; }
   /* en son görülen duyurunun üstündekiler yeni; o kayıt listeden silindiyse tarihi daha yeni olanlar */
@@ -152,7 +152,7 @@
       kapat();
       if (is === 'istek') { if (window.OH && OH.istekPaneliAc) OH.istekPaneliAc(); }
       else if (is === 'ayar') { if (window.KidefBildirim) KidefBildirim.ayarAc(); }
-      else if (is === 'tur' && window.KidefBildirim) KidefBildirim.ac(d.getAttribute('data-tur'));
+      else if (is === 'tur' && window.KidefBildirim) KidefBildirim.ac(d.getAttribute('data-tur'), d.getAttribute('data-etiket'));
     });
     kok.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.stopPropagation(); kapat(); return; }
@@ -173,7 +173,7 @@
   }
   function satir(x, yeni, simdi) {
     var s = SIMGE[x.u] || ['#4A5B67', 'zil'];
-    return '<button type="button" class="km-s' + (yeni ? ' yeni' : '') + '" data-km="tur" data-tur="' + esc(x.u) + '"><span class="km-i" style="background:' + s[0] + '">' + ciz(s[1], 22) + '</span>' +
+    return '<button type="button" class="km-s' + (yeni ? ' yeni' : '') + '" data-km="tur" data-tur="' + esc(x.u) + '" data-etiket="' + esc(x.e) + '"><span class="km-i" style="background:' + s[0] + '">' + ciz(s[1], 22) + '</span>' +
       '<span class="km-y"><b>' + esc(x.b) + '</b>' + (x.m ? '<span>' + esc(x.m) + '</span>' : '') + '<small>' + esc(zaman(x, simdi)) + '</small></span></button>';
   }
   function govde() {

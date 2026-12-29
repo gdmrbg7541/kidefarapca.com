@@ -55,7 +55,7 @@ public class IndirmeServisi extends Service implements Kidef.Dinleyici {
         return b.setSmallIcon(R.drawable.bildirim).setColor(0xFF16707A).setOngoing(true).setOnlyAlertOnce(true)
             .setContentTitle(p == null ? "Güncelleniyor" : p.tamAd() + " indiriliyor").setContentText(u.toplam > 0 ? "%" + yuzde : "Hazırlanıyor")
             .setProgress(100, yuzde, u.toplam == 0)
-            .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, AnaEkran.class), PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, AnaEkran.class).putExtra("bildirim", "indirme"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
             .build();
     }
 }
