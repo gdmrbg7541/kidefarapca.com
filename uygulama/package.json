@@ -63,13 +63,19 @@
       "artifactName": "kidef-arapca-mac-${arch}.${ext}",
       "icon": "derleme/icon.png",
       "category": "public.app-category.education",
+      "extraResources": [
+        {
+          "from": "derleme/tr.lproj",
+          "to": "tr.lproj"
+        }
+      ],
       "identity": "-",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "minimumSystemVersion": "13.0",
       "extendInfo": {
-        "CFBundleName": "Kidef Arapça",
-        "CFBundleDisplayName": "Kidef Arapça",
+        "CFBundleDisplayName": "Kidef Arapca",
+        "LSHasLocalizedDisplayName": true,
         "CFBundleDevelopmentRegion": "tr",
         "NSCameraUsageDescription": "Karekod okutmak ve canlı derste görüntünü göstermek için.",
         "NSMicrophoneUsageDescription": "Canlı derste ve ses kaydederken sesini almak için.",

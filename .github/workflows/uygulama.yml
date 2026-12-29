@@ -101,7 +101,7 @@ jobs:
           lipo -archs "$A/Contents/MacOS/Kidef Arapca"
           spctl -a -vv "$A" 2>&1 | head -3 || true
           open "$A"; sleep 20
-          P=$(pgrep -f "$A/Contents/MacOS/Kidef Arapca" | head -1); [ -n "$P" ] || hata 'Uygulama kapandı'
+          P=$(pgrep -f "$A/Contents/MacOS/Kidef Arapca" | head -1); [ -n "$P" ] || { ("$A/Contents/MacOS/Kidef Arapca" 2>&1 & sleep 10; kill %1) | tail -20; hata 'Uygulama kapandı'; }
           V="$HOME/Library/Application Support/kidef-arapca"
           [ -f "$V/kayit.bin" ] || hata 'Uygulama açılmadı (kayıt yok)'
           security dump-keychain | grep -i 'safe storage' && hata 'Anahtar zinciri kullanıldı'
