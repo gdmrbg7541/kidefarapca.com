@@ -36,6 +36,33 @@
    (öğretmen profilindeki "yenilik" şeridi).
    =========================================================================== */
 window.KIDEF_SINIFTA_YENI = [
+  /* DUYURU 29.12.2026 — Geylani: "duyurulara mac ve iphone ipad için gerekli açıklamalar ekle". Görselleri dosyanın sonunda:
+     g 'iosekle', 'mackur'. Adımlar uygulama.html'deki #ios ve #mac ile aynı kalsın. Liste en fazla 20 kayıt tutar: en eski
+     iki kayıt (02.11.2026 «Dijital kitap») silindi. */
+  { t: '2026-12-29', e: 'iPhone ve iPad', g: 'iosekle',
+    a: { h: 'uygulama.html#ios', y: 'iPhone ve iPad anlatımını aç' },
+    b: 'iPhone\'unda ve iPad\'inde Kidef bir uygulama gibi açılsın',
+    m: 'Mağazaya girmene, dosya indirmene gerek yok. Siteyi bir kez ana ekranına eklersin; sonra öbür uygulamaların gibi simgesine dokunup açarsın.',
+    L: [
+      'iPhone ya da iPad\'inde Safari\'yi aç, adres yerine kidefarapca.com yaz.',
+      'Paylaş düğmesine dokun: içinden yukarı ok çıkan kare. Göremezsen önce adres çubuğundaki üç noktaya dokun.',
+      'Açılan listeyi aşağı kaydır, «Ana Ekrana Ekle»ye, sonra «Ekle»ye dokun.',
+      'Ana ekranına gelen Kidef Arapça simgesine dokun ve bir kez giriş yap.',
+      'Bu dönem destek veren öğretmensen kitaplarını indir; internet yokken de açılır. İndirme bitene kadar uygulamadan çıkma.'
+    ] },
+
+  { t: '2026-12-29', e: 'Mac', g: 'mackur',
+    a: { h: 'uygulama.html#mac', y: 'Uygulamalar sayfasını aç' },
+    b: 'Kidef Arapça artık Mac bilgisayarında da var',
+    m: 'Uygulamayı bir kez kurarsın; indirdiğin kitaplar internet yokken de açılır. Yeni sürümler sonra kendiliğinden gelir. Bu dönem Kidef\'e destek veren öğretmenlere açık.',
+    L: [
+      'Üst menüdeki «Uygulamalar»a tıkla, Mac satırındaki «İndir»e bas.',
+      'İnen dosyayı aç, Kidef Arapça simgesini yanındaki Uygulamalar klasörüne sürükle.',
+      'Uygulamayı aç. Mac ilk seferde bir uyarı gösterir; «Bitti»ye bas. «Çöp Sepetine Taşı»ya basma, uygulama silinir.',
+      'Sistem Ayarları\'nda «Gizlilik ve Güvenlik»i aç, aşağı in, «Yine de Aç»a bas ve Mac şifreni yaz.',
+      'Bu izin yalnız ilk açılışta istenir. Site hesabınla giriş yap, kitaplarını indir.'
+    ] },
+
   /* DUYURU 26.12.2026 — öğretmen: "uygulamaları indirme seçeneğini ekleyelim siteye … Duyurular kısmına da ekleyelim". Görseli
      dosyanın sonunda: g 'uygulama'. Liste en fazla 20 kayıt tutar: en eski kayıt (02.11.2026 «Alfabe») silindi. */
   { t: '2026-12-26', e: 'Uygulama', g: 'uygulama',
@@ -255,26 +282,6 @@ window.KIDEF_SINIFTA_YENI = [
       'Kartta «Reddet»e basarsan ya da bir dakika beklersen bağlanılmaz.',
       'Tahtayı önceden işaretlemen gerekmez; onaydan sonra iki cihaz hemen bağlanır.',
       'Cihaz görünmüyorsa siteyi orada aynı hesapla aç, listeye düşer.'
-    ] },
-
-  { t: '2026-11-02', e: 'Dijital kitap', b: 'Cevabı kitabın üstünde işaretle, eşleştirmeyi okla göster',
-    L: [
-      'Kalem şeridinde yeni «Cevapla» grubu: ✓ doğru, ✗ yanlış işareti.',
-      'Daireyi sürükleyerek şıkkın boyunda çizersin.',
-      'Rakam aracı her dokunuşta bir artar (١, ٢, ٣…).',
-      'Eşleştirmede oku parmağınla çiz; ucunda ok belirir.',
-      'Yazı aracıyla cevabı yaz; Arapça sağdan sola oturur, yüzen klavye de var.',
-      'İşaretler sayfada kalır, tahtaya yansır; silgi bir işareti bütün siler.'
-    ] },
-
-  { t: '2026-11-02', e: 'Dijital kitap', b: 'Konuya tek dokunuşla git, sesi istediğin yerden dinlet',
-    L: [
-      'MEB kitaplarında da İçindekiler\'deki başlığa dokun, o sayfa açılır.',
-      'Dokunulabilen başlıklar sayfa açılınca bir kez parlar.',
-      'Soldaki İçindekiler panelinde ünitelerin altında konular da var.',
-      'Panelde açık sayfanın konusu işaretli.',
-      'Ses ya da video açınca altta kalın bir ilerleme çubuğu çıkar.',
-      'Çubukta bir yere dokun: ses oradan çalar, cümleyi yeniden dinletirsin.'
     ] }
 ];
 /* NOT (15.11.2026): g 'tahta' kaydı listeden silindi ama aşağıdaki «tahta» görsel bloğu SİLİNMEMELİ — öteki
@@ -2050,3 +2057,64 @@ window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
     '</div></div>';
 })();
 /* <<< uygulama-gorsel <<< */
+
+/* >>> apple-gorsel (29.12.2026) >>> */
+/* g: 'iosekle' — Paylaş'a, sonra «Ana Ekrana Ekle»ye dokunulur, simge ana ekrana gelir. g: 'mackur' — simge klasöre sürüklenir,
+   ilk açılışta «Yine de Aç»a basılır. İkisi de 9 sn döngü. */
+(function () {
+  var G = window.KIDEF_SINIFTA_YENI_GORSEL = window.KIDEF_SINIFTA_YENI_GORSEL || {};
+  var D = ' dur="9s" repeatCount="indefinite"/>';
+  var AN = function (ad, v, z) { return '<animate attributeName="' + ad + '" values="' + v + '" keyTimes="' + z + '"' + D; };
+  var GOR = function (v, z, ic) { return '<g opacity="' + v.split(';')[0] + '">' + AN('opacity', v, z) + ic + '</g>'; };
+  var CIP = function (ic, yazi) { return '<span class="ty-cip"><svg viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg>' + yazi + '</span>'; };
+  var YAZI = function (x, y, b, renk, yer, t) { return '<text x="' + x + '" y="' + y + '" font-family="system-ui,sans-serif" font-size="' + b + '" font-weight="700" fill="' + renk + '" text-anchor="' + yer + '">' + t + '</text>'; };
+  /* uygulamanın simgesi yerine sade kitap */
+  var SIMGE = '<rect x="-20" y="-20" width="40" height="40" rx="10" fill="#0E7C66"/><path d="M0-8c-4-3-9-3-13-2v16c4-1 9-1 13 2c4-3 9-3 13-2v-16c-4-1-9-1-13 2zM0-8v16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>';
+  var PAYLAS = '<path d="M0 3V-10M-4.500-5.500 0-10l4.500 4.500M-4-2H-8V11H8V-2H4" fill="none" stroke="#1E88E5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  /* dokunma halkası */
+  var DOKUN = function (x, y, z) { return '<circle cx="' + x + '" cy="' + y + '" r="6" fill="none" stroke="#F5A623" stroke-width="4" opacity="0">' + AN('opacity', '0;0;1;0;0', z) + AN('r', '6;6;10;24;24', z) + '</circle>'; };
+  var ZEMIN = '<rect width="480" height="214" rx="16" fill="#EFF8F5"/><path d="M0 190H480V198a16 16 0 0 1-16 16H16a16 16 0 0 1-16-16Z" fill="#D6ECE5"/>';
+  var kareler = '';
+  [[207, 50], [240, 50], [273, 50], [207, 83], [240, 83]].forEach(function (k, i) { kareler += '<rect x="' + (k[0] - 12) + '" y="' + (k[1] - 12) + '" width="24" height="24" rx="6" fill="' + ['#F8C471', '#85C1E9', '#F1948A', '#BB8FCE', '#82E0AA'][i] + '"/>'; });
+  G.iosekle = '<div class="ty-kutu gy-kutu"><svg class="ty-svg" viewBox="0 0 480 214" role="img" aria-label="Paylaş düğmesine, sonra Ana Ekrana Ekle\'ye dokunuluyor; Kidef Arapça simgesi ana ekrana geliyor">' + ZEMIN +
+    '<g transform="translate(42 0)"><rect x="180" y="12" width="120" height="192" rx="18" fill="#2B3A4A"/><rect x="187" y="22" width="106" height="172" rx="10" fill="#fff"/>' +
+    /* 1: site ve Paylaş */
+    GOR('1;1;0;0;1', '0;.56;.6;.97;1', '<rect x="197" y="34" width="86" height="12" rx="6" fill="#0E7C66"/><rect x="197" y="54" width="86" height="40" rx="6" fill="#D6ECE5"/><rect x="197" y="102" width="60" height="7" rx="3.500" fill="#CFD8DC"/><rect x="197" y="115" width="76" height="7" rx="3.500" fill="#CFD8DC"/><path d="M187 164H293V184a10 10 0 0 1-10 10H197a10 10 0 0 1-10-10Z" fill="#F1F4F6"/><g transform="translate(240 179)">' + PAYLAS + '</g>') +
+    DOKUN(240, 178, '0;.1;.13;.2;1') +
+    /* 2: liste */
+    GOR('0;0;1;1;0;0', '0;.2;.24;.56;.6;1', '<path d="M187 104a10 10 0 0 1 10-10H283a10 10 0 0 1 10 10V184a10 10 0 0 1-10 10H197a10 10 0 0 1-10-10Z" fill="#E8EDF0"/><rect x="193" y="104" width="94" height="20" rx="6" fill="#fff"/><rect x="200" y="111" width="50" height="6" rx="3" fill="#CFD8DC"/><rect x="193" y="130" width="94" height="28" rx="6" fill="#fff" stroke="#0E7C66" stroke-width="2"/>' + YAZI(240, 148.500, 12, '#0E5C4C', 'middle', 'Ana Ekrana Ekle') + '<rect x="193" y="164" width="94" height="20" rx="6" fill="#fff"/><rect x="200" y="171" width="62" height="6" rx="3" fill="#CFD8DC"/>') +
+    DOKUN(240, 144, '0;.38;.41;.5;1') +
+    /* 3: ana ekran */
+    GOR('0;0;1;1;0', '0;.57;.61;.97;1', '<rect x="187" y="22" width="106" height="172" rx="10" fill="#DCEBFA"/>' + kareler + '<g transform="translate(240 134)">' + SIMGE + '</g>' + YAZI(240, 171, 14, '#2B3A4A', 'middle', 'Kidef Arapça')) +
+    DOKUN(240, 134, '0;.74;.77;.86;1') + '</g>' +
+    /* yandaki adımlar */
+    GOR('1;1;.25;.25;1', '0;.2;.24;.97;1', '<circle cx="32" cy="60" r="13" fill="#0E7C66"/>' + YAZI(32, 65, 14, '#fff', 'middle', '1') + YAZI(52, 66, 19, '#0E5C4C', 'start', 'Paylaş')) +
+    GOR('.25;.25;1;1;.25;.25', '0;.2;.24;.56;.6;1', '<circle cx="32" cy="106" r="13" fill="#0E7C66"/>' + YAZI(32, 111, 14, '#fff', 'middle', '2') + YAZI(52, 112, 19, '#0E5C4C', 'start', 'Ana Ekrana Ekle')) +
+    GOR('.25;.25;1;1;.25', '0;.57;.61;.97;1', '<circle cx="32" cy="152" r="13" fill="#0E7C66"/>' + YAZI(32, 157, 14, '#fff', 'middle', '3') + YAZI(52, 158, 19, '#0E5C4C', 'start', 'Simgesinden aç')) +
+    /* iPad */
+    '<g transform="translate(22 0)"><rect x="334" y="58" width="112" height="136" rx="12" fill="#2B3A4A"/><rect x="342" y="67" width="96" height="118" rx="5" fill="#DCEBFA"/>' +
+    GOR('.15;.15;1;1;.15', '0;.57;.61;.97;1', '<g transform="translate(390 120)">' + SIMGE + '</g>') + '</g>' +
+    '</svg><div class="ty-cipler gy-cipler">' +
+    CIP('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 'iPhone ve iPad') +
+    CIP('<path d="M5 12.500l4.500 4.500L19 7.500"/>', 'Mağaza gerekmez') +
+    CIP('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', 'Destek verenler kitap indirir') +
+    '</div></div>';
+  G.mackur = '<div class="ty-kutu gy-kutu"><svg class="ty-svg" viewBox="0 0 480 214" role="img" aria-label="Kidef Arapça simgesi Uygulamalar klasörüne sürükleniyor; ilk açılışta Yine de Aç düğmesine basılıyor">' + ZEMIN +
+    '<rect x="86" y="14" width="308" height="168" rx="12" fill="#2B3A4A"/><rect x="95" y="23" width="290" height="150" rx="5" fill="#DCEBFA"/><path d="M58 184H422l-12 14H70z" fill="#8395A7"/>' +
+    /* 1: klasöre sürükle */
+    GOR('1;1;0;0;1', '0;.42;.46;.97;1', '<rect x="122" y="40" width="236" height="116" rx="9" fill="#fff"/><path d="M122 58V49a9 9 0 0 1 9-9H349a9 9 0 0 1 9 9v9z" fill="#E8EDF0"/><circle cx="134" cy="49" r="3.500" fill="#F1948A"/><circle cx="145" cy="49" r="3.500" fill="#F8C471"/><circle cx="156" cy="49" r="3.500" fill="#82E0AA"/>' +
+      '<path d="M213 96h44M247 88l10 8-10 8" fill="none" stroke="#B0BEC5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M280 78a5 5 0 0 1 5-5h13l6 6h23a5 5 0 0 1 5 5v28a5 5 0 0 1-5 5H285a5 5 0 0 1-5-5z" fill="#5BB5E8"/>' + YAZI(306, 142, 15, '#2B3A4A', 'middle', 'Uygulamalar') + YAZI(172, 142, 15, '#2B3A4A', 'middle', 'Kidef Arapça') +
+      '<g><animateTransform attributeName="transform" type="translate" values="172 96;172 96;306 98;306 98;172 96" keyTimes="0;.1;.3;.97;1" calcMode="spline" keySplines="0 0 1 1;.4 0 .3 1;0 0 1 1;0 0 1 1"' + D + SIMGE + '</g>') +
+    /* 2: Yine de Aç */
+    GOR('0;0;1;1;0;0', '0;.43;.47;.72;.76;1', '<rect x="122" y="40" width="236" height="116" rx="9" fill="#fff"/>' + YAZI(240, 65, 17, '#2B3A4A', 'middle', 'Gizlilik ve Güvenlik') + '<rect x="138" y="78" width="204" height="60" rx="7" fill="#F1F4F6"/><g transform="translate(166 108) scale(.8)">' + SIMGE + '</g><rect x="232" y="94" width="98" height="28" rx="7" fill="#1E88E5"/>' + YAZI(281, 113.500, 16, '#fff', 'middle', 'Yine de Aç')) +
+    DOKUN(281, 108, '0;.58;.61;.7;1') +
+    /* 3: açıldı */
+    GOR('0;0;1;1;0', '0;.73;.77;.97;1', '<rect x="106" y="32" width="268" height="132" rx="9" fill="#fff"/><path d="M106 52V41a9 9 0 0 1 9-9H365a9 9 0 0 1 9 9V52z" fill="#0E7C66"/>' + YAZI(240, 47, 14, '#fff', 'middle', 'Kidef Arapça') + '<rect x="122" y="66" width="66" height="82" rx="6" fill="#D6ECE5"/><rect x="207" y="66" width="66" height="82" rx="6" fill="#DCEBFA"/><rect x="292" y="66" width="66" height="82" rx="6" fill="#FCEBD0"/><g transform="translate(240 107)"><circle r="17" fill="#27ae60"/><path d="M-8 1l6 6 10-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>') +
+    '</svg><div class="ty-cipler gy-cipler">' +
+    CIP('<rect x="4" y="4" width="16" height="11" rx="1.500"/><path d="M2 19h20"/>', 'Mac bilgisayar') +
+    CIP('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 11.500l2 2 4-4"/>', 'İzin bir kez verilir') +
+    CIP('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', 'İnternetsiz açılır') +
+    '</div></div>';
+})();
+/* <<< apple-gorsel <<< */

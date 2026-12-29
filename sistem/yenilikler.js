@@ -25,6 +25,20 @@
 
     /* EN YENİSİ EN ÜSTTE */
     var LISTE = [
+        /* DUYURU 29.12.2026: ana sayfadaki g 'iosekle' sayfasıyla aynı */
+        {
+            id: 46,
+            tarih: '2026-12-29',
+            baslik: 'iPhone\'unda ve iPad\'inde Kidef bir uygulama gibi açılsın',
+            metin: 'Mağazaya girmene, dosya indirmene gerek yok. Siteyi bir kez ana ekranına eklersin; sonra öbür uygulamaların gibi simgesine dokunup açarsın. iPhone ya da iPad\'inde Safari\'yi aç, adres yerine kidefarapca.com yaz. Paylaş düğmesine dokun: içinden yukarı ok çıkan kare. Göremezsen önce adres çubuğundaki üç noktaya dokun. Açılan listeyi aşağı kaydır, «Ana Ekrana Ekle»ye, sonra «Ekle»ye dokun. Ana ekranına gelen Kidef Arapça simgesine dokun ve bir kez giriş yap. Bu dönem destek veren öğretmensen kitaplarını indir; internet yokken de açılır. İndirme bitene kadar uygulamadan çıkma.'
+        },
+        /* DUYURU 29.12.2026: ana sayfadaki g 'mackur' sayfasıyla aynı */
+        {
+            id: 45,
+            tarih: '2026-12-29',
+            baslik: 'Kidef Arapça artık Mac bilgisayarında da var',
+            metin: 'Uygulamayı bir kez kurarsın; indirdiğin kitaplar internet yokken de açılır. Yeni sürümler sonra kendiliğinden gelir. Bu dönem Kidef\'e destek veren öğretmenlere açık. Üst menüdeki «Uygulamalar»a tıkla, Mac satırındaki «İndir»e bas. İnen dosyayı aç, Kidef Arapça simgesini yanındaki Uygulamalar klasörüne sürükle. Uygulamayı aç. Mac ilk seferde bir uyarı gösterir; «Bitti»ye bas. «Çöp Sepetine Taşı»ya basma, uygulama silinir. Sistem Ayarları\'nda «Gizlilik ve Güvenlik»i aç, aşağı in, «Yine de Aç»a bas ve Mac şifreni yaz. Bu izin yalnız ilk açılışta istenir. Site hesabınla giriş yap, kitaplarını indir.'
+        },
         /* DUYURU 26.12.2026 (uygulamalar): ana sayfadaki g 'uygulama' sayfasıyla aynı */
         {
             id: 44,
