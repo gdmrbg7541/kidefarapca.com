@@ -5062,6 +5062,13 @@
       el.style.left = x1 + '%'; el.style.width = Math.max(1, x2 - x1) + '%';
       el.style.top = y1 + '%'; el.style.height = Math.max(1, y2 - y1) + '%';
     }
+    /* YÖNERGE ÇERÇEVESİ BASILI ÇİZGİDE (29.12.2026, Padlet 5/2) — öğretmen: «yönergedeki kitap çizgisiyle vurgulanan eşitlenirse daha iyi olur»:
+       yonerge.js «kose» (basılı çerçevenin köşe yarıçapı, sayfa eninin %'si) varsa vurgunun köşesi de aynı yuvarlanır. */
+    function dsYonKose(el, a, y) {
+      var k = +(kok.KITAP_YONERGE || {}).kose, en = a && a.x2 - a.x1, boy = a && a.y2 - a.y1;
+      if (!(k > 0) || !y || !(en > 0) || !(boy > 0) || !y.offsetHeight) { el.style.borderRadius = ''; return; }
+      el.style.borderRadius = Math.min(50, k / en * 100).toFixed(2) + '% / ' + Math.min(50, k * y.offsetWidth / y.offsetHeight / boy * 100).toFixed(2) + '%';
+    }
     function dsOrtuleriKur(s, L) {
       var y = kkYuz(s); if (!y) return;
       L.forEach(function (a, j) {
@@ -7395,6 +7402,7 @@
             if (g.eb && +g.eb.yb > 0) v.setAttribute('data-yb', String(+g.eb.yb));
             if (g.eb && +g.eb.yd > 0) v.setAttribute('data-yd', String(+g.eb.yd));   /* TEK SARI KUTU (02.12.2026): yönergesi kısımdan gelen etkinlik */
             v.style.left = yn.x1 + '%'; v.style.top = yn.y1 + '%'; v.style.width = (yn.x2 - yn.x1) + '%'; v.style.height = (yn.y2 - yn.y1) + '%';
+            dsYonKose(v, yn, yz);
             v.title = 'Ders modu: ' + ((g.eb && g.eb.ad) ? String(g.eb.ad).slice(0, 60) : g.no + '. etkinlik') + ' — baştan';
             o.appendChild(v);
           });
@@ -10979,7 +10987,7 @@
       el.classList.toggle('ks-tk', !!p.tk); if (el.parentNode) el.parentNode.classList.toggle('ksv-tk', !!p.tk);   /* METİN TAKİBİ (06.12.2026): kutu yok, kelimenin altında çizgi */
       try { ksHizKur(K, p); } catch (e) { }                           /* TAKİP HIZ ÇUBUĞU (06.12.2026) */
       el.setAttribute('data-j', String(vj));
-      var ket = ksEtiket(K, vj); el.firstChild.textContent = /^\d+$/.test(ket) ? ket : '';   /* ÇUBUKTA HEP RAKAM: yönerge / başlık kutusunda numara yok */
+      var ket = ksEtiket(K, vj); el.firstChild.textContent = /^\d+$/.test(ket) ? ket : ''; dsYonKose(el, ket === 'Yönerge' ? p : null, y);   /* ÇUBUKTA HEP RAKAM: yönerge / başlık kutusunda numara yok */
       el.title = (p.ad || (vj + 1) + '. kısım') + ' — dokun: bu kısım yeniden çalsın';
       el.setAttribute('aria-label', el.title);
       el.classList.remove('ks-yeni'); void el.offsetWidth; el.classList.add('ks-yeni');   /* her yeni kısımda kısa parlama */
