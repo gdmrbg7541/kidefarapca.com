@@ -25,7 +25,15 @@ const bekle = async (f, sn, ad) => { for (let i = 0; i < sn * 5; i++) { if (awai
     const d = KidefIos.durum(); if (d.D.hata) throw new Error(d.D.hata);
     O.sure = Date.now() - t;
     const c = await caches.open('kd-inen'), K = (await c.keys()).map((x) => x.url); O.dosya = K.length;
-    O.yer = await navigator.storage.estimate().then((x) => Math.round(x.quota / 1e9) + ' GB').catch(() => '?');
+    if (!K.length) {
+      const y = async (ad, f) => { try { O[ad] = await f(); } catch (e) { O[ad] = 'hata ' + e.name + ' ' + e.message; } };
+      await y('adlar', async () => (await caches.keys()).join(','));
+      await y('kayitta', async () => { const r = await c.match(new URL('__kidef/kidefarapca.com.json', location.href).href); return r ? Object.keys((await r.json()).dosyalar).length : 'yok'; });
+      await y('yazma', async () => { await c.put('/__x', new Response('a')); return [!!(await c.match('/__x')), (await c.keys()).length].join(' '); });
+      await y('baslikli', async () => { await c.put('/__z', new Response(new Uint8Array(3).buffer, { headers: { 'Content-Length': '3', 'x-kidef-ozet': 'a' } })); return [!!(await c.match('/__z')), (await c.keys()).length].join(' '); });
+      O.S = d.S; O.D = d.D;
+    }
+    O.yer = !navigator.storage ? 'ölçülemez' : await navigator.storage.estimate().then((x) => Math.round(x.quota / 1e9) + ' GB').catch(() => '?');
     await yolla(O);
     await asil('/__kes?kdindir=1');
     const kitap = K.find((x) => x.endsWith('/kitap/metinlerle-arapca/index.html')), r = await asil(kitap); O.kitap = r.status + ' ' + (await r.text()).length;

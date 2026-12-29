@@ -3,7 +3,7 @@ name: Giriş denemesi
 on:
   push:
     branches: ['claude/**']
-    paths: ['uygulama/src/**', 'uygulama/arayuz/**', 'uygulama/deneme/**', 'uygulama/package*.json', 'hesap/qrgiris.js', '.github/workflows/giris-dene.yml']
+    paths: ['uygulama/src/**', 'uygulama/arayuz/**', 'uygulama/deneme/**', '!uygulama/deneme/iphone/**', 'uygulama/package*.json', 'hesap/qrgiris.js', '.github/workflows/giris-dene.yml']
 permissions: { contents: read }
 jobs:
   dene:

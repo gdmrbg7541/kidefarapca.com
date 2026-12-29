@@ -2,7 +2,7 @@ name: Bilgisayar uygulaması
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['uygulama/**', '.github/workflows/uygulama.yml']
+    paths: ['uygulama/**', '!uygulama/deneme/**', '.github/workflows/uygulama.yml']
 permissions:
   contents: write
 concurrency:
