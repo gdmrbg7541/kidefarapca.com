@@ -17,9 +17,9 @@ jobs:
       - run: mkdir /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 && npx playwright install --with-deps webkit
       - run: |
           node uygulama/deneme/iphone/sunucu.js 8300 > sonuc.txt & S=$!
-          sleep 2; NODE_PATH=/tmp/pw/node_modules node uygulama/deneme/iphone/webkit.js &
+          sleep 2; NODE_PATH=/tmp/pw/node_modules node uygulama/deneme/iphone/webkit.js > tarayici.txt 2>&1 &
           wait $S && T=notice || T=error
-          echo "::$T::$(tail -1 sonuc.txt)"; cat sonuc.txt; [ $T = notice ]
+          pkill -f iphone/webkit.js; cat tarayici.txt; echo "::$T::$(tail -1 sonuc.txt)"; cat sonuc.txt; [ $T = notice ]
   # simülatör: Intel sunucuda takılıyor, Apple işlemcili sunucu da her zaman boş değil; bulunamazsa sonucu bozmaz
   iphone:
     runs-on: macos-latest
