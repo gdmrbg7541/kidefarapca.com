@@ -110,7 +110,7 @@ jobs:
           # güncelleme: gerçek paket iner, denetlenir, açık uygulama kapanınca yerine konur ve yeniden açılır
           touch "$A/Contents/eski-surum"
           (cd cikti && python3 -m http.server 8123 >/dev/null 2>&1 &)
-          sleep 1
+          curl -s --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8123/mac.json || hata 'Deneme sunucusu açılmadı'
           node -e '
             const { MacGuncelle, uygulamaYeri } = require("./src/macguncelle"), y = uygulamaYeri(process.argv[1] + "/Contents/MacOS/x");
             const g = new MacGuncelle({ getir: fetch, adres: "http://127.0.0.1:8123/", surum: "0.0.1", uygulama: y, klasor: process.argv[2] + "/yeni-surum" });

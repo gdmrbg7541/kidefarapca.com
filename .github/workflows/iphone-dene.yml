@@ -1,4 +1,4 @@
-# Ana ekrana eklenen iPhone uygulamasının indirme ve internetsiz açılma kısmı gerçek iOS tarayıcı motorunda, simülatörde denenir
+# Ana ekrana eklenen iPhone uygulamasının indirme ve internetsiz açılma kısmı Safari motorunda ve iOS simülatöründe denenir
 # (sistem/iosuygulama.js, kidef-sw.js). «Ana Ekrana Ekle» adımının kendisi simülatörde elle ister, denenmez.
 name: iPhone denemesi
 on:
@@ -8,13 +8,27 @@ on:
 permissions: { contents: read }
 concurrency: { group: 'iphone-${{ github.ref }}', cancel-in-progress: true }
 jobs:
-  iphone:
-    runs-on: macos-15-intel
-    timeout-minutes: 35
+  safari-motoru:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: "/*\n!/*/\n/uygulama/deneme/\n/sistem/\n/alfabe/\n/kitap/metinlerle-arapca/", sparse-checkout-cone-mode: false }
-      - name: Simülatörü aç (Intel sunucuda uzun sürer)
+      - run: mkdir /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 && npx playwright install --with-deps webkit
+      - run: |
+          node uygulama/deneme/iphone/sunucu.js 8300 > sonuc.txt & S=$!
+          sleep 2; NODE_PATH=/tmp/pw/node_modules node uygulama/deneme/iphone/webkit.js &
+          wait $S && T=notice || T=error
+          echo "::$T::$(tail -1 sonuc.txt)"; cat sonuc.txt; [ $T = notice ]
+  # simülatör: Intel sunucuda takılıyor, Apple işlemcili sunucu da her zaman boş değil; bulunamazsa sonucu bozmaz
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "/*\n!/*/\n/uygulama/deneme/\n/sistem/\n/alfabe/\n/kitap/metinlerle-arapca/", sparse-checkout-cone-mode: false }
+      - name: Simülatörü aç
         run: |
           U=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;console.log(Object.keys(d).filter(k=>/iOS/.test(k)).sort().reverse().flatMap(k=>d[k]).find(x=>/^iPhone/.test(x.name)).udid)'); echo "U=$U" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$U" -b
