@@ -389,6 +389,13 @@
 
   /* ------------------------------------------------------ aç / kapat */
   var acik = false, sonOdak = null;
+  /* MENÜ İKİ CİHAZDA (29.12.2026, Geylani: "menü özelliklerine kumanda cihazından açınca tahtada görünmüyor"): telefon kumandada
+     açılan çekmece Sınıf Ekranı'nda geniş düzende yoktu. Kabuğun yinelediği basış (izleyen cihaz) çekmeceyi orada da açar;
+     kapanınca başlık eski düzenine döner. */
+  var ZOR = false;
+  function yinelenen(e) {
+    try { var u = window.parent; return !!(e && e.isTrusted === false && u && u !== window && u.KidefTahta && u.KidefTahta.lider && !u.KidefTahta.lider()); } catch (x) { return false; }
+  }
   /* simgeler yukarıdan aşağı sırayla oynasın: görünen (ve kapalı olmayan)
      satırların gecikmesi her açılışta yeniden yazılır */
   var siraStil = null;
@@ -437,10 +444,13 @@
     document.documentElement.classList.remove('kd-cekmece-acik');
     if (sonOdak && sonOdak === tus) { try { tus.focus({ preventScroll: true }); } catch (e) { } }
     sonOdak = null;
+    if (ZOR) { ZOR = false; sonImza = null; }
     olcIste();                                  /* açıkken değişen öğeler şimdi ölçülsün */
   }
 
-  tus.addEventListener('click', function (e) { e.preventDefault(); if (acik) kapat(); else ac(); });
+  tus.addEventListener('click', function (e) { e.preventDefault(); if (!acik && !mobil && yinelenen(e)) { ZOR = true; kipYaz(true, true); } if (acik) kapat(); else ac(); });
+  /* öbür cihazda kaydırılarak kapatıldıysa: çekmecenin dışındaki ilk yinelenen basışta burada da kapanır */
+  document.addEventListener('click', function (e) { if (acik && ZOR && yinelenen(e) && !kok.contains(e.target) && !tus.contains(e.target)) kapat(); }, true);
   perde.addEventListener('click', function () { kapat(); });
   kapatTus.addEventListener('click', function () { kapat(); });
   marka.addEventListener('click', function () {
