@@ -261,6 +261,7 @@
     /* ------------------------------------------------------- AÇ / KAPAT */
     function ac(kId, lId) {
         if (llSaltGorunumMu()) return;
+        if (window.KidefSekme && KidefSekme.kilitli && KidefSekme.kilitli()) { KidefSekme.kilitSor(function () { ac(kId, lId); }); return; }      /* tahta kilidi (sistem/sekme.js) */
         stil();
         var ks = Object.keys(kurumlar()), k = kok();
         if (k) k.remove();
