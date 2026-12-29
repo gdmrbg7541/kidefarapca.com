@@ -27,7 +27,8 @@ const cek = (p, ad) => p.screenshot({ path: path.join(RESIM, `tahta-${ad}.png`) 
   ana = await ac();
   const a = await ana.sayfa('file:'); await a.locator('.kisi').first().click();
   const s = await ana.sayfa('https:');
-  await s.locator('#email').waitFor({ state: 'visible', timeout: 40000 }); await s.fill('#email', 'ali@ornek.com'); await s.fill('#password', 'dogru'); await s.click('#auth-action-btn');
+  await s.locator('#email').waitFor({ state: 'visible', timeout: 40000 }); await s.fill('#email', 'ali@ornek.com'); await s.fill('#password', 'dogru');
+  await s.waitForFunction(() => document.readyState === 'complete' && window.firebase && firebase.apps.length); await dur(1000); await s.click('#auth-action-btn');   // sayfa hazır olmadan basılmasın (ogrenci.js gibi)
   await olana('ana giriş', async () => {
     if (await s.evaluate(() => !!(window.KIDEF_UYGULAMA && window.KIDEF_UYGULAMA.girisli))) return true;
     await dur(4000); const b = s.locator('#auth-action-btn');
