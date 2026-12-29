@@ -39,6 +39,8 @@
 
    TAM EKRAN — öğretmen: "index içinde sekme yapıldığında site tam ekrana
    geçsin, en sol yukarda tam ekrandan çıkma kırmızı dolgulu hazır kalsın".
+   29.12.2026, öğretmen: "site bi sekmeye basınca tam ekrana geçme özelliğini iptal edelim": sekme açmak ya da
+   seçmek artık tam ekrana GEÇİRMEZ, ayarı da kalktı. Tam ekran yalnız kendi düğmesiyle açılır.
 
    YENİLE — öğretmen: "tam ekran svg sinin yanında siteyi yenileme tuşu olsun, hem ben yayınladıkça tam ekrandan
    çıkmadan yenilemek istiyorum". Tarayıcı, en üstteki belge yenilenince tam ekrandan çıkar. Bu yüzden tam ekranda
@@ -1631,8 +1633,7 @@
   /* SEKME SATIRI HER ZAMAN VAR (Geylani, 24.12.2026: "asla sekme satırı görünmemezlik yapmamalı, her dosya index içinde sekme olarak
      açılmalı"). «Sayfalar site içi sekmede açılsın» ayarı kalktı (eskiden kapatan da sekmeli kullanır); satır girişten önce de durur;
      doğrudan açılan sınıf ya da okul adresi (yer imi, eski tarayıcı sekmesi) ana sayfanın içinde sekme olur: DERIN. */
-  var AY = yerelAl('kidefSekmeAyar') || {}, DERIN = '';
-  delete AY.kapali;
+  var DERIN = '';
   if (/[?&]okul=1(&|$)/.test(location.search) || (/[?&]sinif=[^&]/.test(location.search) && /[?&]sube=[^&]/.test(location.search)) || /[?&]materyal=\d/.test(location.search)) {
     DERIN = siteAdresi(location.href);
     try { history.replaceState(history.state, '', location.pathname); } catch (e) { DERIN = ''; }
@@ -1851,7 +1852,6 @@
   function sec(id) {
     var t = bul(id), once = bul(ETKIN);
     if (!t) return;
-    if (t.p && !t.acik && AY.tam !== false) TAM.ac().catch(function () { });                       /* sabit simge sekmeye dönüşüyor */
     if (once && once !== t && once.g === 'okul') okulTasi(null);
     if (once && once !== t && once.f && aile(once) === 'sinif') try { once.f.contentDocument.activeElement.blur(); } catch (e) { }      /* yarım kalan yazı kaydedilsin */
     if (once && once !== t && once.f) { once.f.classList.add('gizli'); try { sustur(once.f.contentWindow, 0); } catch (e) { } }
@@ -2059,10 +2059,7 @@
       SK.push(t);
     }
     okulAc(SK, t, function (a, ad) { var o = { id: yeniId(), u: a, ad: ad, isim: '', acan: 'ana', f: null, son: 0 }; SK.push(o); return o; });
-    if (!s.arkada) {
-      if (!once) sec(t.id);                                                        /* yoksa öndekini acilisAc getirir */
-      if (AY.tam !== false) TAM.ac().catch(function () { });
-    }
+    if (!s.arkada && !once) sec(t.id);                                             /* yoksa öndekini acilisAc getirir */
     if (yeni && aile(t) === 'sinif') acilisAc(t, !!once);
     return t;
   }
@@ -2071,7 +2068,6 @@
     if (!ilk) return;
     T.forEach(function (t) { t.son = Date.now(); });
     sec(ilk.id);
-    if (AY.tam !== false) TAM.ac().catch(function () { });
     arkadaYukle(T);
   }
   /* AÇILMIŞ SEKME HAZIR BEKLER (Geylani, 26.12.2026: "açılmış olan bi sekmeye girince biraz zaman alıyor, direkt açılsın … açılmış olan
@@ -2345,14 +2341,10 @@
       yazi: function (y) { return y === 'okul' ? okulGor() : y === 'sinif' ? !!ogretmenMi() : true; },
       serit: function (acik) { document.documentElement.classList.toggle('ks-serit', acik); },
       ayarlar: function () {
-        function kutu(ad, isaretli, yazi) { return '<label class="ks-satir"><input type="checkbox" data-ka="' + ad + '"' + (isaretli ? ' checked' : '') + '>' + kac(yazi) + '</label>'; }
-        return (ETKIN !== 'ana' ? '<button type="button" class="ks-satir" data-km="disari">' + SIM.dis + kac(kd('ks.disari', 'Bu sayfayı tarayıcı sekmesinde aç')) + '</button>' : '') +
-          (TAM.olur() ? kutu('tam', AY.tam !== false, kd('ks.oto_tam', 'Sekme açılınca tam ekrana geç')) : '');
+        return (ETKIN !== 'ana' ? '<button type="button" class="ks-satir" data-km="disari">' + SIM.dis + kac(kd('ks.disari', 'Bu sayfayı tarayıcı sekmesinde aç')) + '</button>' : '');
       },
       ayar: function (ad, d) {
         if (ad === 'disari') { var u = window.KidefSekme.etkinAdres(); if (u) asilAc.call(window, u, '_blank'); return; }
-        if (ad === 'tam') AY.tam = !!d;
-        yerelYaz('kidefSekmeAyar', AY);
       }
     });
     /* sayfa yenilendi: sekmeler yerinde (öndeki hemen, öbürleri arkada yüklenir) */
