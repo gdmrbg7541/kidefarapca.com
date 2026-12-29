@@ -178,8 +178,9 @@ await adim('Bildirim ekran kapalıyken sesli gelir, dokununca uygulama açılır
   return [uyku !== 'Awake' && onem === '4' && !!ses && ses !== 'null' && !!m && on.includes(PAKET) && d === '{"ac":"kayit","etiket":"kayit:deneme1","izin":true,"no":true}', `${uyku} | önem ${onem} | ses ${ses} | ${m ? 'dokunuldu' : 'bildirim ekranda yok'} | ${d} | ${on}`];
 });
 const bildirimle = (tur, etiket) => kabuk(`am start -W -n ${ETKINLIK} --es bildirim ${tur} --es etiket ${etiket}`);
-await adim('Kitap açıkken bildirime dokununca ana sayfaya dönülür, kaydın kimliği korunur', async () => {
-  await js(`KIDEF_UYGULAMA.bildirim.acildi(); location.href = '/kitap/7-sinif-devlet-2026-2027/index.html'`); await bekle(6000); await baglan((u) => u.includes('/kitap/'));
+/* Kitap değil hesapsil.html: girişsiz deneme cihazında site kitabı ana sayfaya çevirir (sistem/kapi.js), bu sayfa herkese açıktır. */
+await adim('Başka sayfa açıkken bildirime dokununca ana sayfaya dönülür, kaydın kimliği korunur', async () => {
+  await js(`KIDEF_UYGULAMA.bildirim.acildi(); location.href = '/hesapsil.html'`); await bekle(4000); await baglan((u) => u.includes('/hesapsil.html'));
   bildirimle('gorev', 'gorev:deneme2'); await baglan((u) => /kidefarapca\.com\/(index\.html)?([?#]|$)/.test(u)); await olana(`!!(window.KIDEF_UYGULAMA && KIDEF_UYGULAMA.bildirim)`, 60);
   const d = await js(`new Promise((r) => KIDEF_UYGULAMA.bildirim.dinle((o) => r(o.ac + ' ' + o.etiket)))`); return [d === 'gorev gorev:deneme2', d];
 });
