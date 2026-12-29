@@ -481,7 +481,7 @@
     /* DOKUNUNCA BÜYÜT AÇ / KAPA (25.11.2026) — öğretmen: "motordan bi yere dokununca büyüme özelliğini açılıp kapanır yapalım,
        isteyen açsın ama varsayılan kapalı olsun". Araç çubuğunda «Dokununca büyüt»; bu cihazda hatırlanır. */
     var KZ_DB = 'kitap_dokunBuyut';
-    function kzDokunBuyut() { try { return localStorage.getItem(KZ_DB) === '1'; } catch (e) { return false; } }   /* TIKLAYINCA YAKINLAŞ AYARI (13.12.2026): varsayılan KAPALI (eskiden açıktı) */
+    function kzDokunBuyut() { try { return localStorage.getItem(KZ_DB) !== '0'; } catch (e) { return true; } }   /* 29.12.2026: varsayılan AÇIK; elle kapatan cihazda ('0') kapalı kalır */
     /* TIKLAYINCA YAKINLAŞ AYARI (13.12.2026) — öğretmen (öğretmen yorumu üzerine): «hem basit modda hem ders modunda zoom özelliklerine
        manuel olarak müdahale edilebilsin … zoom özelliği açık ise tek tıkla yakınlaşmalı, kapalı ise tek tıklama ile zoom yapmamalıdır».
        Varsayılan kapalı; yalnız seçilince açılır (bu cihazda, bütün kitaplarda). Anahtar: Kitap modu penceresinde (iki modda da,
@@ -7907,7 +7907,7 @@
         } catch (x) { }
       }
       if (L.length && DS.i < L.length - 1) { dsAdimaGit(DS.i + 1, true); return; }
-      if (L.length && DS.i === L.length - 1 && dsBuyuk()) { try { dsEtkKapat(); } catch (x) { } dsAdimaGit(L.length, true); return; }   /* BİTİNCE SES KAPANIR (30.11.2026) */   /* önce küçült, sonra çevir */
+      if (L.length && DS.i === L.length - 1 && dsBuyuk()) { try { dsEtkKapat(); } catch (x) { } dsKapat(true); return; }   /* BİTİNCE SES KAPANIR (30.11.2026) */   /* BİTİNCE SUNUMDAN ÇIKAR (29.12.2026): ✕ ile aynı */
       var p = dsGorunenAdimli().filter(function (x) { return x > DS.s; })[0];   /* yayılımda adımı olan öbür sayfa */
       if (p) { dsSayfaKur(p, 0, true); return; }
       dsSayfaCevir(true);
