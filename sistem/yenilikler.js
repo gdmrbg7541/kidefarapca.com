@@ -25,26 +25,12 @@
 
     /* EN YENİSİ EN ÜSTTE */
     var LISTE = [
-        /* DUYURU 29.12.2026: ana sayfadaki g 'iosekle' sayfasıyla aynı */
+        /* DUYURU 29.12.2026 (bütün uygulamalar tek duyuruda): ana sayfadaki g 'uygulama' sayfasıyla aynı; 44 ve 45 bununla birleşti */
         {
             id: 46,
             tarih: '2026-12-29',
-            baslik: 'iPhone\'unda ve iPad\'inde Kidef bir uygulama gibi açılsın',
-            metin: 'Mağazaya girmene, dosya indirmene gerek yok. Siteyi bir kez ana ekranına eklersin; sonra öbür uygulamaların gibi simgesine dokunup açarsın. iPhone ya da iPad\'inde Safari\'yi aç, adres yerine kidefarapca.com yaz. Paylaş düğmesine dokun: içinden yukarı ok çıkan kare. Göremezsen önce adres çubuğundaki üç noktaya dokun. Açılan listeyi aşağı kaydır, «Ana Ekrana Ekle»ye, sonra «Ekle»ye dokun. Ana ekranına gelen Kidef Arapça simgesine dokun ve bir kez giriş yap. Bu dönem destek veren öğretmensen kitaplarını indir; internet yokken de açılır. İndirme bitene kadar uygulamadan çıkma.'
-        },
-        /* DUYURU 29.12.2026: ana sayfadaki g 'mackur' sayfasıyla aynı */
-        {
-            id: 45,
-            tarih: '2026-12-29',
-            baslik: 'Kidef Arapça artık Mac bilgisayarında da var',
-            metin: 'Uygulamayı bir kez kurarsın; indirdiğin kitaplar internet yokken de açılır. Yeni sürümler sonra kendiliğinden gelir. Bu dönem Kidef\'e destek veren öğretmenlere açık. Üst menüdeki «Uygulamalar»a tıkla, Mac satırındaki «İndir»e bas. İnen dosyayı aç, Kidef Arapça simgesini yanındaki Uygulamalar klasörüne sürükle. Uygulamayı aç. Mac ilk seferde bir uyarı gösterir; «Bitti»ye bas. «Çöp Sepetine Taşı»ya basma, uygulama silinir. Sistem Ayarları\'nda «Gizlilik ve Güvenlik»i aç, aşağı in, «Yine de Aç»a bas ve Mac şifreni yaz. Bu izin yalnız ilk açılışta istenir. Site hesabınla giriş yap, kitaplarını indir.'
-        },
-        /* DUYURU 26.12.2026 (uygulamalar): ana sayfadaki g 'uygulama' sayfasıyla aynı */
-        {
-            id: 44,
-            tarih: '2026-12-26',
-            baslik: 'Kitapların internetsiz de açılsın',
-            metin: 'Kidef Arapça uygulaması Windows, Mac, Pardus ve Android için hazır; iPhone ve iPad\'de site ana ekrandan uygulama gibi açılır. Kitapları ve etkinlikleri cihazına indirirsin; okulda internet kesilse de dersin sürer. Uygulama, bu dönem Kidef\'e destek veren öğretmenlere açık. Üst menüdeki «Uygulamalar»a dokun, cihazına uygun dosyayı indirip kur (iPhone ve iPad için anlatım aynı sayfada); site hesabınla giriş yap. İstediğin sınıfın kitabını, seslerini ve etkinliklerini seçip indir; gerisi yer kaplamaz. Bilgisayar uygulamasında sınıfın için paket hazırla, flaşla sınıf bilgisayarına taşı; telefonunla karekodu okutup onayla. Sınıf bilgisayarında yalnız o sınıf açılır; istersen listeleri ve notları şifreyle korursun. İnternet gelince listelerin ve kitaba yazdıkların siteyle eşitlenir.'
+            baslik: 'Kidef Arapça artık her cihazında',
+            metin: 'Windows, Mac, Pardus, Android, iPhone ve iPad: hepsinde Kidef Arapça var. Kitapları ve etkinlikleri cihazına indirirsin; okulda internet kesilse de dersin sürer. Bu dönem Kidef\'e destek veren öğretmenlere açık. Başlamak için üst menüdeki «Uygulamalar»a dokun; kendi cihazının satırı en üstte çıkar. Kurunca site hesabınla giriş yap. Windows: «Store\'da aç»a bas, açılan Microsoft Store sayfasından yükle. Mac: İnen dosyayı aç, simgeyi Uygulamalar klasörüne sürükle. İlk açılışta uyarı çıkınca «Bitti»ye bas; «Çöp Sepetine Taşı»ya basma, uygulama silinir. Sonra Sistem Ayarları\'nda «Gizlilik ve Güvenlik»te aşağı in, «Yine de Aç»a bas. Bu izin bir kez istenir. Pardus: İnen dosyaya çift tıkla ve kur. Yönetici şifresi sende yoksa «Kurulumsuz Pardus»u indir. Android: «İndir»e dokun, inen dosyayı aç. Telefon izin isterse ver, «Yükle»ye dokun. iPhone ve iPad: Dosya inmez. Siteyi Safari\'de aç, Paylaş düğmesine (içinden yukarı ok çıkan kare) dokun, «Ana Ekrana Ekle»yi seç. Sonra ana ekrandaki simgeden gir. Kurduktan sonra istediğin sınıfın kitabını, seslerini ve etkinliklerini seçip indir; gerisi yer kaplamaz. Sınıf bilgisayarın için Windows, Mac ya da Pardus uygulamasında paket hazırla, flaşla taşı, telefonunla karekodu okutup onayla. Orada yalnız o sınıf açılır; listeleri ve notları şifreyle koruyabilirsin. İnternet gelince listelerin ve kitaba yazdıkların siteyle eşitlenir.'
         },
         /* DUYURU 09.12.2026 (Vezinler Tablosu): ana sayfadaki g 'vezinucus' sayfasıyla aynı */
         {
