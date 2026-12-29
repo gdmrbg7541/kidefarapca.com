@@ -606,8 +606,7 @@ html.ua-alt-var .zoom-bilgi { bottom: 66px !important; }
 .kk-serit [data-kk="tut"] svg { width: 26px !important; height: 26px !important; }
 /* ÜST ARAÇLAR SON */
 html.kk-acik:not(.mobil) header.ust #tKalem { position: relative; padding-bottom: 0 !important; }
-/* MOD DÜĞMESİ (11.12.2026): o anki mod + küçük anahtar; tanıtım penceresi. 24.12.2026: anahtar kalktı, düğmede yalnız seçili mod (dosyanın sonunda) */
-#tBasit { position: relative; }
+/* KİTAP AYARLARI PENCERESİ (29.12.2026; eskiden mod seçim ekranı) */
 .ua-mod-pen { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 28, 34, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arakom, serif; animation: uaModGir .18s ease-out; }
 @keyframes uaModGir { from { opacity: 0; } to { opacity: 1; } }
 .ua-mod-kutu { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: min(780px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 14px; color: #1F2430; }
@@ -616,32 +615,7 @@ html.kk-acik:not(.mobil) header.ust #tKalem { position: relative; padding-bottom
 .ua-mod-x svg { width: 20px; height: 20px; fill: none; stroke: #444; stroke-width: 2.4; stroke-linecap: round; }
 .ua-mod-kartlar { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 620px) { .ua-mod-kartlar { grid-template-columns: 1fr; } }
-.ua-mk { border: 2px solid #E3E8E7; border-radius: 14px; padding: 12px 14px 14px; display: flex; flex-direction: column; background: #FAFBFB; }
-.ua-mk-acik { border-color: #13897C; background: #F1F9F8; }
-.ua-mk-sahne { background: #E9EEF0; border-radius: 10px; display: flex; justify-content: center; padding: 6px 0; overflow: hidden; }
-.ua-sahne { width: 100%; max-width: 260px; height: auto; display: block; overflow: hidden; }
-.ua-mk-bas { display: flex; align-items: center; gap: 8px; font-size: 19px; margin: 12px 0 4px; }
-.ua-mk-bas svg { width: 24px; height: 24px; fill: none; stroke: #13897C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ua-mk-bas em { font-style: normal; font-size: 13px; color: #fff; background: #13897C; border-radius: 10px; padding: 2px 9px; margin-left: auto; }
-.ua-mk ul { margin: 4px 0 6px; padding-left: 20px; font-size: 15.5px; line-height: 1.5; }
-.ua-mk p { margin: 2px 0 12px; font-size: 14px; color: #5F6B73; }
-.ua-mk-dg { margin-top: auto; min-height: 48px; border-radius: 12px; border: 0; font: inherit; font-size: 17px; cursor: pointer; background: #13897C; color: #fff; }
-.ua-mk-dg:disabled { background: #DCE5E3; color: #50605C; cursor: default; }
 .ua-mod-alt { font-size: 13px; color: #6B767D; margin-top: 12px; text-align: center; }
-/* sahneler */
-.ua-sahne .ua-s-kagit { fill: #fff; stroke: #CDD5D8; stroke-width: 1.5; }
-.ua-sahne .ua-s-sat { fill: #9AA6AC; }
-.ua-sahne .ua-s-cevap { fill: #fff; stroke: #9AA6AC; stroke-width: 1.5; stroke-dasharray: 4 3; }
-.ua-sahne .ua-s-ses path { fill: none; stroke: #13897C; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.ua-sahne .ua-s-ses path:first-child { fill: #13897C; }
-.ua-sahne .ua-s-dalga { animation: uaDalga 1.2s ease-in-out infinite; }
-.ua-sahne .ua-s-d2 { animation-delay: .3s; }
-@keyframes uaDalga { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
-.ua-s-basit .ua-s-buyu { transform-origin: 110px 51px; animation: uaBuyu 5s ease-in-out infinite; }
-@keyframes uaBuyu { 0%, 24% { transform: scale(1); } 36%, 74% { transform: scale(1.4); } 86%, 100% { transform: scale(1); } }
-.ua-s-basit .ua-s-dokun { fill: rgba(19, 137, 124, .35); stroke: #13897C; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: uaDokun 5s ease-out infinite; }
-@keyframes uaDokun { 0%, 8% { opacity: 0; transform: scale(.4); } 14% { opacity: 1; transform: scale(1); } 30%, 100% { opacity: 0; transform: scale(1.8); } }
-@media (prefers-reduced-motion: reduce) { .ua-sahne * { animation: none !important; } }
 /* KALEM ŞERİDİ DÜZENİ (11.12.2026): büyük küçült oku · dönen rakam · klavye standart Arapça dizilim (ض sol üstte), harfler ince */
 .kk-serit:not(.kk-kucuk) .kk-s.kk-kapa { width: 38px !important; min-width: 38px !important; height: 42px !important; border-radius: 12px !important; color: #374151 !important; background: #F1F3F5 !important; }
 .kk-serit:not(.kk-kucuk) .kk-s.kk-kapa:hover { background: #E4E7EB !important; }
@@ -679,54 +653,9 @@ html.kz-calar .ua-alt { display: none !important; }
 html.yanli:not(.mobil).ua-alt-var.kz-calar .sahne, html.yanli:not(.mobil).ua-alt-var.kz-calar:not(.ds-acik) .sahne { bottom: var(--kz-alt, 0px) !important; }
 /* KİDEF'LE KUTUSU ÇİZGİNİN ÜSTÜNDE (11.12.2026): «Kidef'le!» / «Ders kitabında» düğmeleri alttaki sayfa çizgisinin üstünde dursun */
 html.yanli:not(.mobil).ua-alt-var:not(.kz-calar):not(.ds-acik) #ksKidefle { bottom: 70px !important; }
-/* MOD BİR KEZ SORULUR · SUNUM SAHNESİ AYRINTILI (11.12.2026) */
-#tBasit.ua-mod-vurgu { position: relative; z-index: 5; background: #E6F4F2 !important; box-shadow: 0 0 0 3px #13897C, 0 0 18px 4px rgba(19, 137, 124, .55) !important; border-radius: 12px; animation: uaModVurgu 1s ease-in-out infinite; }
-@keyframes uaModVurgu { 0%, 100% { box-shadow: 0 0 0 3px #13897C, 0 0 10px 2px rgba(19, 137, 124, .35); } 50% { box-shadow: 0 0 0 5px #13897C, 0 0 26px 8px rgba(19, 137, 124, .6); } }
-html.ua-mod-vurgu-var.dar .ust, html.ua-mod-vurgu-var .ust { overflow: visible; }
-.ua-mod-ilk .ua-mod-ust span { font-size: 22px; }
-.ua-mk-uyari { display: flex; gap: 8px; align-items: flex-start; background: #FFF8E1; border: 1px solid #F3D27A; color: #6B4E00; border-radius: 10px; padding: 8px 10px; margin: 0 0 12px; font-size: 13.5px; line-height: 1.45; }
-.ua-mk-uyari svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: #B7791F; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ua-s-sunum2 .ua-ss-sayfa { transform-origin: 120px 84px; animation: uaSsBuyu 9s cubic-bezier(.45, 0, .2, 1) infinite; }
-@keyframes uaSsBuyu { 0%, 14% { transform: scale(1); } 22%, 86% { transform: scale(1.1) translateY(-2px); } 94%, 100% { transform: scale(1); } }
-.ua-s-sunum2 .ua-ss-yon { fill: #FFF3C4; stroke: #F2C94C; stroke-width: 1.2; animation: uaSsYon 9s ease-in-out infinite; }
-@keyframes uaSsYon { 0%, 3% { fill: #FFF3C4; } 7%, 11% { fill: #FFD54F; } 16%, 100% { fill: #FFF3C4; } }
-.ua-s-sunum2 .ua-ss-no { fill: #13897C; }
-.ua-s-sunum2 .ua-ss-ince { opacity: .55; }
-.ua-s-sunum2 .ua-ss-dokun { fill: rgba(19, 137, 124, .3); stroke: #13897C; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: uaSsDokun 9s ease-out infinite; }
-@keyframes uaSsDokun { 0%, 2% { opacity: 0; transform: scale(.4); } 6% { opacity: 1; transform: scale(1); } 13%, 100% { opacity: 0; transform: scale(2); } }
-.ua-s-sunum2 .ua-ss-cer { fill: none; stroke: #F28C28; stroke-width: 3; stroke-dasharray: 520; stroke-dashoffset: 520; animation: uaSsCer 9s ease-in-out infinite; }
-@keyframes uaSsCer { 0%, 13% { stroke-dashoffset: 520; opacity: 1; } 21%, 88% { stroke-dashoffset: 0; opacity: 1; } 95%, 100% { stroke-dashoffset: 0; opacity: 0; } }
-.ua-s-sunum2 .ua-ss-v { fill: #FFE082; opacity: 0; animation: uaSsV 9s ease-in-out infinite; }
-@keyframes uaSsV { 0%, 25% { opacity: 0; transform: translateY(0); } 27%, 36% { opacity: .9; transform: translateY(0); } 39%, 47% { opacity: .9; transform: translateY(14px); } 50%, 57% { opacity: .9; transform: translateY(28px); } 60%, 100% { opacity: 0; transform: translateY(28px); } }
-.ua-s-sunum2 .ua-ss-c { fill: #C62828; transform-box: fill-box; transform-origin: right center; transform: scaleX(0); }
-.ua-s-sunum2 .ua-ss-c1 { animation: uaSsC1 9s ease-out infinite; }
-.ua-s-sunum2 .ua-ss-c2 { animation: uaSsC2 9s ease-out infinite; }
-@keyframes uaSsC1 { 0%, 61% { transform: scaleX(0); } 67%, 92% { transform: scaleX(1); } 97%, 100% { transform: scaleX(0); } }
-@keyframes uaSsC2 { 0%, 72% { transform: scaleX(0); } 78%, 92% { transform: scaleX(1); } 97%, 100% { transform: scaleX(0); } }
-.ua-s-sunum2 .ua-ss-t { fill: none; stroke: #13897C; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; }
-.ua-s-sunum2 .ua-ss-t1 { animation: uaSsT1 9s ease-out infinite; }
-.ua-s-sunum2 .ua-ss-t2 { animation: uaSsT2 9s ease-out infinite; }
-@keyframes uaSsT1 { 0%, 67% { stroke-dashoffset: 20; } 71%, 92% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 20; } }
-@keyframes uaSsT2 { 0%, 78% { stroke-dashoffset: 20; } 82%, 92% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 20; } }
-.ua-s-sunum2 .ua-ss-bar { animation: uaSsBar 9s ease-in-out infinite; }
-@keyframes uaSsBar { 0%, 14% { opacity: 0; transform: translateY(8px); } 19%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
-.ua-s-sunum2 .ua-ss-bar rect { fill: #1F2937; }
-.ua-s-sunum2 .ua-ss-hp { fill: #FFFFFF; }
-.ua-s-sunum2 .ua-ss-hd { fill: none; stroke: #FFFFFF; stroke-width: 1.6; stroke-linecap: round; animation: uaDalga 1s ease-in-out infinite; }
-.ua-s-sunum2 .ua-ss-ok { fill: none; stroke: #FFFFFF; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ua-s-sunum2 .ua-ss-s { fill: #FFFFFF; font: 9px Arakom, sans-serif; opacity: 0; }
-.ua-s-sunum2 .ua-ss-s1 { animation: uaSs1 9s steps(1) infinite; }
-.ua-s-sunum2 .ua-ss-s2 { animation: uaSs2 9s steps(1) infinite; }
-.ua-s-sunum2 .ua-ss-s3 { animation: uaSs3 9s steps(1) infinite; }
-.ua-s-sunum2 .ua-ss-s4 { animation: uaSs4 9s steps(1) infinite; }
-@keyframes uaSs1 { 0% { opacity: 0; } 18% { opacity: 1; } 27% { opacity: 0; } }
-@keyframes uaSs2 { 0% { opacity: 0; } 27% { opacity: 1; } 61% { opacity: 0; } }
-@keyframes uaSs3 { 0% { opacity: 0; } 61% { opacity: 1; } 72% { opacity: 0; } }
-@keyframes uaSs4 { 0% { opacity: 0; } 72% { opacity: 1; } 97% { opacity: 0; } }
 
-/* BASİT MOD AYARLARI KARTIN İÇİNDE (11.12.2026) — Basit mod kartında, kompakt (kitapyan.js › modAyarHtml) */
-.ua-ba { margin: 0 0 10px; border-top: 1px solid #E3E8E7; padding-top: 8px; }
-.ua-ba-pasif { opacity: .6; }
+/* AYAR SATIRLARI (11.12.2026) — kompakt (kitapyan.js › modAyarHtml) */
+.ua-ba { margin: 0; }
 .ua-ba-alt { font-size: 13px; color: #5F6B73; margin: 0 0 5px; }
 .ua-ba-secler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; }
 .ua-ba-sec { min-height: 40px; border: 1.5px solid #DCE3E2; border-radius: 10px; background: #fff; color: #1F2430; font: inherit; font-size: 14.5px; cursor: pointer; padding: 2px 4px; }
@@ -794,15 +723,14 @@ html:not(.mobil) .mm-don, .mm-don[hidden] { display: none !important; }
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: center; }
 .mm-don-bilgi.gor { opacity: 1; transform: translateX(-50%); }
 
-/* YALNIZ SEÇİLİ MOD (24.12.2026) — öğretmen: «soldaki menüde seçili mod svg si olsun, tıklayınca ekrana seçmek için iki mod çıkıyor
-   zaten, hangi mod seçilmişse o mod görünsün, menüde switch olmasın»: anahtar yok; iki modun da «açık» görünen kendi rengi var
-   (sunum yeşil, basit mavi), üzerine gelince yalnız zemini biraz koyulaşır, renk değişmez. */
-#tBasit[data-ua-mod], #tBasit[data-ua-mod].aktif { background: var(--mz) !important; color: var(--mr) !important; border-color: transparent !important; transition: background .15s; }
-#tBasit[data-ua-mod]:hover, #tBasit[data-ua-mod]:focus-visible { background: var(--mh) !important; color: var(--mr) !important; }
-#tBasit[data-ua-mod="sunum"] { --mr: #0E7C66; --mz: #E3F4F0; --mh: #CFEBE4; }
-#tBasit[data-ua-mod="basit"] { --mr: #1E5BD8; --mz: #E8F0FE; --mh: #D5E3FD; }
-#tBasit[data-ua-mod] svg, #tBasit[data-ua-mod] span { color: inherit; }
-#tBasit[data-ua-mod] svg { stroke: currentColor; }
+/* YAPAY ZEKÂ MODU DÜĞMESİ (29.12.2026) — Geylani: «yandan yapayzeka modunu sadece açıp kapatalım»: kapalıyken öbür araçlar gibi, açıkken mor
+   dolu; menü yazılıyken yanında «açık» / «kapalı». (24.12.2026'nın iki renkli «seçili mod» düğmesinin yerini aldı.) */
+#tBasit.aktif { background: #7C3AED !important; color: #fff !important; border-color: transparent !important; }
+#tBasit.aktif:hover, #tBasit.aktif:focus-visible { background: #6D28D9 !important; }
+#tBasit.aktif svg { stroke: #fff; fill: #fff; stroke-width: 1.4; }
+#tBasit.aktif span { color: #fff; }
+#tBasit > span::after { content: 'kapalı'; margin-left: 7px; padding: 1px 7px; border-radius: 8px; font-size: 11.5px; font-weight: 600; background: rgba(31, 36, 48, .08); }
+#tBasit.aktif > span::after { content: 'açık'; background: rgba(255, 255, 255, .24); }
 
 /* YATAY TELEFON = MASAÜSTÜ MENÜSÜ (26.12.2026) — öğretmen: «mobil yatayda flipbook menüsü masaüstüne benzesin ama sol menü aşağıdan
    taşmasın, sığacak kadar küçük yapalım». Alçak ekranda da masaüstünün sol menüsü kullanılır; düğmeler ekranın boyunu paylaşır
@@ -911,95 +839,47 @@ html:not(.mobil) .mm-don, .mm-don[hidden] { display: none !important; }
   html .kz-klavye:not(.kz-sayi) .kz-kl-t.kz-np-t { min-height: 36px; margin: 0; }
   html .tost { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; }
 }
-/* MOD SEÇİMİ TELEFONDA KOMPAKT (26.12.2026) — öğretmen: «animasyonlu menüde çok büyük svg'ler, mobil dikeyde üstte basit mod altta sunum modu,
-   dikey scrolla gerek kalmayacak kadar kompakt olsun»: canlandırma küçük ve solda, yazı yanında; ayarlar yalnız açık olan modun kartında
-   (öbürününki o moda geçince görünür); «Açık» düğmesi yok, onu kartın rozeti söyler. */
-@media (max-width: 620px) and (min-height: 521px), (max-width: 559px), (max-height: 520px) {
+/* KİTAP AYARLARI: iki bölüm yan yana, telefonda alt alta. 29.12.2026 kuralı sürüyor (öğretmen: «dikey scroll olmadan tümüne bakabilelim»):
+   yeni ayar eklenince 1024x600, 1366x650, 360x560 ve 640x300'de kaydırma çıkmadığına bak. */
+.ua-ak { border: 2px solid #E3E8E7; border-radius: 14px; padding: 10px 14px 12px; background: #FAFBFB; min-width: 0; }
+.ua-ak-acik { border-color: #B79BF0; background: #FBF9FF; }
+.ua-ak h3 { margin: 0 0 8px; font-size: 16.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.ua-ak h3 svg { width: 21px; height: 21px; fill: #7C3AED; stroke: #7C3AED; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 620px), (max-height: 620px) {
   html .ua-mod-pen { padding: 8px; }
   html .ua-mod-kutu { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 6px 12px 8px; box-sizing: border-box; }
   html .ua-mod-ust { font-size: 18px; margin-bottom: 4px; }
-  html .ua-mod-x { flex: none; width: 38px; height: 38px; }
+  html .ua-mod-x { width: 38px; height: 38px; }
   html .ua-mod-kartlar { gap: 8px; }
-  html .ua-mk { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; align-content: start; padding: 8px 10px; }
-  html .ua-mk > * { grid-column: 1 / -1; }
-  html .ua-mk > .ua-mk-sahne { grid-column: 1; grid-row: 1 / 3; align-self: center; padding: 3px 0; }
-  html .ua-mk > .ua-mk-bas { grid-column: 2; margin: 0; font-size: 17px; }
-  html .ua-mk-bas svg { width: 20px; height: 20px; }
-  html .ua-mk-bas em { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
-  html .ua-mk > ul { grid-column: 2; margin: 0; padding-left: 16px; font-size: 13.5px; line-height: 1.3; }
-  html .ua-mk > p, html .ua-mk > .ua-mk-dg:disabled, html .ua-mk > .ua-ba-pasif { display: none; }
-  html .ua-mk > .ua-mk-dg { min-height: 40px; font-size: 16px; margin: 0; align-self: end; }
-  html .ua-mk > .ua-mk-uyari { margin: 0; padding: 4px 8px; font-size: 12.5px; line-height: 1.3; align-items: center; }
-  html .ua-mk > .ua-ba { margin: 0; padding-top: 6px; }
+  html .ua-ak { padding: 6px 10px 8px; }
+  html .ua-ak h3 { font-size: 15.5px; margin-bottom: 4px; }
   html .ua-ba .ua-ba-alt { margin: 0 0 3px; line-height: 1.2; }
   html .ua-ba .ua-ba-sec { min-height: 36px; font-size: 14px; }
   html .ua-mod-kutu .ua-ba-sat { min-height: 34px; padding: 0; font-size: 14px; line-height: 1.2; }
   html .ua-mod-pen .kz-tz { margin: 6px 2px 0; padding-top: 4px; }
   html .ua-mod-pen .kz-tz .ua-ba-sat > span small { font-size: 12px; margin: 0; }
-  html .ua-mod-alt { margin-top: 4px; font-size: 12px; line-height: 1.25; }
+  html .ua-mod-alt { margin-top: 4px; font-size: 12px; }
 }
-/* yatay telefon: iki kart yan yana; açık olan, ayarları iki sütuna sığsın diye daha geniş */
-@media (min-width: 560px) and (max-height: 520px) {
-  html .ua-mod-kutu { width: min(900px, 100%); }
-  html .ua-mod-kartlar { display: flex; align-items: stretch; }
-  html .ua-mk { flex: 1 1 0; min-width: 0; }
-  html .ua-mod-pen:not(.ua-mod-ilk) .ua-mk-acik { flex-grow: 1.45; }
-  html .ua-mk > .ua-ba:not(.ua-sa):not(.ua-ba-pasif) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; column-gap: 16px; }
-  html .ua-ba:not(.ua-sa) > .ua-ba-odak { grid-column: 2; grid-row: 1 / 5; }
-}
-/* boyu kısa ekran: notlar gizlenir, satırlar alçalır; en kısasında maddelerin yerini tek satır alır */
-@media (max-width: 620px) and (max-height: 700px), (max-height: 420px) {
-  html .ua-mod-kutu { padding-bottom: 6px; }
+@media (max-width: 620px) and (max-height: 620px), (max-height: 420px) {
+  html .ua-mod-alt, html .ua-mod-pen .kz-tz .ua-ba-sat > span small { display: none; }
   html .ua-mod-x { width: 34px; height: 34px; }
-  html .ua-mod-pen:not(.ua-mod-ilk) .ua-mod-alt, html .ua-mod-pen .kz-tz .ua-ba-sat > span small { display: none; }
-  html .ua-ba .ua-ba-sec { min-height: 32px; }
-  html .ua-mod-kutu .ua-ba-sat { min-height: 30px; }
-  html .ua-mk > .ua-mk-dg { min-height: 38px; }
+  html .ua-ba .ua-ba-sec, html .ua-mod-kutu .ua-ba-sat { min-height: 32px; }
 }
-@media (max-width: 620px) and (max-height: 610px), (max-height: 350px) {
-  html .ua-mk { grid-template-columns: 62px minmax(0, 1fr); row-gap: 5px; padding: 6px 10px; }
-  html .ua-mk > ul { display: none; }
-  html .ua-mk > p { display: block; grid-column: 2; margin: 0; font-size: 13.5px; line-height: 1.2; }
+@media (min-width: 560px) and (max-height: 420px) {                  /* yatay telefon: anahtarlar yanda */
+  html .ua-mod-kutu { width: min(900px, 100%); }
+  html .ua-mod-kartlar { grid-template-columns: 1.6fr 1fr; }
+  html .ua-ak[data-yz="0"] .ua-ba { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; column-gap: 14px; }
+  html .ua-ak[data-yz="0"] .ua-ba-odak { grid-column: 2; grid-row: 1 / 5; }
 }
-@media (min-width: 560px) and (max-height: 320px) {
-  html .ua-mod-pen { padding: 3px 8px; }
-  html .ua-mod-kutu { max-height: calc(100vh - 6px); max-height: calc(100dvh - 6px); padding-top: 2px; }
+/* SOL MENÜ ALÇAK EKRANDA SIĞAR (29.12.2026): «Ayarlar» düğmesi eklenince en alttaki «Açık tut» taşmasın; düğmeler ekran boyuna göre alçalır */
+@media (min-width: 760px) and (min-height: 521px) and (max-height: 760px) {
+  html.yanli:not(.mobil) header.ust .araclar > .tus { height: 40px; }
+  html.yanli:not(.mobil) .yan-zoom .tus { height: 36px; }
+  html.yanli:not(.mobil) .yan-kapat { height: 38px; }
 }
-/* MOD PENCERESİ MASAÜSTÜNE SIĞAR (29.12.2026) — öğretmen: «basit modla sunum modu açılınca ikisi dikey olarak masaüstüne sığsın, dikey scroll
-   olmadan tümüne bakabilelim»: pencere geniş, canlandırma küçük ve solda, yazı yanında, basit modun ayarları iki sütunda. Telefon kuralları
-   (yukarıda) ayrı: iki sorgu birbirini tamamlar. Yeni ayar eklenince 1024x600 ve 1366x650'de kaydırma çıkmadığına bak. */
-@media (min-width: 621px) and (min-height: 521px) {
-  html .ua-mod-kutu { width: min(1060px, 100%); box-sizing: border-box; padding: 12px 20px 12px; }
-  html .ua-mod-ust { margin-bottom: 8px; }
-  html .ua-mk { display: grid; grid-template-columns: 168px minmax(0, 1fr); grid-template-rows: repeat(6, min-content) 1fr; column-gap: 16px; padding: 12px 14px; }
-  html .ua-mk > * { grid-column: 1 / -1; }
-  html .ua-mk > .ua-mk-sahne { grid-column: 1; grid-row: 1 / 4; align-self: center; }
-  html .ua-mk > .ua-mk-bas, html .ua-mk > ul, html .ua-mk > p { grid-column: 2; }
-  html .ua-mk > .ua-mk-bas { margin: 0 0 2px; }
-  html .ua-mk-bas em { white-space: nowrap; }
-  html .ua-mk > ul { margin: 2px 0 4px; line-height: 1.4; }
-  html .ua-mk > p { margin: 0; }
-  html .ua-mk > .ua-mk-uyari { margin: 8px 0 0; }
-  html .ua-mk > .ua-ba { margin: 10px 0 0; }
-  html .ua-mk > .ua-mk-dg { grid-row: 7; margin-top: 10px; min-height: 44px; align-self: end; }   /* iki kartın düğmesi aynı hizada, altta */
-  html .ua-mod-pen .kz-tz { margin-top: 8px; padding-top: 4px; }
-  html .ua-mod-alt { margin-top: 4px; }
-}
-@media (min-width: 900px) and (min-height: 521px) {
-  html .ua-mk > .ua-ba:not(.ua-sa) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; column-gap: 20px; }
-  html .ua-ba:not(.ua-sa) > .ua-ba-odak { grid-column: 2; grid-row: 1 / 5; }
-}
-@media (min-width: 621px) and (max-width: 899px) and (min-height: 521px) {
-  html .ua-mk { grid-template-columns: 104px minmax(0, 1fr); }
-}
-@media (min-width: 621px) and (min-height: 521px) and (max-height: 620px) {
-  html .ua-mod-pen { padding: 8px 16px; }
-  html .ua-mod-kutu { max-height: calc(100vh - 16px); padding: 6px 18px 8px; }
-  html .ua-mod-x { width: 38px; height: 38px; }
-  html .ua-mod-ust { margin-bottom: 4px; }
-  html .ua-mk { padding: 8px 12px; }
-}
-@media (min-width: 621px) and (max-width: 899px) and (min-height: 521px) and (max-height: 680px) {
-  html .ua-mod-pen:not(.ua-mod-ilk) .ua-mod-alt, html .ua-mod-pen .kz-tz .ua-ba-sat > span small { display: none; }
-  html .ua-ba .ua-ba-sec, html .ua-mod-kutu .ua-ba-sat { min-height: 34px; }
+@media (min-width: 760px) and (min-height: 521px) and (max-height: 650px) {
+  html.yanli:not(.mobil) header.ust .araclar > .tus { height: 34px; }
+  html.yanli:not(.mobil) header.ust .araclar > .tus > svg, html.yanli:not(.mobil) header.ust .yan-zoom .tus > svg { width: 24px; height: 24px; }
+  html.yanli:not(.mobil) .yan-zoom .tus { height: 32px; }
+  html.yanli:not(.mobil) .yan-kapat { height: 34px; }
 }

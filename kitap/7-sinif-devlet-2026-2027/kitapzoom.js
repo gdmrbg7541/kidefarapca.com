@@ -502,12 +502,12 @@
       try { kkTost(a ? 'Tıklayınca yakınlaş açık: bir bölgeye tıkla, büyür; yine tıkla, küçülür' : 'Tıklayınca yakınlaş kapalı (Yaklaş / Uzaklaş düğmeleri ve iki parmak çalışır)'); } catch (e) { }
     }
     kok.KitapDokunBuyut = { oku: kzDokunBuyut, yaz: kzDokunBuyutYaz };
-    (function () {                                                    /* Kitap modu penceresine (kitapyan.js) anahtar ekle */
+    (function () {                                                    /* «Kitap ayarları» penceresine (kitapyan.js) anahtar ekle */
       function ekle(p) {
         var ku = p.querySelector('.ua-mod-kutu'), alt = p.querySelector('.ua-mod-alt'); if (!ku || p.querySelector('.kz-tz')) return;
         var d = document.createElement('div'); d.className = 'kz-tz';
-        d.innerHTML = '<button type="button" class="ua-ba-sat kz-tz-sat" role="switch" title="Açıksa sayfaya tek tıklayınca (dokununca) o bölge büyür, yine tıklayınca küçülür. Basit modda da sunum modunda da geçerli.">' +
-          '<span>Tıklayınca yakınlaş<small>Sayfaya tek tıklayınca o bölge büyür · iki modda da</small></span><i class="ua-ba-sw" aria-hidden="true"></i></button>';
+        d.innerHTML = '<button type="button" class="ua-ba-sat kz-tz-sat" role="switch" title="Açıksa sayfaya tek tıklayınca (dokununca) o bölge büyür, yine tıklayınca küçülür.">' +
+          '<span>Tıklayınca yakınlaş<small>Sayfaya tek tıklayınca o bölge büyür</small></span><i class="ua-ba-sw" aria-hidden="true"></i></button>';
         d.firstChild.addEventListener('click', function (e) { e.stopPropagation(); kzDokunBuyutYaz(!kzDokunBuyut()); });
         if (alt) ku.insertBefore(d, alt); else ku.appendChild(d);
         kzDbGoster();
@@ -7156,11 +7156,13 @@
       return true;
     }
     /* ==============================================================
-       BASİT MOD (09.12.2026) — öğretmen: «basit mod … sunum modları olmayan ama ses kısmı olabilir, ses vurguları ve
-       otomatik kısımlar olmasın, sonra zamanla sayfa sayfa sunum modu oluştururuz» · «ders modundaki gibi çalışacak tek fark
-       adım adım vurgu ve cevaplar açılmayacak».
-       Ayar: ders.js / icindekiler.js → "basit": {"acik": 0|1, "hazir": [sayfa, …]}. Öncelik: adresteki ?mod= › bu cihazdaki
-       seçim (yan menüde «Basit mod») › kitabın ayarı. Hazır sayfa: her şey sunum modundaki gibi.
+       TEK MOD (29.12.2026) — Geylani: «basit modu standart yapçaz, sunum modunu da yapayzeka modu yapalım, yani iki mod değil tek mod
+       olacak, yandan yapayzeka modunu sadece açıp kapatalım basit mod yazmasın zaten varolan bu modda olacak, yani yönergeye basınca
+       etkinlik yaklaşması ve seslerin çalması vs».
+       Kitap her zaman «standart» açılır (kodda eski adı «basit»): yönergeye dokununca etkinlik yaklaşır, sesi çalar. YAPAY ZEKÂ MODU
+       (kodda eski adı «sunum») açılınca adım adım vurgu ve cevaplar eklenir. Seçim ekranı yok; yan menüdeki ve etkinlik çubuğundaki
+       düğme aynı anahtardır, sayfa yenilenmez. Kitap başına hatırlanır (localStorage kzMod|<adres> = sunum | basit; hesapta kitapMod).
+       ders.js'teki eski "basit": {"acik","hazir"} ayarı artık okunmaz.
        ============================================================== */
     var BASIT_AN = 'kzMod|' + (function () { try { return location.pathname; } catch (e) { return ''; } })();
     var BASIT_URL = (function () {
@@ -7170,25 +7172,11 @@
     })();
     var BASIT_UZ = null;                                              /* PENCERELER BİRLİKTE (26.12.2026): izlenen cihazın modu ve mod ayarları {m, ba, sa} */
     function basitSecim() { return BASIT_UZ ? BASIT_UZ.m : BASIT_URL; }
-    var BASIT_GEC = null;                                             /* CEVAPLARA BAK (16.12.2026): {s, a, i0, taban} — bu sayfa geçici olarak sunum adımlarıyla */
+    var BASIT_GEC = null;                                             /* «Cevaplar: etkinlik sonunda» (21.12.2026): {s, a, i0, taban, son} — bu sayfa geçici olarak bütün adımlarıyla */
     var BASIT_ADIM = { eb: 1, yakin: 1, ortu: 1, kaynak: 1 };         /* basit sayfada kalan adımlar · SES BASİTTE DE (16.12.2026) — öğretmen: «basit modlarda ses dosyaları açılmalı»: etkinliğin sesi / kaynağı açılır (kısım vurgusu yine yok: basitKisim) */
     function basitAdim(a) { return !!(a && BASIT_ADIM[a.t]); }
-    function basitAyar() {
-      if (basitSecim() === 'sunum') return null;
-      var b = null;
-      try { var d = kok.KITAP_DERS; if (d && d.basit && typeof d.basit === 'object') b = d.basit; } catch (e) { }
-      if (!b) { try { var v = icVeri(); if (v && v.basit && typeof v.basit === 'object') b = v.basit; } catch (e) { } }
-      if (b && (b.acik || basitSecim() === 'basit')) return b;
-      return basitSecim() === 'basit' ? { acik: 1, hazir: (b && b.hazir) || [] } : null;
-    }
-    function basitAcik() { return !!basitAyar(); }
-    function basitSayfa(s) {                                          /* basit modda ve bu sayfa «hazır» değil */
-      var b = basitAyar(); if (!b) return false;
-      if (BASIT_GEC && BASIT_GEC.s === +s) return false;              /* CEVAPLARA BAK */
-      var H = Array.isArray(b.hazir) ? b.hazir : [];
-      for (var i = 0; i < H.length; i++) if (+H[i] === +s) return false;
-      return true;
-    }
+    function basitAcik() { return !DS.onizleme && basitSecim() !== 'sunum'; }   /* standart: Yapay zekâ modu kapalı (Tezgâh önizlemesinde hep açık) */
+    function basitSayfa(s) { return basitAcik() && !(BASIT_GEC && BASIT_GEC.s === +s); }   /* BASIT_GEC: etkinlik sonunda cevaplar açık */
     function basitEtkAltta(x, y) {                                    /* ders kapalıyken dokunuş, basit sayfada bir etkinliğin alanında mı */
       if (!dsVeri() || !dsYetki() || dsIzleyen()) return null;
       var bul = null;
@@ -7206,39 +7194,65 @@
       });
       return bul;
     }
-    function basitTusGuncelle() {                                     /* yan menüde «Basit mod»: bu cihazda açar / kapatır */
+    var YZ_IK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.2l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.3 3.4v4.4M16.1 5.6h4.4M18.6 16.6v3.8M16.7 18.5h3.8"/></svg>';
+    function basitTusGuncelle() {                                     /* yan menüde «Yapay zekâ modu»: açar / kapatır */
       try {
         var b = document.getElementById('tBasit');
         var gor = !!(dsYetki() && dsVeri() && !dsIzleyen());
         if (!b) {
           if (!gor) return;
           b = document.createElement('button');
-          b.type = 'button'; b.className = 'tus etiketli kz-basit-tus'; b.id = 'tBasit';
-          b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9.2 11.5h6.4M9.2 14.6h6.4M9.2 17.7h4"/></svg><span>Basit mod</span>';
-          b.addEventListener('click', function (e) {
-            if (kkYanki(e)) return;
-            var ac = !basitAcik();
-            try { localStorage.setItem(BASIT_AN, ac ? 'basit' : 'sunum'); } catch (x) { }
-            kkTost(ac ? 'Basit mod açılıyor: vurgu ve cevap yalnız hazır sayfalarda' : 'Basit mod kapanıyor: sunum modu her sayfada');
-            setTimeout(function () { try { location.reload(); } catch (x) { } }, 350);
-          });
+          b.type = 'button'; b.className = 'tus etiketli kz-yz-tus'; b.id = 'tBasit';
+          b.innerHTML = YZ_IK + '<span>Yapay zekâ modu</span>';
+          b.addEventListener('click', function (e) { e.preventDefault(); if (kkYanki(e) || dsIzleyen()) return; yzYaz(basitAcik()); });
           var tam = document.getElementById('tTamEkran');
           if (tam && tam.parentNode) tam.parentNode.insertBefore(b, tam); else return;
         }
         b.hidden = !gor;
-        var acik = basitAcik();
+        var acik = !basitAcik();
         b.setAttribute('aria-pressed', acik ? 'true' : 'false');
         b.classList.toggle('aktif', acik);
-        b.title = acik ? 'Basit mod açık — sunum moduna geçmek ya da farkı görmek için dokun' : 'Sunum modu açık — basit moda geçmek ya da farkı görmek için dokun';   /* AÇIK MOD YAZAR (22.12.2026, Padlet): kitapyan.js ile aynı */
-        b.setAttribute('aria-label', acik ? 'Basit mod (mod seç)' : 'Sunum modu (mod seç)');
-        document.documentElement.classList.toggle('kz-by-yok', acik && basitTercih().yon === 'yok');   /* BASİT MOD AYARLARI (veri geç gelir) */
+        b.title = acik ? 'Yapay zekâ modu açık: adım adım anlatım, vurgu ve cevaplar · kapatmak için dokun' : 'Yapay zekâ modu kapalı · açınca etkinlikler adım adım, vurgu ve cevaplarla ilerler';
+        b.setAttribute('aria-label', 'Yapay zekâ modu');
+        document.documentElement.classList.toggle('kz-by-yok', !acik && basitTercih().yon === 'yok');   /* STANDART KULLANIM AYARLARI (veri geç gelir) */
       } catch (e) { }
     }
+    /* YAPAY ZEKÂ MODU AÇ / KAPA: yenileme yok. Etkinlik açıkken açılırsa o etkinlik baştan adım adım oynar; kapatılınca aynı etkinlik
+       yakınlaşmış hâliyle kalır, yazılan cevaplar görünmez (modu yeniden açınca yerlerinde). sessiz: hesaptaki seçim uygulanırken. */
+    function yzYaz(ac, sessiz) {
+      ac = !!ac; if (dsIzleyen()) return;
+      if (!basitAcik() !== ac) {
+        var s = DS.s, ders = DS.aktif && s >= 1, a = null, eb = null;
+        if (ders) {
+          if (BASIT_GEC) { try { dsBasitSonBitir(false); } catch (e) { } BASIT_GEC = null; }
+          var L0 = dsAdimlar(s), r0 = dsEtkSinir(L0, Math.max(0, Math.min(DS.i, L0.length - 1)));
+          eb = L0[r0.b]; a = L0[DS.i];
+          try { dsEtkKapat(); } catch (e) { }                           /* çalan ses durur */
+          dsTemizle();
+        }
+        BASIT_URL = ac ? 'sunum' : 'basit';
+        if (BASIT_UZ) BASIT_UZ.m = BASIT_URL;                           /* kontrol öbür cihazdan buraya geçmişti */
+        try { localStorage.setItem(BASIT_AN, BASIT_URL); } catch (e) { }
+        try { basitTercihUygula(); dsTusGuncelle(); dsKlCiz(); } catch (e) { }
+        try { pnBak(); } catch (e) { }                                  /* kumandada izleyen cihaz modu adımdan önce öğrensin */
+        if (DS.aktif && !ders) dsBarYaz();
+        if (ders && !dsAdimlar(s).length) dsKapat(true);
+        else if (ders) {
+          var L = dsAdimlar(s), b = Math.max(0, L.indexOf(eb)), j = ac ? -1 : L.indexOf(a);
+          dsOrtuleriKur(s, L); DS.taban = b; DS.m = 0; DS.i = -1; DS_EL.k = '';
+          if (j < 0 && !ac) j = dsEtkSinir(L, b).e;                    /* vurgu / cevap adımındaydı: standartta etkinliğin son adımı */
+          if (ac) dsAdimaGit(b, true);
+          else { DS.i = j; dsKatmanlar(s, L, j); dsBarYaz(); dsGonder(); dsDurumBildir(); }
+        }
+        try { document.dispatchEvent(new CustomEvent('kitap-yz', { detail: { acik: ac, sessiz: !!sessiz } })); } catch (e) { }
+      }
+      if (!sessiz) kkTost(ac ? 'Yapay zekâ modu açık: adım adım anlatım, vurgu ve cevaplar' : 'Yapay zekâ modu kapandı');
+    }
+    kok.KitapYZ = { acik: function () { return !basitAcik(); }, yaz: yzYaz, simge: YZ_IK };
     kok.KitapBasit = function () { return basitAcik(); };
-    /* BASİT MOD AYARLARI (11.12.2026) — öğretmen: «Tüm kitaplarda basit modlarda yönergeye basınca odak modunun açılıp
+    /* STANDART KULLANIM AYARLARI (11.12.2026; eski adı «basit mod ayarları») — öğretmen: «Tüm kitaplarda basit modlarda yönergeye basınca odak modunun açılıp
        kapanması manuel seçilebilsin, bunun gibi bi kaç ayar yapılabilsin, tüm motorlarda olsun».
-       Ayarlar «Kitap modu» penceresinde (yan menüdeki mod düğmesi, kitapyan.js); yalnız basit moddaki (hazır olmayan)
-       sayfalarda geçerli. Bu cihazdaki BÜTÜN kitaplarda geçerli (localStorage «kitap_basitAyar»); yenilemeden uygulanır.
+       Ayarlar «Kitap ayarları» penceresinde (yan menüdeki dişli, kitapyan.js); Yapay zekâ modu kapalıyken geçerli. Bu cihazdaki BÜTÜN kitaplarda geçerli (localStorage «kitap_basitAyar»); yenilemeden uygulanır.
          yon   — yönergeye dokununca: 'odak' (ders gibi yaklaşır, diğer yerler gizli; varsayılan) · 'yaklas' (yalnız yaklaşır,
                  sayfa serbest: kaydırılır, iki parmakla büyütülür, dokununca uzaklaşır) · 'yok' (hiçbir şey; sarı vurgu da yok)
          gizle — odakta etkinliğin dışı örtülü (varsayılan açık)
@@ -7282,69 +7296,21 @@
       acik: function () { return basitAcik(); }
     };
     try { basitTercihUygula(); } catch (e) { }
-    /* SUNUMLA ANLAT (21.12.2026) — öğretmen: «basit modda cevaplar etkinliğin sonunda açılabilmeli ya da sunum moduna geçilmeli» ·
-       «mantıken iki mod arasında fark olmalı, gerekirse basit moddan cevap popup'ını kaldırabiliriz»: basit modda cevaplar hiç açılmaz;
-       çubuktaki düğme artık «Sunum»: o etkinlik baştan sunum adımlarıyla (vurgu, ses bekleme, cevaplar tek tek) oynar;
-       düğmeye yine basılana kadar öbür sayfalarda da sunumda kalır (28.12.2026: SUNUM SÜRER). Basit görünümde etkinliğin son adımına gelince düğme kısa süre parlar.
-       Aşağıdaki «Cevaplara bak» açıklaması eski hâldir. */
-    /* CEVAPLARA BAK (16.12.2026) — öğretmen: «cevaplara bakılmak istenirse diye sunum moduna geçilsin ama zoom falan bozulmadan …
-       cevaplara bak gibi bi tuşa basıldığında direkt cevaplar sayfa bozulmadan gösterilebilsin». Basit sayfada etkinlik açıkken
-       çubukta «Cevaplar»: o sayfa geçici olarak sunum adımlarıyla açılır, etkinliğin bütün cevapları (örtüler, işaretler) birden
-       görünür; yakınlaşma hiç değişmez (yaklaşma iki modda ortak). Yine basınca (ya da başka sayfaya geçince) basit hâline döner. */
     function basitGecBitir(g) {                                          /* bakmak için açılan cevaplar sayfada yazılı kalmaz */
       g = g || BASIT_GEC; BASIT_GEC = null; if (!g) return;
       try { var KQ = dsKlOku(), sl = 0; (g.yeni || []).forEach(function (k) { if (KQ[k]) { delete KQ[k]; sl = 1; } }); if (sl) { dsKlYaz(); dsKlCiz(); } } catch (e) { }
     }
     function dsTamAdimlar(s) { var o = BASIT_GEC; BASIT_GEC = { s: +s }; try { return dsAdimlar(s); } finally { BASIT_GEC = o; } }
-    /* SUNUM SÜRER (28.12.2026, Padlet 7/6): «sayfa değiştirdiğimde sunum modundan çıkıyor, her sayfada seçmek zorunda kaldım».
-       Basit modda «Sunum»a bir kez basılınca öbür etkinlik ve sayfalarda da sürer; yine basınca biter. i: basit listedeki sıra → tam listedeki. */
-    var BASIT_SUR = false;
-    function basitSurKur(s, i, m) {
-      if (!BASIT_SUR || dsIzleyen() || !(s >= 1) || !basitSayfa(s)) return i;
-      var L0 = dsAdimlar(s), L = dsTamAdimlar(s), KO = dsKlOku(); if (!L0.length) return i;
-      var cevir = function (k) { return k == null || k < 0 ? k : k >= L0.length ? L.length : L.indexOf(L0[k]); };
-      var G = { s: s, a: L0[Math.max(0, Math.min(i, L0.length - 1))], i0: Math.max(0, i), taban: DS.tabanSonra != null ? DS.tabanSonra : -1, yeni: [] };
-      L.forEach(function (a, q) { if (a.t === 'cevap' && !KO[s + ':' + q]) G.yeni.push(s + ':' + q); });
-      DS.tabanSonra = cevir(DS.tabanSonra);
-      i = m === Infinity && i === L0.length - 1 ? L.length - 1 : cevir(i);   /* geri gelindiyse son adım */
-      BASIT_GEC = G;
-      return i;
-    }
     function dsEtkSinir(L, i) { var b = i, e = i; while (b > 0 && L[b].t !== 'eb') b--; while (e + 1 < L.length && L[e + 1].t !== 'eb') e++; return { b: b, e: e }; }
-    function dsCevaplarVar() {                                         /* düğme görünsün mü */
-      if (!DS.aktif || !basitAcik() || dsIzleyen()) return false;
+    function dsCevaplarVar() {                                         /* çubuktaki «Yapay zekâ» düğmesi: mod açıksa hep, kapalıysa etkinlikte cevap varsa */
+      if (!DS.aktif || dsIzleyen()) return false;
+      if (!basitAcik()) return true;
       if (BASIT_GEC && BASIT_GEC.s === DS.s) return true;
-      if (!basitSayfa(DS.s)) return false;
       var L0 = dsAdimlar(DS.s), a = L0[DS.i]; if (!a) return false;
       var L = dsTamAdimlar(DS.s), i = L.indexOf(a); if (i < 0) return false;
       var r = dsEtkSinir(L, i);
       for (var j = r.b; j <= r.e; j++) if (L[j].t === 'cevap' || L[j].t === 'ortu') return true;
       return false;
-    }
-    function dsCevaplaraBak() {
-      if (!DS.aktif || dsIzleyen()) return;
-      var s = DS.s, L, j;
-      if (BASIT_GEC && BASIT_GEC.s === s) {                              /* geri: basit hâli, aynı adım */
-        var g = BASIT_GEC;
-        try { dsEtkKapat(); } catch (e) { }
-        dsTemizle(); BASIT_GEC = null; BASIT_SUR = false;
-        basitGecBitir(g);
-        L = dsAdimlar(s); j = L.indexOf(g.a); if (j < 0) j = Math.min(g.i0, L.length - 1);
-        dsOrtuleriKur(s, L); DS.taban = g.taban; DS.i = j; DS.m = 0;
-        dsKatmanlar(s, L, j); dsBarYaz(); dsGonder(); dsDurumBildir();
-        kkTost('Basit görünüm (cevaplar kapandı)');
-        return;
-      }
-      var L0 = dsAdimlar(s), a = L0[DS.i]; if (!a) return;
-      var G = { s: s, a: a, i0: DS.i, taban: DS.taban };
-      L = dsTamAdimlar(s); var i = L.indexOf(a); if (i < 0) return;
-      var r = dsEtkSinir(L, i), KO = dsKlOku(); G.yeni = [];
-      for (var q = 0; q < L.length; q++) if (L[q].t === 'cevap' && !KO[s + ':' + q]) G.yeni.push(s + ':' + q);   /* önceden yazılı olmayanlar: basite dönünce silinir (sayfanın hepsi: sunumda başka etkinliğe de geçilebilir) */
-      try { dsEtkKapat(); } catch (e) { }                               /* çalan ses durur */
-      dsTemizle(); BASIT_GEC = G; BASIT_SUR = true;
-      dsOrtuleriKur(s, L); DS.taban = r.b; DS.i = -1; DS.m = 0;        /* SUNUMLA ANLAT: etkinlik baştan, sunum adımlarıyla */
-      dsAdimaGit(r.b, true);
-      kkTost('Sunum açık, öbür sayfalarda da sürer · yine «Sunum»a basınca basit görünüme döner');
     }
     /* MOD AYARLARI (21.12.2026): basit modda «Cevaplar: etkinlik sonunda» — etkinliğin son adımında ileri, o etkinliğin bütün
        cevaplarını birden açar (ses varsa çalmaya devam eder); sonraki ileri basit görünüme döner ve sıradaki etkinliğe geçer. */
@@ -7369,7 +7335,7 @@
       dsKatmanlar(s, L, j); dsBarYaz(); dsGonder(); dsDurumBildir();
       return true;
     }
-    function dsBasitEtkSonu() {                                        /* SUNUMLA ANLAT: basit görünümde etkinliğin son adımında mı (düğme dikkat çeker) */
+    function dsBasitEtkSonu() {                                        /* standartta (Yapay zekâ modu kapalı) etkinliğin son adımında mı (düğme dikkat çeker) */
       if (!DS.aktif || (BASIT_GEC && BASIT_GEC.s === DS.s) || !basitSayfa(DS.s)) return false;
       var L0 = dsAdimlar(DS.s); if (!(DS.i >= 0 && DS.i < L0.length)) return false;
       return dsEtkSinir(L0, DS.i).e === DS.i;
@@ -7470,7 +7436,7 @@
             if (g.eb && +g.eb.yd > 0) v.setAttribute('data-yd', String(+g.eb.yd));   /* TEK SARI KUTU (02.12.2026): yönergesi kısımdan gelen etkinlik */
             v.style.left = yn.x1 + '%'; v.style.top = yn.y1 + '%'; v.style.width = (yn.x2 - yn.x1) + '%'; v.style.height = (yn.y2 - yn.y1) + '%';
             dsYonKose(v, yn, yz);
-            v.title = 'Ders modu: ' + ((g.eb && g.eb.ad) ? String(g.eb.ad).slice(0, 60) : g.no + '. etkinlik') + ' — baştan';
+            v.title = ((g.eb && g.eb.ad) ? String(g.eb.ad).slice(0, 60) : g.no + '. etkinlik') + ' — baştan';
             o.appendChild(v);
           });
           yz.appendChild(o);
@@ -7598,13 +7564,13 @@
     function dsBarKur() {
       if (DS.bar) return;
       var b = document.createElement('div');
-      b.className = 'ds-bar' + (rtl ? ' ds-rtl' : ''); b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Ders modu');
+      b.className = 'ds-bar' + (rtl ? ' ds-rtl' : ''); b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Etkinlik');
       b.innerHTML =
         '<button type="button" class="ds-geri" data-ds="geri" title="Önceki adım (' + (rtl ? '→' : '←') + ')" aria-label="Önceki adım">' + svg(rtl ? DS_ILERI : DS_GERI) + '</button>' +
         '<div class="ds-orta"><span class="ds-ust"><span class="ds-sayfa"></span><span class="ds-say"></span></span><span class="ds-ad"></span>' +
         '<div class="ds-not" hidden></div></div>' +
         '<button type="button" class="ds-ileri" data-ds="ileri" title="Sonraki adım (' + (rtl ? '←' : '→') + ')" aria-label="Sonraki adım">' + svg(rtl ? DS_GERI : DS_ILERI) + '</button>' +
-        '<button type="button" class="ds-cv" data-ds="cevaplar" title="Sunumla anlat: adım adım, vurgu ve cevaplarla; öbür sayfalarda da sürer · yine bas: basit görünüm" aria-label="Sunumla anlat" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/><path d="M10.2 7.8v4.4l3.8-2.2z"/></svg><span>Sunum</span></button>' +   /* CEVAPLARA BAK (16.12.2026) → SUNUMLA ANLAT (21.12.2026) */
+        '<button type="button" class="ds-cv" data-ds="yz" title="Yapay zekâ modu: adım adım anlatım, vurgu ve cevaplar" aria-label="Yapay zekâ modu" aria-pressed="false" hidden>' + YZ_IK + '<span>Yapay zekâ</span></button>' +   /* YAPAY ZEKÂ MODU (29.12.2026): yan menüdekiyle aynı anahtar (etkinlik açıkken menü görünmez) */
         '<button type="button" class="ds-yk" data-ds="yk" title="Elle yaklaş / uzaklaş: yalnız bu etkinlikte" aria-label="Elle yaklaş / uzaklaş" aria-pressed="false">' + svg('<circle cx="10" cy="10" r="7.2"/><path d="M15.3 15.3 21 21"/><path d="M7.4 8.2h5.2M10 5.6v5.2M7.4 13.4h5.2"/>') + '</button>' +   /* SUNUMDA ELLE YAKINLAŞ (29.12.2026) */
         '<div class="ds-ykp" role="group" aria-label="Yakınlık" hidden><button type="button" data-ds="ykeksi" title="Uzaklaş" aria-label="Uzaklaş">' + svg('<path d="M5 12h14"/>') + '</button>' +
         '<button type="button" class="ds-yko" data-ds="ykorta" title="Etkinliğe sığdır">%100</button>' +
@@ -7612,7 +7578,7 @@
         '<button type="button" class="ds-kv" data-ds="klavye" title="Klavye: sayfaya yaz" aria-label="Klavye" aria-pressed="false">' + svg(CE_IK.cy) + '</button>' +   /* YAN ARAÇLAR (16.12.2026) */
         '<button type="button" class="ds-ar" data-ds="araclar" title="Araçlar: işaretler, işaretçi, silgi" aria-label="Araçlar" aria-pressed="false">' + svg(KK_ARAC_IK, 'ik-arac') + '</button>' +
         '<button type="button" class="ds-kl" data-ds="kalem" title="Kalem (P)" aria-label="Kalem" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.4L16.6 4.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z"/><path d="M14.5 6.3l3.2 3.2"/></svg></button>' +   /* DERSTE KALEM (06.12.2026) */
-        '<button type="button" class="ds-x" data-ds="kapat" title="Ders modunu kapat (Esc)" aria-label="Ders modunu kapat">✕</button>';
+        '<button type="button" class="ds-x" data-ds="kapat" title="Etkinliği kapat (Esc)" aria-label="Etkinliği kapat">✕</button>';
       b.addEventListener('click', function (e) {
         var t = e.target.closest && e.target.closest('[data-ds]');
         if (!t) return;
@@ -7624,7 +7590,7 @@
         if (k === 'klavye') { try { kkYanKlavye(); } catch (x) { } return; }       /* YAN ARAÇLAR (16.12.2026) */
         if (k === 'araclar') { try { kkYanAraclar(); } catch (x) { } return; }
         if (/^yk/.test(k)) { try { dsElleTik(k); } catch (x) { } return; }         /* SUNUMDA ELLE YAKINLAŞ */
-        if (k === 'cevaplar') { try { dsCevaplaraBak(); } catch (x) { } return; }   /* CEVAPLARA BAK (16.12.2026) */
+        if (k === 'yz') { try { yzYaz(basitAcik()); } catch (x) { } return; }        /* YAPAY ZEKÂ MODU (29.12.2026) */
         if (k === 'ileri') dsIleri(); else if (k === 'geri') dsGeri(); else if (k === 'kapat') dsKapat(true);
       });
       ['pointerdown', 'touchstart'].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
@@ -7675,8 +7641,8 @@
       b.querySelector('.ds-ileri').disabled = (DS.i >= L.length || (DS.i === L.length - 1 && !dsBuyuk() && !(DS.m < ni) && !dsCvKalan())) && !G.some(function (x) { return x > DS.s; }) && dsKitapSonu();
       dsSimge();                                                  /* YALNIZ İLERİ: sayfadaki düğmeler gizli */
       dsElleYaz();
-      var cv = b.querySelector('.ds-cv');                             /* CEVAPLARA BAK (16.12.2026) */
-      if (cv) { var cg = false; try { cg = dsCevaplarVar(); } catch (x) { } var cb = !!(BASIT_GEC && BASIT_GEC.s === DS.s && !BASIT_GEC.son);
+      var cv = b.querySelector('.ds-cv');                             /* YAPAY ZEKÂ MODU */
+      if (cv) { var cg = false; try { cg = dsCevaplarVar(); } catch (x) { } var cb = !basitAcik();
         cv.hidden = !cg; cv.classList.toggle('acik', cb); var cs = false; try { cs = cg && !cb && dsBasitEtkSonu(); } catch (x) { } cv.classList.toggle('ds-cv-son', cs); cv.setAttribute('aria-pressed', cb ? 'true' : 'false'); }
     }
     /* ---------- aç / kapat / gez ---------- */
@@ -7688,12 +7654,12 @@
       dsBarKur();
       dsSayfaKur(s, s ? (i == null ? 0 : i) : -1, yolla, m);
       dsTusGuncelle();
-      if (yolla) kkTost(s ? 'Ders modu açık — kenardaki oklarla (' + (rtl ? '←' : '→') + ') ya da sayfaya dokunarak ilerle; Esc kapatır' : 'Ders modu açık — adımı olan sayfaya gelince çubuk çıkar');   /* DERS MODU SADE: çubukta ok yok */
+      if (yolla) kkTost(s ? 'Kenardaki oklarla (' + (rtl ? '←' : '→') + ') ya da sayfaya dokunarak ilerle; Esc kapatır' : 'Adımı olan sayfaya gelince çubuk çıkar');   /* DERS MODU SADE: çubukta ok yok */
     }
     function dsKapat(yolla) {
       if (!DS.aktif) return;
       DS.aktif = false; DS_EL.k = '';
-      basitGecBitir();                                                 /* CEVAPLARA BAK */
+      basitGecBitir();
       try { dsCpKaldir(); } catch (e) { }                              /* CEVAP PANELİ: dersten çıkınca kaybolur */
       dsTemizle();
       dsSinif(false);
@@ -7706,7 +7672,7 @@
       if (yolla && !dsIzleyen()) setTimeout(function () {             /* çubuklar kapanınca ölçü değişir: yine uzak */
         if (!DS.aktif && (z.o > 1.02 || z.x || z.y)) { z.o = 1; z.x = 0; z.y = 0; sinirla(); zUygula(true); }
       }, 400);
-      if (yolla) { dsGonder(); kkTost('Ders modu kapandı'); }
+      if (yolla) { dsGonder(); }
       dsDurumBildir();
       dsEbCiz();
     }
@@ -7726,8 +7692,7 @@
       [].forEach.call(document.querySelectorAll('audio, video'), function (m) { try { if (!m.paused) m.pause(); } catch (e) { } });
     }
     function dsSayfaKur(s, i, yolla, m) {
-      if (BASIT_GEC && BASIT_GEC.s !== s) basitGecBitir();             /* CEVAPLARA BAK: önceki sayfanınki biter */
-      i = basitSurKur(s, i, m);                                         /* SUNUM SÜRER: «Sunum» seçiliyse bu sayfa da sunum adımlarıyla */
+      if (BASIT_GEC && BASIT_GEC.s !== s) basitGecBitir();             /* etkinlik sonu cevapları: önceki sayfanınki biter */
       DS_KS = 0;                                                        /* KISIM ÖBÜR SAYFADA */
       dsTemizle();
       DS.s = s; DS.i = -1; DS.m = 0;
@@ -11664,7 +11629,7 @@
       pinch: function () { return { akici: AKICI, aktif: pinchAktif, kilit: !!flip.kilitli }; },  /* deneme için (24.10.2026) */
       ip: ipDis,                           /* ayraç ipi (27.10.2026) */
       ders: dsDis,                         /* ders modu (29.10.2026) */
-      basit: function () { return { acik: basitAcik(), ayar: basitAyar() }; },   /* BASİT MOD (09.12.2026) */
+      yz: function () { return !basitAcik(); },   /* YAPAY ZEKÂ MODU (29.12.2026) */
       tazele: YT,                          /* yerel tazeleme (29.10.2026) */
       icindekiler: icDis,                  /* içindekiler (29.10.2026) */
       dokun: dkDis,                        /* dokunma alanları (30.10.2026) */
