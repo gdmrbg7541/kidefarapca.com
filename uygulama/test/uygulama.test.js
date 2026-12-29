@@ -311,7 +311,7 @@ test('site sayfası internetsiz de açılır, damga kopyayı değiştirmez', asy
   let ag = true;
   const o = new SiteOnbellek(klasor(), async (i) => { if (!ag) throw new TypeError('ağ'); return new Response('içerik ' + new URL(i.url).pathname, { headers: { 'content-type': 'text/html' } }); });
   await (await o.ver(new Request('https://kidefarapca.com/'))).text();
-  await new Promise((r) => setTimeout(r, 50));
+  await new Promise((r) => setTimeout(r, 500));                    // kopya arkada diske yazılır; yavaş Mac sunucusunda 50 ms yetmiyordu
   ag = false;
   const y = await o.ver(new Request('https://kidefarapca.com/index.html?sinif=a&v=2'));
   assert.equal(await y.text(), 'içerik /'); assert.equal(y.headers.get('content-type'), 'text/html');
@@ -338,7 +338,7 @@ test('sınıf açılışı internet beklemez: kitaplıklar kopyadan, damgası tu
   const { SiteOnbellek } = require('../src/siteonbellek');
   let n = 0;
   const kok = klasor(), o = new SiteOnbellek(kok, async () => { n++; return new Response('k' + n); }), al = async (u) => (await o.ver(new Request(u))).text();
-  const F = 'https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js', bekle = () => new Promise((r) => setTimeout(r, 60));
+  const F = 'https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js', bekle = () => new Promise((r) => setTimeout(r, 500));
   assert.equal(await al(F), 'k1'); await bekle(); assert.equal(await al(F), 'k1'); assert.equal(n, 1);
   for (const a of fs.readdirSync(kok)) fs.utimesSync(path.join(kok, a), 1, 1);
   assert.equal(await al(F), 'k1'); await bekle(); assert.equal(await al(F), 'k2', 'haftada bir arkada yenilenir'); assert.equal(n, 2);
