@@ -58,6 +58,7 @@
   <a href="#oyunPerde" data-hedef="oyunPerde"></a>
   <a href="#gizemPerde" data-hedef="gizemPerde"></a>
   <a href="#fabrikaPerde" data-hedef="fabrikaPerde"></a>
+  <a href="#cihazPerde" data-hedef="cihazPerde"></a>
   <a href="#finalPerde" data-hedef="finalPerde"></a>
   <a href="#analizPerde" data-hedef="analizPerde"></a>
   <a href="#kitlePerde" data-hedef="kitlePerde"></a>
@@ -357,6 +358,60 @@
   </div>
 </section>
 
+<!-- 5c · HER CİHAZDA — uygulamalar + kumanda (29.12.2026). Telefonda çizilen iz
+     tahtada, bilgisayarda ve tablette aynı anda çizilir. Cihaz adları ve kime açık
+     olduğu uygulama.html ile aynı kalsın. -->
+<section class="perde" id="cihazPerde">
+<style>
+  #cihazPerde{ height:240vh; }
+  @media (max-width:640px){ #cihazPerde{ height:190vh; } }
+  #cihazSahne{ background:radial-gradient(ellipse at 50% 45%, var(--nane) 0%, var(--zemin) 70%); }
+  #cihazIc{ display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2.4vh,24px);
+    width:100%; padding:0 16px; text-align:center; will-change:transform,opacity; }
+  #cihazIc svg{ display:block; overflow:visible; height:auto; width:min(94vw, 860px, 92vh); }
+  #cihazIc text{ font-family:'Arakom','Amiri', serif; }
+  #cihazIc .altyazi{ margin-top:0; max-width:760px; }
+  #cihazIc .ch-hak{ color:#5d6f82; font-size:clamp(.88rem,1.6vw,1rem); line-height:1.5; }
+  #cihazIc .ch-adlar{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px 10px; list-style:none; }
+  #cihazIc .ch-adlar li{ padding:7px 16px; border-radius:999px; background:#fff; border:1.5px solid var(--deniz2);
+    color:#0E7C66; font-size:clamp(.88rem,1.7vw,1.05rem); }
+  @media (max-width:360px){ #cihazIc .baslik{ font-size:1.45rem; } }
+  @keyframes chIz{ 0%,8%{ stroke-dashoffset:100; opacity:1 } 45%,82%{ stroke-dashoffset:0; opacity:1 }
+    92%{ stroke-dashoffset:0; opacity:0 } 100%{ stroke-dashoffset:100; opacity:0 } }
+  #cihazIc .ch-iz{ fill:none; stroke:#EF5350; stroke-width:3.4; stroke-linecap:round;
+    stroke-dasharray:100; animation:chIz 4.6s ease-in-out infinite; }
+  @keyframes chYuz{ 0%,100%{ transform:translateY(0) } 50%{ transform:translateY(-5px) } }
+  #cihazIc .ch-yuz{ animation:chYuz 4.2s ease-in-out infinite; }
+  #cihazIc .y2{ animation-delay:.5s } #cihazIc .y3{ animation-delay:1s }
+  @keyframes chDalga{ 0%,100%{ opacity:.15 } 40%{ opacity:1 } }
+  #cihazIc .ch-dalga{ fill:none; stroke:#F39C12; stroke-width:4; stroke-linecap:round; animation:chDalga 1.8s ease-in-out infinite; }
+  #cihazIc .d2{ animation-delay:.3s }
+  @media (prefers-reduced-motion: reduce){ #cihazIc .ch-iz{ animation:none; stroke-dashoffset:0; } }
+</style>
+  <div class="sabit" id="cihazSahne">
+    <div id="cihazIc">
+      <h2 class="baslik" dir="auto" data-i18n-html="vtr.cih_b">Kidef Arapça <span class="vurgu">her cihazında</span></h2>
+      <svg viewBox="0 0 760 350" aria-hidden="true">
+        <ellipse cx="380" cy="334" rx="350" ry="10" fill="#2c3e50" opacity=".07"/>
+        <!-- AKILLI TAHTA -->
+        <g><rect x="205" y="8" width="350" height="216" rx="12" fill="#2c3e50"/><g transform="translate(215,18) scale(1.65)"><rect x="0" y="0" width="200" height="120" fill="#fff"/><rect x="0" y="0" width="200" height="16" fill="#16A085"/><rect x="8" y="5" width="46" height="6" rx="3" fill="#fff" opacity=".85"/><circle cx="188" cy="8" r="3.4" fill="#FFC107"/><line x1="100" y1="22" x2="100" y2="114" stroke="#E9EEF5" stroke-width="2"/><rect x="112" y="28" width="76" height="6" rx="3" fill="#F39C12" opacity=".8"/><rect x="112" y="42" width="76" height="5" rx="2.5" fill="#D9E2EC"/><rect x="112" y="53" width="62" height="5" rx="2.5" fill="#D9E2EC"/><rect x="112" y="64" width="70" height="5" rx="2.5" fill="#D9E2EC"/><rect x="112" y="82" width="34" height="24" rx="5" fill="#E6FAF5" stroke="#48c9b0" stroke-width="1.4"/><rect x="152" y="82" width="34" height="24" rx="5" fill="#FFF6E3" stroke="#FFC107" stroke-width="1.4"/><text x="50" y="74" text-anchor="middle" font-size="30" fill="#2c3e50">كِتاب</text><path class="ch-iz" pathLength="100" d="M22,68 C18,44 44,34 62,40 C88,46 92,78 70,90 C48,100 20,92 22,64"/></g>
+          <path d="M300,224 L272,332 M460,224 L488,332" stroke="#2c3e50" stroke-width="7" stroke-linecap="round"/><line x1="286" y1="280" x2="474" y2="280" stroke="#2c3e50" stroke-width="5"/></g>
+        <!-- BILGISAYAR -->
+        <g class="ch-yuz"><rect x="22" y="176" width="196" height="122" rx="9" fill="#3d5166"/><g transform="translate(30,184) scale(0.9)"><rect x="0" y="0" width="200" height="120" fill="#fff"/><rect x="0" y="0" width="200" height="16" fill="#16A085"/><rect x="8" y="5" width="46" height="6" rx="3" fill="#fff" opacity=".85"/><circle cx="188" cy="8" r="3.4" fill="#FFC107"/><line x1="100" y1="22" x2="100" y2="114" stroke="#E9EEF5" stroke-width="2"/><rect x="112" y="28" width="76" height="6" rx="3" fill="#F39C12" opacity=".8"/><rect x="112" y="42" width="76" height="5" rx="2.5" fill="#D9E2EC"/><rect x="112" y="53" width="62" height="5" rx="2.5" fill="#D9E2EC"/><rect x="112" y="64" width="70" height="5" rx="2.5" fill="#D9E2EC"/><rect x="112" y="82" width="34" height="24" rx="5" fill="#E6FAF5" stroke="#48c9b0" stroke-width="1.4"/><rect x="152" y="82" width="34" height="24" rx="5" fill="#FFF6E3" stroke="#FFC107" stroke-width="1.4"/><text x="50" y="74" text-anchor="middle" font-size="30" fill="#2c3e50">كِتاب</text><path class="ch-iz" pathLength="100" d="M22,68 C18,44 44,34 62,40 C88,46 92,78 70,90 C48,100 20,92 22,64"/></g>
+          <path d="M6,298 H234 L224,314 H16 Z" fill="#B8C4D0"/><rect x="96" y="298" width="48" height="5" rx="2.5" fill="#93A3B3"/></g>
+        <!-- TABLET -->
+        <g class="ch-yuz y2"><rect x="494" y="196" width="172" height="112" rx="11" fill="#1d2b3a"/><g transform="translate(505,205) scale(0.75)"><rect x="0" y="0" width="200" height="120" fill="#fff"/><rect x="0" y="0" width="200" height="16" fill="#16A085"/><rect x="8" y="5" width="46" height="6" rx="3" fill="#fff" opacity=".85"/><circle cx="188" cy="8" r="3.4" fill="#FFC107"/><line x1="100" y1="22" x2="100" y2="114" stroke="#E9EEF5" stroke-width="2"/><rect x="112" y="28" width="76" height="6" rx="3" fill="#F39C12" opacity=".8"/><rect x="112" y="42" width="76" height="5" rx="2.5" fill="#D9E2EC"/><rect x="112" y="53" width="62" height="5" rx="2.5" fill="#D9E2EC"/><rect x="112" y="64" width="70" height="5" rx="2.5" fill="#D9E2EC"/><rect x="112" y="82" width="34" height="24" rx="5" fill="#E6FAF5" stroke="#48c9b0" stroke-width="1.4"/><rect x="152" y="82" width="34" height="24" rx="5" fill="#FFF6E3" stroke="#FFC107" stroke-width="1.4"/><text x="50" y="74" text-anchor="middle" font-size="30" fill="#2c3e50">كِتاب</text><path class="ch-iz" pathLength="100" d="M22,68 C18,44 44,34 62,40 C88,46 92,78 70,90 C48,100 20,92 22,64"/></g></g>
+        <!-- TELEFON: yazan el burada, iz tahtada da ayni anda cizilir -->
+        <g class="ch-yuz y3"><rect x="676" y="190" width="72" height="136" rx="12" fill="#1d2b3a" stroke="#3d5166" stroke-width="2"/><rect x="682" y="202" width="60" height="110" rx="4" fill="#fff"/><rect x="682" y="202" width="60" height="11" fill="#16A085"/><g transform="translate(677,208) scale(.7)"><text x="50" y="74" text-anchor="middle" font-size="30" fill="#2c3e50">كِتاب</text><path class="ch-iz" pathLength="100" d="M22,68 C18,44 44,34 62,40 C88,46 92,78 70,90 C48,100 20,92 22,64"/></g><rect x="690" y="286" width="44" height="14" rx="7" fill="#F39C12"/></g>
+        <path class="ch-dalga" d="M640,150 q26,-20 52,0"/><path class="ch-dalga d2" d="M628,134 q38,-30 76,0"/><circle cx="666" cy="164" r="4.5" fill="#F39C12"/>
+      </svg>
+      <ul class="ch-adlar" dir="ltr"><li>Windows</li><li>Mac</li><li>Pardus</li><li>Android</li><li>iPhone</li><li>iPad</li></ul>
+      <p class="altyazi" dir="auto" data-i18n="vtr.cih_m">Kitapları ve etkinlikleri indir; internet kesilse de ders sürer.</p>
+      <p class="ch-hak" dir="auto" data-i18n="vtr.cih_hak">Bu dönem destek veren öğretmenlere ve onlara bağlı öğrencilere açık.</p>
+    </div>
+  </div>
+</section>
+
 <!-- 6 · ŞAFAK FİNALİ -->
 <section class="perde" id="finalPerde">
   <div class="sabit" id="finalSahne">
@@ -391,8 +446,8 @@
      hem de aşağıdaki data-hedef / data-yuzde değerlerini yerine yazar:
          python3 olcum.py          → yalnız ölç, raporla
          python3 olcum.py --yaz    → ölç ve bu dosyayı güncelle
-     Son ölçüm: 285 sayfa · 256 etkileşimli ·
-     211 görsel destekli · 103 çok kişili/sınıfça. -->
+     Son ölçüm: 267 sayfa · 256 etkileşimli ·
+     215 görsel destekli · 123 çok kişili/sınıfça. -->
 <section id="analizPerde">
 <style>
   #analizPerde{ position:relative; min-height:100vh; display:flex; align-items:center;
@@ -489,18 +544,18 @@
             <circle class="anz-dolum" cx="60" cy="60" r="52" pathLength="100" id="anzHalka"/>
           </svg>
           <div class="anz-orta">
-            <b><span id="anzEtk" data-hedef="90">0</span>%</b>
+            <b><span id="anzEtk" data-hedef="96">0</span>%</b>
             <small data-i18n="vtr.anz_etk">etkileşimli içerik</small>
           </div>
         </div>
         <div class="anz-cubuklar">
-          <div class="anz-c" data-yuzde="74">
-            <label><span data-i18n="vtr.anz_gorsel">Görsel destekli anlatım</span> <b><span id="anzGorsel" data-hedef="74">0</span>%</b></label>
+          <div class="anz-c" data-yuzde="81">
+            <label><span data-i18n="vtr.anz_gorsel">Görsel destekli anlatım</span> <b><span id="anzGorsel" data-hedef="81">0</span>%</b></label>
             <div class="anz-ray"><i class="anz-dolu"></i></div>
             <p data-i18n="vtr.anz_gorsel_p">Konular yalnız yazıyla değil; çizim, tablo canlandırması ve animasyonla anlatılıyor.</p>
           </div>
-          <div class="anz-c c2" data-yuzde="40">
-            <label><span data-i18n="vtr.anz_cok">Çok kişili · sınıfça etkileşim</span> <b><span id="anzCok" data-hedef="40">0</span>%</b></label>
+          <div class="anz-c c2" data-yuzde="48">
+            <label><span data-i18n="vtr.anz_cok">Çok kişili · sınıfça etkileşim</span> <b><span id="anzCok" data-hedef="48">0</span>%</b></label>
             <div class="anz-ray"><i class="anz-dolu"></i></div>
             <p data-i18n="vtr.anz_cok_p">Etkileşimli içeriğin bu kadarı iki kişilik, takımlı ya da tüm sınıfça oynanıyor.</p>
           </div>
@@ -512,20 +567,20 @@
         <div class="anz-dip-baslik" data-i18n="vtr.icerik">İçerik</div>
         <div class="anz-dip-sira">
           <div><b><span data-hedef="562">0</span></b><span data-i18n="vtr.s_kok">Arapça kök</span></div>
-          <div><b><span data-hedef="5352">0</span></b><span data-i18n="vtr.s_turemis">türetilmiş kelime</span></div>
+          <div><b><span data-hedef="5353">0</span></b><span data-i18n="vtr.s_turemis">türetilmiş kelime</span></div>
           <div><b><span data-hedef="2868">0</span></b><span data-i18n="vtr.s_fiil">çekimli fiil</span></div>
           <div><b><span data-hedef="105">0</span></b><span data-i18n="vtr.s_vezin">vezin / kalıp</span></div>
-          <div><b><span data-hedef="4965">0</span></b><span data-i18n="vtr.s_cumle">örnek cümle</span></div>
+          <div><b><span data-hedef="4966">0</span></b><span data-i18n="vtr.s_cumle">örnek cümle</span></div>
           <div><b><span data-hedef="781">0</span></b><span data-i18n="vtr.s_sozluk">sözlük kelimesi</span></div>
           <div><b><span data-hedef="40">0</span></b><span data-i18n="vtr.s_liste">tematik liste</span></div>
           <div><b><span data-hedef="183">0</span></b><span data-i18n="vtr.s_not">semantik not</span></div>
         </div>
         <div class="anz-dip-baslik" data-i18n="vtr.yapi">Yapı</div>
         <div class="anz-dip-sira">
-          <div><b><span data-hedef="11805">0</span></b><span data-i18n="vtr.s_etkilesim">etkileşim noktası</span></div>
-          <div><b><span data-hedef="4007">0</span></b><span data-i18n="vtr.s_svg">svg / tuval çizimi</span></div>
-          <div><b><span data-hedef="2770">0</span></b><span data-i18n="vtr.s_anim">animasyon tanımı</span></div>
-          <div><b><span data-hedef="1205696">0</span></b><span data-i18n="vtr.s_kod">satır kod</span></div>
+          <div><b><span data-hedef="15072">0</span></b><span data-i18n="vtr.s_etkilesim">etkileşim noktası</span></div>
+          <div><b><span data-hedef="6077">0</span></b><span data-i18n="vtr.s_svg">svg / tuval çizimi</span></div>
+          <div><b><span data-hedef="6640">0</span></b><span data-i18n="vtr.s_anim">animasyon tanımı</span></div>
+          <div><b><span data-hedef="1370178">0</span></b><span data-i18n="vtr.s_kod">satır kod</span></div>
         </div>
       </div>
     </div>
@@ -699,6 +754,12 @@
               <rect x="9" y="9" width="14" height="5.5" rx="2" fill="#6D4C41"/></g>
               <ellipse class="ki-iz" cx="16" cy="25" rx="9.5" ry="3.6" fill="#D84315"/></svg>
             <span data-i18n-html="vtr.ogr4"><b>Kalıcı</b> — görev ve tekrarla öğrenilen unutulmaz</span></li>
+          <li><svg viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="5" y="3" width="20" height="26" rx="2.6" fill="#FFF3E0" stroke="#E8A87C" stroke-width="1.7"/><path d="M9.5 3v26" stroke="#EF9A9A" stroke-width="1.4"/><path d="M12 10h10M12 15h10M12 20h6" stroke="#D5BFAE" stroke-width="1.6" stroke-linecap="round"/><g class="th-kalem"><path d="M18 25l9-9 3 3-9 9-4 1z" fill="#F39C12" stroke="#9C3B0C" stroke-width="1.2" stroke-linejoin="round"/></g></svg>
+            <span data-i18n-html="vtr.ogr5"><b>Kendi defterin</b> — kalemle yaz, kaldığın yerden sürdür</span></li>
+          <li><svg viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="2" y="6" width="20" height="14" rx="2" fill="#2c3e50"/><rect x="4" y="8" width="16" height="10" fill="#E6FAF5"/><path d="M1 22h22" stroke="#93A3B3" stroke-width="2.4" stroke-linecap="round"/><rect x="20" y="12" width="10" height="17" rx="2.2" fill="#D84315"/><rect x="22" y="15" width="6" height="10" fill="#fff"/><g class="ki-kat"><path d="M12 9.5v5M9.8 12.6l2.2 2.4 2.2-2.4" fill="none" stroke="#16A085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+            <span data-i18n-html="vtr.ogr6"><b>Her cihazda</b> — kitabını indir, internetsiz de çalış</span></li>
         </ul>
         <button type="button" class="krk-bak" dir="auto" data-i18n-html="vtr.panel_bak" onclick="KidefTanitim.ac('ogrenci')">Panelde ne var? <span>Görsellerle bak</span></button>
       </div>
@@ -748,6 +809,15 @@
               <circle class="ki-nokta n2" cx="16" cy="12.5" r="2" fill="#fff"/>
               <circle class="ki-nokta n3" cx="21.5" cy="12.5" r="2" fill="#fff"/></svg>
             <span data-i18n-html="vtr.ogt6"><b>Veli iletişimi</b> — gelişim raporları elinin altında</span></li>
+          <li><svg viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="2" y="4" width="21" height="16" rx="2.4" fill="#2E7D5B" stroke="#8D6E63" stroke-width="1.8"/><path class="ki-cizgi" d="M6 14l4-5 4 4 5-6" fill="none" stroke="#FFD54F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="27" stroke-dashoffset="0"/><rect x="20" y="13" width="10" height="17" rx="2.4" fill="#2c3e50"/><rect x="22" y="16" width="6" height="9.5" rx="1" fill="#fff"/><circle class="ki-nokta" cx="25" cy="20.5" r="1.8" fill="#F39C12"/></svg>
+            <span data-i18n-html="vtr.ogt7"><b>Akıllı tahta</b> — telefonun kumanda olur, yazdığın tahtada görünür</span></li>
+          <li><svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M16 8C12 5 7 5 3 6.5v19c4-1.5 9-1.5 13 1.5 4-3 9-3 13-1.5v-19C25 5 20 5 16 8z" fill="#FFF3E0" stroke="#D84315" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 8v19" stroke="#D84315" stroke-width="1.5"/><g class="ki-halka"><circle cx="22.5" cy="16" r="4.6" fill="#16A085"/><path d="M21.2 13.6v4.8l3.8-2.4z" fill="#fff"/></g><path d="M6.5 13h6M6.5 17h6M6.5 21h4" stroke="#D5BFAE" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span data-i18n-html="vtr.ogt8"><b>Etkileşimli kitap</b> — yönergeye basınca etkinlik büyür, sesi çalar; Yapay zekâ modu adım adım gösterir</span></li>
+          <li><svg viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="3" y="10" width="26" height="18" rx="2.6" fill="#fff" stroke="#16A085" stroke-width="1.7"/><rect class="ki-kat" x="4" y="5" width="7" height="6" rx="1.6" fill="#16A085"/><rect class="ki-kat k2" x="12.5" y="5" width="7" height="6" rx="1.6" fill="#F39C12"/><rect class="ki-kat k3" x="21" y="5" width="7" height="6" rx="1.6" fill="#5DADE2"/><path d="M7 16h18M7 20h18M7 24h11" stroke="#D5BFAE" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span data-i18n-html="vtr.ogt9"><b>Sekmeler</b> — kitabın, defterin ve sınıfların yan yana açık</span></li>
         </ul>
         <button type="button" class="krk-bak" dir="auto" data-i18n-html="vtr.panel_bak" onclick="KidefTanitim.ac('ogretmen')">Panelde ne var? <span>Görsellerle bak</span></button>
       </div>
@@ -762,7 +832,7 @@
 <script>window.SITE_KILIT_GOZLE = true;</script>
 <script src="sistem/kilit.js?v=ef22336a"></script>
 <script src="sistem/panel-tanitim.js?v=e6aeacca"></script>
-<script src="indeks.js?v=8be7857a"></script>
+<script src="indeks.js?v=40a17541"></script>
 <script>
 /* SITE KILIDI ILE UYUM: tanitim sayfasi HER kademede acik kalir (gozlem kipi).
    Cikis kapisi (sag ustteki SVG) HER kademede DOGRUDAN index'e goturur —
@@ -802,6 +872,6 @@
 </script>
     <!-- DİL: sayfa seçili dili localStorage'dan okur, başka
          sekmede dil değişirse anında döner (sistem/dil.js). -->
-    <script src="sistem/dil.js?v=0a51492d"></script>
+    <script src="sistem/dil.js?v=b7879ddc"></script>
 </body>
 </html>
