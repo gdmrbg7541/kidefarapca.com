@@ -42,8 +42,10 @@ jobs:
             if($kapandi -and $isl -and $v -match 'deneme\.\d\d'){ Start-Sleep 5; break }
           }
           if($sordu){ Write-Output '::error::Güncelleme için düğme çıktı'; exit 1 }
+          # Deneme sürerken yeni sürüm yayımlanırsa penceresiz uygulama hemen ona geçer ve kısa süre kapalı kalır: yeniden açılması beklenir
+          for($i=0;$i -lt 90 -and ((Surum) -eq 'YOK' -or -not @(Get-Process | Where-Object Path -eq $exe).Count);$i++){ Start-Sleep 2 }
           Cek 'son'; $v=Surum; Write-Output "sonuc: $v"; Get-Content hata.txt -Tail 15
-          if($v -match 'deneme\.1$' -or -not @(Get-Process | Where-Object Path -eq $exe).Count){ Write-Output '::error::Güncellenmedi ya da yeniden açılmadı'; exit 1 }
+          if($v -notmatch 'deneme\.\d\d' -or -not @(Get-Process | Where-Object Path -eq $exe).Count){ Write-Output '::error::Güncellenmedi ya da yeniden açılmadı'; exit 1 }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: resim, path: resim }
