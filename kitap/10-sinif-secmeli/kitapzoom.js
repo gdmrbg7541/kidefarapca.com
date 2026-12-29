@@ -480,12 +480,12 @@
        alıyordu; ekran bir an yakınlaşıp dönüyor, "yakınlaşmıyor" sanılıyordu. */
     var CIFT_ARALIK = 350, sonBolge = 0;
     /* DOKUNUNCA BÜYÜT AÇ / KAPA (25.11.2026) — öğretmen: "motordan bi yere dokununca büyüme özelliğini açılıp kapanır yapalım,
-       isteyen açsın ama varsayılan kapalı olsun". Araç çubuğunda «Dokununca büyüt»; bu cihazda hatırlanır. */
+       isteyen açsın ama varsayılan kapalı olsun" (29.12.2026'dan beri varsayılan AÇIK). Araç çubuğunda «Dokununca büyüt»; bu cihazda hatırlanır. */
     var KZ_DB = 'kitap_dokunBuyut';
-    function kzDokunBuyut() { try { return localStorage.getItem(KZ_DB) === '1'; } catch (e) { return false; } }   /* TIKLAYINCA YAKINLAŞ AYARI (13.12.2026): varsayılan KAPALI (eskiden açıktı) */
+    function kzDokunBuyut() { try { return localStorage.getItem(KZ_DB) !== '0'; } catch (e) { return true; } }   /* 29.12.2026, öğretmen: «sayfanın bi yerine basınca büyüme varsayılan olarak açık olsun»; elle kapatan cihazda ('0') kapalı kalır */
     /* TIKLAYINCA YAKINLAŞ AYARI (13.12.2026) — öğretmen (öğretmen yorumu üzerine): «hem basit modda hem ders modunda zoom özelliklerine
        manuel olarak müdahale edilebilsin … zoom özelliği açık ise tek tıkla yakınlaşmalı, kapalı ise tek tıklama ile zoom yapmamalıdır».
-       Varsayılan kapalı; yalnız seçilince açılır (bu cihazda, bütün kitaplarda). Anahtar: Kitap modu penceresinde (iki modda da,
+       Varsayılan açık (29.12.2026); kapatılınca bu cihazdaki bütün kitaplarda kapalı kalır. Anahtar: Kitap modu penceresinde (iki modda da,
        kartların altında) ve Kalem ayarlarında; ikisi birlikte güncellenir. Yaklaş / Uzaklaş düğmeleri ve iki parmak her zaman çalışır. */
     function kzDbGoster() {
       var a = kzDokunBuyut();
@@ -559,7 +559,7 @@
         if (yn0) { dsEbBasla(yn0.s, yn0.g); sonBolge = Date.now(); return; }
       }
       if (z.o > 1.02) { if (kzDokunBuyut() && !(typeof DS !== 'undefined' && DS && DS.aktif) && !e.target.closest(YOKSAY)) {   /* DERSTE DOKUNMA: ders modunda dokunuş küçültmez */ zAyarla(1); sonBolge = Date.now(); } return; }   /* DOKUNUNCA BÜYÜT: kapalıysa küçültmez */
-      if (d.h && !DS.aktif && kzDokunBuyut()) { bolgeyiBuyut(d.h); sonBolge = Date.now(); }   /* DOKUNUNCA BÜYÜT: varsayılan kapalı */   /* DERS MODUNDA TEK DOKUNUŞLA BÜYÜTME YOK (03.11.2026) */
+      if (d.h && !DS.aktif && kzDokunBuyut()) { bolgeyiBuyut(d.h); sonBolge = Date.now(); }   /* DOKUNUNCA BÜYÜT */   /* DERS MODUNDA TEK DOKUNUŞLA BÜYÜTME YOK (03.11.2026) */
     });
     kok.addEventListener('pointercancel', function () { bolgeDokun = null; });
 
@@ -7307,6 +7307,7 @@
       dsTemizle(); BASIT_GEC = null; basitGecBitir(g);
       var L = dsAdimlar(s), j = L.indexOf(g.a); if (j < 0) j = Math.min(g.i0, L.length - 1);
       dsOrtuleriKur(s, L); DS.taban = g.taban; DS.i = j; DS.m = 0;
+      if (ileri && j + 1 >= L.length && dsBuyuk()) { try { dsEtkKapat(); } catch (e) { } dsKapat(true); return true; }   /* BİTİNCE SUNUMDAN ÇIKAR (29.12.2026) */
       if (ileri) { dsAdimaGit(j + 1, true); return true; }
       dsKatmanlar(s, L, j); dsBarYaz(); dsGonder(); dsDurumBildir();
       return true;
@@ -8361,7 +8362,9 @@
       try { if (basitTercih().cv === 'son' && dsCevaplarVar() && dsBasitEtkSonu() && dsBasitSonGoster()) return; } catch (x) { }   /* MOD AYARLARI: basitte cevaplar etkinlik sonunda */
       if (dsBosSon(L)) { dsBosIpucu(); return; }                      /* BOŞ YERE DOKUNUŞ: etkinlikten çıkılmaz */
       if (L.length && DS.i < L.length - 1) { dsAdimaGit(DS.i + 1, true); return; }
-      if (L.length && DS.i === L.length - 1 && dsBuyuk()) { try { dsEtkKapat(); } catch (x) { } dsAdimaGit(L.length, true); return; }   /* BİTİNCE SES KAPANIR (30.11.2026) */   /* önce küçült, sonra çevir */
+      if (L.length && DS.i === L.length - 1 && dsBuyuk()) { try { dsEtkKapat(); } catch (x) { } dsKapat(true); return; }   /* BİTİNCE SES KAPANIR (30.11.2026) */
+      /* BİTİNCE SUNUMDAN ÇIKAR (29.12.2026) — öğretmen: «tüm cevaplar verildikten sonra zoom kapanıyor ya, orda sunum modundan çıksın, ekstra
+         çarpıya basmaya gerek kalmasın»: eskiden yalnız küçülürdü (dsAdimaGit(L.length)), çubuk açık kalırdı; şimdi ✕ ile aynı. */
       var p = dsGorunenAdimli().filter(function (x) { return x > DS.s; })[0];   /* yayılımda adımı olan öbür sayfa */
       if (p) { dsSayfaKur(p, 0, true); return; }
       dsSayfaCevir(true);
