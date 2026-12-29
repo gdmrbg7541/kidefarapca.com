@@ -5129,7 +5129,7 @@
     /* YÖNERGE ÇERÇEVESİ BASILI ÇİZGİDE (29.12.2026, Padlet 5/2) — öğretmen: «yönergedeki kitap çizgisiyle vurgulanan eşitlenirse daha iyi olur»:
        yonerge.js «kose» (basılı çerçevenin köşe yarıçapı, sayfa eninin %'si) varsa vurgunun köşesi de aynı yuvarlanır. */
     function dsYonKose(el, a, y) {
-      var k = +(kok.KITAP_YONERGE || {}).kose, en = a && a.x2 - a.x1, boy = a && a.y2 - a.y1;
+      var K = (kok.KITAP_YONERGE || {}).kose, en = a && a.x2 - a.x1, boy = a && a.y2 - a.y1, k = +(Array.isArray(K) ? K[en > 60 ? 0 : 1] : K);   /* [geniş, dar]: iki tür çerçevesi olan kitap (8. sınıf) */
       if (!(k > 0) || !y || !(en > 0) || !(boy > 0) || !y.offsetHeight) { el.style.borderRadius = ''; el.classList.remove('ds-kose'); return; }
       el.classList.add('ds-kose');                                     /* çizgi basılı çizginin üstünde (css .ds-kose) */
       el.style.borderRadius = Math.min(50, k / en * 100).toFixed(2) + '% / ' + Math.min(50, k * y.offsetWidth / y.offsetHeight / boy * 100).toFixed(2) + '%';

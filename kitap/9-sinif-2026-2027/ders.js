@@ -630,7 +630,7 @@ window.KITAP_DERS = {
       {"t":"kaynak","k":92,"bas":"ile","zm":0},
       {"t":"eb","ad":"2. Resme bak, gördüğünü basit kelimelerle söyle","y":50.5,"x":4.5,"tur":"yaz","zm":23,"yr":[29.2,48.6,92.1,53]},
       {"t":"yakin","y1":47.1,"y2":72.4,"zm":23},
-      {"t":"eb","ad":"3. Diyaloğu dinle, içeriğine dikkat et","y":76.5,"x":18.9,"yr":[48.8,73.6,92.1,78],"tur":"cevapsiz","dinle":1,"zm":29},
+      {"t":"eb","ad":"3. Diyaloğu dinle, içeriğine dikkat et","y":76.5,"x":18.9,"yr":[48.8,74.15,92.1,78.38],"tur":"cevapsiz","dinle":1,"zm":29},
       {"t":"yakin","y1":72.3,"y2":95,"zm":29},
       {"t":"kaynak","k":91,"bas":"ile","zm":29},
       {"t":"kaynak","k":93,"zm":77.46}
@@ -1152,7 +1152,7 @@ window.KITAP_DERS = {
       {"t":"kaynak","k":145,"zm":49.14},
       {"t":"eb","ad":"2. Yukarıdakine benzer bir diyalog yap","y":50.3,"x":4.5,"tur":"cevapsiz","zm":72.14,"yr":[41.8, 48.5, 92.2, 52.9]},
       {"t":"yakin","y1":49.7,"y2":59.5,"zm":72.14},
-      {"t":"eb","ad":"3. Diyaloğu sözlü tamamla, arkadaşınla söyle","y":62.9,"x":4.5,"tur":"cevapsiz","zm":78.14,"yr":[41.7,60.6,92.1,65]},
+      {"t":"eb","ad":"3. Diyaloğu sözlü tamamla, arkadaşınla söyle","y":62.9,"x":4.5,"tur":"cevapsiz","zm":78.14,"yr":[41.7,61.34,92.1,65.51]},
       {"t":"yakin","y1":59.5,"y2":95.1,"zm":78.14}
     ],
     "139": [
