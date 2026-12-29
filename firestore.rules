@@ -710,7 +710,7 @@ service cloud.firestore {
       allow get:    if isSignedIn() && (resource == null
                        || request.auth.uid in [resource.data.kimden, resource.data.kime]
                        || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli()));
-      allow list:   if isSignedIn() && (request.auth.uid in [resource.data.kimden, resource.data.kime]
+      allow list:   if isSignedIn() && (resource.data.kime == request.auth.uid || resource.data.kimden == request.auth.uid
                        || (resource.data.ogretmenUid == request.auth.uid && !donemKilitli()));
       allow create: if isSignedIn()
                        && request.resource.data.kimden == request.auth.uid
