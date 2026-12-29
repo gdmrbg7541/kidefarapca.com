@@ -74,7 +74,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: pardus, path: "uygulama/cikti/*linux.deb\nuygulama/cikti/*.AppImage\nuygulama/cikti/latest-linux.yml" }
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel      # Apple işlemcili sunucular sık sık boş kalmıyor (15 dk sonra iş düşüyor); paket iki işlemci için de burada derlenir
     timeout-minutes: 30
     defaults: { run: { working-directory: uygulama } }
     steps:
@@ -127,6 +127,24 @@ jobs:
         with: { name: mac-ekran, path: "uygulama/cikti/ekran-*.png" }
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: "uygulama/cikti/kidef-arapca-mac.dmg\nuygulama/cikti/kidef-arapca-mac-*.zip\nuygulama/cikti/mac.json" }
+  # Apple işlemcide açılıyor mu; sunucu bulunamazsa yayını bekletmez
+  mac-apple:
+    needs: mac
+    runs-on: macos-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: mac }
+      - run: |
+          D=$(hdiutil attach -nobrowse kidef-arapca-mac.dmg | grep -o '/Volumes/.*' | tail -1)
+          cp -R "$D/Kidef Arapca.app" /Applications/
+          A='/Applications/Kidef Arapca.app'
+          codesign --verify --deep --strict "$A"
+          open "$A"; sleep 20
+          pgrep -f "$A/Contents/MacOS/Kidef Arapca" > /dev/null || { echo '::error::Uygulama kapandı'; exit 1; }
+          [ -f "$HOME/Library/Application Support/kidef-arapca/kayit.bin" ] || { echo '::error::Uygulama açılmadı (kayıt yok)'; exit 1; }
+          echo "::notice::$(uname -m) işlemcide açıldı"
   yayin:
     if: github.ref == 'refs/heads/main'
     needs: [windows, pardus]
