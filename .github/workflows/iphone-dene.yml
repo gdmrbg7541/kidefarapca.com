@@ -1,0 +1,27 @@
+# Ana ekrana eklenen iPhone uygulamasının indirme ve internetsiz açılma kısmı gerçek iOS tarayıcı motorunda, simülatörde denenir
+# (sistem/iosuygulama.js, kidef-sw.js). «Ana Ekrana Ekle» adımının kendisi simülatörde elle ister, denenmez.
+name: iPhone denemesi
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['kidef-sw.js', 'sistem/ios*.js', 'uygulama/deneme/iphone/**', '.github/workflows/iphone-dene.yml']
+permissions: { contents: read }
+concurrency: { group: 'iphone-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "/*\n!/*/\n/uygulama/deneme/\n/sistem/\n/alfabe/\n/kitap/metinlerle-arapca/", sparse-checkout-cone-mode: false }
+      - run: |
+          node uygulama/deneme/iphone/sunucu.js 8300 > sonuc.txt & S=$!
+          U=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;console.log(Object.keys(d).filter(k=>/iOS/.test(k)).sort().reverse().flatMap(k=>d[k]).find(x=>/^iPhone/.test(x.name)).udid)')
+          xcrun simctl bootstatus "$U" -b
+          sleep 5; xcrun simctl openurl "$U" http://localhost:8300/deneme.html
+          (while kill -0 $S 2>/dev/null; do xcrun simctl io "$U" screenshot ekran.png >/dev/null 2>&1; sleep 3; done) &
+          wait $S && T=notice || T=error
+          echo "::$T::$(tail -1 sonuc.txt)"; cat sonuc.txt; [ $T = notice ]
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: iphone, path: "ekran.png\nsonuc.txt" }

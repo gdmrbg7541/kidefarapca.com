@@ -57,7 +57,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('kidef-sw.js', { scope: './', updateViaCache: 'none' }).catch((e) => console.warn('Çevrimdışı katman:', e.message));
 
   /* ---------------------------------------------------------- hesap ve hak */
-  let uid = '', belli = false;
+  let uid = '', belli = false, hakDeneme = 0;
   const ogrenciMi = () => !!S.hak && S.hak.uid === uid && !!uid && S.hak.rol !== 'admin' && S.hak.rol !== 'teacher';
   const ogretmenAcik = () => !!uid && !!S.hak && S.hak.uid === uid && (S.hak.rol === 'admin' || (S.hak.rol === 'teacher' && S.hak.bit > simdi()));
   const siniflarim = () => (ogrenciMi() && S.hak.siniflar) || [];
@@ -65,25 +65,29 @@
   async function hakOku() {
     const u = window.firebase && firebase.auth().currentUser;
     if (!u || u.isAnonymous) return;
-    const ben = u.uid, db = firebase.firestore();
+    const ben = u.uid;
     try {
+      const db = firebase.firestore();
       const d = await db.collection('kullanicilar').doc(ben).get(), rol = (d.exists && d.data().role) || 'student', h = { uid: ben, rol, bit: 0, siniflar: null };
       if (rol === 'teacher') { const b = await db.collection('uygulamaHak').doc(ben).get().catch(() => null), t = b && b.exists && b.data().bit; h.bit = t && t.toMillis ? t.toMillis() : 0; }
       else if (rol !== 'admin') { const b = await db.collection('ogrenciBaglari').where('uid', '==', ben).get(); h.siniflar = P.ogrenciSiniflari(b.docs.map((x) => x.data())); }
       if (uid !== ben) return;
       S.hak = h; yaz();
-    } catch (e) { console.warn('İndirme hakkı okunamadı:', e.code || e.message); }        /* internet yok: son bilinen hak geçerli */
+    } catch (e) {                                                                       /* internet yok: son bilinen hak geçerli */
+      console.warn('İndirme hakkı okunamadı:', e.code || e.message);
+      if (navigator.onLine && hakDeneme++ < 5) setTimeout(hakOku, 4000 * hakDeneme);
+    }
     belli = true; yay(); esitle();
   }
   function oturumIzle(kalan) {
     let a = null;
-    try { a = window.firebase && firebase.apps.length && firebase.auth(); } catch (e) { }
+    try { a = window.firebase && firebase.apps.length && firebase.firestore && firebase.auth(); } catch (e) { }
     if (!a) { if (kalan) setTimeout(() => oturumIzle(kalan - 1), 500); return; }
     a.onAuthStateChanged((u) => {
       const yeni = u && !u.isAnonymous ? u.uid : '';
       if (yeni && (!S.giris || (S.hak && S.hak.uid !== yeni))) S.giris = simdi();
       if (!yeni) { S.giris = 0; if (suren) dur(); }
-      uid = yeni; yaz();
+      uid = yeni; hakDeneme = 0; yaz();
       if (uid) hakOku(); else { belli = true; yay(); }
     });
   }
