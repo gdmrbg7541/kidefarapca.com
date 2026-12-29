@@ -37,7 +37,8 @@
   /* Bilgisayar dosyaları GitHub sürümünde, Android'inki sitede; adresler sabittir, her sürümde dosya yenilenir. */
   var SURUM = 'https://github.com/gdmrbg7541/kidefarapca.com/releases/download/uygulama/kidef-arapca-';
   var DOSYALAR = [
-    { ad: 'Windows', not: 'Windows 10 ve üstü', yol: SURUM + 'win.exe', bu: /Windows/ },
+    { ad: 'Windows', not: 'Windows 10 ve üstü, Microsoft Store\'dan', yol: 'https://apps.microsoft.com/detail/9MX64F0ZGT2C?hl=tr-TR&gl=TR', tus: 'Store\'da aç', bu: /Windows/ },
+    { ad: 'Windows kurulum dosyası', not: 'Store açılmıyorsa (.exe)', yol: SURUM + 'win.exe', bu: /Windows/ },
     { ad: 'Mac', not: 'macOS 13 ve üstü (.dmg)', yol: SURUM + 'mac.dmg', bu: /Macintosh/ },
     { ad: 'Pardus', not: 'Pardus 21 ve üstü (.deb)', yol: SURUM + 'linux.deb', bu: /Linux(?!.*Android)/ },
     { ad: 'Kurulumsuz Pardus', not: 'Yönetici şifresi yoksa (.AppImage)', yol: SURUM + 'linux.AppImage' },
@@ -51,8 +52,9 @@
   function cizIndir(icerik) { $('indir').replaceChildren.apply($('indir'), icerik); }
   function yazili(yazi, h, tus) { return [el('div', { className: 'satir' }, [el('div', {}, [yazi]), el('a', { className: 'dugme', href: h, textContent: tus })])]; }
   function dosyaSatirlari() {
-    return DOSYALAR.slice().sort(function (a, b) { return !!(!IOS && b.bu && b.bu.test(UA)) - !!(!IOS && a.bu && a.bu.test(UA)); }).map(function (d) {
-      return el('div', { className: 'satir' }, [el('div', {}, [d.ad, el('small', { textContent: d.not })]), el('a', { className: 'dugme', href: d.yol, textContent: 'İndir', ariaLabel: d.ad + ' için indir' })]);
+    /* Google Play sürümünde .apk gösterilmez: Play, uygulamanın kendini başka yerden kurdurmasına izin vermez */
+    return DOSYALAR.filter(function (d) { return !(d.ad === 'Android' && window.KIDEF_UYGULAMA && KIDEF_UYGULAMA.play); }).sort(function (a, b) { return !!(!IOS && b.bu && b.bu.test(UA)) - !!(!IOS && a.bu && a.bu.test(UA)); }).map(function (d) {
+      return el('div', { className: 'satir' }, [el('div', {}, [d.ad, el('small', { textContent: d.not })]), el('a', { className: 'dugme', href: d.yol, textContent: d.tus || 'İndir', ariaLabel: d.tus ? d.ad + ' için Microsoft Store\'da aç' : d.ad + ' için indir', target: d.tus ? '_blank' : '', rel: d.tus ? 'noopener' : '' })]);
     });
   }
   /* ÖĞRENCİ (Geylani, 27.12.2026): öğretmeninin sınıfına katılmış öğrenci indirebilir; kural uygulamadakiyle aynı (uygulama/src/uygulama.js › _ogrenciHakki) */
