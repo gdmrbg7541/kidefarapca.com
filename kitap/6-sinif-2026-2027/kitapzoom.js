@@ -5073,7 +5073,8 @@
        yonerge.js «kose» (basılı çerçevenin köşe yarıçapı, sayfa eninin %'si) varsa vurgunun köşesi de aynı yuvarlanır. */
     function dsYonKose(el, a, y) {
       var k = +(kok.KITAP_YONERGE || {}).kose, en = a && a.x2 - a.x1, boy = a && a.y2 - a.y1;
-      if (!(k > 0) || !y || !(en > 0) || !(boy > 0) || !y.offsetHeight) { el.style.borderRadius = ''; return; }
+      if (!(k > 0) || !y || !(en > 0) || !(boy > 0) || !y.offsetHeight) { el.style.borderRadius = ''; el.classList.remove('ds-kose'); return; }
+      el.classList.add('ds-kose');                                     /* çizgi basılı çizginin üstünde (css .ds-kose) */
       el.style.borderRadius = Math.min(50, k / en * 100).toFixed(2) + '% / ' + Math.min(50, k * y.offsetWidth / y.offsetHeight / boy * 100).toFixed(2) + '%';
     }
     function dsOrtuleriKur(s, L) {
