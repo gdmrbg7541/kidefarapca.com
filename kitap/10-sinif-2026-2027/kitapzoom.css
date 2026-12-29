@@ -1750,9 +1750,10 @@ html.ds-ders .ds-ebd > .ds-yon.aktif { background: rgba(250, 204, 21, .14); box-
 /* CEVAP YAZISI İNCE (20.11.2026) — öğretmen: "kitapta yazı olarak açılan tüm cevaplarda yazı bold olmayacak" */
 .ds-vek .cv-yaz b, .yuz > .ds-cevap .ds-ar, .yuz > .ds-cevap .ds-tr, .yuz > .dk-yaz .ds-ar, .yuz > .dk-yaz .ds-tr,
 .yuz > .zs-c > .zs-cv .ds-ar, .yuz > .zs-c > .zs-cv .ds-tr { font-weight: 400 !important; }
-/* CEVAP YAZISI BİRAZ KALIN (29.12.2026, Padlet 5 s.186, 197; Geylani «Biraz kalın» seçti): bold değil, ince bir dış çizgi. */
+/* CEVAP YAZISI BİRAZ KALIN (29.12.2026, Padlet 5 s.186, 197; Geylani «Biraz kalın» seçti): bold değil, ince bir dış çizgi.
+   Aynı gün «fazla olmuş, eski hâlden 50 fazla olsun»: .011em (≈500) yerine .0055em (≈450; ölçü: mürekkep alanı, 400 ile 700 arası). */
 .ds-vek .cv-yaz b, .yuz > .ds-cevap .ds-ar, .yuz > .ds-cevap .ds-tr, .yuz > .dk-yaz .ds-ar, .yuz > .dk-yaz .ds-tr,
-.yuz > .zs-c > .zs-cv .ds-ar, .yuz > .zs-c > .zs-cv .ds-tr { -webkit-text-stroke: .011em currentColor; }
+.yuz > .zs-c > .zs-cv .ds-ar, .yuz > .zs-c > .zs-cv .ds-tr { -webkit-text-stroke: .0055em currentColor; }
 /* GRİ PERDE YOK (20.11.2026) — öğretmen: "sarı vurgu açıldığında sayfanın tümünde hafif bi gri oluyor buna gerek yok" */
 .yuz > .ksv-perde.ksv-karsi { background: transparent !important; }
 .ksv-perde > .ks-vurgu { box-shadow: 0 0 0 7px rgba(245, 158, 11, .30); }
