@@ -153,12 +153,14 @@
         kullanildi = true;
 
         /* Kök HEMEN yollanır: perde inerken tablo arka planda kuruluyor. */
-        if (sarfPencere && !sarfPencere.closed) gonder(kok);
+        if (window.__kidefSekme || window.__kidefSekmeli) { /* kökü sekme sistemi verir (sistem/sekme.js › vezKok) */ }
+        else if (sarfPencere && !sarfPencere.closed) gonder(kok);
         else if (kanal) { try { kanal.postMessage(mesaj({ kidef: 'sarf-kok', kok: kok })); } catch (e) {} }
 
         var kisa = false;
         try { kisa = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-        if (kisa) { gecisBitir(kok); return; }
+        /* site sekmesinde beklenmez: tablo hemen öne gelir */
+        if (kisa || window.__kidefSekme || window.__kidefSekmeli) { gecisBitir(kok); return; }
 
         perdeAc(kok, function () { gecisBitir(kok); });
         setTimeout(function () { gecisBitir(kok); }, GECIS_MS);
@@ -265,6 +267,8 @@
             });
         });
         etiket = serit.querySelector('.kidef-tur-kok');
+        /* kökün kendisine basınca da tablo açılır (29.12.2026): yalnız küçük tür simgesi açıyordu */
+        etiket.addEventListener('click', function (e) { e.stopPropagation(); if (seciliKok) ac(seciliKok); });
         seritGorunurluk();
         altBosluk();
     }
@@ -347,6 +351,8 @@
             etiket.textContent = bilgi.kok;
             etiket.className = 'kidef-tur-kok acik' + (RE_UC_ARAPCA.test(bilgi.kok) ? ' ar' : '');
             etiket.style.color = TURLER[bilgi.tur].renk;
+            etiket.style.cursor = 'pointer';
+            etiket.title = d.title;
         }
         /* kısa bir vurgu darbesi: gözden kaçmasın */
         d.classList.remove('carp'); void d.offsetWidth; d.classList.add('carp');

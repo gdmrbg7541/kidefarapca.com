@@ -105,6 +105,7 @@
     yenile: svg('<path d="M4.73 8.91A7.9 7.9 0 0 1 19.16 8.66M19.27 15.09A7.9 7.9 0 0 1 4.84 15.34"/><path fill="currentColor" stroke-width="1.2" d="M16.44 9.93L21.88 7.39L20.16 13.16zM7.56 14.07L2.12 16.61L3.84 10.84z"/>'),
     disli: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
     kareler: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><path d="M16.75 13.5V20M13.5 16.75H20"/>'),
+    geri: svg('<path d="M20 12H5.4M11.4 5.6 5 12l6.4 6.4"/>'),
     asagi: svg('<path d="m6 9 6 6 6-6"/>'),
     kapi: svg('<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><path d="M14.5 12v1"/>'),
     igne: svg('<path d="M9 3h6l-1 7 3.5 3.5h-11L10 10zM12 13.5V21"/>'),
@@ -205,6 +206,8 @@
   var VEZ = [
     ['kaliplartablosu', 'Vezinler Tablosu', 'kart.vezinler'],
     ['kelimeler', 'Kelime Dağarcığı', 'kl.baslik', '<path fill="#E7F5F8" stroke="#0B7285" stroke-width="1.6" d="M12 5.6C9.2 3.6 5.8 3.2 2 4v14.6c3.8-.8 7.2-.4 10 1.6 2.8-2 6.2-2.4 10-1.6V4c-3.8-.8-7.2-.4-10 1.6z"/><path stroke="#0B7285" stroke-width="1.6" d="M12 5.6v14.6"/><path stroke="#E8590C" stroke-width="1.9" d="M5 8.6h3.8M5 12.2h3.8M15.2 8.6H19M15.2 12.2H19"/>'],
+    ['muhadese', 'Muhadese', 'ks.y_muhadese'],
+    ['kitap/metinlerle-arapca/index', 'Metinlerle Arapça', '', '<rect x="3" y="2.4" width="18" height="19.2" rx="2.4" fill="#4338CA" stroke="none"/><rect x="6" y="5.4" width="12" height="13.2" rx="1.2" fill="#fff" stroke="none"/><path stroke="#E03E3F" stroke-width="1.9" d="M8.4 9h7.2"/><path stroke="#4338CA" stroke-width="1.9" d="M8.4 12.2h7.2M10.8 15.4h4.8"/>'],
     ['sozluk', 'Sözlük', 'ks.y_sozluk'],
     ['sarf', 'Kelime Fabrikası', 'kart.fabrika'],
     ['kelimecarki', 'Kelime Çarkı', 'kc.baslik', '<circle cx="12" cy="12" r="10" fill="#fff" stroke="#2E7BD6" stroke-width="1.6"/><path fill="#5FA8FF" stroke="none" d="M12 12V2.8a9.2 9.2 0 0 1 8 4.6zM12 12l8 4.6a9.2 9.2 0 0 1-8 4.6zM12 12l-8 4.6a9.2 9.2 0 0 1 0-9.2z"/><circle cx="12" cy="12" r="2.6" fill="#D6336C" stroke="#fff" stroke-width="1.2"/>'],
@@ -214,9 +217,10 @@
     ['koktengovdeye', 'Kökten Gövdeye', 'kart.kokten', '<path stroke="#8A5232" stroke-width="2.4" d="M12 12.6v6M12 17.6l-4.6 4M12 17.6l4.6 4M12 17.6v4.4"/><circle cx="12" cy="7.4" r="5.8" fill="#F39C12" stroke="#A85B00" stroke-width="1.3"/><path stroke="#fff" stroke-width="1.8" d="m9.4 7.6 1.9 1.9 3.4-3.8"/>'],
     ['zamanlayaris', 'Zamanla Yarış', 'kart.zamanla', '<path stroke="#B0135A" stroke-width="2.2" d="M9.4 1.8h5.2M12 2v3M19 6l1.6-1.6"/><circle cx="12" cy="13.4" r="8.6" fill="#fff" stroke="#FF2D75" stroke-width="2.2"/><path stroke="#B0135A" stroke-width="2.2" d="M12 8.6v4.8l3.2 2.2"/>']
   ];
+  var VEZ_KOK = location.pathname.replace(/[^\/]*$/, '');
   function vezNo(u) {
-    var m = /\/([a-z]+)\.html(?:[?#]|$)/.exec(String(u || '').replace('/kaliplartablosumobil.html', '/kaliplartablosu.html')), n = -1;
-    if (m && anaKlasor(m.input.slice(0, m.index + 1))) VEZ.forEach(function (v, i) { if (v[0] === m[1]) n = i; });
+    var y = String(u || '').replace(/^https?:\/\/[^\/]+/, '').split(/[?#]/)[0].replace('kaliplartablosumobil.html', 'kaliplartablosu.html'), n = -1;
+    if (y.indexOf(VEZ_KOK) === 0) VEZ.forEach(function (v, i) { if (VEZ_KOK + v[0] + '.html' === y) n = i; });
     return n;
   }
   function vezAd(n) { return kd(VEZ[n][2], VEZ[n][1]); }
@@ -242,11 +246,11 @@
   function yerSim(u, no) {
     var y = yerBul(u);
     if (y) return svg(y === YER[0] && no > 1 ? y[3].replace(/#C8372B|#8E2219/g, kurumRenk(no)) : y[3]);
-    var p = String(u || '').split(/[?#]/)[0], b = null;
+    var p = String(u || '').split(/[?#]/)[0].replace('kaliplartablosumobil.html', 'kaliplartablosu.html'), b = null;
+    if (vezNo(u) >= 0 && VEZ[vezNo(u)][3]) return svg(VEZ[vezNo(u)][3]);
     if (/\/kitap\/|flipbook/.test(p)) return svg(yerBul('yenisekme.html?g=kitaplar')[3]);
     if (/sunum/.test(p)) return svg(yerBul('sunum html/sunumlar.html')[3]);
     if ((b = alfBul(u))) return svg(b.ic);
-    if (vezNo(u) >= 0 && VEZ[vezNo(u)][3]) return svg(VEZ[vezNo(u)][3]);
     if (kazanimMi({ u: u })) return svg(SIM_KAZANIM);
     if (materyalNo(u)) return svg(simMateryal(materyalNo(u)));
     if (/\/index\.html\?(?:.*&)?sinif=[^&]*&sube=/.test(u)) return svg(SIM_SINIF);
@@ -436,7 +440,7 @@
   /* ALFABE ÖBEĞİ (Geylani, 27.12.2026: "alfabe HTML'den 2-3 sekme açıldığı zaman aynı okul ve o sınıfa ait kitapların sınıf listelerinin
      öbeklendiği şekilde öbeklensin"): alfabe uygulamaları yan yana, tek parça durur. Bir sınıfla açılmış alfabeden açılanlar (ekDevral)
      o sınıfın öbeğindedir. Kapalı sabit simge yerinden oynamaz. */
-  function obek(t, l) { return (t.p && !t.acik) || defterinSinifi(t, l) ? '' : alfBul(t.u) ? 'alf' : vezNo(t.u) >= 0 ? 'vez' : ''; }
+  function obek(t, l) { return (t.p && !t.acik) || defterinSinifi(t, l) || kitapBag(t) ? '' : alfBul(t.u) ? 'alf' : vezNo(t.u) >= 0 ? 'vez' : ''; }
   function obekDiz(l) {
     ['alf', 'vez'].forEach(function (ob) {
       var A = l.filter(function (t, i) { return i && obek(t, l) === ob; }), b = A.filter(function (t) { return t.p; })[0] || A[0], o = A.filter(function (t) { return t !== b && !t.p; });
@@ -544,6 +548,7 @@
     /* öbeğin listesi: öndeki sekmenin adının yanındaki ok */
     '.ks-ob{flex:none;width:34px;height:100%;display:flex;align-items:center;justify-content:center;padding:0!important;color:#1F6FB8!important}.ks-ob svg{width:18px;height:18px;transition:transform .2s}.ks-ob[aria-expanded=true] svg{transform:rotate(180deg)}',
     '.ks-ob:hover{background:#E6F0FB!important;border-radius:8px}.ks-sekme.aile .ks-ob{padding-top:4px!important}.ks-sekme:has(.ks-ob) .ks-sec{padding-inline-end:4px!important}',
+    '.ks-don{flex:none;height:calc(100% - 12px);align-self:center;display:flex;align-items:center;gap:3px;margin-inline-start:6px!important;padding:0 8px!important;border-radius:9px;background:#1F6FB8!important;color:#fff!important}.ks-don svg{width:19px;height:19px}.ks-don svg:last-child{padding:2px;border-radius:6px;background:#fff;color:#0f2a43}.ks-don:hover{background:#17568F!important}.ks-sekme:has(.ks-don){max-width:none}.ks-sekme:has(.ks-don) .ks-sec{padding-inline-start:8px!important}',
     '.ks-obp{background:rgba(15,42,67,.18)}',
     '.ks-obk{position:fixed;z-index:2421;box-sizing:border-box;width:min(440px,calc(100vw - 16px));display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;overflow-y:auto;overscroll-behavior:contain;border-radius:16px;background:#fff;color:#0f2a43;box-shadow:0 18px 50px rgba(0,0,0,.35);',
     ' font:600 calc(15px*var(--ks-yz-ayar,1))/1.25 Arakom,system-ui,-apple-system,"Segoe UI",sans-serif}',
@@ -999,7 +1004,7 @@
     function ciz() {
       var l = B.liste(), e = B.etkin(), tam = TAM.acik();
       var ac = B.gor ? B.gor(l) : l.length > 1 || tam;
-      var s = JSON.stringify([l.map(function (t) { return [t.id, t.ad, t.u, !!t.uyku, !!t.sabit, !!t.acik, t.snfAd, t.krn || 0, t.bag || '', t.ek || '', !!t.adli]; }), e, tam, ac, ogrenciMi()]);
+      var s = JSON.stringify([l.map(function (t) { return [t.id, t.ad, t.u, !!t.uyku, !!t.sabit, !!t.acik, t.snfAd, t.krn || 0, t.bag || '', t.ek || '', !!t.adli, t.don || '']; }), e, tam, ac, ogrenciMi()]);
       if (s === imza) return;
       imza = s;
       if (el.hidden === ac) { el.hidden = !ac; if (B.serit) B.serit(ac); }
@@ -1027,7 +1032,7 @@
         d.className = 'ks-sekme' + (i ? '' : ' ana') + (et ? ' etkin' : '') + (t.uyku ? ' uyku' : '') + (t.sabit ? ' sabit' : '') + (kucuk ? ' kucuk' : '') + (t.adli ? ' adli' : '') +
           (A[i] === 'sinif' ? ' sinif' : A[i] === 'alf' || A[i] === 'vez' ? ' ' + A[i] : '') + (cok && i && !et && !kucuk ? ' yazisiz' : '') + (SN[i] ? ' adlisim' : '') + (bitisik(i, i - 1) || bitisik(i, i + 1) ? ' aile' + (bitisik(i, i - 1) ? '' : ' aile-ilk') + (bitisik(i, i + 1) ? '' : ' aile-son') : '');
         if (no[i] > 1) d.style.setProperty('--ks-cati', kurumRenk(no[i])); else d.style.removeProperty('--ks-cati');
-        var b = d.firstChild, sim = i ? yerSim(t.u, t.krn) + (SN[i] ? snfSim(SN[i], SN.filter(Boolean)) : '') : '', ic = i ? sim + '<span class="ks-ad" dir="auto">' + kac(ad) + '</span>' : SIM.ev;
+        var b = d.querySelector('.ks-sec'), sim = i ? yerSim(t.u, t.krn) + (SN[i] ? snfSim(SN[i], SN.filter(Boolean)) : '') : '', ic = i ? sim + '<span class="ks-ad" dir="auto">' + kac(ad) + '</span>' : SIM.ev;
         if (b.__ic !== ic) {
           if (b.__ic && i && b.__sim === sim) b.lastChild.textContent = ad; else b.innerHTML = ic;
           b.__ic = ic; b.__sim = sim;
@@ -1039,6 +1044,14 @@
         else if (okVar) {
           if (!ok) { ok = document.createElement('button'); ok.type = 'button'; ok.className = 'ks-ob'; ok.innerHTML = SIM.asagi; ok.setAttribute('data-ks', 'obek'); ok.setAttribute('data-id', t.id); ok.setAttribute('aria-haspopup', 'dialog'); d.insertBefore(ok, d.lastChild); }
           ok.title = kd('ks.obek', 'Vezin ve kelime sayfaları'); ok.setAttribute('aria-label', ok.title); ok.setAttribute('aria-expanded', !!OBK);
+        }
+        /* kökle gelinen sayfaya dönüş: Muhadese'de ya da Metinlerle Arapça'da bir kelimeden tabloya geçildiyse ok ve o sayfanın simgesi */
+        var gl = d.querySelector('.ks-don'), glT = i && et && t.don ? l.filter(function (x) { return x.id === t.don && (!x.sabit || x.acik); })[0] : null;
+        if (gl && !glT) gl.remove();
+        else if (glT) {
+          if (!gl) { gl = document.createElement('button'); gl.type = 'button'; gl.className = 'ks-don'; gl.setAttribute('data-ks', 'don'); d.insertBefore(gl, d.firstChild); }
+          if (gl.getAttribute('data-id') !== glT.id) { gl.setAttribute('data-id', glT.id); gl.innerHTML = SIM.geri + yerSim(glT.u, glT.krn); }
+          gl.title = kd('ks.don', 'Geri dön') + ': ' + glT.ad; gl.setAttribute('aria-label', gl.title);
         }
         if (sirada === d) sirada = d.nextSibling; else L.insertBefore(d, sirada);
       });
@@ -1120,7 +1133,7 @@
       if (!b) return;
       var is = b.getAttribute('data-ks'), id = b.getAttribute('data-id');
       if (is === 'obek') { if (OBK) obekKapat(); else obekAc(b); return; }
-      if (is === 'sec') B.sec(id);
+      if (is === 'sec' || is === 'don') B.sec(id);
       else if (is === 'kapat') B.kapat(id);
       else if (is === 'yeni') B.yeni();
       else if (is === 'tam') TAM.degistir();
@@ -1788,6 +1801,7 @@
   function acikSinif() { return sonSinif(SK, function (t) { return t.son || 0; }); }
   /* çubuktaki sabit Defter'e basıldı: açık sınıfın defteri */
   function cubukSec(id) {
+    if (bul(id)) bul(id).don = '';                    /* çubuktan gelindi: dönüş düğmesi yalnız kelimeden gelince */
     var t = bul(id), k = t && id !== ETKIN && defterMi(t.p) ? acikSinif() : '';
     if (k && t.dsnf !== k) defterSinifa(t, k);
     sec(id);
@@ -2026,6 +2040,7 @@
     yeni = !t;
     if (t && ayniKitap(t, u)) u = t.u;
     if (t && vz && !t.p && !s.arkada && t.id !== ETKIN && vezNo((bul(ETKIN) || {}).u) >= 0) t.acan = ETKIN;      /* kapanınca gelinen sayfaya */
+    if (t && kk && ETKIN !== 'ana' && ETKIN !== t.id) t.don = ETKIN;
     if (t) {
       if (t.p && !t.acik) { if (kk && t.f && t.u !== u) try { t.f.contentWindow.location.assign(u); } catch (e) { } t.u = u; t.acik = 1; }
       else if (t.u !== u && (t.p !== u || (isim && t.isim === isim))) { t.u = u; t.ad = ''; if (t.g) uyut(t); else if (t.f) try { t.f.contentWindow.location.assign(u); } catch (e) { } }
@@ -2038,7 +2053,7 @@
       if (once === 's') once = '';
       t = (once !== 'k' && yedekAl(u)) || { id: yeniId(), u: u, f: null, son: 0 };
       if (s.onde) t.onde = 1;
-      t.ad = adKisalt(s.ad) || sayfaAd({ u: u }, ''); t.isim = isim; t.acan = ETKIN;
+      t.ad = adKisalt(s.ad) || sayfaAd({ u: u }, ''); t.isim = isim; t.acan = ETKIN; if (vezKokAl(u) && vezNo(u) === 0 && ETKIN !== 'ana') t.don = ETKIN;
       if (t.f) { adAl(t, t.f.contentWindow); hazirla(); }                          /* hazır sayfanın adı bu sınıfsa ad değişmez, haber de gelmez: buradan okunur */
       ekDevral(bul(ETKIN), t);
       SK.push(t);
@@ -2316,7 +2331,7 @@
     menu: function () { if (CB) CB.menu(); },
     kitapSinifi: function (w) { var t = pencereninSekmesi(w); return t ? kitapBag(t) : ''; },      /* kitabın kalemi: hangi sınıfın kitabı */
     etkinAdres: function () { return ETKIN === 'ana' ? '' : bul(ETKIN).u; },
-    liste: function () { return SK.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== ANA && !t.f, sabit: !!t.p, acik: !!t.acik, adli: !!t.p && !t.acik && BILINDI && !kullanici(), p: t.p || '', snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, bag: t.bag, ek: t.ek, krn: t.krn }; }); },
+    liste: function () { return SK.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== ANA && !t.f, sabit: !!t.p, acik: !!t.acik, adli: !!t.p && !t.acik && BILINDI && !kullanici(), p: t.p || '', snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, bag: t.bag, ek: t.ek, krn: t.krn, don: t.don }; }); },
     etkin: function () { return ETKIN; }
   };
   window.KidefSekmeMenu = window.KidefSekme.menu;

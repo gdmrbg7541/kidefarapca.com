@@ -2784,6 +2784,7 @@
   }
   function skSec(id) {
     if (!skKontrol()) return;
+    if (skBul(id)) skBul(id).don = '';
     if (id !== SK.a) { skDefter(id); return; }
     if (id === '0' && !CEK.anasayfaMi(adresAl(CERCEVE.contentWindow))) { try { CERCEVE.contentWindow.location.assign('index.html'); } catch (e) { } }
   }
@@ -2814,6 +2815,7 @@
       SK.l = CEK.aileDiz(SK.l);
     }
     if (isim) t.isim = isim;
+    if (!arkada && t.id !== SK.a) t.don = CEK.vezKokAl(a) && SK.a !== '0' ? SK.a : '';      /* kelimeden tabloya gelindi: dönüş düğmesi */
     if (arkada) t.acik = 1; else skLiderGec(t.id);
     if (yeni) skAcilis(t);
     return t;
@@ -2913,7 +2915,7 @@
   function skArayuz() {
     if (!skVar() || SK.cb) return;
     SK.cb = CEK.cubuk({
-      liste: function () { return SK.l.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== SK.et && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p, snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, bag: t.bag, ek: t.ek, krn: t.krn }; }); },
+      liste: function () { return SK.l.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== SK.et && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p, snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, bag: t.bag, ek: t.ek, don: t.don, krn: t.krn }; }); },
       etkin: function () { return SK.a; }, sec: skSec, kapat: skKapat,
       yeni: function () { if (skKontrol()) skAc(CEK.YENI); },
       obekAc: function (u) { if (skKontrol()) skAc(u); },

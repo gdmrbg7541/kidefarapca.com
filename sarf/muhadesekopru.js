@@ -85,11 +85,23 @@
         if (g) { if (typeof window.closeRootOfDay === 'function') window.closeRootOfDay();
                  else if (g.parentNode) g.parentNode.removeChild(g); }
         if (kokGeliyor) {
+            var k = document.getElementById('kt-kilavuz');
+            if (k && k.style.display === 'block' && typeof window.kilavuzKapat === 'function') window.kilavuzKapat();
             var m = document.getElementById('word-details-modal');
             var o = document.getElementById('word-details-overlay');
             if (m) m.style.display = 'none';
             if (o) o.style.display = 'none';
         }
+    }
+
+    /* TELEFONDA İKİNCİ KÖK (29.12.2026): mobil tabloda kök seçilince hızlı liste
+       açılır; liste zaten açıkken aynı çağrı onu kapatıp kökü siliyor, yerine
+       «Kökler Listesi» geliyordu. Yeni kökten önce açık liste sessizce çekilir. */
+    function hizliListeyiCek() {
+        var f = document.getElementById('fast-dictionary-overlay');
+        if (!f || f.style.display !== 'flex' || typeof closeFastDictionaryMode !== 'function') return;
+        window._fdmReturnToRoots = window._fdmReturnToWordDetails = window._fdmReturnToSearch = false;
+        closeFastDictionaryMode();
     }
 
     /* ---- Kökü uygula ---------------------------------------------- */
@@ -102,6 +114,7 @@
         var masa = tabloYolu(kok);
         try {
             perdeleriKapat(masa);
+            hizliListeyiCek();
             if (masa && typeof selectRootFromMenu === 'function') {
                 selectRootFromMenu(kok);                 /* kök listesine tıklamakla aynı yol */
             } else if (typeof showWordDetails === 'function') {
