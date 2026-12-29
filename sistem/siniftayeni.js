@@ -41,10 +41,10 @@ window.KIDEF_SINIFTA_YENI = [
   { t: '2026-12-26', e: 'Uygulama', g: 'uygulama',
     a: { h: 'uygulama.html', y: 'Uygulamalar sayfasını aç' },
     b: 'Kitapların internetsiz de açılsın',
-    m: 'Kidef Arapça uygulaması Windows, Pardus ve Android için hazır. Kitapları ve etkinlikleri cihazına indirirsin; okulda internet kesilse de dersin sürer.',
+    m: 'Kidef Arapça uygulaması Windows, Mac, Pardus ve Android için hazır; iPhone ve iPad\'de site ana ekrandan uygulama gibi açılır. Kitapları ve etkinlikleri cihazına indirirsin; okulda internet kesilse de dersin sürer.',
     L: [
       'Uygulama, bu dönem Kidef\'e destek veren öğretmenlere açık.',
-      'Üst menüdeki «Uygulamalar»a dokun, cihazına uygun dosyayı indirip kur; site hesabınla giriş yap.',
+      'Üst menüdeki «Uygulamalar»a dokun, cihazına uygun dosyayı indirip kur (iPhone ve iPad için anlatım aynı sayfada); site hesabınla giriş yap.',
       'İstediğin sınıfın kitabını, seslerini ve etkinliklerini seçip indir; gerisi yer kaplamaz.',
       'Bilgisayar uygulamasında sınıfın için paket hazırla, flaşla sınıf bilgisayarına taşı; telefonunla karekodu okutup onayla.',
       'Sınıf bilgisayarında yalnız o sınıf açılır; istersen listeleri ve notları şifreyle korursun.',

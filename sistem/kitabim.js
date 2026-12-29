@@ -3,7 +3,8 @@
    ---------------------------------------------------------------------
    Geylani (27.12.2026): "Öğrenci uygulamada giriş yapınca her şey insin o
    sınıfla ilgili, tabi kitabını da seçsin, ve değiştirebilsin".
-   Yalnız uygulamalarda (Windows, Pardus, Android) ve öğrencide çalışır;
+   Yalnız uygulamalarda (Windows, Pardus, Mac, Android, ana ekrana eklenen
+   iPhone/iPad) ve öğrencide çalışır;
    tarayıcıda köprü (KIDEF_UYGULAMA.kitabim) yoktur, dosya boşta durur.
    Öğretmeni sınıfına alan öğrenciye bir kez «Kitabını seç» açılır; seçilen
    kitap ve o sınıfın ses, video, etkinlik ve belgeleri kendiliğinden iner.
@@ -13,7 +14,7 @@
    uygulama simgesi. İndirme kuralı ve hak uygulamanın içindedir:
    uygulama/src/uygulama.js › kitabim, uygulama-android › Kitabim.java.
      köprü: { boyut: {klasör: MB}, dinle(f), sec(klasör, mobil) → Promise<hata|''>, durdur(), tazele() }
-     durum: { ogrenci, acik, siniflar, kitap, mobil, hal: ''|bekliyor|iner|durdu|hazir, oran, inen, toplam, hata? }
+     durum (sor: bağlantı türü bilinmiyor, sorulmadan inmez): { sor, ogrenci, acik, siniflar, kitap, mobil, hal: ''|bekliyor|iner|durdu|hazir, oran, inen, toplam, hata? }
    ===================================================================== */
 (function () {
     'use strict';
@@ -114,6 +115,7 @@
         var b = boy(x.k);
         if (D.mobil) return h + (ayni && D.hal === 'bekliyor' ? '<p>Kablosuz ağa bağlanınca kendiliğinden inecek.</p>' : '<p>Şu an mobil veri kullanıyorsun.</p>') + '<div class="ktb-tuslar">' +
             (ayni && D.hal === 'bekliyor' ? tus('kapat', 'Kablosuzu bekle') : tus('bekle', 'Kablosuz ağda insin')) + tus('mobil', 'Mobil veriyle indir' + (b ? ' (' + b + ')' : ''), true) + '</div>';
+        if (D.sor) h += '<p>Mobil veri kullanıyorsan boyuta dikkat et. İndirme bitene kadar uygulamayı açık tut.</p>';
         return h + '<div class="ktb-tuslar">' + tus('indir', ayni ? 'İndirmeyi sürdür' : 'Bu kitabı indir' + (b ? ' (' + b + ')' : '')) + '</div>';
     }
     function pencereCiz() {
@@ -196,7 +198,7 @@
         if (document.visibilityState === 'hidden' || (a && !a.classList.contains('ac-bitti')) || document.querySelector('.kb-perde')) { setTimeout(sor, 700); return; }
         soruldu = true;
         var L = kitaplar();
-        if (L.length === 1 && !D.mobil) indir(L[0].k, false); else ac();
+        if (L.length === 1 && !D.mobil && !D.sor) indir(L[0].k, false); else ac();
     }
     function geldi(d) {
         var once = D && imza();

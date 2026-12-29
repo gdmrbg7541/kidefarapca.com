@@ -38,16 +38,20 @@
   var SURUM = 'https://github.com/gdmrbg7541/kidefarapca.com/releases/download/uygulama/kidef-arapca-';
   var DOSYALAR = [
     { ad: 'Windows', not: 'Windows 10 ve üstü', yol: SURUM + 'win.exe', bu: /Windows/ },
+    { ad: 'Mac', not: 'macOS 13 ve üstü (.dmg)', yol: SURUM + 'mac.dmg', bu: /Macintosh/ },
     { ad: 'Pardus', not: 'Pardus 21 ve üstü (.deb)', yol: SURUM + 'linux.deb', bu: /Linux(?!.*Android)/ },
     { ad: 'Kurulumsuz Pardus', not: 'Yönetici şifresi yoksa (.AppImage)', yol: SURUM + 'linux.AppImage' },
     { ad: 'Android', not: 'Telefon ve tablet (.apk)', yol: 'indir/android/kidef-arapca.apk', bu: /Android/ }
   ];
   var UA = navigator.userAgent;
-  $('apple').hidden = !/Mac|iPhone|iPad|iPod/.test(UA);
+  /* iPad kendini Mac gibi tanıtır. iPhone ve iPad'de dosya yoktur: «Ana Ekrana Ekle» anlatımı (#ios) en üste gelir. */
+  var IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), MAC = !IOS && /Macintosh/.test(UA);
+  if (IOS) { $('indir').before($('ios')); $('ios').insertAdjacentHTML('afterend', '<h2>Öbür cihazların</h2>'); }
+  $('mac').hidden = IOS || !MAC && /Android/.test(UA);
   function cizIndir(icerik) { $('indir').replaceChildren.apply($('indir'), icerik); }
   function yazili(yazi, h, tus) { return [el('div', { className: 'satir' }, [el('div', {}, [yazi]), el('a', { className: 'dugme', href: h, textContent: tus })])]; }
   function dosyaSatirlari() {
-    return DOSYALAR.slice().sort(function (a, b) { return !!(b.bu && b.bu.test(UA)) - !!(a.bu && a.bu.test(UA)); }).map(function (d) {
+    return DOSYALAR.slice().sort(function (a, b) { return !!(!IOS && b.bu && b.bu.test(UA)) - !!(!IOS && a.bu && a.bu.test(UA)); }).map(function (d) {
       return el('div', { className: 'satir' }, [el('div', {}, [d.ad, el('small', { textContent: d.not })]), el('a', { className: 'dugme', href: d.yol, textContent: 'İndir', ariaLabel: d.ad + ' için indir' })]);
     });
   }

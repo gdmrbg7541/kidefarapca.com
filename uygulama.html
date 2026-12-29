@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uygulamalar · kidefarapca.com</title>
-<meta name="description" content="Kidef Arapça uygulaması: Windows, Pardus ve Android'de kitapları internetsiz kullan.">
+    <!-- iPhone ve iPad'de «Ana Ekrana Ekle» (index.html'in başındaki açıklama) -->
+    <link rel="apple-touch-icon" href="sistem/apple-simge-180.png">
+    <meta name="apple-mobile-web-app-title" content="Kidef Arapça">
+    <script>
+    (function () {
+      var u = navigator.userAgent;
+      if (!/iPhone|iPad|iPod/.test(u) && !(/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return;
+      var l = document.createElement('link');
+      l.rel = 'manifest'; l.href = 'apple-uygulama.webmanifest';
+      document.head.appendChild(l);
+    })();
+    </script>
+<meta name="description" content="Kidef Arapça uygulaması: Windows, Mac, Pardus, Android, iPhone ve iPad'de kitapları internetsiz kullan.">
 <style>
   body { margin: 0; background: #f4f7f6; color: #1f2a37; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
   header { background: #0E7C66; }
@@ -31,7 +43,6 @@
 <main>
 <h1>Uygulamalar</h1>
 <p>Kitapları ve etkinlikleri cihazına indir, internetsiz aç. Sınıf bilgisayarın için paketi de bilgisayar uygulaması hazırlar. Bu dönem destek veren öğretmenlere ve öğretmeninin sınıfına katılmış öğrencilere açıktır.</p>
-<p class="not" id="apple" hidden>Bu cihaz Apple. Uygulama Mac, iPhone ve iPad’de henüz yok; burada siteyi tarayıcıdan kullanabilirsin. Öbür cihazların için dosyayı aşağıdan indirebilirsin.</p>
 <section id="indir" aria-live="polite"><p class="not">Hesabın denetleniyor…</p></section>
 
 <section id="benim" hidden>
@@ -45,6 +56,29 @@
 </form>
 <p id="durum" role="status"></p>
 </section>
+
+<div id="ios">
+<h2>iPhone ve iPad</h2>
+<p>İndirilecek dosya yok. Siteyi ana ekranına ekle; kendi simgesiyle, tam ekran, uygulama gibi açılır.</p>
+<ol>
+<li>Safari’de <a href="index.html">kidefarapca.com</a> sayfasını aç.</li>
+<li>Paylaş düğmesine <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="M12 15V3M8 6.500l4-4 4 4M7 10H5v11h14V10h-2"/></svg> dokun (görünmüyorsa önce sayfa menüsünü aç), «Ana Ekrana Ekle»yi seç. Listede yoksa aşağı kaydır.</li>
+<li>«Web Uygulaması Olarak Aç» seçeneği çıkarsa açık kalsın, «Ekle»ye dokun.</li>
+<li>Ana ekrandaki Kidef Arapça simgesiyle aç ve bir kez giriş yap. Safari’deki girişin buraya geçmez.</li>
+<li>İndirme simgesinden istediğin bölümleri indir. İndirme bitene kadar uygulamayı açık tut; kapanırsa sonra kaldığı yerden sürer.</li>
+</ol>
+</div>
+
+<div id="mac">
+<h2>Mac’te ilk açılış</h2>
+<p>Uygulama Apple’ın mağazasından gelmediği için Mac ilk açılışta bir kez izin ister.</p>
+<ol>
+<li>İnen dosyayı aç, Kidef Arapça simgesini Uygulamalar klasörüne sürükle.</li>
+<li>Uygulamayı aç. Uyarı çıkınca «Bitti» de; «Çöp Sepetine Taşı»ya basma.</li>
+<li>Sistem Ayarları › Gizlilik ve Güvenlik’i aç, aşağı kaydır, «Yine de Aç»a bas ve onayla.</li>
+</ol>
+<p class="not">Yeni sürümler sonra kendiliğinden kurulur, bu adım tekrarlanmaz.</p>
+</div>
 
 <div id="ogrenci" hidden>
 <h2>Nasıl kullanırım</h2>
@@ -65,7 +99,7 @@
 
 <h2>Sınıfındaki bilgisayar</h2>
 <ol>
-<li>Ana bilgisayarındaki uygulamada sınıfını bul, «Flaşa yaz» de.</li>
+<li>Ana bilgisayarındaki uygulamada sınıfını bul, «Flaşa yaz» de. Flaştaki uygulama Windows ve Pardus tahtalar içindir.</li>
 <li>Flaşı sınıf bilgisayarına tak, içindeki uygulamayı kur. Uygulama sınıfını kendisi bulur, «Kur» de.</li>
 <li>Çıkan karekodu telefonunla okut ve onayla. Telefonun yoksa altındaki kodu ana bilgisayarındaki uygulamaya yaz. Tahtada şifre yazmazsın.</li>
 <li>Uygulama yalnız o sınıfı açar. Flaş başka bilgisayarda senin onayın olmadan çalışmaz.</li>
@@ -86,6 +120,6 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-<script src="sistem/uygulama.js?v=318265f5"></script>
+<script src="sistem/uygulama.js?v=1db99d9a"></script>
 </body>
 </html>

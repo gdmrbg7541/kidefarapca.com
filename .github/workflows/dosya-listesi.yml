@@ -30,7 +30,10 @@ jobs:
           b=$(gh api "$D/blobs" --input blob.json --jq .sha)
           t=$(jq -n --arg b "$b" '{tree: [{path: "agac.json", mode: "100644", type: "blob", sha: $b}]}' | gh api "$D/trees" --input - --jq .sha)
           c=$(jq -n --arg t "$t" --arg s "$S" '{message: ("Dosya listesi " + $s), tree: $t, parents: []}' | gh api "$D/commits" --input - --jq .sha)
-          gh api "$D/refs" -f ref="refs/kidef/liste/$S" -f sha="$c" > /dev/null || gh api -X PATCH "$D/refs/kidef/liste/$S" -f sha="$c" -F force=true > /dev/null
+          # «son»: hep en yeni liste; ana ekrana eklenen iPhone/iPad uygulaması main'in kimliğini soramadığı için bunu okur (sistem/iosuygulama.js)
+          for ad in "$S" son; do
+            gh api "$D/refs" -f ref="refs/kidef/liste/$ad" -f sha="$c" > /dev/null || gh api -X PATCH "$D/refs/kidef/liste/$ad" -f sha="$c" -F force=true > /dev/null
+          done
           echo "$(jq '.tree | length' agac.json) dosya, $c"
           # eskiler silinir
-          for r in $(gh api "$D/matching-refs/kidef/liste/" --jq '.[].ref | select(endswith(env.S) | not)'); do gh api -X DELETE "$D/$r" > /dev/null || true; done
+          for r in $(gh api "$D/matching-refs/kidef/liste/" --jq '.[].ref | select((endswith(env.S) or endswith("/son")) | not)'); do gh api -X DELETE "$D/$r" > /dev/null || true; done

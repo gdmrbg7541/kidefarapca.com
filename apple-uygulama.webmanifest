@@ -1,0 +1,17 @@
+{
+  "id": "kidef-arapca",
+  "name": "Kidef Arapça",
+  "short_name": "Kidef Arapça",
+  "description": "Kitaplar, etkinlikler, oyunlar ve sınıfların",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f39c12",
+  "lang": "tr",
+  "dir": "ltr",
+  "icons": [
+    { "src": "sistem/apple-simge-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "sistem/apple-simge-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

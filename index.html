@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-adsense-account" content="ca-pub-2902324820253079">
     <title>Ana sayfa · kidefarapca.com</title>
+    <!-- İPHONE VE İPAD UYGULAMASI (29.12.2026): site «Ana Ekrana Ekle» ile uygulama gibi açılır. Tanım dosyası yalnız Apple mobil
+         cihazda eklenir: öbür tarayıcılar «uygulamayı yükle» önermesin (onlarda kendi uygulamamız var). Köprü yalnız ana ekrandan
+         açılınca yüklenir ve sitenin bütün betiklerinden önce çalışır (sistem/iosuygulama.js). -->
+    <link rel="apple-touch-icon" href="sistem/apple-simge-180.png">
+    <meta name="apple-mobile-web-app-title" content="Kidef Arapça">
+    <script>
+    (function () {
+      var u = navigator.userAgent;
+      if (!/iPhone|iPad|iPod/.test(u) && !(/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return;
+      var l = document.createElement('link');
+      l.rel = 'manifest'; l.href = 'apple-uygulama.webmanifest';
+      document.head.appendChild(l);
+      if (window === window.top && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches))
+        document.write('<script src="sistem/iosparca.js?v=289fcfa2"><\/script><script src="sistem/iosuygulama.js?v=cf012aa4"><\/script>');
+    })();
+    </script>
     <script>
     /* TAM EKRANDA YENİLEME (23.12.2026, sistem/sekme.js › yenile): sayfa kabuk olunca eski dinleyiciler susar.
        Her şeyden önce durmalı: dinleyiciler ekleniş sırasıyla çalışır. */
@@ -1136,7 +1152,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <link rel="stylesheet" href="arakom.css?v=896e5892" onload="acStil(this)" onerror="acStil(this)">
     <!-- SİTE İÇİ SEKMELER (23.12.2026): sayfalar tarayıcı sekmesi yerine ana sayfanın üstünde açılır; tam ekran, hazır sekme
          grupları, «+» ve öğretmenin hazır «Sınıflarım» sekmesi. Öbür betiklerden önce yüklenir. -->
-    <script src="sistem/sekme.js?v=f958217b"></script>
+    <script src="sistem/sekme.js?v=03cf3c4e"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
@@ -8756,7 +8772,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- Okul çizimi: kapıların dizilişi, ekrana sığdırma, yaklaştırma, basılı tutup taşıma -->
     <script src="sistem/okulgorsel.js?v=b94dd70c"></script>
     <!-- Okulun köşesindeki dişli: kurum, seviye, şube akordiyonu (listelerim.js'in verisi) -->
-    <script src="sistem/okulayar.js?v=5d49bd46"></script>
+    <script src="sistem/okulayar.js?v=4c680489"></script>
     <script src="sistem/okulkitaplik.js?v=39f865c9"></script>
     <!-- SEKME SİMGELERİ — DEĞİŞEN ANİMASYONLAR (06.10.2026): öğretmen
          "listede neler varsa, sınıf defterinde neler varsa,
@@ -8798,7 +8814,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- Haftalık plan tavsiyesi verisi (Yöneticinin tavsiyesi penceresi) -->
     <script src="sistem/kazanimoneri.js?v=82c9b3e7"></script>
     <!-- Öğretmen profilindeki "sitede yenilikler" şeridi -->
-    <script src="sistem/yenilikler.js?v=42f35123"></script>
+    <script src="sistem/yenilikler.js?v=4af51d96"></script>
     <!-- HAYIRLI CUMALAR (13.11.2026) — öğretmen: "Cuma günleri sitede hayırlı cumalar adında bi vugun veya bildirim
          yanıp sönebilir, cuma ile ilgili ayet verilebilir". Cuma günü (Türkiye saatiyle) sol altta yanıp sönen
          «Hayırlı Cumalar» düğmesi; basınca Cuma Suresi âyeti. Başka günlerde sayfaya hiçbir şey eklenmez.
@@ -8806,7 +8822,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <script src="sistem/cuma.js?v=9b352c1f"></script>
     <!-- Güncellemeler ve Galeri bölümü: liste galeriYenile.py'den,
          duyurular yukarıdaki yenilikler.js'ten gelir. -->
-    <script src="sistem/siniftayeni.js?v=343d42a0"></script>
+    <script src="sistem/siniftayeni.js?v=25e92703"></script>
     <!-- SİTE ÖZELLİKLERİ (30.11.2026) — yönetici: "sitede yeni kısmında … eklediğimiz tüm animasyonlu svg ve
          açıklamaları sitenin solunda açılan sosyal hesaplar kısmına ekleyelim, … defter özelliklerini de site
          özelliklerine ekleyelim". Sosyal penceresindeki «Site özellikleri» satırı ve kartı; görseller yukarıdaki
@@ -8869,7 +8885,7 @@ body.erisim-ogrenci-kisit #sarfMotorPencere { display: none !important; }
     <!-- BİLDİRİM MERKEZİ (27.12.2026): başlıktaki zil, yeni ve geçmiş bütün bildirimler — sistem/bildirimmerkezi.js -->
     <script src="sistem/bildirimmerkezi.js?v=cdc0f1ef"></script>
     <!-- UYGULAMADA ÖĞRENCİNİN KİTABI (27.12.2026): sınıfın kitabını seçtirir, içeriği indirtir — sistem/kitabim.js -->
-    <script src="sistem/kitabim.js?v=ffdcd56d"></script>
+    <script src="sistem/kitabim.js?v=ebb477e3"></script>
     <script src="sistem/profilgorunum.js?v=d5585503"></script>
     <!-- ÖĞRETMEN HESABINA GEÇİŞ İSTEĞİ (11.12.2026) — öğrenci olarak açılmış öğretmen hesabı profilinden istek gönderir;
          yönetici «Öğretmen olabilecek öğrenciler»den çevirir. hesap/ogretmengecis.js -->

@@ -617,6 +617,7 @@ test('Mac: yeni sürüm bilgisi, özet denetimi ve yer değiştirme', async () =
   const g = kur('0.2.0-deneme.4', mac); let olay; g.on('update-available', (b) => { olay = b; });
   await g.checkForUpdates(); assert.equal(olay.version, '0.2.0-deneme.5'); assert.equal(olay.files[0].size, 5);
   await assert.rejects(g.downloadUpdate(), /özeti tutmuyor/);
+  if (process.platform === 'win32') return;                  // yerleştirme betiği Mac kabuğu içindir
   for (const [ad, v] of [['K.app', 'eski'], ['yeni.app', 'yeni']]) { fs.mkdirSync(path.join(k, ad)); fs.writeFileSync(path.join(k, ad, 's'), v); }
   g.yeni = path.join(k, 'yeni.app');
   await new Promise((r) => g.yerlestir(2 ** 30).on('exit', r));

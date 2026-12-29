@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-adsense-account" content="ca-pub-2902324820253079">
 <title data-i18n="vtr.title">Kidef Arapça — Harften Hikâyeye</title>
+    <!-- iPhone ve iPad'de «Ana Ekrana Ekle» (index.html'in başındaki açıklama) -->
+    <link rel="apple-touch-icon" href="sistem/apple-simge-180.png">
+    <meta name="apple-mobile-web-app-title" content="Kidef Arapça">
+    <script>
+    (function () {
+      var u = navigator.userAgent;
+      if (!/iPhone|iPad|iPod/.test(u) && !(/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return;
+      var l = document.createElement('link');
+      l.rel = 'manifest'; l.href = 'apple-uygulama.webmanifest';
+      document.head.appendChild(l);
+    })();
+    </script>
     <script>
     /* VİTRİN AÇILIŞ SAYACI: index.html bu sayı 3 olunca vitrine yönlendirmez
        (bir tarayıcıda en çok 3 kez). Oturum başına bir kez sayılır: aynı oturumda
