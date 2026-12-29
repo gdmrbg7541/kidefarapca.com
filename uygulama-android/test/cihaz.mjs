@@ -173,9 +173,19 @@ await adim('Bildirim ekran kapalıyken sesli gelir, dokununca uygulama açılır
   for (let i = 0; i < 8 && !m; i++) { if (i) { kabuk('cmd statusbar expand-notifications'); await bekle(2000); } try { m = /text="Yeni öğretmen kaydı"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(kabuk('rm -f /sdcard/e.xml; uiautomator dump /sdcard/e.xml >/dev/null; cat /sdcard/e.xml')); } catch (e) { /* ekran değişiyor */ } }
   if (m) kabuk(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
   await bekle(4000); await baglan(); await olana(`!!(window.KIDEF_UYGULAMA && KIDEF_UYGULAMA.bildirim)`, 60);
-  const d = await js(`new Promise((r) => KIDEF_UYGULAMA.bildirim.dinle((o) => r(JSON.stringify({ ac: o.ac, izin: o.izin, no: !!o.no }))))`);
+  const d = await js(`new Promise((r) => KIDEF_UYGULAMA.bildirim.dinle((o) => r(JSON.stringify({ ac: o.ac, etiket: o.etiket, izin: o.izin, no: !!o.no }))))`);
   const on = kabuk('dumpsys activity activities | grep -i "ResumedActivity"');
-  return [uyku !== 'Awake' && onem === '4' && !!ses && ses !== 'null' && !!m && on.includes(PAKET) && d === '{"ac":"kayit","izin":true,"no":true}', `${uyku} | önem ${onem} | ses ${ses} | ${m ? 'dokunuldu' : 'bildirim ekranda yok'} | ${d} | ${on}`];
+  return [uyku !== 'Awake' && onem === '4' && !!ses && ses !== 'null' && !!m && on.includes(PAKET) && d === '{"ac":"kayit","etiket":"kayit:deneme1","izin":true,"no":true}', `${uyku} | önem ${onem} | ses ${ses} | ${m ? 'dokunuldu' : 'bildirim ekranda yok'} | ${d} | ${on}`];
+});
+const bildirimle = (tur, etiket) => kabuk(`am start -W -n ${ETKINLIK} --es bildirim ${tur} --es etiket ${etiket}`);
+await adim('Kitap açıkken bildirime dokununca ana sayfaya dönülür, kaydın kimliği korunur', async () => {
+  await js(`KIDEF_UYGULAMA.bildirim.acildi(); location.href = '/kitap/7-sinif-devlet-2026-2027/index.html'`); await bekle(6000); await baglan((u) => u.includes('/kitap/'));
+  bildirimle('gorev', 'gorev:deneme2'); await baglan((u) => /kidefarapca\.com\/(index\.html)?([?#]|$)/.test(u)); await olana(`!!(window.KIDEF_UYGULAMA && KIDEF_UYGULAMA.bildirim)`, 60);
+  const d = await js(`new Promise((r) => KIDEF_UYGULAMA.bildirim.dinle((o) => r(o.ac + ' ' + o.etiket)))`); return [d === 'gorev gorev:deneme2', d];
+});
+await adim('İndirme bildirimine dokununca indirmeler açılır', async () => {
+  await olana(`document.getElementById('kidef-indirme')`, 60); await js(`KIDEF_UYGULAMA.bildirim.acildi()`); bildirimle('indirme', '-');
+  const v = await olana(`!!document.getElementById('kidef-indirme-pano')`, 15); if (v) await js(`document.getElementById('kidef-indirme').click()`); return [!!v];
 });
 await adim('Geri tuşu uygulamayı kapatmaz', async () => { kabuk('input keyevent 4; input keyevent 4; input keyevent 4'); await bekle(1500); return [!!kabuk(`pidof ${PAKET}`).trim()]; });
 await adim('Uygulama donmadı', async () => { const v = adb('logcat', '-d', '-b', 'events', '-s', 'am_anr'), donuk = v.includes(PAKET);

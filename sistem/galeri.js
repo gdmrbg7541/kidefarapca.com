@@ -255,7 +255,7 @@
     sahne.appendChild(kart);
     sahne.setAttribute('aria-live', 'polite');
 
-    gezgin({
+    var gez = gezgin({
       adet: liste.length, kap: sol, okKap: sol.querySelector('.gd-govde'), alt: alt,
       dikey: true,
       kaydirma: false,          /* 15.11.2026: duyurularda parmakla geçiş yok, yalnız oklar */
@@ -290,6 +290,12 @@
         kart.classList.add('gd-gir');
       }
     });
+    /* bildirime basınca o duyuru açılır (sistem/bildirim.js); imza: tarih|başlık, yoksa en yenisi */
+    window.KidefDuyuru = { git: function (imza) {
+      var k = 0;
+      if (imza) liste.forEach(function (f, i) { if (f.t + '|' + f.b === imza) k = i; });
+      gez.git(k, true);
+    } };
     return liste.length;
   }
 

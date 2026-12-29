@@ -401,7 +401,8 @@
 #listelerim-section.ll-modal-tasiyici #behModal,
 #listelerim-section.ll-modal-tasiyici #skillModal,
 #listelerim-section.ll-modal-tasiyici #noteModal,
-#listelerim-section.ll-modal-tasiyici #defterModal{
+#listelerim-section.ll-modal-tasiyici #defterModal,
+#listelerim-section.ll-modal-tasiyici #ogrMesajModal{
     visibility: visible; pointer-events: auto;
 }
 

@@ -23,7 +23,7 @@ import java.util.UUID;
     telefonun adresini kişinin kaydına site yazar (sistem/bildirim.js). Akıllı tahtaya hiç gelmez: öğretmenin iletisi sınıfta görünmesin. */
 final class Bildirim {
     private static final String HABER = "haber", CANLI = "canli";
-    static volatile String jeton = "", acilacak = "";
+    static volatile String jeton = "", acilacak = "", acilacakEtiket = "";      // etiket «tür:kimlik»: site bildirimin kendi kaydını açar
 
     /** Adres Google Play Hizmetleri'nden istenir; bulunmayan cihazda bildirim olmaz, uygulama çalışmayı sürdürür. */
     static void hazirla(Kidef u) {
@@ -46,7 +46,7 @@ final class Bildirim {
         String no = u.kayit.getString("cihazNo", "");
         if (no.isEmpty()) u.kayit.edit().putString("cihazNo", no = "a" + UUID.randomUUID().toString().replace("-", "").substring(0, 15)).apply();
         String marka = Build.MANUFACTURER, model = Build.MODEL;
-        return new JSONObject().put("t", "bildirim").put("jeton", jeton).put("no", no).put("izin", izinVar(u)).put("ac", acilacak)
+        return new JSONObject().put("t", "bildirim").put("jeton", jeton).put("no", no).put("izin", izinVar(u)).put("ac", acilacak).put("etiket", acilacakEtiket)
             .put("ad", model.toLowerCase().startsWith(marka.toLowerCase()) ? model : marka + " " + model);
     }
 
@@ -68,7 +68,7 @@ final class Bildirim {
             y.createNotificationChannel(k);
             b = new Notification.Builder(u, canli ? CANLI : HABER);
         } else b = eski(u);
-        Intent i = new Intent(u, AnaEkran.class).putExtra("bildirim", tur).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent i = new Intent(u, AnaEkran.class).putExtra("bildirim", tur).putExtra("etiket", etiket).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         y.notify(etiket, 2, b.setSmallIcon(R.drawable.bildirim).setColor(0xFF16707A).setContentTitle(baslik).setContentText(metin)
             .setStyle(new Notification.BigTextStyle().bigText(metin)).setAutoCancel(true).setShowWhen(true)
             .setOnlyAlertOnce("sonuc".equals(tur))                        // aynı ödevin sonuçları tek bildirimde birikir, her öğrencide ses çıkmaz
@@ -80,7 +80,8 @@ final class Bildirim {
     @SuppressWarnings("deprecation")
     private static Notification.Builder eski(Context c) { return new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL); }
 
+    static void acildi() { acilacak = ""; acilacakEtiket = ""; }
     /** Çıkış yapılınca önceki kişinin bildirimleri ekranda kalmaz. */
-    static void topla(Kidef u) { acilacak = ""; u.getSystemService(NotificationManager.class).cancelAll(); }
+    static void topla(Kidef u) { acildi(); u.getSystemService(NotificationManager.class).cancelAll(); }
     private Bildirim() { }
 }

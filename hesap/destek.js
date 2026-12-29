@@ -4276,7 +4276,7 @@
         listeGeldi: listeGeldi, ozetYayinla: ozetYayinla, ayarCiz: ayarCiz, sayimYap: sayimYap,
         seritCiz: seritCiz, kisaAd: kisaAd, destekciEkle: destekciEkle, destekciSil: destekciSil,
         rozetleriYenile: rozetleriYenile, bekleyenCiz: bekleyenCiz, yoneticiBolum: yoneticiBolum,
-        onayla: onayla, reddet: reddet,
+        onayla: onayla, reddet: reddet, onbellekDusur: dstOnbellekDusur,
         /* 24.10.2026: deneme hakları */
         hakTazele: hakTazele, hakDurumu: hakDurumu, destekAc: destekAcHak,
         /* 24.10.2026: referans, ortak hedef içeriği, hatırlatma */
