@@ -140,7 +140,7 @@
                      kitabın solunda, öteki .root-icon'larla aynı dilde
                      (2.5 kalınlıkta stroke, 22px, currentColor). -->
                 <span id="static-oyun-btn" class="root-icon oyun-tus" onclick="event.stopPropagation(); toggleSarfOyunlar()" data-i18n-title="blm.oyunlar" title="Oyunlar" data-i18n-aria="blm.oyunlar" aria-label="Oyunlar" style="cursor: pointer; display: flex; align-items: center;"><span class="oyun-hale" aria-hidden="true"></span><svg class="oyun-svg" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="oyunCizgi" gradientUnits="userSpaceOnUse" x1="3" y1="7" x2="21" y2="19"><stop offset="0%" stop-color="#7C5CE6"></stop><stop offset="52%" stop-color="#2E86DE"></stop><stop offset="100%" stop-color="#12B886"></stop></linearGradient><linearGradient id="oyunDolgu" gradientUnits="userSpaceOnUse" x1="12" y1="7" x2="12" y2="19"><stop offset="0%" stop-color="#8E7BF0" stop-opacity=".26"></stop><stop offset="100%" stop-color="#12B886" stop-opacity=".14"></stop></linearGradient></defs><path d="M7.5 8h9a4.5 4.5 0 0 1 4.42 3.66l.66 3.5A2.7 2.7 0 0 1 18.93 18.4L17 16.5H7L5.07 18.4a2.7 2.7 0 0 1-4.65-3.24l.66-3.5A4.5 4.5 0 0 1 7.5 8Z" fill="url(#oyunDolgu)" stroke="url(#oyunCizgi)"></path><line x1="7" y1="12" x2="7" y2="14" stroke="url(#oyunCizgi)"></line><line x1="6" y1="13" x2="8" y2="13" stroke="url(#oyunCizgi)"></line><circle cx="16.4" cy="12.4" r="1" fill="#F5B301" stroke="none"></circle><circle cx="18.2" cy="14.2" r="1" fill="#EE5253" stroke="none"></circle></svg><i class="oyun-sim s1" aria-hidden="true"></i><i class="oyun-sim s2" aria-hidden="true"></i><i class="oyun-sim s3" aria-hidden="true"></i><i class="oyun-sim s4" aria-hidden="true"></i></span>
-                <i class="fas fa-book root-icon" onclick="event.stopPropagation(); location.href='kelimeler.html?donus=tablo'" data-i18n-title="kt.kelime_listeleri" title="Kelime Listeleri"></i>
+                <i class="fas fa-book root-icon" onclick="event.stopPropagation(); if (window.__kidefSekme || window.__kidefSekmeli) window.open('kelimeler.html?donus=tablo', '_blank'); else location.href='kelimeler.html?donus=tablo'" data-i18n-title="kt.kelime_listeleri" title="Kelime Listeleri"></i>
                 <span id="root-text-display" onclick="openRootsModal()" style="cursor: pointer;"><i class="fas fa-sitemap root-icon sitemap-wave-hint" data-i18n-title="kt.kokler_listesi" title="Kökler Listesi"></i></span>
                 <span id="static-timer-btn" class="root-icon" onclick="event.stopPropagation(); window.openMarathon()" data-i18n-title="kt.hiz_testi" title="Hız ve Telaffuz Testi" style="cursor: pointer; display: flex; align-items: center;"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><polyline points="12 9 12 13 14 15"></polyline><line x1="10" y1="2" x2="14" y2="2"></line><line x1="12" y1="2" x2="12" y2="5"></line><line x1="18" y1="6" x2="16.5" y2="7.5"></line></svg></span>
                 <span id="static-list-btn" class="root-icon" onclick="event.stopPropagation(); openFastDictionaryMode()" data-i18n-title="kt.hizli_liste" title="Hızlı Liste" style="cursor: pointer; display: flex; align-items: center;"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="16" y2="6"></line><line x1="3" y1="12" x2="16" y2="12"></line><line x1="3" y1="18" x2="16" y2="18"></line><line x1="21" y1="6" x2="21.01" y2="6"></line><line x1="21" y1="12" x2="21.01" y2="12"></line><line x1="21" y1="18" x2="21.01" y2="18"></line></svg></span>
@@ -1303,7 +1303,7 @@
      listeleyen perde. Ana betikten SONRA yüklenir; olayı yakalama
      evresinde devraldığı için eski davranışa karışmaz. -->
 <script src="sarf/kalipliste.js?v=c8ef9e5b"></script>
-<script src="sarf/kelimeler.js?v=8dd9295c"></script>
+<script src="sarf/kelimeler.js?v=a427aa15"></script>
 <script src="sarf/kelimetest.js?v=7fc30941"></script>
 <script src="sarf/kelimecikar.js?v=3973f480"></script>
 <script src="sarf/kelimeindir.js?v=50b345be"></script>
@@ -1316,7 +1316,7 @@
      yüklenir; handleBoxClick'i sarmalayarak bağlanır. -->
 <script src="sarf/vezingezinti.js?v=0d9fe59c"></script>
 <script src="sarf/kokucus.js?v=02816e24"></script>
-<script src="sarf/muhadesekopru.js?v=affbc959"></script>
+<script src="sarf/muhadesekopru.js?v=dd5e1b3d"></script>
 <div id="marathon-overlay" class="marathon-overlay">
     <div id="game-wrapper">
                         <div id="top-bar-panel">

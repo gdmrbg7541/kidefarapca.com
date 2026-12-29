@@ -2792,7 +2792,10 @@
     if (!a || !S.lider) return null;
     if (CEK.anasayfaMi(a)) { if (!arkada) skSec('0'); return null; }
     if (!arkada) a = CEK.sinifliKitap(SK.et, a);                                  /* sınıftan açılan kitap o sınıfındır */
-    var t = SK.l.filter(function (x) { return x.id !== '0' && (x.u === a || x.p === a || (isim && x.isim === isim) || CEK.ayniKitap(x, a)); })[0], yeni = !t;
+    var t = SK.l.filter(function (x) { return x.id !== '0' && (x.u === a || x.p === a || (isim && x.isim === isim) || CEK.ayniKitap(x, a)); })[0], yeni;
+    var vz = CEK.vezBul(SK.l, a);                      /* vezinler öbeği: açık sayfa kaldığı yerden öne gelir. Kökle gidilince sayfa yeniden açılır ki iki cihaz aynı kökü göstersin */
+    if (vz) { t = vz; if (!CEK.vezKokAl(a)) a = t.u; }
+    yeni = !t;
     if (t && CEK.ayniKitap(t, a)) a = t.u;
     if (t) {
       if (t.u !== a && t.p !== a) {                    /* adlı sekme başka sayfaya gidiyor */
@@ -2913,6 +2916,7 @@
       liste: function () { return SK.l.map(function (t) { return { id: t.id, ad: t.ad, u: t.u, uyku: t !== SK.et && !t.f, sabit: !!t.p, acik: !!t.acik, p: t.p, snf: t.snf, snfK: t.snfK, snfAd: t.snfAd, dsnf: t.dsnf, bag: t.bag, ek: t.ek, krn: t.krn }; }); },
       etkin: function () { return SK.a; }, sec: skSec, kapat: skKapat,
       yeni: function () { if (skKontrol()) skAc(CEK.YENI); },
+      obekAc: function (u) { if (skKontrol()) skAc(u); },
       grupAc: function (l) {
         if (!skKontrol()) return;
         var ilk = null;

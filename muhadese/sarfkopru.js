@@ -138,7 +138,8 @@
 
     function gecisBitir(kok) {
         perdeKapat();
-        if (sarfPencere && !sarfPencere.closed) {
+        /* site sekmesinde focus() sekmeyi öne getirmez; window.open açık tabloyu öne getirir, kökü yenilemeden verir */
+        if (sarfPencere && !sarfPencere.closed && !window.__kidefSekme && !window.__kidefSekmeli) {
             try { sarfPencere.focus(); return; } catch (e) { sarfPencere = null; }
         }
         var w = null;
