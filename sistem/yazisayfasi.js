@@ -258,6 +258,10 @@
    okunur görür (defter.html?izle=1 → sistem/defterizle.js). Perdede «Öğrenciler: Görsün | Görmesin» ve «Öğrenci
    görünümü». Genel defter, Yazı Çalışması ve öğrencinin kendi defteri gönderilmez. Başka cihazın gönderdiği defterin
    üstüne sormadan yazılmaz. Ayrıntı: aşağıda «SINIF DEFTERİ BULUTTA».
+   DEFTER v31 (29.12.2026, Geylani: "kumanda cihazda defterde yaklaştırma uzaklaştırma çalışmıyor veya menü
+   özelliklerine kumanda cihazından açınca tahtada görünmüyor", "kalem kumandada veya tahtada en son hangisi
+   seçilmişse iki cihazda aynısı seçilmeli"): yakınlaşma 'v' iletisinde (yk, mx, my), kalem ve açık menüler
+   'du' iletisinde gider. Yeni menü eklenirse yMenuler ve yDuUygula'ya da yazılır.
    DEFTER v30 (26.12.2026, Geylani: "defterde de silgiye dokunduğu yeri sil özelliği ekleyelim,
    ayrıca silginin boyutu kalemin ucuna göre otomatik değişsin", "defterde kaleme ilk basışta
    boyut çıkmasın ikinci basışta çıksın"):

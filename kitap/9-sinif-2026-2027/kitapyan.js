@@ -1697,10 +1697,12 @@
      bölümlerde sol menü (daraltılmışsa açılır) ya da «Sayfaya git» kutusu, renkli çerçeveyle. */
   var YANK = { b: '', dar: false };
   function menuBolum() {
+    if (H.classList.contains('yan-gecici')) return 'yan';      /* bilgisayarda sol menünün yazılı, geniş hâli (KitapYan) */
     if (!M || !H.classList.contains('mm-acik') || !H.classList.contains('mobil')) return '';
     var s = M.cek.querySelector('.mm-bolum.acik'); return s ? s.dataset.b : 'bos';
   }
   function menuUygula(b) {
+    if (window.KitapYan) window.KitapYan(b === 'yan');
     if (!M) return;
     b = /^(ic|arac|gez|bos)$/.test(b) ? b : '';
     if (H.classList.contains('mobil')) {
@@ -1929,7 +1931,7 @@
     var kb = document.getElementById('tKalem');      /* sol menüde Kalem'in de yazısı olsun */
     if (kb && !kb.querySelector('.yan-et')) { var ks = document.createElement('span'); ks.className = 'yan-et'; ks.textContent = 'Kalem'; kb.appendChild(ks); }
     if (g) { otoKur(); yatayKur(); }
-    if (H.classList.contains('yan-gecici') && !ustte && !kz && !YT.matches) sonra(300);
+    if (H.classList.contains('yan-gecici') && !ustte && !kz && !YT.matches && !uzak) sonra(300);
     if (!g && H.classList.contains('yan-gecici')) { H.classList.remove('yan-gecici'); H.classList.add('dar'); }
     var av = altYerles(g);
     gitYerles(av);
@@ -1937,7 +1939,8 @@
     if (H.classList.contains('ua-alt-var') !== av) { H.classList.toggle('ua-alt-var', av); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }   /* kitap yeni sahne boyuna otursun */
   }
   /* OTOMATİK DARALAN SOL MENÜ (11.12.2026) — biçim kitapyan.css'te («yan-gecici»). Sabitleme: localStorage kitap_yanSabit */
-  var SABIT = 'kitap_yanSabit', kz = 0, ustte = false;
+  var SABIT = 'kitap_yanSabit', kz = 0, ustte = false, uzak = false;      /* uzak: menü öbür cihazda (kumanda) açıldığı için açık */
+  window.KitapYan = function (ac) { if (!ac) { if (uzak) gecKapat(); } else if (!uzak && genis() && H.classList.contains('dar')) { gecAc(); uzak = true; } };
   function sabitMi() { try { return localStorage.getItem(SABIT) === '1'; } catch (e) { return false; } }
   function sabitYaz(v) { try { localStorage.setItem(SABIT, v ? '1' : '0'); localStorage.setItem('kitap_yanDar', v ? '0' : '1'); } catch (e) { } }
   function dugmeYazi(t) { var d = document.querySelector('.yan-kapat'); if (!d || !d.lastChild) return; d.lastChild.textContent = t; d.title = t === 'Açık tut' ? 'Menüyü açık tut' : (H.classList.contains('dar') ? 'Araç çubuğunu genişlet (Y)' : 'Araç çubuğunu daralt (Y)'); d.setAttribute('aria-label', d.title); }   /* ipucu yazıyla aynı şeyi söyler */
@@ -1947,11 +1950,12 @@
     if (YT.matches) setTimeout(cizgiCiz, 0);          /* sayfa çubuğu şimdi göründü: bölgeler ölçülsün */
   }
   function gecKapat() {
-    clearTimeout(kz); kz = 0;
+    clearTimeout(kz); kz = 0; uzak = false;
     if (!H.classList.contains('yan-gecici')) return;
     H.classList.remove('yan-gecici'); H.classList.add('dar'); dugmeYazi('Daralt');
   }
-  function sonra(ms) { clearTimeout(kz); kz = setTimeout(gecKapat, ms); }
+  function sonra(ms) { clearTimeout(kz); if (uzak) return;      /* öbür cihazda açık: o kapatınca kapanır */
+    kz = setTimeout(gecKapat, ms); }
   function otoKur() {
     var ust = document.querySelector('.ust'); if (!ust || ust.dataset.oto) return; ust.dataset.oto = '1';
     if (genis() && !sabitMi() && !H.classList.contains('dar')) { H.classList.add('dar'); try { localStorage.setItem('kitap_yanDar', '1'); } catch (e) { } window.dispatchEvent(new Event('resize')); }
