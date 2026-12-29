@@ -5,9 +5,9 @@ const http = require('http'), fs = require('fs'), path = require('path'), { exec
 const KOK = path.join(__dirname, '..', '..', '..'), P = require(path.join(KOK, 'sistem', 'iosparca.js')), PORT = +process.argv[2] || 8300;
 const TUR = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', ttf: 'font/ttf', mp3: 'audio/mpeg', webmanifest: 'application/manifest+json' };
 let ses = 0, kapali = false;
-const agac = execFileSync('git', ['ls-tree', '-r', '-l', '-z', 'HEAD'], { cwd: KOK, encoding: 'utf8', maxBuffer: 1e9 }).split('\0').filter(Boolean)
-  .map((x) => { const [a, b] = x.split('\t'), q = a.split(/\s+/); return { path: b, type: 'blob', sha: q[2], size: +q[3] }; })
-  .filter((x) => fs.existsSync(path.join(KOK, x.path)))
+const agac = execFileSync('git', ['ls-tree', '-r', '-z', 'HEAD'], { cwd: KOK, encoding: 'utf8', maxBuffer: 1e9 }).split('\0').filter(Boolean)
+  .map((x) => { const [a, b] = x.split('\t'), q = a.split(/\s+/); return { path: b, type: 'blob', sha: q[2] }; })
+  .filter((x) => { try { x.size = fs.statSync(path.join(KOK, x.path)).size; return true; } catch (e) { return false; } })   // boy git'ten sorulmaz: seyrek kopyada her dosyayı indirmeye kalkar
   .filter((x) => { const b = P.bolumu(P.SITE, x.path); return b === 'site' ? /^(sistem\/|[^/]+$)/.test(x.path) || (/\.mp3$/.test(x.path) && ses++ < 1) : b === 'metin'; });
 http.createServer((q, y) => {
   const yol = decodeURIComponent(new URL(q.url, 'http://x').pathname);
