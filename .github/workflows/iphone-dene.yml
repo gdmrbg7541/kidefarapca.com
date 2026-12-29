@@ -1,4 +1,4 @@
-# Ana ekrana eklenen iPhone uygulamasının indirme ve internetsiz açılma kısmı Safari motorunda ve iOS simülatöründe denenir
+# Ana ekrana eklenen iPhone uygulamasının indirme ve internetsiz açılma kısmı iOS simülatöründeki Safari'de denenir
 # (sistem/iosuygulama.js, kidef-sw.js). «Ana Ekrana Ekle» adımının kendisi simülatörde elle ister, denenmez.
 name: iPhone denemesi
 on:
@@ -8,23 +8,10 @@ on:
 permissions: { contents: read }
 concurrency: { group: 'iphone-${{ github.ref }}', cancel-in-progress: true }
 jobs:
-  safari-motoru:
-    runs-on: macos-15-intel      # Linux'taki WebKit Cache API'ye yazılanı saklamıyor
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with: { sparse-checkout: "/*\n!/*/\n/uygulama/deneme/\n/sistem/\n/alfabe/\n/kitap/metinlerle-arapca/", sparse-checkout-cone-mode: false }
-      - run: mkdir /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 && npx playwright install webkit
-      - run: |
-          node uygulama/deneme/iphone/sunucu.js 8300 > sonuc.txt & S=$!
-          sleep 2; NODE_PATH=/tmp/pw/node_modules node uygulama/deneme/iphone/webkit.js > tarayici.txt 2>&1 &
-          wait $S && T=notice || T=error
-          pkill -f iphone/webkit.js; cat tarayici.txt; echo "::$T::$(tail -1 sonuc.txt)"; cat sonuc.txt; [ $T = notice ]
   # simülatörün açılması ~8 dk sürer
   iphone:
     runs-on: macos-15-intel
     timeout-minutes: 30
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: "/*\n!/*/\n/uygulama/deneme/\n/sistem/\n/alfabe/\n/kitap/metinlerle-arapca/", sparse-checkout-cone-mode: false }
@@ -36,9 +23,5 @@ jobs:
         run: |
           node uygulama/deneme/iphone/sunucu.js 8300 > sonuc.txt & S=$!
           sleep 5; xcrun simctl openurl "$U" http://localhost:8300/deneme.html
-          (while kill -0 $S 2>/dev/null; do xcrun simctl io "$U" screenshot ekran.png >/dev/null 2>&1; sleep 3; done) &
           wait $S && T=notice || T=error
           echo "::$T::$(tail -1 sonuc.txt)"; cat sonuc.txt; [ $T = notice ]
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: iphone, path: "ekran.png\nsonuc.txt" }

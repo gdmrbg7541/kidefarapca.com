@@ -83,13 +83,16 @@
     let a = null;
     try { a = window.firebase && firebase.apps.length && firebase.firestore && firebase.auth(); } catch (e) { }
     if (!a) { if (kalan) setTimeout(() => oturumIzle(kalan - 1), 500); return; }
-    a.onAuthStateChanged((u) => {
+    const oturum = (u) => {
       const yeni = u && !u.isAnonymous ? u.uid : '';
       if (yeni && (!S.giris || (S.hak && S.hak.uid !== yeni))) S.giris = simdi();
       if (!yeni) { S.giris = 0; if (suren) dur(); }
       uid = yeni; hakDeneme = 0; yaz();
       if (uid) hakOku(); else { belli = true; yay(); }
-    });
+    };
+    a.onAuthStateChanged(oturum);
+    /* açılırken hemen girilirse firebase haber vermeyebiliyor: 3 saniyede bir bakılır */
+    setInterval(() => { const u = a.currentUser; if (((u && !u.isAnonymous && u.uid) || '') !== uid) oturum(u); }, 3000);
   }
   oturumIzle(240);
 
