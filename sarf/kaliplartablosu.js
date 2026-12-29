@@ -5623,6 +5623,7 @@ window.kilavuzAc = function () {
     var ilk = false;
     try { ilk = !localStorage.getItem(ANAHTAR); } catch (e) { ilk = false; }
     if (!ilk) return;
+    if (/[?&]kok=/.test(location.search)) return;      /* bir kelimenin köküyle gelindi: kılavuz önüne geçmez, sonraki ziyarete kalır */
     window._ktkIlkZiyaret = true;
     try { localStorage.setItem(ANAHTAR, '1'); } catch (e) {}
     function ac() {
