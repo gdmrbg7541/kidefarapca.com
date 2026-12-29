@@ -191,6 +191,8 @@
       await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { try { while (kucuk.length && !hata) await tek(kucuk.shift()); } catch (e) { hata = hata || e; } }));
       if (hata) throw hata;
       for (const x of buyuk) await tek(x);                                             /* büyükler tek tek: bellek taşmasın */
+      const ornek = L[L.length - 1];                                                   /* yazılan gerçekten duruyor mu; durmuyorsa «indi» denmez */
+      if (ornek && !(await c.match(KOK + P.siteYolu(ornek.depo, ornek.d.path)))) throw new Error('Bu cihaz dosyaları saklamadı');
       /* yenisi tamam: artık istenmeyenler silinir */
       for (const [depo, k, yol] of silinecek) { await c.delete(KOK + P.siteYolu(depo, yol)); delete k.dosyalar[yol]; }
       const D2 = P.depolar(ids);
