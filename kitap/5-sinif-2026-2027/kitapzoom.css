@@ -2128,14 +2128,14 @@ html.kk-acik .ds-bar .ds-kl.acik { background: #1E5BD8; color: #fff; }
 .kk-serit.kk-arac-kip > .kk-dahag, .kk-serit.kk-arac-kip > .kk-turler, .kk-serit.kk-arac-kip > .kk-renkler { display: none !important; }   /* ARAÇLARDA KALEM VE RENK YOK (16.12.2026, öğretmen: «araçlar kısmında kalemler ve renkler olmasın») */
 .kk-serit.kk-arac-kip:not(.kk-kucuk) [data-kk="gez"] { display: inline-flex !important; }
 .kk-serit.kk-arac-kip:not(.kk-kucuk):not(.kk-dikey) > .kk-cevapla { margin-left: 3px; padding-left: 6px; border-left: 1px solid #E3E8F0; }
-/* YAPAY ZEKÂ MODU (29.12.2026) — etkinlik çubuğundaki aç / kapa düğmesi: kapalıyken çerçeveli, açıkken dolu */
+/* SUNUM MODU (29.12.2026) — etkinlik çubuğundaki aç / kapa düğmesi: kapalıyken çerçeveli, açıkken dolu */
 .ds-bar .ds-cv { height: 34px; width: auto; padding: 0 11px 0 8px; gap: 6px; display: flex; align-items: center; border-radius: 10px;
   background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px rgba(196, 181, 253, .75); color: #EDE9FE; font: 700 13px/1 system-ui, sans-serif; white-space: nowrap; }
 .ds-bar .ds-cv[hidden] { display: none; }
 .ds-bar .ds-cv:hover { background: rgba(196, 181, 253, .28); }
 .ds-bar .ds-cv svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ds-bar .ds-cv.acik { background: #7C3AED; box-shadow: none; color: #fff; }
-.ds-bar .ds-cv.acik svg { fill: currentColor; stroke-width: 1.4; }
+
 @media (max-width: 480px) { .ds-bar .ds-cv > span { display: none; } .ds-bar .ds-cv { padding: 0 9px; } }
 .ds-bar .ds-cv.ds-cv-son { animation: dsCvSon 1.1s ease-in-out 3; }   /* etkinlik sonunda düğme parlar */
 @keyframes dsCvSon { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 183, 5, 0); } 50% { box-shadow: 0 0 0 6px rgba(242, 183, 5, .55); } }

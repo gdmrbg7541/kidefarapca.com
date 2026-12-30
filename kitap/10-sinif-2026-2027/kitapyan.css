@@ -723,11 +723,11 @@ html:not(.mobil) .mm-don, .mm-don[hidden] { display: none !important; }
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: center; }
 .mm-don-bilgi.gor { opacity: 1; transform: translateX(-50%); }
 
-/* YAPAY ZEKÂ MODU DÜĞMESİ (29.12.2026) — Geylani: «yandan yapayzeka modunu sadece açıp kapatalım»: kapalıyken öbür araçlar gibi, açıkken mor
+/* SUNUM MODU DÜĞMESİ (29.12.2026) — Geylani: «yandan yapayzeka modunu sadece açıp kapatalım»: kapalıyken öbür araçlar gibi, açıkken mor
    dolu; menü yazılıyken yanında «açık» / «kapalı». (24.12.2026'nın iki renkli «seçili mod» düğmesinin yerini aldı.) */
 #tBasit.aktif { background: #7C3AED !important; color: #fff !important; border-color: transparent !important; }
 #tBasit.aktif:hover, #tBasit.aktif:focus-visible { background: #6D28D9 !important; }
-#tBasit.aktif svg { stroke: #fff; fill: #fff; stroke-width: 1.4; }
+#tBasit.aktif svg { stroke: #fff; }
 #tBasit.aktif span { color: #fff; }
 #tBasit > span::after { content: 'kapalı'; margin-left: 7px; padding: 1px 7px; border-radius: 8px; font-size: 11.5px; font-weight: 600; background: rgba(31, 36, 48, .08); }
 #tBasit.aktif > span::after { content: 'açık'; background: rgba(255, 255, 255, .24); }
@@ -844,7 +844,7 @@ html:not(.mobil) .mm-don, .mm-don[hidden] { display: none !important; }
 .ua-ak { border: 2px solid #E3E8E7; border-radius: 14px; padding: 10px 14px 12px; background: #FAFBFB; min-width: 0; }
 .ua-ak-acik { border-color: #B79BF0; background: #FBF9FF; }
 .ua-ak h3 { margin: 0 0 8px; font-size: 16.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
-.ua-ak h3 svg { width: 21px; height: 21px; fill: #7C3AED; stroke: #7C3AED; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.ua-ak h3 svg { width: 21px; height: 21px; fill: none; stroke: #7C3AED; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 620px), (max-height: 620px) {
   html .ua-mod-pen { padding: 8px; }
   html .ua-mod-kutu { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 6px 12px 8px; box-sizing: border-box; }
