@@ -2638,7 +2638,44 @@
                 });
                 bekleyenCiz();
                 ayarCiz();
+                if (typeof window.adminDestekTazele === 'function') window.adminDestekTazele();      /* DESTEK SÜZGECİ (30.12.2026) */
             });
+    }
+
+    /* DESTEK SÜZGECİ (30.12.2026) — yönetici: "öğretmen öğrenci filtrelerinde destek olanları da göreyim onlara da detaylı
+       filtre ekle". Listelerin (hesap/teacher-admin.js) kişi başı destek özeti: aynı defter ve bekleyen bildirimler
+       (5 dk önbellek), ek sorgu yok. Defter okunamazsa söz reddedilir: kimse «hiç vermedi» sayılmasın.
+       → fonksiyon(uid, belge, ogrenciMi) = { toplam, adet, son (ms), durum, buDonem, eksik, donemler {kod: tutar}, bek, bekTutar }
+       durum: 'tamam' | 'kismi' | 'gecmis' (önceden verdi, bu dönem yok) | 'ilkay' | 'yok' | '' (onaysız öğretmen vb.) */
+    function listeVerisi() {
+        if (!yoneticiMi() || !db()) return Promise.reject(new Error('yönetici değil'));
+        return Promise.all([ozetOku(), tumKayitlar(), tumBekleyen().catch(function () { return []; })]).then(function (r) {
+            var oz = r[0], K = r[1], B = {};
+            r[2].forEach(function (b) { var x = B[b.uid] = B[b.uid] || { n: 0, t: 0 }; x.n++; x.t += b.tutar; });
+            return function (uid, doc, ogrenciMi) {
+                var L = K[uid] || [], b = B[uid] || { n: 0, t: 0 }, h, V, durum = '', eksik = 0, son = 0, toplam = 0;
+                L.forEach(function (k) { toplam += k.tutar; if (k.tarih && k.tarih.getTime() > son) son = k.tarih.getTime(); });
+                if (ogrenciMi) {
+                    h = ogrKapsamHesap(L.filter(function (k) { return k.kim === 'ogrenci'; }).map(kayitOdeme));
+                    V = h.dagilim;
+                    if (h.acik) durum = 'tamam';
+                    else if (h.buDonem > 0) { durum = 'kismi'; eksik = OGR_DONEM_TUTAR - h.buDonem; }
+                } else {
+                    h = dagit(L.map(kayitOdeme), kayitTarihi(doc), oz, null, doc && doc.referans);
+                    V = h.dagilim;
+                    if (h.durum === 'tamam') durum = 'tamam';
+                    else if (h.verilen > 0) { durum = 'kismi'; eksik = h.eksik; }
+                    else if (h.durum === 'ilkay' && onayliMi(doc)) durum = 'ilkay';
+                }
+                var kod = h.donem.kod, ileri = Object.keys(V).some(function (k) { return k > kod && V[k] > 0; });
+                if (!durum || durum === 'ilkay') {
+                    if (toplam > 0) durum = durum || (ileri ? '' : 'gecmis');
+                    else if (!durum && !b.n && (ogrenciMi || onayliMi(doc))) durum = 'yok';
+                }
+                return { toplam: toplam, adet: L.length, son: son, durum: durum, buDonem: V[kod] || 0, eksik: eksik,
+                         donemler: V, bek: b.n, bekTutar: b.t };
+            };
+        });
     }
 
     function bekleyenSatir(b, adGoster) {
@@ -3683,7 +3720,7 @@
             if (!o || b <= simdi) return;
             if (o > indirim || (o === indirim && b > indirimBit)) { indirim = o; indirimBit = b; }
         });
-        return { donem: dn, bit: bit, acik: bit > simdi, verilen: verilen, buDonem: V[dn.kod] || 0, toplam: toplam,
+        return { donem: dn, bit: bit, acik: bit > simdi, verilen: verilen, buDonem: V[dn.kod] || 0, toplam: toplam, dagilim: V,
                  indirim: indirim, indirimBit: indirimBit };
     }
     function ogrHesap(v) {
@@ -4373,6 +4410,7 @@
         listeGeldi: listeGeldi, ozetYayinla: ozetYayinla, ayarCiz: ayarCiz, sayimYap: sayimYap,
         seritCiz: seritCiz, kisaAd: kisaAd, destekciEkle: destekciEkle, destekciSil: destekciSil,
         rozetleriYenile: rozetleriYenile, bekleyenCiz: bekleyenCiz, yoneticiBolum: yoneticiBolum,
+        listeVerisi: listeVerisi,                                        /* 30.12.2026: listelerdeki destek süzgeci */
         onayla: onayla, reddet: reddet, onbellekDusur: dstOnbellekDusur,
         /* 24.10.2026: deneme hakları */
         hakTazele: hakTazele, hakDurumu: hakDurumu, destekAc: destekAcHak,
