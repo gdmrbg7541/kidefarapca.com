@@ -1204,6 +1204,8 @@
             '.dst-y .dst-y-k b{display:block; font-size:1.2rem; font-variant-numeric:tabular-nums;}',
             '.dst-y .dst-y-k span{font-size:.72rem; font-weight:900; color:#8A94A3; letter-spacing:.4px;}',
             '.dst-y .dst-y-k.odenen b{color:#1E8449;} .dst-y .dst-y-k.kalan b{color:#C0571B;}',
+            '.dst-y .dst-f-dokum{margin:0 0 12px; font-size:.95rem; line-height:1.5;}',
+            '.dst-y .dst-f-kapsam{flex:1 1 100%; font-size:.95rem; line-height:1.5; color:#4A4336;} .dst-y .dst-f-kapsam:empty{display:none;}',
             '.dst-y .dst-y-bilgi{margin:9px 0 0; font-size:.82rem; color:#8A94A3; line-height:1.5;}',
             '.dst-y .dst-y-sat{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:9px 12px; border:1px solid #EEF2F7;',
             '  border-radius:11px; margin-bottom:7px; background:#fff;}',
@@ -2045,7 +2047,7 @@
                                         alt: 'bu dönem verdiğin ' + tl(h.verilen) });
             else L.push({ tip: 'donem', ad: 'Bu dönem', tutar: h.kisi, alt: h.donem.aralik });
             if (gelecek > 0) L.push({ tip: 'yil', ad: 'Bu yıl · iki dönem', tutar: h.eksik + gelecek,
-                                      alt: 'gelecek dönem bugünkü payla' });
+                                      alt: 'bu dönem ' + tl(h.eksik) + ' + gelecek dönem ' + tl(gelecek) });      /* 30.12.2026: iki dönem eşit sanılmasın */
         }
         return L;
     }
@@ -2719,6 +2721,32 @@
             L.map(function (b) { return bekleyenSatir(b, true); }).join('') + '</div>' : '') + og;
     }
 
+    /* ELLE ÖDEMEDE HESAP (30.12.2026) — Geylani: "öğretmenin kayıt tarihine ve belirlediğim aylık ücrete vs bakılarak yazması
+       lazım". Seçenekteki tutar zaten böyle hesaplanıyordu ama nasıl çıktığı görünmüyordu: dökümü yazılır, tutar yazılınca
+       hangi döneme ne kadar gittiği ve ne kadar eksik kaldığı görünür. */
+    function hesapDokumu(h, kayit) {
+        if (!(h.pay > 0)) return '';
+        var dn = h.donem, sn = h.sonraki, aylik = Math.round(h.pay / DONEM_AY);
+        var gun = Math.round((dn.bit - dn.bas) / GUN), kalan = h.ilkAyBitis && h.ilkAyBitis > dn.bas ? Math.max(0, Math.round((dn.bit - h.ilkAyBitis) / GUN)) : gun;
+        var L = ['Dönem payı: ayda ' + tl(aylik) + ' × ' + DONEM_AY + ' = <b>' + esc(tl(h.pay)) + '</b>'];
+        if (kalan < gun) L.push('Kayıt ' + esc(gunYaz(kayit)) + '; ilk ' + ILK_AY_GUN + ' gün ücretsiz, ücret ' + esc(gunYaz(h.ilkAyBitis)) + ' tarihinde başlar');
+        L.push(dn.ad + ': ' + (h.refD === 'tam' ? 'referansla ödenmiş sayılır' :
+            (kalan < gun ? gun + ' günün ' + kalan + ' günü' : 'dönemin tamamı') + (h.refD === 'yarim' ? ', referansla yarısı' : '') + ' = <b>' + esc(tl(h.kisi)) + '</b>'));
+        L.push(sn.ad + ': tamamı = <b>' + esc(tl(h.pay)) + '</b> (bugünkü payla)');
+        L.push('İki dönem toplam: <b>' + esc(tl(h.kisi + h.pay)) + '</b>' + (h.verilen + h.ileri > 0 ? ' · verilen ' + esc(tl(h.verilen + h.ileri)) : ''));
+        return '<ul class="dst-y-mad dst-f-dokum"><li><span>' + L.join('</span></li><li><span>') + '</span></li></ul>';
+    }
+    function kapsamYaz(form) {
+        var yer = form && form.querySelector('.dst-f-kapsam'), h = _acik && _acik.kutu && _acik.kutu.__dstHesap;
+        if (!yer || !h || !(h.pay > 0)) return;
+        var t = Math.round(+form.querySelector('.dst-f-tutar').value || 0), td = form.querySelector('.dst-f-tarih').value;
+        /* başka dönemin tarihi seçildiyse dağıtım değişir: yazılmaz, kaydedince hesaplanır */
+        if (!(t > 0) || (td && donemBul(new Date(td + 'T12:00:00')).kod !== h.donem.kod)) { yer.innerHTML = ''; return; }
+        var bu = Math.min(t, h.eksik), ileri = t - bu, eksik1 = h.eksik - bu, eksik2 = Math.max(0, h.pay - h.ileri - ileri);
+        yer.innerHTML = '<b>' + esc(tl(t)) + '</b> → ' + h.donem.ad + ': ' + (eksik1 > 0 ? esc(tl(bu)) + ', <b>' + esc(tl(eksik1)) + ' eksik</b>' : 'tamam') +
+            ' · ' + h.sonraki.ad + ': ' + (eksik2 > 0 ? esc(tl(h.ileri + ileri)) + ', <b>' + esc(tl(eksik2)) + ' eksik</b>' : 'tamam');
+    }
+
     /* Öğretmen penceresinin "Ücret" sekmesi */
     function yoneticiBolum(kutu, uid, bilgi) {
         if (!kutu) return;
@@ -2782,7 +2810,7 @@
                 secOps += '<option value="' + o.tip + '">' + esc(o.ad.toLocaleLowerCase('tr-TR') + ' (' + tl(o.tutar) + ')') + '</option>';
                 secTutar[o.tip] = o.tutar;
             });
-            s += '<h5>Elle ödeme ekle</h5>' +
+            s += '<h5>Elle ödeme ekle</h5>' + hesapDokumu(h, kayit) +
                 '<div class="dst-y-form" data-uid="' + esc(uid) + '">' +
                   '<label>NE İÇİN<select class="dst-f-sec">' + secOps + '</select></label>' +
                   '<label>TUTAR (TL)<input class="dst-f-tutar" type="number" min="1" step="10" style="width:120px;"></label>' +
@@ -2792,6 +2820,7 @@
                   '<label class="dst-f-kose" title="Destekçiler köşesine adsız eklenir">' +
                     '<input class="dst-f-goster" type="checkbox" checked> köşede göster</label>' +
                   '<button type="button" class="dst-yb kaydet" data-dst="elle-ekle" data-uid="' + esc(uid) + '">Kaydet</button>' +
+                  '<div class="dst-f-kapsam" role="status"></div>' +
                 '</div>' +
                 '<p class="dst-y-bilgi">Seçince tutar dolar; istersen değiştir. Havale bildirimi gelmeden yapılan ödemeleri buradan gir. ' +
                   'Ödeme, yapıldığı dönemin payını doldurur; fazlası gelecek döneme sayılır.</p>';
@@ -2810,6 +2839,7 @@
             s += '</div>';
             kutu.innerHTML = s;
             kutu.__dstSecTutar = secTutar;
+            kutu.__dstHesap = h;
 
             /* öğretmenin kartında gördüğü özet defterle aynı değilse (ya da
                22.10.2026'dan önceki özette ödeme listesi yoksa) düzelt */
@@ -3338,6 +3368,7 @@
     /* aylık toplam yazılırken kişi başı karşılığı */
     document.addEventListener('input', function (e) {
         var t = e.target;
+        if (t && t.classList && t.classList.contains('dst-f-tutar')) kapsamYaz(t.closest('.dst-y-form'));
         if (!t || t.id !== 'dstAyToplam') return;
         t.__dstDegisti = true;
         onizle();
@@ -3345,11 +3376,14 @@
     /* elle ödeme: seçim yapılınca tutarı doldur (22.10.2026: ay yerine dönem) */
     document.addEventListener('change', function (e) {
         var t = e.target;
-        if (!t || !t.classList || !t.classList.contains('dst-f-sec')) return;
+        if (!t || !t.classList) return;
         var form = t.closest('.dst-y-form');
+        if (t.classList.contains('dst-f-tarih')) kapsamYaz(form);
+        if (!t.classList.contains('dst-f-sec')) return;
         var kutu = _acik && _acik.kutu;
         var T = (kutu && kutu.__dstSecTutar) || {};
         if (form && T[t.value] > 0) form.querySelector('.dst-f-tutar').value = T[t.value];
+        kapsamYaz(form);
     });
 
     /* ------------------------------------------------------------------
