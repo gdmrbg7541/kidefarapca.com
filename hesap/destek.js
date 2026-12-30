@@ -767,6 +767,7 @@
             skOku(uid)                                                  /* SUNUCU KİLİDİ (06.12.2026) */
         ]).then(function (r) {
             _ben = { uid: uid, zaman: Date.now(), ozet: r[0], belge: r[1], bildirimler: r[2], skilit: r[3] };
+            setTimeout(yarimSor, 1500);                                 /* YARIM KALAN BİLDİRİM (30.12.2026) */
             return _ben;
         });
     }
@@ -1184,6 +1185,17 @@
             '#dstKutu .dst-onay b{color:#9A6512; font-weight:800;}',
             '#dstKutu .dst-dip{margin:10px 0 0; font-size:.82rem; color:#8A7A66; line-height:1.5;}',
             '#dstKutu .dst-tus.ana{width:100%; justify-content:center; margin-top:12px; font-size:1.02rem; padding:13px 20px;}',
+            /* bildir tuşu hep görünür; yarım kalan bildirim kartı (30.12.2026) */
+            '#dstKutu .dst-son{position:sticky; bottom:0; z-index:1; background:#fff; border-top:1px solid #F1E9DA; padding:12px 20px; box-shadow:0 -8px 18px rgba(34,26,12,.07);}',
+            '#dstKutu .dst-son .dst-tus.ana{margin-top:0;} #dstKutu .dst-son .dst-dip{margin-top:8px; font-size:.88rem; color:#5E5140;}',
+            '#dstYarim{position:fixed; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:9980; box-sizing:border-box;',
+            '  width:min(460px,calc(100vw - 24px)); display:flex; gap:12px; padding:16px 18px; border-radius:18px; background:#fff; border:1.5px solid #E9A23B; color:#1F2430;',
+            '  box-shadow:0 18px 50px rgba(34,26,12,.32); text-align:start; animation:dstSol .2s ease-out;}',
+            '#dstYarim > svg{width:34px; height:34px; flex:none;} #dstYarim > div{flex:1; min-width:0;}',
+            '#dstYarim b{font-size:1.08rem; color:#9A6512;} #dstYarim p{margin:4px 0 12px; font-size:.95rem; line-height:1.45; color:#4A4336;}',
+            '#dstYarim .dst-yr-tus{display:flex; flex-wrap:wrap; gap:8px;}',
+            '#dstYarim button{min-height:44px; padding:0 14px; border:0; border-radius:12px; background:#F3EEE4; color:#5E5140; font:inherit; font-size:.95rem; font-weight:800; cursor:pointer;}',
+            '#dstYarim button.ana{background:#B7650A; color:#fff;}',
             /* yönetici */
             '.dst-y{font-size:.92rem; color:#1F2430;}',
             '.dst-y h5{margin:16px 0 8px; font-size:.86rem; font-weight:900; color:#9A6512;}',
@@ -1938,10 +1950,89 @@
 
     function odemeKapat() {
         var o = document.getElementById('dstOrt');
-        if (o) o.remove();
+        if (o) { yarimKapanis(); o.remove(); }
         document.removeEventListener('keydown', escKapat, true);
     }
     function escKapat(e) { if (e.key === 'Escape') odemeKapat(); }
+
+    /* YARIM KALAN BİLDİRİM (30.12.2026) — Geylani: "ücret ödeyen öğretmen bildirimi gelmiyor … muhtemelen parayı attıktan
+       sonra onaylamadı". Havaleden sonra «Ödemeyi yaptım, bildir»e basılmazsa yöneticiye hiçbir şey gitmez. Bu yüzden tuş
+       pencerenin altında hep görünür; IBAN ya da açıklama kopyalandıysa (ya da pencere 30 sn açık kaldıysa) pencere
+       kapanınca ve sonraki girişlerde altta «Desteği gönderdin mi?» sorulur. «Evet» pencereyi aynı seçimle açar.
+       Kayıt yalnız bu tarayıcıdadır (kidefOdemeYarim); bildirim ya da daha yeni bir ödeme varsa, 14 gün geçince ya da
+       «Vazgeçtim» denince silinir. «Henüz değil»den sonra ertesi gün sorulur; yalnız bakmış olana bir daha sorulmaz. */
+    var YARIM = 'kidefOdemeYarim', YARIM_GUN = 14, YARIM_ARA = 20 * 3600e3, YARIM_BAKIS = 30e3, _odemeAcildi = 0, _yarimDonus = null;
+    function yarimOku() {
+        try {
+            var y = JSON.parse(localStorage.getItem(YARIM) || 'null');
+            return y && y.uid && y.uid === benUid() && Date.now() - y.t < YARIM_GUN * GUN ? y : null;
+        } catch (e) { return null; }
+    }
+    function yarimYaz(y) {
+        try { if (y) localStorage.setItem(YARIM, JSON.stringify(y)); else localStorage.removeItem(YARIM); } catch (e) { }
+    }
+    function yarimAlan(id) { return String((document.getElementById(id) || {}).value || ''); }
+    /* penceredeki seçim ve yazılanlar; kopya: IBAN ya da açıklama kopyalandı */
+    function yarimKaydet(kopya) {
+        var u = benUid(), y = yarimOku() || {}, kg = document.getElementById('dstKoseGoster');
+        if (!u || (rol() !== 'teacher' && rol() !== 'student')) return;
+        yarimYaz({ uid: u, kip: _odemeKip, t: kopya || !y.t ? Date.now() : y.t, kopya: !!(kopya || y.kopya), sonra: 0,
+                   tip: _secim.tip, serbest: yarimAlan('dstSerbest'), ref: yarimAlan('dstRef'), not: yarimAlan('dstNot'),
+                   koseNot: yarimAlan('dstKoseNot'), kose: !kg || kg.checked });
+    }
+    function yarimAcildi() {
+        _odemeAcildi = Date.now();
+        yarimKartKapat();
+        var y = _yarimDonus; _yarimDonus = null;
+        var kutu = document.getElementById('dstKutu');
+        if (!y || !kutu || y.kip !== _odemeKip) return;
+        if (y.tip && kutu.querySelector('[data-tip="' + y.tip + '"]')) _secim = { tip: y.tip };
+        [['dstSerbest', y.serbest], ['dstRef', y.ref], ['dstNot', y.not], ['dstKoseNot', y.koseNot]].forEach(function (a) {
+            var g = document.getElementById(a[0]);
+            if (g && a[1]) g.value = a[1];
+        });
+        var kg = document.getElementById('dstKoseGoster');
+        if (kg) kg.checked = y.kose !== false;
+        if (y.ref) refDenetle(true);
+        secimUygula(kutu);
+    }
+    function yarimKapanis() {
+        var acildi = _odemeAcildi; _odemeAcildi = 0;
+        if (!acildi) return;                                          /* bildirildi */
+        if (yarimOku() || Date.now() - acildi >= YARIM_BAKIS) { yarimKaydet(false); setTimeout(yarimSor, 300); }
+    }
+    function yarimBitti() { _odemeAcildi = 0; yarimYaz(null); yarimKartKapat(); }
+    function yarimKartKapat() { var k = document.getElementById('dstYarim'); if (k) k.remove(); }
+    function yarimSor() {
+        var y = yarimOku(), v = _ben;
+        if (!y || y.sonra > Date.now() || document.getElementById('dstYarim') || document.getElementById('dstOrt')) return;
+        if (!v || v.uid !== y.uid || !v.ozet || playSurumu() || rol() !== (y.kip === 'ogrenci' ? 'student' : 'teacher')) return;
+        if ((window.KIDEF_UYGULAMA || {}).tur === 'sinif' || document.fullscreenElement) return;      /* sınıfın önünde sorulmaz */
+        /* başka cihazdan bildirdiyse ya da yönetici ödemeyi elle girdiyse */
+        var bildirdi = (v.bildirimler || []).some(function (b) { return b.tarih && b.tarih.getTime() > y.t; });
+        var son = v.belge && v.belge.destek && tarihAl(v.belge.destek.sonOdeme);
+        if (bildirdi || (son && son.getTime() > y.t)) { yarimYaz(null); return; }
+        stilKur();
+        var k = document.createElement('div');
+        k.id = 'dstYarim'; k.setAttribute('role', 'region'); k.setAttribute('aria-label', 'Destek bildirimi');
+        k.innerHTML = kalpSvg() + '<div><b>Desteği gönderdin mi?</b><p>Gönderdiysen bize bildir. Bildirmezsen ödemeni göremeyiz ve hesabına işlenmez.</p>' +
+            '<div class="dst-yr-tus"><button type="button" class="ana" data-yr="evet">Evet, bildir</button>' +
+            '<button type="button" data-yr="henuz">Henüz değil</button><button type="button" data-yr="vazgec">Vazgeçtim</button></div></div>';
+        k.addEventListener('click', function (e) {
+            var t = e.target.closest && e.target.closest('[data-yr]'), is = t && t.getAttribute('data-yr');
+            if (!is) return;
+            yarimKartKapat();
+            if (is === 'evet') {
+                if (!yarimOku()) return;                              /* başka sekmeden bildirildi */
+                _yarimDonus = y;
+                /* veri 1 dakikadan eskiyse tazelenir: pay ya da oturum değişmiş olabilir */
+                benimVerim().then(function () { if (y.kip === 'ogrenci') ogrOdemeAc(); else odemeAc(); },
+                                  function () { _yarimDonus = null; uyar('Bağlantı kurulamadı; biraz sonra yeniden deneyin.'); });
+            } else if (is === 'henuz' && y.kopya) { y.sonra = Date.now() + YARIM_ARA; yarimYaz(y); }
+            else yarimYaz(null);
+        });
+        document.body.appendChild(k);
+    }
 
     /* gelecek dönemin tahmini: bugünkü genel pay (o dönemin başında yeniden belirlenir) */
     function secenekler(h) {
@@ -2066,11 +2157,11 @@
                 '<input id="dstKoseNot" type="text" maxlength="' + KOSE_NOT_SINIR + '" placeholder="ör. Öğrencilerim dijital kitabı çok sevdi">' +
                 '<p class="dst-dip">Ödemen onaylanınca cümlen öğretmenlerin gördüğü köşeye adsız eklenir. Adın ve tutar görünmez.</p>' +
               '</div>' +
-              '<div class="dst-m-bol">' +
+              '<div class="dst-m-bol dst-son">' +
                 '<button type="button" class="dst-tus ana" id="dstBildir"' + (onizleme ? ' disabled' : '') + '>Ödemeyi yaptım, bildir</button>' +
                 '<p class="dst-dip">' + (onizleme
                     ? 'Yönetici hesabıyla bildirim gönderilmez; öğretmen hesabında bu tuş çalışır.'
-                    : 'Bildirimin yöneticiye gider; onaylanınca kartındaki bu dönemin desteğine işlenir.') + '</p>' +
+                    : '<b>Parayı gönderdikten sonra bu tuşa bas.</b> Basmazsan ödemeni göremeyiz ve desteğin işlenmez.') + '</p>' +
               '</div>' +
             '</div>';
         document.body.appendChild(ort);
@@ -2091,6 +2182,7 @@
             }
             var kp = t.closest && t.closest('[data-kopya]');
             if (kp) {
+                yarimKaydet(true);
                 kopyala(kp.getAttribute('data-kopya')).then(function () {
                     kp.textContent = 'Kopyalandı ✓'; kp.classList.add('tamam');
                     setTimeout(function () { kp.textContent = 'Kopyala'; kp.classList.remove('tamam'); }, 1800);
@@ -2104,6 +2196,7 @@
         var rg = document.getElementById('dstRef');
         if (rg) rg.addEventListener('input', function () { refDenetle(true); });
         secimUygula(kutu);
+        yarimAcildi();
     }
 
     /* referans kodu alanı: herkese açık kod listesiyle (yalnız kodlar) denetlenir */
@@ -2150,6 +2243,7 @@
             createdAt: sunucuZamani()
         };
         db().collection('siparisler').add(belge).then(function () {
+            yarimBitti();
             odemeKapat();
             uyar('Bildirimin alındı ✅\nYönetici ödemeyi görünce onaylayacak; onaylanınca kartındaki bu dönemin desteğine işlenir. Desteğin için teşekkürler!');
             kartTazele();
@@ -3846,9 +3940,9 @@
                 '<label for="dstNot">NOT (İSTEĞE BAĞLI)</label>' +
                 '<input id="dstNot" type="text" maxlength="200" placeholder="ör. ödemeyi annem gönderdi">' +
               '</div>' +
-              '<div class="dst-m-bol">' +
+              '<div class="dst-m-bol dst-son">' +
                 '<button type="button" class="dst-tus ana" id="dstOgrBildir">Ödemeyi yaptım, bildir</button>' +
-                '<p class="dst-dip">Bildirimin yöneticiye gider; onaylanınca Öğretmen Defteri, kitapçıklar ve Defterim açılır.</p>' +
+                '<p class="dst-dip"><b>Parayı gönderdikten sonra bu tuşa bas.</b> Basmazsan ödemeni göremeyiz ve kilitler açılmaz.</p>' +
               '</div>' +
             '</div>';
         document.body.appendChild(ort);
@@ -3866,6 +3960,7 @@
             }
             var kp = t.closest && t.closest('[data-kopya]');
             if (kp) {
+                yarimKaydet(true);
                 kopyala(kp.getAttribute('data-kopya')).then(function () {
                     kp.textContent = 'Kopyalandı ✓'; kp.classList.add('tamam');
                     setTimeout(function () { kp.textContent = 'Kopyala'; kp.classList.remove('tamam'); }, 1800);
@@ -3877,6 +3972,7 @@
         var sg = document.getElementById('dstSerbest');
         if (sg) sg.addEventListener('input', toplamYaz);
         secimUygula(kutu);
+        yarimAcildi();
     }
     /* öğrencinin onaylı destekleri + şimdi gönderilecek tutar → ne zamana dek açık, indirim */
     function ogrYeniKapsam(v, tutar) {
@@ -3922,6 +4018,7 @@
             createdAt: sunucuZamani()
         };
         db().collection('siparisler').add(belge).then(function () {
+            yarimBitti();
             odemeKapat();
             uyar('Bildirimin alındı, çok teşekkürler!\nYönetici ödemeyi görünce onaylayacak; onaylanınca Öğretmen Defteri, kitapçıklar ve Defterim kendiliğinden açılır.');
             if (_ben) _ben.zaman = 0;
