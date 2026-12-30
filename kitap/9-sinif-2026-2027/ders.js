@@ -603,7 +603,7 @@ window.KITAP_DERS = {
     ],
     "75": [
       {"t":"eb","ad":"11. Kelimeleri resimlerle eşleştir","y":8.4,"x":4.5,"tur":"eslestir","zm":0,"yr":[58.4,6.9,93.1,11.2]},
-      {"t":"yakin","y1":5.3,"y2":95.1,"zm":0},
+      {"t":"yakin","tam":1,"y1":5.3,"y2":95.1,"zm":0},
       {"t":"cevap","ad":"Cevap anahtarı","res":"cevap/s075_e11_k.webp","sef":1,"kx1":30.2,"ky1":17.7,"kx2":79,"ky2":86.6,"zm":2}
     ],
     "76": [

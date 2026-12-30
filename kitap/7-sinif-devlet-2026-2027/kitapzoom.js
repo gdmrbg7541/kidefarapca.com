@@ -5042,7 +5042,7 @@
         DS_EBS = 0;
         if (!a || !dsBantVar(a) || +a.yk > 0 || a.ay || !DS.aktif) return a;   /* YAKIN AYRI (30.11.2026): «yalnız bu bant» */
         var L = dsAdimlar(s); if (!L.length) return a;
-        var e = -1, k, U = null, nY = 0, nS = 0;
+        var e = -1, k, U = null, nY = 0, nS = 0, yA = 100, yB = 0;
         for (k = Math.min(Math.max(DS.i, 0), L.length - 1); k >= 0; k--) if (L[k] && L[k].t === 'eb') { e = k; break; }
         var kat = function (b) {
           if (!b || !dsBantVar(b)) return;
@@ -5055,13 +5055,14 @@
         };
         for (k = e + 1; k < L.length && L[k] && L[k].t !== 'eb'; k++) {
           var x = L[k];
-          if (x.t === 'yakin') { if (+x.yk > 0) return a; kat(x); if (dsBantVar(x)) { nY++; if (+x.sn > 0) nS++; } }
+          if (x.t === 'yakin') { if (+x.yk > 0) return a; kat(x); if (dsBantVar(x)) { yA = Math.min(yA, dsYuzde(x.y1, 0)); yB = Math.max(yB, dsYuzde(x.y2, 100)); nY++; if (+x.sn > 0) nS++; } }
           else if (x.t === 'cevap') {                                     /* cevabın sayfadaki yeri (görünürlüğe bakmadan, sabit) */
             try { var yer = dsCevapYeri(x); if (!yer) { var cq = dsCevapVeri(x); if (cq) yer = dsCvSinir(cq); }
               if (yer) kat({ x1: yer.x1, x2: yer.x2, y1: Math.max(0, yer.y1 - 1.5), y2: Math.min(100, yer.y2 + 1.5) }); } catch (h) { }
           }
         }
         if (!U) return a;
+        if (yB > yA) U.bh = yB - yA;                                    /* BANDIN KENDİ BOYU (30.12.2026, Padlet 5 s.77): cevabın payı bandı 60'ın üstüne çıkarınca yarım sayfa etkinlik bölünüyordu */
         if (e >= 0 && L[e].tur === 'tablo') U.tb = 1;
         if (nY > 1 && (nS || !dsYarimMi(U))) {                          /* ZAMAN ŞERİDİNDEKİ BANTLAR (06.12.2026): sığmayan etkinlikte her bant belirtildiği gibi */
           if (nS) { DS_EBS = 1; return a; }
@@ -5074,7 +5075,7 @@
     /* YARIM SAYFA ETKİNLİK BÜTÜN GÖRÜNÜR (30.12.2026) — Geylani (9 s.147): «yarım sayfa da fazla yaklaşıyor, tam sayfa olmayan etkinliklerde
        tüm etkinlik kısmı görünecek ekstra yaklaşmayacak». Sayfanın %60'ından kısa etkinlikte (parçalı yakınlaşmanın sınırı) ne ses kısmına ne
        de tek banda ayrıca yaklaşılır; görünüm hep etkinliğin tamamıdır. Verisinde elle bölünmüş (pr / bol) etkinlik ayrık. */
-    function dsYarimMi(U) { return !!(U && dsBantVar(U) && !U.pr && !U.bol && dsYuzde(U.y2, 100) - dsYuzde(U.y1, 0) < 60); }
+    function dsYarimMi(U) { return !!(U && dsBantVar(U) && !U.pr && !U.bol && (U.bh || dsYuzde(U.y2, 100) - dsYuzde(U.y1, 0)) < 60); }
     function dsTamSayfaMi() {                                         /* açık etkinlik tam sayfa mı (parça parça gösterilen) */
       try {
         if (!DS.aktif || !(DS.s >= 1)) return false;
@@ -5220,7 +5221,7 @@
       }
       if (!dsBantVar(a) || +a.yk > 0 || a.dev || a.tam) { DS_PR.b = null; return a; }   /* BÖLÜNMEZ (17.12.2026): «tam» — bulmacada liste / ipucu ile ızgara birlikte görünür (9/118 «en yukardaki kelimeler görünmüyor») */
       var x1 = dsYuzde(a.x1, 0), x2 = dsYuzde(a.x2, 100), y1 = dsYuzde(a.y1, 0), y2 = dsYuzde(a.y2, 100), h = y2 - y1;
-      if (h < (a.bol ? 40 : 60)) { DS_PR.b = null; return a; }
+      if ((a.bh || h) < (a.bol ? 40 : 60)) { DS_PR.b = null; return a; }
       try {                                                             /* DİK EKRANDA BOŞ PARÇA YOK (23.12.2026, Padlet 6/1 s.15 «ikinci kısma inmiyor»): etkinliğin tamamı sayfa eninde zaten sığıyorsa bölünmez */
         var gd = dsSayfaKutu(s);
         if (gd.w < gd.h && gd.h * 0.9 / (gd.boy * h / 100) >= gd.w * 0.97 / (gd.en * Math.max(1, x2 - x1) / 100) * 0.85) { DS_PR.b = null; return a; }
