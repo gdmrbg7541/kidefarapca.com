@@ -7352,9 +7352,10 @@
        TEK MOD (29.12.2026) — Geylani: «basit modu standart yapçaz, sunum modunu da yapayzeka modu yapalım, yani iki mod değil tek mod
        olacak, yandan yapayzeka modunu sadece açıp kapatalım basit mod yazmasın zaten varolan bu modda olacak, yani yönergeye basınca
        etkinlik yaklaşması ve seslerin çalması vs».
-       Kitap her zaman «standart» açılır (kodda eski adı «basit»): yönergeye dokununca etkinlik yaklaşır, sesi çalar. YAPAY ZEKÂ MODU
+       Kitap her zaman «standart» açılır (kodda eski adı «basit»): yönergeye dokununca etkinlik yaklaşır, sesi çalar. SUNUM MODU
        (kodda eski adı «sunum») açılınca adım adım vurgu ve cevaplar eklenir. Seçim ekranı yok; yan menüdeki ve etkinlik çubuğundaki
        düğme aynı anahtardır, sayfa yenilenmez. Kitap başına hatırlanır (localStorage kzMod|<adres> = sunum | basit; hesapta kitapMod).
+       30.12.2026 — Geylani: «flipbookta yapayzeka modunun ismini yine sunum modu yapalım»: yalnız ad değişti (kodda yz*, kz-yz*).
        ders.js'teki eski "basit": {"acik","hazir"} ayarı artık okunmaz.
        ============================================================== */
     var BASIT_AN = 'kzMod|' + (function () { try { return location.pathname; } catch (e) { return ''; } })();
@@ -7368,7 +7369,7 @@
     var BASIT_GEC = null;                                             /* «Cevaplar: etkinlik sonunda» (21.12.2026): {s, a, i0, taban, son} — bu sayfa geçici olarak bütün adımlarıyla */
     var BASIT_ADIM = { eb: 1, yakin: 1, ortu: 1, kaynak: 1 };         /* basit sayfada kalan adımlar · SES BASİTTE DE (16.12.2026) — öğretmen: «basit modlarda ses dosyaları açılmalı»: etkinliğin sesi / kaynağı açılır (kısım vurgusu yine yok: basitKisim) */
     function basitAdim(a) { return !!(a && BASIT_ADIM[a.t]); }
-    function basitAcik() { return !DS.onizleme && basitSecim() !== 'sunum'; }   /* standart: Yapay zekâ modu kapalı (Tezgâh önizlemesinde hep açık) */
+    function basitAcik() { return !DS.onizleme && basitSecim() !== 'sunum'; }   /* standart: Sunum modu kapalı (Tezgâh önizlemesinde hep açık) */
     function basitSayfa(s) { return basitAcik() && !(BASIT_GEC && BASIT_GEC.s === +s); }   /* BASIT_GEC: etkinlik sonunda cevaplar açık */
     function basitEtkAltta(x, y) {                                    /* ders kapalıyken dokunuş, basit sayfada bir etkinliğin alanında mı */
       if (!dsVeri() || !dsYetki() || dsIzleyen()) return null;
@@ -7387,8 +7388,8 @@
       });
       return bul;
     }
-    var YZ_IK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.2l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.3 3.4v4.4M16.1 5.6h4.4M18.6 16.6v3.8M16.7 18.5h3.8"/></svg>';
-    function basitTusGuncelle() {                                     /* yan menüde «Yapay zekâ modu»: açar / kapatır */
+    var YZ_IK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/><path d="M10.2 7.8v4.4l3.8-2.2z"/></svg>';
+    function basitTusGuncelle() {                                     /* yan menüde «Sunum modu»: açar / kapatır */
       try {
         var b = document.getElementById('tBasit');
         var gor = !!(dsYetki() && dsVeri() && !dsIzleyen());
@@ -7396,7 +7397,7 @@
           if (!gor) return;
           b = document.createElement('button');
           b.type = 'button'; b.className = 'tus etiketli kz-yz-tus'; b.id = 'tBasit';
-          b.innerHTML = YZ_IK + '<span>Yapay zekâ modu</span>';
+          b.innerHTML = YZ_IK + '<span>Sunum modu</span>';
           b.addEventListener('click', function (e) { e.preventDefault(); if (kkYanki(e) || dsIzleyen()) return; yzYaz(basitAcik()); });
           var tam = document.getElementById('tTamEkran');
           if (tam && tam.parentNode) tam.parentNode.insertBefore(b, tam); else return;
@@ -7405,12 +7406,12 @@
         var acik = !basitAcik();
         b.setAttribute('aria-pressed', acik ? 'true' : 'false');
         b.classList.toggle('aktif', acik);
-        b.title = acik ? 'Yapay zekâ modu açık: adım adım anlatım, vurgu ve cevaplar · kapatmak için dokun' : 'Yapay zekâ modu kapalı · açınca etkinlikler adım adım, vurgu ve cevaplarla ilerler';
-        b.setAttribute('aria-label', 'Yapay zekâ modu');
+        b.title = acik ? 'Sunum modu açık: adım adım anlatım, vurgu ve cevaplar · kapatmak için dokun' : 'Sunum modu kapalı · açınca etkinlikler adım adım, vurgu ve cevaplarla ilerler';
+        b.setAttribute('aria-label', 'Sunum modu');
         document.documentElement.classList.toggle('kz-by-yok', !acik && basitTercih().yon === 'yok');   /* STANDART KULLANIM AYARLARI (veri geç gelir) */
       } catch (e) { }
     }
-    /* YAPAY ZEKÂ MODU AÇ / KAPA: yenileme yok. Etkinlik açıkken açılırsa o etkinlik baştan adım adım oynar; kapatılınca aynı etkinlik
+    /* SUNUM MODU AÇ / KAPA: yenileme yok. Etkinlik açıkken açılırsa o etkinlik baştan adım adım oynar; kapatılınca aynı etkinlik
        yakınlaşmış hâliyle kalır, yazılan cevaplar görünmez (modu yeniden açınca yerlerinde). sessiz: hesaptaki seçim uygulanırken. */
     function yzYaz(ac, sessiz) {
       ac = !!ac; if (dsIzleyen()) return;
@@ -7439,13 +7440,13 @@
         }
         try { document.dispatchEvent(new CustomEvent('kitap-yz', { detail: { acik: ac, sessiz: !!sessiz } })); } catch (e) { }
       }
-      if (!sessiz) kkTost(ac ? 'Yapay zekâ modu açık: adım adım anlatım, vurgu ve cevaplar' : 'Yapay zekâ modu kapandı');
+      if (!sessiz) kkTost(ac ? 'Sunum modu açık: adım adım anlatım, vurgu ve cevaplar' : 'Sunum modu kapandı');
     }
     kok.KitapYZ = { acik: function () { return !basitAcik(); }, yaz: yzYaz, simge: YZ_IK };
     kok.KitapBasit = function () { return basitAcik(); };
     /* STANDART KULLANIM AYARLARI (11.12.2026; eski adı «basit mod ayarları») — öğretmen: «Tüm kitaplarda basit modlarda yönergeye basınca odak modunun açılıp
        kapanması manuel seçilebilsin, bunun gibi bi kaç ayar yapılabilsin, tüm motorlarda olsun».
-       Ayarlar «Kitap ayarları» penceresinde (yan menüdeki dişli, kitapyan.js); Yapay zekâ modu kapalıyken geçerli. Bu cihazdaki BÜTÜN kitaplarda geçerli (localStorage «kitap_basitAyar»); yenilemeden uygulanır.
+       Ayarlar «Kitap ayarları» penceresinde (yan menüdeki dişli, kitapyan.js); Sunum modu kapalıyken geçerli. Bu cihazdaki BÜTÜN kitaplarda geçerli (localStorage «kitap_basitAyar»); yenilemeden uygulanır.
          yon   — yönergeye dokununca: 'odak' (ders gibi yaklaşır, diğer yerler gizli; varsayılan) · 'yaklas' (yalnız yaklaşır,
                  sayfa serbest: kaydırılır, iki parmakla büyütülür, dokununca uzaklaşır) · 'yok' (hiçbir şey; sarı vurgu da yok)
          gizle — odakta etkinliğin dışı örtülü (varsayılan açık)
@@ -7495,7 +7496,7 @@
     }
     function dsTamAdimlar(s) { var o = BASIT_GEC; BASIT_GEC = { s: +s }; try { return dsAdimlar(s); } finally { BASIT_GEC = o; } }
     function dsEtkSinir(L, i) { var b = i, e = i; while (b > 0 && L[b].t !== 'eb') b--; while (e + 1 < L.length && L[e + 1].t !== 'eb') e++; return { b: b, e: e }; }
-    function dsCevaplarVar() {                                         /* çubuktaki «Yapay zekâ» düğmesi: mod açıksa hep, kapalıysa etkinlikte cevap varsa */
+    function dsCevaplarVar() {                                         /* çubuktaki «Sunum» düğmesi: mod açıksa hep, kapalıysa etkinlikte cevap varsa */
       if (!DS.aktif || dsIzleyen()) return false;
       if (!basitAcik()) return true;
       if (BASIT_GEC && BASIT_GEC.s === DS.s) return true;
@@ -7528,7 +7529,7 @@
       dsKatmanlar(s, L, j); dsBarYaz(); dsGonder(); dsDurumBildir();
       return true;
     }
-    function dsBasitEtkSonu() {                                        /* standartta (Yapay zekâ modu kapalı) etkinliğin son adımında mı (düğme dikkat çeker) */
+    function dsBasitEtkSonu() {                                        /* standartta (Sunum modu kapalı) etkinliğin son adımında mı (düğme dikkat çeker) */
       if (!DS.aktif || (BASIT_GEC && BASIT_GEC.s === DS.s) || !basitSayfa(DS.s)) return false;
       var L0 = dsAdimlar(DS.s); if (!(DS.i >= 0 && DS.i < L0.length)) return false;
       return dsEtkSinir(L0, DS.i).e === DS.i;
@@ -7763,7 +7764,7 @@
         '<div class="ds-orta"><span class="ds-ust"><span class="ds-sayfa"></span><span class="ds-say"></span></span><span class="ds-ad"></span>' +
         '<div class="ds-not" hidden></div></div>' +
         '<button type="button" class="ds-ileri" data-ds="ileri" title="Sonraki adım (' + (rtl ? '←' : '→') + ')" aria-label="Sonraki adım">' + svg(rtl ? DS_GERI : DS_ILERI) + '</button>' +
-        '<button type="button" class="ds-cv" data-ds="yz" title="Yapay zekâ modu: adım adım anlatım, vurgu ve cevaplar" aria-label="Yapay zekâ modu" aria-pressed="false" hidden>' + YZ_IK + '<span>Yapay zekâ</span></button>' +   /* YAPAY ZEKÂ MODU (29.12.2026): yan menüdekiyle aynı anahtar (etkinlik açıkken menü görünmez) */
+        '<button type="button" class="ds-cv" data-ds="yz" title="Sunum modu: adım adım anlatım, vurgu ve cevaplar" aria-label="Sunum modu" aria-pressed="false" hidden>' + YZ_IK + '<span>Sunum</span></button>' +   /* SUNUM MODU (29.12.2026): yan menüdekiyle aynı anahtar (etkinlik açıkken menü görünmez) */
         '<button type="button" class="ds-yk" data-ds="yk" title="Elle yaklaş / uzaklaş: yalnız bu etkinlikte" aria-label="Elle yaklaş / uzaklaş" aria-pressed="false">' + svg('<circle cx="10" cy="10" r="7.2"/><path d="M15.3 15.3 21 21"/><path d="M7.4 8.2h5.2M10 5.6v5.2M7.4 13.4h5.2"/>') + '</button>' +   /* SUNUMDA ELLE YAKINLAŞ (29.12.2026) */
         '<div class="ds-ykp" role="group" aria-label="Yakınlık" hidden><button type="button" data-ds="ykeksi" title="Uzaklaş" aria-label="Uzaklaş">' + svg('<path d="M5 12h14"/>') + '</button>' +
         '<button type="button" class="ds-yko" data-ds="ykorta" title="Etkinliğe sığdır">%100</button>' +
@@ -7783,7 +7784,7 @@
         if (k === 'klavye') { try { kkYanKlavye(); } catch (x) { } return; }       /* YAN ARAÇLAR (16.12.2026) */
         if (k === 'araclar') { try { kkYanAraclar(); } catch (x) { } return; }
         if (/^yk/.test(k)) { try { dsElleTik(k); } catch (x) { } return; }         /* SUNUMDA ELLE YAKINLAŞ */
-        if (k === 'yz') { try { yzYaz(basitAcik()); } catch (x) { } return; }        /* YAPAY ZEKÂ MODU (29.12.2026) */
+        if (k === 'yz') { try { yzYaz(basitAcik()); } catch (x) { } return; }        /* SUNUM MODU (29.12.2026) */
         if (k === 'ileri') dsIleri(); else if (k === 'geri') dsGeri(); else if (k === 'kapat') dsKapat(true);
       });
       ['pointerdown', 'touchstart'].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
@@ -7834,7 +7835,7 @@
       b.querySelector('.ds-ileri').disabled = (DS.i >= L.length || (DS.i === L.length - 1 && !dsBuyuk() && !(DS.m < ni) && !dsCvKalan())) && !G.some(function (x) { return x > DS.s; }) && dsKitapSonu();
       dsSimge();                                                  /* YALNIZ İLERİ: sayfadaki düğmeler gizli */
       dsElleYaz();
-      var cv = b.querySelector('.ds-cv');                             /* YAPAY ZEKÂ MODU */
+      var cv = b.querySelector('.ds-cv');                             /* SUNUM MODU */
       if (cv) { var cg = false; try { cg = dsCevaplarVar(); } catch (x) { } var cb = !basitAcik();
         cv.hidden = !cg; cv.classList.toggle('acik', cb); var cs = false; try { cs = cg && !cb && dsBasitEtkSonu(); } catch (x) { } cv.classList.toggle('ds-cv-son', cs); cv.setAttribute('aria-pressed', cb ? 'true' : 'false'); }
     }
@@ -11822,7 +11823,7 @@
       pinch: function () { return { akici: AKICI, aktif: pinchAktif, kilit: !!flip.kilitli }; },  /* deneme için (24.10.2026) */
       ip: ipDis,                           /* ayraç ipi (27.10.2026) */
       ders: dsDis,                         /* ders modu (29.10.2026) */
-      yz: function () { return !basitAcik(); },   /* YAPAY ZEKÂ MODU (29.12.2026) */
+      yz: function () { return !basitAcik(); },   /* SUNUM MODU (29.12.2026) */
       tazele: YT,                          /* yerel tazeleme (29.10.2026) */
       icindekiler: icDis,                  /* içindekiler (29.10.2026) */
       dokun: dkDis,                        /* dokunma alanları (30.10.2026) */
