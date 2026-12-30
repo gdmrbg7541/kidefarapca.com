@@ -721,11 +721,11 @@ window.KITAP_DERS = {
       {"t":"eb","ad":"1. Diyaloğu dinle, arkadaşınla karşılıklı konuş","y":14.3,"x":4.5,"tur":"cevapsiz","dinle":1,"zm":0, "yr":[43.5,12.6,92.6,16.9]},
       {"t":"yakin","y1":10.9,"y2":45.4,"zm":0},
       {"t":"kaynak","k":103,"bas":"ile","zm":0},
-      {"t":"kaynak","k":104,"zm":32.9},
-      {"t":"eb","ad":"2. Benzer diyalog yap","y":48.8,"x":4.5,"tur":"cevapsiz","zm":55.9,"yr":[41.8,46.9,92.1,51.4]},
-      {"t":"yakin","y1":45.4,"y2":63.2,"zm":55.9},
-      {"t":"eb","ad":"3. Diyaloğu sözlü tamamla, arkadaşınla konuş","y":66.6,"x":4.5,"tur":"cevapsiz","zm":61.9,"yr":[41.1,65.1,92.1,69.5]},
-      {"t":"yakin","y1":63.2,"y2":95.1,"zm":61.9}
+      {"t":"kaynak","k":104,"zm":31.4},
+      {"t":"eb","ad":"2. Benzer diyalog yap","y":48.8,"x":4.5,"tur":"cevapsiz","zm":54.4,"yr":[41.8,46.9,92.1,51.4]},
+      {"t":"yakin","y1":45.4,"y2":63.2,"zm":54.4},
+      {"t":"eb","ad":"3. Diyaloğu sözlü tamamla, arkadaşınla konuş","y":66.6,"x":4.5,"tur":"cevapsiz","zm":60.4,"yr":[41.1,65.1,92.1,69.5]},
+      {"t":"yakin","y1":63.2,"y2":95.1,"zm":60.4}
     ],
     "91": [
       {"t":"eb","ad":"4. Verilen kelimelerle arkadaşınla sınıf eşyaları hakkında k","y":8.7,"x":4.5,"tur":"cevapsiz","zm":0,"yr":[20.6,7.1,93.1,11.6]},
