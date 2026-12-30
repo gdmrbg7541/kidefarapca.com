@@ -1227,6 +1227,18 @@ html.ds-ders .ds-ebd > .ds-yon.aktif { background: rgba(250, 204, 21, .14); box-
 @keyframes dsOkNabiz { 0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .5); } 55% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); } }
 @keyframes dsOkNabizH { 0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .25); } 55% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); } }
 @media (prefers-reduced-motion: reduce) { .ok.ds-ok-ipucu, .ok.ds-ok-hafif { animation: none; } }
+/* BOŞ YERE DOKUNUNCA İLERLE (30.12.2026): bir kerelik uyarı; dokunuşu engellemez */
+.ds-bostanit { position: fixed; z-index: 2147480000; pointer-events: none; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 9px 18px 9px 10px; border-radius: 16px; border: 2px solid #7C3AED; background: rgba(255, 255, 255, .97); box-shadow: 0 8px 26px rgba(31, 24, 60, .26); color: #1F2430; font-family: Arakom, serif; animation: dsBosGir .3s ease-out; }
+.ds-bostanit svg { flex: none; width: 46px; height: 46px; overflow: visible; }
+.ds-bostanit .el { fill: #fff; stroke: #5B21B6; stroke-width: 2.4; stroke-linejoin: round; animation: dsBosEl 1.6s ease-in-out infinite; }
+.ds-bostanit .hl { fill: none; stroke: #7C3AED; stroke-width: 2.6; transform-box: fill-box; transform-origin: center; opacity: 0; animation: dsBosHalka 1.6s ease-out infinite; }
+.ds-bostanit .h2 { animation-delay: .25s; }
+.ds-bostanit b { display: block; font-size: 18px; font-weight: 700; line-height: 1.25; }
+.ds-bostanit small { display: block; font-size: 13.5px; line-height: 1.3; color: #5F6B73; }
+@keyframes dsBosGir { from { opacity: 0; transform: translateY(8px); } }
+@keyframes dsBosEl { 0%, 60%, 100% { transform: translateY(5px); } 25%, 40% { transform: none; } }
+@keyframes dsBosHalka { 0%, 25% { opacity: 0; transform: scale(.4); } 35% { opacity: 1; } 85%, 100% { opacity: 0; transform: scale(1.7); } }
+@media (prefers-reduced-motion: reduce) { .ds-bostanit, .ds-bostanit * { animation: none; } }
 
 /* TIKLAYINCA YAKINLAŞ AYARI (13.12.2026): Kitap modu penceresindeki anahtar (kitapzoom.js ekler; görünüş kitapyan.css .ua-ba-sat) */
 .ua-mod-pen .kz-tz { margin: 12px 2px 0; padding-top: 6px; border-top: 1px solid #E3E8E7; }

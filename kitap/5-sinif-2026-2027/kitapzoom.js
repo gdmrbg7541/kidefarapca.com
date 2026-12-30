@@ -5494,7 +5494,7 @@
        bazı ayarlar olsun bu iki modda, mod seçme ekranında modların altında manuel olarak ayarlansın, mesela basit modda ses kısmı varsa
        en sonda veya nasıl gerekliyse». Sunum: «Cevaplar» etkinliğe göre (Tezgâh'taki ayar) | hepsi birden | madde madde | dokununca.
        Bu cihazdaki bütün kitaplarda (localStorage «kitap_sunumAyar»); Kitap modu penceresinde Sunum kartının içinde (kitapyan.js). */
-    var SUNUM_TA = 'kitap_sunumAyar', SUNUM_TV = { cv: 'tur' };
+    var SUNUM_TA = 'kitap_sunumAyar', SUNUM_TV = { cv: 'tur', dokun: 1 };   /* dokun: boş yere dokununca ilerle (30.12.2026) */
     function sunumTercih() {
       var a = {}, k; for (k in SUNUM_TV) a[k] = SUNUM_TV[k];
       try { var t = (BASIT_UZ && BASIT_UZ.sa) || JSON.parse(localStorage.getItem(SUNUM_TA) || '{}'); for (k in t) if (k in a) a[k] = t[k]; } catch (e) { }
@@ -5504,6 +5504,7 @@
       oku: function () { return sunumTercih(); },
       yaz: function (k, v) {
         if (k in SUNUM_TV) { var a = sunumTercih(); a[k] = v; if (BASIT_UZ) BASIT_UZ.sa = a; try { localStorage.setItem(SUNUM_TA, JSON.stringify(a)); } catch (e) { } }
+        if (k === 'dokun') return sunumTercih();                       /* görünümü değiştirmez: adım yeniden kurulmaz */
         try { if (DS.aktif) { dsTemizle(); var L = dsAdimlar(DS.s); dsOrtuleriKur(DS.s, L); dsAdimaGit(DS.i, true); } } catch (e) { }
         return sunumTercih();
       }
@@ -7848,7 +7849,7 @@
       dsBarKur();
       dsSayfaKur(s, s ? (i == null ? 0 : i) : -1, yolla, m);
       dsTusGuncelle();
-      if (yolla) kkTost(s ? 'Kenardaki oklarla (' + (rtl ? '←' : '→') + ') ya da sayfaya dokunarak ilerle; Esc kapatır' : 'Adımı olan sayfaya gelince çubuk çıkar');   /* DERS MODU SADE: çubukta ok yok */
+      if (yolla) kkTost(s ? 'Kenardaki oklarla (' + (rtl ? '←' : '→') + ')' + ((basitSayfa(DS.s) ? basitTercih() : sunumTercih()).dokun ? ' ya da sayfaya dokunarak' : '') + ' ilerle; Esc kapatır' : 'Adımı olan sayfaya gelince çubuk çıkar');   /* DERS MODU SADE: çubukta ok yok */
     }
     function dsKapat(yolla) {
       if (!DS.aktif) return;
@@ -7971,6 +7972,7 @@
       dsDurumBildir();
       dsEbCiz();
       dsZincir(DS.s, i, onceI);                                       /* ADIM BAŞLAMA: öncekiyle / öncekinden sonra */
+      dsBosTanit();                                                   /* BOŞ YERE DOKUNUNCA İLERLE: bir kerelik uyarı */
     }
     /* cevap adımı: yeri çizilmişse — ekrandaysa büyütme değişmez, değilse cevap (üstündeki cümleyle) görünecek kadar;
        bandı da varsa bant + yer. Eski kayıt: bant + kutunun kendisi birlikte sığsın (kutu bandın altında) */
@@ -8672,7 +8674,8 @@
       if (!cv && dsDokunGec(e.clientX, e.clientY)) return true;   /* etkinlik dışındaki adımda (eski davranış) */
       var nk = dsSimgeAltta(e.clientX, e.clientY);
       if (nk) { try { nk.click(); } catch (x) { } return true; }   /* gizli simgenin yeri: o çalar, adım ilerlemez */
-      if (dsKcGec()) return true;                                     /* DOKUNUP GEÇ (30.11.2026): cevabı olmayan kısımda durdu — sayfaya dokunuş sürdürür */
+      var bosAcik = basitSayfa(DS.s) || +sunumTercih().dokun;       /* BOŞ YERE DOKUNUNCA İLERLE (30.12.2026): «Kitap ayarları» › Sunum modu açıkken */
+      if (bosAcik && dsKcGec()) return true;                                     /* DOKUNUP GEÇ (30.11.2026): cevabı olmayan kısımda durdu — sayfaya dokunuş sürdürür */
       var kp = dsKisimAltta(e.clientX, e.clientY);
       if (kp && cv && !dsKisimEtkinlikte(kp, cv)) return true;    /* SUNUM ÇERÇEVESİ: başka etkinliğin / sesin kısmı çalmaz */
       if (kp && !(cv && cv.tk) && dsKisimCevapli(kp)) return true;   /* metin takibinde kelimeye dokunuş o öbekten okutur */                                   /* CEVAPLI KISIMDA SAYFA DOKUNUŞU (30.11.2026): ses baştan çalmaz, vurgu değişmez */
@@ -8681,6 +8684,7 @@
       if (basitSayfa(DS.s) && !basitTercih().dokun) return true;     /* BASİT MOD AYARLARI: dokununca ilerleme kapalı (oklar / düğmeler ilerletir) */
       if (dsIlkCevap(e.clientX, e.clientY)) return true;
       if (dsPrDokun(e.clientX, e.clientY)) return true;              /* ELLE PARÇA */
+      if (!bosAcik || dsBosKapali()) { dsBosIpucu(); return true; }   /* BOŞ YERE DOKUNUNCA İLERLE: kapalı (ayar / bu etkinlik) */
       if (dsBosCevap()) { dsBosIpucu(); return true; }               /* BOŞ YERE DOKUNUŞ */
       DS.bosTik = true;
       try { dsIleri(); } finally { DS.bosTik = false; }
@@ -8705,6 +8709,102 @@
           });
         });
       } catch (e) { return false; }
+    }
+    /* BOŞ YERE DOKUNUNCA İLERLE (30.12.2026) — Geylani: «sunum modunda boş bi yere basınca ilerliyor ya bu güzel bi özellik varsayılan olarak
+       açık olsun, ama manuel olarak açılıp kapatılabilsin, ayrıca bazı görsel veya doğru yanlış etkinliklerinde gerekiyorsa o etkinliğe özel
+       kapalı olabilir … sunum modunda bi kereliğine uyarı çıksın boşlukta».
+       Ayar: kitap_sunumAyar.dokun (varsayılan 1). Etkinliğe özel: cevabı dokunarak seçilen etkinlikte (görsel / şık seçme, doğru-yanlış,
+       eşleştirme) cevap adımına gelmeden boş dokunuş ilerletmez (kutuyu ıskalayan dokunuş sesi, görünümü atlatmasın); cevap adımında
+       dsBosCevap bakar. ders.js'te etkinlik başında (eb) bos: 0 hep kapalı, bos: 1 hep açık. */
+    function dsBosKapali() {
+      try {
+        var L = dsAdimlar(DS.s), i = DS.i, b = i, j; if (!(i >= 0 && i < L.length)) return false;
+        while (b > 0 && L[b].t !== 'eb') b--;
+        if (L[b].t === 'eb' && L[b].bos != null) return !+L[b].bos;
+        for (j = i + 1; j < L.length && L[j].t !== 'eb'; j++) {
+          if (L[j].t === 'cevap' && dsCvMod(L[j]) === 'dok' && dsCvL(DS.s, j).length < dsCvN(L[j]) &&
+            (dsCevapVeri(L[j]) || []).some(function (q) { return q && /^(pick|tf|match)$/.test(q.t); })) return true;
+        }
+      } catch (e) { }
+      return false;
+    }
+    /* bir kerelik uyarı: ilerletilebilen ilk etkinlikte, sayfanın en boş yerinde; dokununca (ya da 14 sn sonra) gider, bir daha gelmez */
+    var DS_BT = { an: 'kitap_bosDokunGordu', e: null, z: 0, z2: 0 };
+    function dsBosTanit() {
+      clearTimeout(DS_BT.z);
+      try { if (DS_BT.e || localStorage.getItem(DS_BT.an)) return; } catch (e) { return; }
+      DS_BT.z = setTimeout(function () {                               /* sayfanın görüntüsü ayrıca okunur (kitap dosyaları başka adreste: tuval yalnız izinli kopyayı okur) */
+        if (!DS.aktif || basitSayfa(DS.s) || dsIzleyen()) return;
+        var im = (kkYuz(DS.s) || document).querySelector('img'), U = [], K = [], kal, s = DS.s; if (!im || !im.src) return;
+        var zm = /url\(["']?([^"')]+)/.exec(im.style.backgroundImage || ''); if (zm) U.push(zm[1]); U.push(im.src); kal = U.length;
+        U.forEach(function (u, i) {
+          var r = new Image(); if (!/^(data|blob|file):/.test(u)) r.crossOrigin = 'anonymous';
+          r.onload = function () { K[i] = r; if (!--kal && DS.s === s) dsBosTanitAc(K); }; r.onerror = function () { };
+          r.src = u;
+        });
+      }, 1400);
+    }
+    function dsBosTanitKapat(gordu) {
+      clearTimeout(DS_BT.z); clearInterval(DS_BT.z2);
+      if (DS_BT.e && DS_BT.e.parentNode) DS_BT.e.parentNode.removeChild(DS_BT.e);
+      DS_BT.e = null; document.removeEventListener('pointerdown', dsBosTanitDokun, true);
+      if (gordu) try { localStorage.setItem(DS_BT.an, '1'); } catch (e) { }
+    }
+    function dsBosTanitDokun() { dsBosTanitKapat(true); }
+    function dsBosTanitAc(R) {
+      try {
+        if (DS_BT.e || !DS.aktif || dsIzleyen() || basitSayfa(DS.s) || !+sunumTercih().dokun || dsBosKapali()) return;
+        var L = dsAdimlar(DS.s), t = DS.bosTik, son; if (!(DS.i >= 0 && DS.i < L.length)) return;
+        DS.bosTik = true; try { son = dsBosSon(L); } finally { DS.bosTik = t; }
+        if ((son && !dsCvKalan()) || dsBosCevap()) return;            /* bu adımda boş dokunuş zaten ilerletmiyor: sıradaki etkinlikte */
+        if (document.querySelector('.ftk-pen, .ua-mod-pen') || dsOkCaliyor()) return;   /* ses çalarken sayfa örtülmez */
+        var e = document.createElement('div'); e.className = 'ds-bostanit'; e.setAttribute('role', 'status');
+        e.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="hl" cx="20" cy="13" r="9"/><circle class="hl h2" cx="20" cy="13" r="9"/>' +
+          '<path class="el" d="M17 28V14a3 3 0 0 1 6 0v10l9.5 2.2a4 4 0 0 1 3 4.6l-1.3 7A5 5 0 0 1 29.3 42H22a6 6 0 0 1-4.8-2.4L11 31.5a2.9 2.9 0 0 1 4.3-3.9z"/></svg>' +
+          '<span><b>Boş bir yere dokunun, ilerlesin</b><small>Kapatmak için: sol menü › Ayarlar</small></span>';
+        e.style.visibility = 'hidden'; document.body.appendChild(e);
+        var y = dsBosYer(e.offsetWidth, e.offsetHeight, R);
+        e.setAttribute('data-p', y ? Math.round(y.p) : '');
+        if (!y || y.p > 25) { document.body.removeChild(e); return; }   /* boş yer yok: sıradaki etkinlikte */
+        e.style.left = Math.round(y.x) + 'px'; e.style.top = Math.round(y.y) + 'px'; e.style.visibility = '';
+        DS_BT.e = e; document.addEventListener('pointerdown', dsBosTanitDokun, true);
+        var bas = Date.now();
+        DS_BT.z2 = setInterval(function () {
+          if (!DS.aktif || basitSayfa(DS.s)) dsBosTanitKapat(false); else if (Date.now() - bas > 14000) dsBosTanitKapat(true);
+        }, 300);
+      } catch (x) { dsBosTanitKapat(false); }
+    }
+    function dsBosYer(w, h, R) {                                        /* etkinliğin görünen alanında w×h'lik en az mürekkepli yer (ekran pikseli) */
+      var s = DS.s, yz = kkYuz(s), cv = null; if (!yz) return null;
+      dsEtkinlikler(s).forEach(function (q) { if (!cv && DS.i >= (q.ebi >= 0 ? q.ebi : q.bas) && DS.i <= q.son) cv = q; });
+      var u = cv && dsEtkUzanim(s, cv); if (!u) return null;
+      var r = yz.getBoundingClientRect(), v = sahne.getBoundingClientRect(), pay = 10;
+      var x1 = Math.max(r.left, v.left, 0) + pay, x2 = Math.min(r.right, v.right, kok.innerWidth) - pay;
+      var y1 = Math.max(r.top + r.height * u.y1 / 100, v.top, 0) + 4, y2 = Math.min(r.top + r.height * u.y2 / 100, v.bottom, kok.innerHeight - 76) - 4;
+      if (x2 - x1 < w || y2 - y1 < h) return null;
+      var N = 200, M = Math.max(1, Math.round(N * r.height / r.width)), I = null;
+      try {
+        var c = document.createElement('canvas'); c.width = N; c.height = M; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, N, M); R.forEach(function (im) { g.drawImage(im, 0, 0, N, M); });
+        var P = g.getImageData(0, 0, N, M).data, a, b, k, l, sg, al, on;
+        I = new Float64Array((N + 1) * (M + 1));                       /* toplam alan tablosu: komşu piksel farkı = mürekkep */
+        for (b = 0; b < M; b++) for (on = 0, a = 0; a < N; a++) {
+          k = (b * N + a) * 4; l = P[k] + P[k + 1] + P[k + 2];
+          sg = a + 1 < N ? P[k + 4] + P[k + 5] + P[k + 6] : l; al = b + 1 < M ? P[k + N * 4] + P[k + N * 4 + 1] + P[k + N * 4 + 2] : l;
+          on += Math.abs(l - sg) + Math.abs(l - al);
+          I[(b + 1) * (N + 1) + a + 1] = I[b * (N + 1) + a + 1] + on;
+        }
+      } catch (e) { return null; }
+      var K = [], yn = dsYonerge(s, cv); if (yn) K.push([yn.x1, yn.y1, yn.x2 - yn.x1, yn.y2 - yn.y1]);   /* yönerge ve cevap kutuları örtülmesin */
+      dsAdimlar(s).slice(cv.bas, cv.son + 1).forEach(function (q) { if (q && q.t === 'cevap') (dsCevapVeri(q) || []).forEach(function (o) { ((o && o.x) || []).forEach(function (t) { if (Array.isArray(t) && t.length >= 4) K.push(t); }); }); });
+      var en = null, ax = Math.max(6, (x2 - x1 - w) / 24), ay = Math.max(6, (y2 - y1 - h) / 24);
+      for (var py = y2 - h; py >= y1; py -= ay) for (var px = x1; px <= x2 - w; px += ax) {
+        var X = (px - r.left) / r.width, Y = (py - r.top) / r.height, W = w / r.width, H = h / r.height, puan = 0;
+        var a1 = Math.floor(X * N), a2 = Math.min(N, Math.ceil((X + W) * N)), b1 = Math.floor(Y * M), b2 = Math.min(M, Math.ceil((Y + H) * M));
+        puan = (I[b2 * (N + 1) + a2] - I[b1 * (N + 1) + a2] - I[b2 * (N + 1) + a1] + I[b1 * (N + 1) + a1]) / Math.max(1, (a2 - a1) * (b2 - b1));
+        K.forEach(function (t) { if (t[0] < (X + W) * 100 && t[0] + t[2] > X * 100 && t[1] < (Y + H) * 100 && t[1] + t[3] > Y * 100) puan += 60; });
+        if (!en || puan < en.p - 0.01) en = { p: puan, x: px, y: py };
+      }
+      return en;
     }
     function dsBosSon(L) {                                             /* etkinliğin son adımı: sıradaki adım başka etkinliğin */
       return !!(DS.bosTik && L.length && DS.i >= 0 && DS.i < L.length && (DS.i === L.length - 1 || (L[DS.i + 1] && L[DS.i + 1].t === 'eb')));
