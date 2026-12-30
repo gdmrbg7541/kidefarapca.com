@@ -1482,7 +1482,7 @@ window.KIDEF_DIL['ms'] = Object.assign(window.KIDEF_DIL['ms'] || {}, {
   'vtr.ogr5': '<b>Buku nota sendiri</b> — tulis dengan pen dan sambung dari tempat terakhir',
   'vtr.ogr6': '<b>Pada semua peranti</b> — muat turun buku anda dan belajar tanpa internet juga',
   'vtr.ogt7': '<b>Papan pintar</b> — telefon anda menjadi alat kawalan; apa yang ditulis terpapar pada papan',
-  'vtr.ogt8': '<b>Buku interaktif</b> — ketik arahan, aktiviti membesar dan audionya dimainkan; mod AI menunjukkannya langkah demi langkah',
+  'vtr.ogt8': '<b>Buku interaktif</b> — ketik arahan, aktiviti membesar dan audionya dimainkan; mod pembentangan menunjukkannya langkah demi langkah',
   'vtr.ogt9': '<b>Tab</b> — buku, nota dan kelas anda dibuka sebelah-menyebelah',
   'vtr.kilit_not': 'Laman ini sedang dibuka untuk kelas sahaja — log masuk dengan akaun anda untuk meneruskan.',
   'pt.ogt_ad': 'Panel guru',

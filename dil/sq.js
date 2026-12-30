@@ -1482,7 +1482,7 @@ window.KIDEF_DIL['sq'] = Object.assign(window.KIDEF_DIL['sq'] || {}, {
   'vtr.ogr5': '<b>Fletorja jote</b> — shkruaj me laps dhe vazhdo aty ku e le',
   'vtr.ogr6': '<b>Në çdo pajisje</b> — shkarko librin dhe mëso edhe pa internet',
   'vtr.ogt7': '<b>Tabela inteligjente</b> — telefoni bëhet telekomandë; çfarë shkruan shfaqet në tabelë',
-  'vtr.ogt8': '<b>Libri ndërveprues</b> — prek udhëzimin: aktiviteti zmadhohet dhe luhet zëri; mënyra IA e tregon hap pas hapi',
+  'vtr.ogt8': '<b>Libri ndërveprues</b> — prek udhëzimin: aktiviteti zmadhohet dhe luhet zëri; mënyra e prezantimit e tregon hap pas hapi',
   'vtr.ogt9': '<b>Skedat</b> — libri, fletorja dhe klasat e tua të hapura krah për krah',
   'vtr.kilit_not': 'Faqja tani është e hapur vetëm për mësimet — hyr me llogarinë tënde për të vazhduar.',
   'pt.ogt_ad': 'Paneli i mësuesit',

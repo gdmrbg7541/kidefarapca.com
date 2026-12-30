@@ -1482,7 +1482,7 @@ window.KIDEF_DIL['az'] = Object.assign(window.KIDEF_DIL['az'] || {}, {
   'vtr.ogr5': '<b>Öz dəftərin</b> — qələmlə yaz, qaldığın yerdən davam et',
   'vtr.ogr6': '<b>Hər cihazda</b> — kitabını endir, internetsiz də çalış',
   'vtr.ogt7': '<b>Ağıllı lövhə</b> — telefonun pult olur, yazdığın lövhədə görünür',
-  'vtr.ogt8': '<b>İnteraktiv kitab</b> — göstərişə toxun: fəaliyyət böyüyür, səsi çalınır; süni intellekt rejimi addım-addım göstərir',
+  'vtr.ogt8': '<b>İnteraktiv kitab</b> — göstərişə toxun: fəaliyyət böyüyür, səsi çalınır; təqdimat rejimi addım-addım göstərir',
   'vtr.ogt9': '<b>Vərəqlər</b> — kitabın, dəftərin və siniflərin yan-yana açıq',
   'vtr.kilit_not': 'Sayt hazırda yalnız dərslər üçün açıqdır — davam etmək üçün hesabınla daxil ol.',
   'pt.ogt_ad': 'Müəllim paneli',

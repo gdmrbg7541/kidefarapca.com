@@ -1482,7 +1482,7 @@ window.KIDEF_DIL['bs'] = Object.assign(window.KIDEF_DIL['bs'] || {}, {
   'vtr.ogr5': '<b>Tvoja sveska</b> — piši olovkom i nastavi gdje si stao',
   'vtr.ogr6': '<b>Na svakom uređaju</b> — preuzmi knjigu i uči i bez interneta',
   'vtr.ogt7': '<b>Pametna tabla</b> — telefon postaje daljinski; ono što napišete vidi se na tabli',
-  'vtr.ogt8': '<b>Interaktivna knjiga</b> — dodirnite uputu: aktivnost se uveća i pusti se zvuk; AI način je pokazuje korak po korak',
+  'vtr.ogt8': '<b>Interaktivna knjiga</b> — dodirnite uputu: aktivnost se uveća i pusti se zvuk; način prezentacije je pokazuje korak po korak',
   'vtr.ogt9': '<b>Kartice</b> — knjiga, sveska i razredi otvoreni jedno uz drugo',
   'vtr.kilit_not': 'Stranica je trenutno otvorena samo za časove — prijavi se svojim računom da nastaviš.',
   'pt.ogt_ad': 'Panel nastavnika',
