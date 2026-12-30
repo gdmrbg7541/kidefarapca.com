@@ -2543,6 +2543,10 @@ html:not(.yanli) header.ust { visibility: hidden; animation: kzUstGec 0s linear 
 .ds-bar .ds-yk { width: 34px; height: 34px; }
 .ds-bar .ds-yk svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ds-bar .ds-yk.acik { background: #1E5BD8; color: #fff; }
+/* TAM SAYFADA BÜYÜTEÇ PARLAR (30.12.2026) */
+.ds-bar .ds-yk.ds-yk-vurgu { background: #F59E0B; color: #1B2436; box-shadow: 0 0 0 3px rgba(245, 158, 11, .35); animation: dsYkVurgu 1.1s ease-in-out 3; }
+@keyframes dsYkVurgu { 50% { transform: scale(1.18); box-shadow: 0 0 0 9px rgba(245, 158, 11, .22); } }
+@media (prefers-reduced-motion: reduce) { .ds-bar .ds-yk.ds-yk-vurgu { animation: none; } }
 .ds-ykp { position: absolute; top: 50%; right: calc(100% + 6px); transform: translateY(-50%); display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(17, 27, 48, .92); box-shadow: 0 8px 22px rgba(10, 20, 40, .3); }
 .ds-ykp[hidden], .ds-bar.ds-izle .ds-ykp { display: none; }
 .ds-bar .ds-ykp button { width: 40px; height: 40px; }
