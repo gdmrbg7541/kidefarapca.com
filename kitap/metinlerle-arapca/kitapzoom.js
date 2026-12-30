@@ -5063,13 +5063,29 @@
         }
         if (!U) return a;
         if (e >= 0 && L[e].tur === 'tablo') U.tb = 1;
-        if (nY > 1) {                                                   /* ZAMAN ŞERİDİNDEKİ BANTLAR (06.12.2026): sığmayan etkinlikte her bant belirtildiği gibi */
+        if (nY > 1 && (nS || !dsYarimMi(U))) {                          /* ZAMAN ŞERİDİNDEKİ BANTLAR (06.12.2026): sığmayan etkinlikte her bant belirtildiği gibi */
           if (nS) { DS_EBS = 1; return a; }
           try { var gk = dsSayfaKutu(s); if (gk.en > 0 && gk.h > 0 && gk.boy * (U.y2 - U.y1) / 100 * (gk.w / gk.en * 0.985) > gk.h * 0.9) { DS_EBS = 1; return a; } } catch (h) { }
         }
         return dsYuzde(a.y1, 0) < U.y2 && dsYuzde(a.y2, 100) > U.y1 ? U : a;   /* etkinliğe değen bant: etkinliğin bütünü */
       } catch (h) { }
       return a;
+    }
+    /* YARIM SAYFA ETKİNLİK BÜTÜN GÖRÜNÜR (30.12.2026) — Geylani (9 s.147): «yarım sayfa da fazla yaklaşıyor, tam sayfa olmayan etkinliklerde
+       tüm etkinlik kısmı görünecek ekstra yaklaşmayacak». Sayfanın %60'ından kısa etkinlikte (parçalı yakınlaşmanın sınırı) ne ses kısmına ne
+       de tek banda ayrıca yaklaşılır; görünüm hep etkinliğin tamamıdır. Verisinde elle bölünmüş (pr / bol) etkinlik ayrık. */
+    function dsYarimMi(U) { return !!(U && dsBantVar(U) && !U.pr && !U.bol && dsYuzde(U.y2, 100) - dsYuzde(U.y1, 0) < 60); }
+    function dsTamSayfaMi() {                                         /* açık etkinlik tam sayfa mı (parça parça gösterilen) */
+      try {
+        if (!DS.aktif || !(DS.s >= 1)) return false;
+        var L = dsAdimlar(DS.s), U = null, g = null;
+        dsEtkinlikler(DS.s).forEach(function (x) { if (DS.i >= (x.ebi >= 0 ? x.ebi : x.bas) && DS.i <= x.son) g = x; });
+        if (!g) return false;
+        for (var k = g.bas; k <= g.son; k++) { var a = L[k]; if (!a || a.t !== 'yakin' || !dsBantVar(a)) continue;
+          if (!U) U = { y1: dsYuzde(a.y1, 0), y2: dsYuzde(a.y2, 100) }; else { U.y1 = Math.min(U.y1, dsYuzde(a.y1, 0)); U.y2 = Math.max(U.y2, dsYuzde(a.y2, 100)); }
+          if (a.pr) U.pr = 1; if (a.bol) U.bol = 1; }
+        return !!U && !dsYarimMi(U);
+      } catch (e) { return false; }
     }
     function dsYakinlas(s, a) {
       a = dsEtkinlikBandi(s, a);
@@ -5125,6 +5141,10 @@
       var b = (typeof DS !== 'undefined' && DS) ? DS.bar : null; if (!b || !DS_EL) return;
       var t = b.querySelector('.ds-yk'), p = b.querySelector('.ds-ykp'), a = !!DS_EL.a; if (!t || !p) return;
       t.classList.toggle('acik', a); t.setAttribute('aria-pressed', a ? 'true' : 'false'); p.hidden = !a;
+      /* TAM SAYFADA BÜYÜTEÇ PARLAR (30.12.2026) — Geylani: «tam sayfa olan etkinliklerde sunum modunda yaklaşma uzaklaşma svg si … vurgulansın,
+         öğretmen uzaklaşmak veya yakınlaşmak isterse kullansın». Etkinlik açılınca üç kez atar, sonra sarı kalır; basılınca söner. */
+      var vk = !a && DS.aktif && !dsIzleyen() && !basitAcik() && dsTamSayfaMi() ? dsElleK() : '';
+      if (vk !== (t.getAttribute('data-vk') || '')) { t.setAttribute('data-vk', vk); t.classList.remove('ds-yk-vurgu'); if (vk) { void t.offsetWidth; t.classList.add('ds-yk-vurgu'); } }
       if (!a || !DS.aktif) return;
       p.querySelector('[data-ds="ykorta"]').textContent = '%' + Math.round(z.o * 100);
       p.querySelector('[data-ds="ykeksi"]').disabled = z.o <= dsElleEnaz() * 1.01;
@@ -11710,6 +11730,7 @@
         if (!DS.aktif || !ksVurguVar(p) || !dsBantVar(hd) || hd.ay || +hd.yk > 0) return null;
         var ep = dsPrSec(s, hd, p); if (ep) return ep;                 /* ELLE PARÇA (23.12.2026) */
         var eb = dsEtkinlikBandi(s, hd), g = dsSayfaKutu(s);
+        if (dsYarimMi(eb)) return null;                                /* YARIM SAYFA ETKİNLİK BÜTÜN GÖRÜNÜR (30.12.2026) */
         if (eb && (eb.tam || eb.tb)) return null;                     /* TABLO BÜTÜN KALIR (28.12.2026, Padlet 8 s.149): sütun başlıkları (saatler) görünmeden işaret konamaz; «tam» da dinlerken bölünmez */
         if (eb && !DS_EBS && g.en > 0 && g.h > 0 && g.boy * (dsYuzde(eb.y2, 100) - dsYuzde(eb.y1, 0)) / 100 * (g.w / g.en * 0.985) > g.h * 0.9)
           return { t: 'yakin', ay: 1, x1: 0, x2: 100, y1: Math.max(0, +p.y1 - 3), y2: Math.min(100, +p.y2 + 3) };
@@ -11738,6 +11759,7 @@
         try {
           var p = ksDevamli(K.P[i]); if (!p || !(p.sayfa >= 1) || dsIzleyen() || !dsVeri()) return;
           if (!DS.aktif && !kzDokunBuyut()) return;
+          if (DS.aktif && +p.sayfa !== +DS.s && DS_KS !== +p.sayfa && dsOdakAlan(DS.s, DS.i)) return;   /* KISIM KARŞI SAYFADA (30.12.2026, 6 s.78/2): görünüm açık etkinliğin alanından çıkamaz; karşı sayfanın kısmı için yaklaşınca etkinliğin yarısı kesiliyordu */
           if (!zorla && (!ksVurguVar(p) || (dsYerGorunur(p.sayfa, p) && !ksBastanBuyut(K, i, p)))) return;   /* çalarken: vurgu ekrandaysa dokunma */
           var hd = ksTakipBant(K, p, zorla); if (!hd) return;
           hd = dsUzunKisimBandi(p.sayfa, p, hd) || hd;
