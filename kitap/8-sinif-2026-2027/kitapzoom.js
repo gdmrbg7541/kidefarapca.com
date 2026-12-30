@@ -5064,10 +5064,8 @@
         if (!U) return a;
         if (yB > yA) U.bh = yB - yA;                                    /* BANDIN KENDİ BOYU (30.12.2026, Padlet 5 s.77): cevabın payı bandı 60'ın üstüne çıkarınca yarım sayfa etkinlik bölünüyordu */
         if (e >= 0 && L[e].tur === 'tablo') U.tb = 1;
-        if (nY > 1 && (nS || !dsYarimMi(U))) {                          /* ZAMAN ŞERİDİNDEKİ BANTLAR (06.12.2026): sığmayan etkinlikte her bant belirtildiği gibi */
-          if (nS) { DS_EBS = 1; return a; }
-          try { var gk = dsSayfaKutu(s); if (gk.en > 0 && gk.h > 0 && gk.boy * (U.y2 - U.y1) / 100 * (gk.w / gk.en * 0.985) > gk.h * 0.9) { DS_EBS = 1; return a; } } catch (h) { }
-        }
+        if (nY > 1 && nS) { DS_EBS = 1; return a; }                      /* ZAMAN ŞERİDİNDEKİ BANTLAR (06.12.2026): saniyesi verilmiş bant belirtildiği gibi */
+        if (!U.pr && !U.bol) U.tam = 1;                                 /* HER ETKİNLİK BÜTÜN AÇILIR (30.12.2026): aşağıdaki açıklama */
         return dsYuzde(a.y1, 0) < U.y2 && dsYuzde(a.y2, 100) > U.y1 ? U : a;   /* etkinliğe değen bant: etkinliğin bütünü */
       } catch (h) { }
       return a;
@@ -5165,7 +5163,10 @@
        da ders modunda da aynı; sayfanın alt kısımlarına yaklaşmayı kolaylaştıracak, kullanan kişinin fark edeceği bir şey».
        Sayfanın %60'ından uzun bant 2, %80'den uzunu 3 parçada gösterilir (parçalar %3 bindirmeli). Ekranda «▲ 1 / 3 ▼» düğmesi;
        derste İLERİ / dokunuş önce sonraki parçaya, GERİ öncekine gider. Cevap adımına gelince ilk parçadan başlar.
-       Tezgâhta elle yakınlık (yk) ya da «dev» verilmiş bant bölünmez. Veri değişmez: yalnız motor. */
+       Tezgâhta elle yakınlık (yk) ya da «dev» verilmiş bant bölünmez. Veri değişmez: yalnız motor.
+       KENDİLİĞİNDEN BÖLÜNMEZ (30.12.2026) — Geylani (Padlet 5/2, 6/2: «yakınlaştırma sayfanın tamamını kapsamalı», 19 yorum): «Hepsi bütün
+       açılsın». Uzun etkinlik de tek görünümde açılır, dinlerken de bölünmez; yalnız verisinde «bol» ya da «pr» yazan etkinlik bölünür.
+       Yaklaşmak isteyen öğretmen yanan büyüteci kullanır. */
     var DS_PR = { key: '', s: 0, a: null, b: null, n: 1, k: 0, i: -2, o: 0, el: null };
     /* ELLE PARÇA (23.12.2026, Padlet 6/1 s.16–52, 8 s.95, 114): «etkinlik bölünerek yaklaştırılmalı». Yalnız verisinde yazan sayfada.
        yakin.pr = [[x1, y1, x2, y2], …] (sayfa %) parçaların kendisi; yakin.prd = dik tutulan tablet / telefon için ayrı liste.
@@ -5219,7 +5220,7 @@
         DS_PR.b = R.length > 1 ? { x1: dsYuzde(a.x1, 0), x2: dsYuzde(a.x2, 100), y1: dsYuzde(a.y1, 0), y2: dsYuzde(a.y2, 100) } : null;
         var q = R[DS_PR.k]; return { t: 'yakin', x1: q[0], y1: q[1], x2: q[2], y2: q[3], ay: 1 };
       }
-      if (!dsBantVar(a) || +a.yk > 0 || a.dev || a.tam) { DS_PR.b = null; return a; }   /* BÖLÜNMEZ (17.12.2026): «tam» — bulmacada liste / ipucu ile ızgara birlikte görünür (9/118 «en yukardaki kelimeler görünmüyor») */
+      if (!dsBantVar(a) || +a.yk > 0 || a.dev || a.tam || !a.bol) { DS_PR.b = null; return a; }   /* BÖLÜNMEZ (17.12.2026): «tam» — bulmacada liste / ipucu ile ızgara birlikte görünür (9/118 «en yukardaki kelimeler görünmüyor») */
       var x1 = dsYuzde(a.x1, 0), x2 = dsYuzde(a.x2, 100), y1 = dsYuzde(a.y1, 0), y2 = dsYuzde(a.y2, 100), h = y2 - y1;
       if ((a.bh || h) < (a.bol ? 40 : 60)) { DS_PR.b = null; return a; }
       try {                                                             /* DİK EKRANDA BOŞ PARÇA YOK (23.12.2026, Padlet 6/1 s.15 «ikinci kısma inmiyor»): etkinliğin tamamı sayfa eninde zaten sığıyorsa bölünmez */
@@ -5296,7 +5297,7 @@
       var o = Math.max(ENAZ, Math.min(ENCOK, Math.max(og, ob)));
       if (bh * o > g.h * 0.9) o = Math.max(ENAZ, Math.min(o, g.h * 0.9 / Math.max(1, bh)));   /* ZOOM MERKEZ (25.11.2026): bant hep bütünüyle sığar */
       if (bw * o > g.w * 0.97) o = Math.max(ENAZ, Math.min(o, g.w * 0.97 / Math.max(1, bw)));   /* UZUN BANT (12.11.2026): izlenecek ses kısmı yoksa bandın tamamı sığsın */
-      o = Math.max(ENAZ, Math.min(a.dev ? 14 : ENCOK, Math.min(g.w * 0.97 / Math.max(1, bw), g.h * 0.9 / Math.max(1, bh))));   /* YAZI DEVASA (06.12.2026): «dev» → 14 kata kadar */   /* SEÇİLEN ALAN (25.11.2026): seçilen alanın tamamı ekranı doldurur */
+      o = Math.max(ENAZ, Math.min(a.dev ? 14 : ENCOK, Math.min(g.w * 0.97 / Math.max(1, bw), g.h * (a.tam && bh > g.h * 0.6 ? 0.95 : 0.9) / Math.max(1, bh))));   /* BÜTÜN AÇILIR (30.12.2026): uzun etkinlik ekranı biraz daha doldurur; 9 s.42'de ölçek 1'de kalınca komşu sayfa da görünüyordu */   /* YAZI DEVASA (06.12.2026): «dev» → 14 kata kadar */   /* SEÇİLEN ALAN (25.11.2026): seçilen alanın tamamı ekranı doldurur */
       if (+a.yk > 0) o = Math.max(ENAZ, Math.min(ENCOK, o * (+a.yk) / 100));   /* YAKINLIK ELLE (12.11.2026): tezgâhta ayarlanan oran */
       var PRA = (DS_PR.b && a.ay === 1 && a.t === 'yakin') ? 72 : 0;     /* PARÇALI YAKINLAŞMA: «▲ 1 / 3 ▼» ekranın en altında; parça onun ÜSTÜNE sığar, kitabın altını kapatmaz */
       z.prAlt = PRA; z.prUst = 0;
@@ -9431,7 +9432,7 @@
       if (!(y2 > y1)) return null;
       y1 = Math.max(0, y1 - 1); y2 = Math.min(100, y2 + 1);
       x1 = sx2 > sx1 && x1 > 30 ? (x1 < sx1 - 2.5 ? x1 - 0.6 : sx1 + 0.3) : 0; x2 = sx2 > sx1 && x2 < 70 ? (x2 > sx2 + 2.5 ? x2 + 0.6 : sx2 - 0.3) : 100;   /* yan örtü yalnız gerçekten yarım sayfalık sütunda */
-      if (y1 < 4 && y2 > 96 && !x1 && x2 === 100) return null;         /* bütün sayfa: örtü yok */
+      if (y1 < 4 && y2 > 96 && !x1 && x2 === 100 && !(sx2 > sx1)) return null;   /* bütün sayfa: örtü yok; yakınlaşma bandı varsa karşı sayfa yine örtülür (30.12.2026, 9 s.42) */
       return { s: s, y1: y1, y2: y2, x1: x1, x2: x2 };
     }
     /* SES ŞERİDİ SAYFAYI ÖRTMEZ (25.11.2026): sahne ses çubuğu kadar kısalınca (uygulama.js) ders modunun yakınlaşması
