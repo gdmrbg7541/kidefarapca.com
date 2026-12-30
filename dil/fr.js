@@ -1482,7 +1482,7 @@ window.KIDEF_DIL['fr'] = Object.assign(window.KIDEF_DIL['fr'] || {}, {
   'vtr.ogr5': '<b>Ton propre cahier</b> — écris au stylet et reprends là où tu t’es arrêté',
   'vtr.ogr6': '<b>Sur tous tes appareils</b> — télécharge ton livre et travaille aussi hors ligne',
   'vtr.ogt7': '<b>Tableau interactif</b> — votre téléphone sert de télécommande ; ce que vous écrivez s’affiche au tableau',
-  'vtr.ogt8': '<b>Livre interactif</b> — touchez une consigne : l’activité s’agrandit et le son démarre ; le mode IA la montre pas à pas',
+  'vtr.ogt8': '<b>Livre interactif</b> — touchez une consigne : l’activité s’agrandit et le son démarre ; le mode présentation la montre pas à pas',
   'vtr.ogt9': '<b>Onglets</b> — votre livre, votre cahier et vos classes ouverts côte à côte',
   'vtr.kilit_not': 'Le site est actuellement réservé aux cours — connecte-toi avec ton compte pour continuer.',
   'pt.ogt_ad': 'Espace enseignant',

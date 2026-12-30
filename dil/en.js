@@ -1495,7 +1495,7 @@ window.KIDEF_DIL['en'] = Object.assign(window.KIDEF_DIL['en'] || {}, {
   'vtr.ogr5': '<b>Your own notebook</b> — write with the pen and pick up where you left off',
   'vtr.ogr6': '<b>On every device</b> — download your book and study offline too',
   'vtr.ogt7': '<b>Smart board</b> — your phone becomes the remote; what you write appears on the board',
-  'vtr.ogt8': '<b>Interactive book</b> — tap an instruction and the activity zooms in and plays its audio; AI mode walks through it step by step',
+  'vtr.ogt8': '<b>Interactive book</b> — tap an instruction and the activity zooms in and plays its audio; presentation mode walks through it step by step',
   'vtr.ogt9': '<b>Tabs</b> — your book, notebook and classes open side by side',
   'vtr.kilit_not': 'The site is currently open for lessons only — sign in with your account to continue.',
   'pt.ogt_ad': 'Teacher panel',
