@@ -1353,6 +1353,24 @@ window._aogkAc = function (b) {
     _aogkKapat(kok);                                   /* akordiyon: biri açılınca öbürü kapanır */
     if (ac) { p.hidden = false; b.classList.add('acik'); b.setAttribute('aria-expanded', 'true'); }
 };
+/* SEÇİNCE İSİMLER GÖRÜNSÜN (30.12.2026) — Geylani: "destek verenlere basınca isimler çıkmıyor": açık panel uzun olduğu için
+   kartlar listenin kaydırma kutusunun altında kalıyordu. Süzgeç panelinde bir şey seçilince panel kapanır, liste arama satırından
+   başlar; altında seçilen süzgeç, özet ve isimler durur. «Hepsi» paneli kapatmaz. */
+function _aogkSonuc(e) {
+    var t = e.target, p = t && t.closest ? t.closest('[data-aogk-panel="suz"]') : null, kok = _aogkKok(p);
+    if (!kok) return;
+    if (e.type === 'change') { if (t.tagName !== 'SELECT' || !t.value) return; }
+    else {
+        t = t.closest('.aog-suz');
+        if (!t || p.hidden || t === t.parentNode.querySelector('.aog-suz')) return;      /* ilk çip: Hepsi */
+    }
+    _aogkKapat(kok);
+    var ara = kok.querySelector('.aog-kompakt'); if (!ara) return;
+    kok.scrollTop += ara.getBoundingClientRect().top - kok.getBoundingClientRect().top - 4;
+    if (ara.getBoundingClientRect().top < 80) { ara.style.scrollMarginTop = '90px'; ara.scrollIntoView({ block: 'start' }); }
+}
+document.addEventListener('click', _aogkSonuc);
+document.addEventListener('change', _aogkSonuc);
 /* tuşlardaki özetler: süzgeç sayısı, seçili sıralama; etkin süzgeçler satırın altında çip (× ile kaldırılır) */
 function _aogkTazele(kokId) {
     var kok = document.getElementById(kokId); if (!kok) return;
@@ -1420,7 +1438,7 @@ function adminOgrenciSuz(yeni) {
     _aogGunBasliklariDoldur(document.getElementById('aosGrid'), '.aos-kart', function (k) {
         var o = _aos.veri[k.getAttribute('data-aos-uid')];
         return o ? { son: o.son, gun: (o.doc && o.doc.kullanim && o.doc.kullanim.gun) || {} } : null;
-    }, 'öğrenci', (!gorunen || ara) ? 0 : ((_aos.suzgec !== 'hepsi' || _aos.ogtSec || _adsEtkin('aos')) ? 1 : 2));
+    }, 'öğrenci', (!gorunen || ara) ? 0 : (_adsEtkin('aos') ? 0 : (_aos.suzgec !== 'hepsi' || _aos.ogtSec) ? 1 : 2));
     _aozCiz('aos', [_aos.sira], 'öğrenci');                                    /* SIRALAMA ÖZETİ (24.12.2026) */
     var bos = document.getElementById('aosBos');
     if (bos) bos.style.display = gorunen ? 'none' : '';
@@ -2616,7 +2634,9 @@ function _ogtStil() {
         '#aosOzet .aoz{border-color:#CDEBE2; background:#F1FAF7;}',
         '#aosOzet .aoz-ad, #aosOzet .aoz-cip:not(.kalan) b{color:#0E7C66;}',
         /* DESTEK SÜZGECİ (30.12.2026) */
-        '.ads-ayrinti{display:flex; flex-wrap:wrap; gap:6px; flex:1 1 100%; margin-inline-start:80px;}',
+        '.ads-ayrinti{flex:1 1 100%; margin-inline-start:80px;}',
+        '.ads-ayrinti summary{cursor:pointer; width:max-content; padding:4px 2px; font-size:.82rem; font-weight:800; color:#1B4F9C;}',
+        '.ads-ayrinti > span{display:flex; flex-wrap:wrap; gap:6px; padding-top:4px;}',
         '.ads-sec{border:1.5px solid #E1E7EF; border-radius:999px; padding:6px 10px; font-family:inherit; font-size:.82rem; font-weight:800; color:#55606D;',
         '  background:#fff; max-width:100%; min-width:0;}',
         '.aog-suz.ads-cip small{font-size:.74rem; font-weight:700; opacity:.72; margin-inline-start:2px;}',
@@ -2872,8 +2892,7 @@ var _AOZ = {
     ogrenci: { ad: 'Öğrenci sayısı', alan: 'ogrenci', kat: 1, sinir: [10, 25, 50, 100, 200], ek: '+', az: '1–9', yok: 'öğrencisi yok' },
     oturum:  { ad: 'Oturum sayısı',  alan: 'oturum',  kat: 1, sinir: [5, 10, 20, 50, 100], ek: '+', az: '1–4', yok: 'oturumu yok' },
     son:     { ad: 'Son görülme',    alan: 'son',     gun: [1, 7, 30], eski: '30 günden uzun süredir girmeyen', yok: 'kullanım kaydı yok' },
-    kayit:   { ad: 'Kayıt tarihi',   alan: 'kayit',   gun: [1, 7, 30, 90], eski: '90 günden eski', yok: 'kayıt tarihi yok' },
-    destek:  { ad: 'Destek tutarı',  alan: 'destek',  kat: 1, sinir: [500, 1000, 1500, 3000], ek: ' TL üstü', az: '500 TL altı', yok: 'desteği yok' }     /* DESTEK SÜZGECİ (30.12.2026) */
+    kayit:   { ad: 'Kayıt tarihi',   alan: 'kayit',   gun: [1, 7, 30, 90], eski: '90 günden eski', yok: 'kayıt tarihi yok' }
 };
 /* değerler (sn, adet ya da ms) → [{ yazi, n, kalan }] */
 function _aozSay(T, D) {
@@ -2895,7 +2914,7 @@ function _aozSay(T, D) {
 function _aozCiz(on, turler, kisiAd) {
     var kutu = document.getElementById(on + 'Ozet');
     if (!kutu) return;
-    if (_ads.hal !== 'tamam') turler = turler.filter(function (t) { return t !== 'destek'; });      /* DESTEK SÜZGECİ: veri gelmeden «desteği yok» deme */
+    if (_adsEtkin(on)) turler = [];                              /* DESTEK SÜZGECİ: yalnız destek özeti (_adsCiz) */
     var K = [].filter.call(document.querySelectorAll('#' + on + 'Grid .' + on + '-kart'), function (k) { return k.style.display !== 'none'; });
     kutu.innerHTML = !K.length ? '' : turler.filter(function (t) { return _AOZ[t]; }).map(function (t) {
         var T = _AOZ[t], D = K.map(function (k) { return parseFloat(k.getAttribute('data-' + on + '-' + T.alan)) || 0; });
@@ -2910,10 +2929,10 @@ function _aozCiz(on, turler, kisiAd) {
 /* ==========================================================================
    DESTEK SÜZGECİ (30.12.2026) — yönetici: "öğretmen öğrenci filtrelerinde destek olanları da göreyim onlara da detaylı
    filtre ekle". İki listede ortak (on: 'aog' öğretmen | 'aos' öğrenci); öbür süzgeçler ve aramayla birlikte uygulanır.
-   · «Destek» çipleri: destek verenler · bu dönem tam · bu dönem eksik · önceden verdi · bildirimi onay bekleyen · (öğretmende)
-     ilk ay · hiç vermedi. Yanındaki sayı bütün listeye göredir.
-   · Ayrıntı (yalnız destek verenleri bırakır): dönem, tutar, son destek. Dönem seçiliyse tutar o döneme sayılan tutardır,
-     değilse toplam. Dönem = desteğin SAYILDIĞI dönem (fazlası sonraki döneme geçer; hesap/destek.js dagit / ogrKapsamHesap).
+   · SADE (30.12.2026, Geylani: "destek filtresi sade olsun"): dört çip — Hepsi · Destek verenler · Onay bekleyen · Vermeyenler.
+     Dönem, tutar ve son destek kapalı «Ayrıntı» satırında. Yeni bilgi çip olarak eklenmez.
+   · Ayrıntı yalnız destek verenleri bırakır. Dönem seçiliyse tutar o döneme sayılan tutardır, değilse toplam. Dönem = desteğin
+     SAYILDIĞI dönem (fazlası sonraki döneme geçer; hesap/destek.js dagit / ogrKapsamHesap).
    · Veri KidefDestek.listeVerisi'nden (yönetici defteri); gelene dek ya da okunamazsa süzgeç kimseyi yanlış sınıfa koymaz.
    · Eski «Destek bildirimi» çipi (Durum) buraya taşındı: «Onay bekleyen».
    ========================================================================== */
@@ -2921,12 +2940,8 @@ var _ads = { hal: 'bekle', aog: { d: 'hepsi', dn: '', tt: '', sn: '' }, aos: { d
 var _ADS_DURUM = [
     ['hepsi', 'Hepsi', ''],
     ['veren', 'Destek verenler', 'En az bir onaylı desteği olan herkes'],
-    ['tamam', 'Bu dönem tam', 'Bu dönemin payı tamamlanmış'],
-    ['kismi', 'Bu dönem eksik', 'Bu dönem destek vermiş ama pay tamamlanmamış'],
-    ['gecmis', 'Önceden verdi, bu dönem yok', 'Desteği yalnız geçmiş dönemlere sayılmış'],
     ['bekleyen', 'Onay bekleyen', 'Ödeme bildirimi onayını bekleyen'],
-    ['ilkay', 'İlk ay', 'Ücretsiz ilk ayında olan öğretmen'],
-    ['yok', 'Hiç vermedi', 'Desteği de bekleyen bildirimi de yok; ücretsiz ilk ayındakiler ayrı sayılır']
+    ['yok', 'Vermeyenler', 'Desteği de bekleyen bildirimi de yok']
 ];
 var _ADS_TUTAR = [['a', '500 TL altı', 1, 499], ['b', '500 – 999 TL', 500, 999], ['c', '1.000 – 1.499 TL', 1000, 1499],
                   ['d', '1.500 – 2.999 TL', 1500, 2999], ['e', '3.000 TL ve üstü', 3000, Infinity]];
@@ -2939,7 +2954,7 @@ function _adsDurumUyar(x, d) {
     if (d === 'hepsi') return true;
     if (d === 'veren') return x.toplam > 0;
     if (d === 'bekleyen') return x.bek > 0;
-    return x.durum === d;
+    return x.durum === 'yok' || x.durum === 'ilkay';
 }
 function _adsUyar(on, uid) {
     if (!_adsEtkin(on)) return true;
@@ -2969,12 +2984,12 @@ function _adsPanel(on) {
             L.map(function (x) { return '<option value="' + x[0] + '"' + (s[alan] === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
     };
     return '<div class="aogk-grup ads-grup" data-ad="Destek"><span class="aogk-etiket">Destek</span>' +
-        _ADS_DURUM.filter(function (d) { return on === 'aog' || d[0] !== 'ilkay'; }).map(function (d) {
+        _ADS_DURUM.map(function (d) {
             return '<button type="button" class="aog-suz ads-cip' + (s.d === d[0] ? ' sec' : '') + '" data-ads-d="' + d[0] + '"' + (d[2] ? ' title="' + d[2] + '"' : '') +
                 ' onclick="adminDestekSec(\'' + on + '\', \'d\', \'' + d[0] + '\')">' + (d[0] === 'veren' ? _aik('kalp') : '') + d[1] +
                 (d[0] === 'hepsi' ? '' : ' <small data-ads-n="' + d[0] + '"></small>') + '</button>';
         }).join('') +
-        '<span class="ads-ayrinti">' + sec('dn', 'Dönem', 'Destek dönemi', []) + sec('tt', 'Tutar', 'Destek tutarı', _ADS_TUTAR) + sec('sn', 'Son destek', 'Son destek', _ADS_SON) + '</span></div>';
+        '<details class="ads-ayrinti"' + (s.dn || s.tt || s.sn ? ' open' : '') + '><summary>Ayrıntı</summary><span>' + sec('dn', 'Dönem', 'Destek dönemi', []) + sec('tt', 'Tutar', 'Destek tutarı', _ADS_TUTAR) + sec('sn', 'Son destek', 'Son destek', _ADS_SON) + '</span></details></div>';
 }
 function _adsSuz(on) { if (on === 'aog') adminOgretmenSuz(); else adminOgrenciSuz(); }
 window.adminDestekSec = function (on, alan, deger) {
@@ -2992,27 +3007,26 @@ function _adsCiz(on, kisiAd) {
         : 'Bu süzgece uyan ' + kisiAd + ' yok.';
     var kutu = document.getElementById(on + 'Ozet');
     if (!kutu || _ads.hal !== 'tamam' || !(_adsEtkin(on) || (on === 'aog' ? _aogSira : _aos.sira) === 'destek')) return;
-    var n = 0, veren = 0, top = 0, bu = 0, dn = 0, bek = 0, bekT = 0;
+    var n = 0, veren = 0, top = 0, dn = 0, bek = 0, bekT = 0;
     [].forEach.call(kok.querySelectorAll('.' + on + '-kart'), function (k) {
         if (k.style.display === 'none') return;
         n++;
         var x = _ads.kisi[on][k.getAttribute('data-' + on + '-uid')]; if (!x) return;
         if (x.toplam > 0) veren++;
-        top += x.toplam; bu += x.buDonem; bek += x.bek; bekT += x.bekTutar;
+        top += x.toplam; bek += x.bek; bekT += x.bekTutar;
         if (s.dn) dn += +x.donemler[s.dn] || 0;
     });
-    if (!n) return;
+    if (!n || !(top || bek || s.dn)) return;
     var cip = function (yazi, b, sifir) { return '<span class="aoz-cip' + (sifir ? ' sifir' : '') + '">' + yazi + ' <b>' + b + '</b></span>'; };
     kutu.insertAdjacentHTML('afterbegin', '<div class="aoz" data-aoz="ads"><span class="aoz-ad">Destek <small>' + n + ' ' + kisiAd + '</small></span>' +
-        cip('destek veren', veren, !veren) + cip('toplam', _adsTl(top), !top) +
-        (s.dn ? cip(_adsDonemAd(s.dn), _adsTl(dn), !dn) : '') + cip('bu döneme sayılan', _adsTl(bu), !bu) +
+        (s.d === 'hepsi' && veren < n ? cip('destek veren', veren, !veren) : '') + (top ? cip('toplam', _adsTl(top)) : '') +
+        (s.dn ? cip(_adsDonemAd(s.dn), _adsTl(dn), !dn) : '') +
         (bek ? cip('onay bekleyen bildirim', bek + ' · ' + _adsTl(bekT)) : '') + '</div>');
 }
 /* kişi kartındaki destek satırı */
 function _adsMadde(x) {
     if (!x || !(x.toplam > 0 || x.bek)) return '';
-    var y = x.toplam > 0 ? 'destek <b>' + _adsTl(x.toplam) + '</b>' + (x.adet > 1 ? ' · ' + x.adet + ' kez' : '') + (x.son ? ' · son ' + _aogGun(x.son) : '') : '';
-    if (x.durum === 'kismi' && x.eksik > 0) y += ' · bu dönem ' + _adsTl(x.eksik) + ' eksik';
+    var y = x.toplam > 0 ? 'destek <b>' + _adsTl(x.toplam) + '</b>' + (x.son ? ' · son ' + _aogGun(x.son) : '') : '';
     if (x.bek) y += (y ? ' · ' : '') + '<i>' + _adsTl(x.bekTutar) + ' onay bekliyor</i>';
     return _aogMadde('kalp', y, 'genis ads-madde');
 }
@@ -3594,7 +3608,7 @@ function adminOgretmenSuz(yeni) {
     _aogGunBasliklariDoldur(document.getElementById('aogGrid'), '.aog-kart', function (k) {
         var o = _adminOgretmenler[k.getAttribute('data-aog-uid')];
         return { son: parseFloat(k.getAttribute('data-aog-son')) || 0, gun: (o && o.kullanim && o.kullanim.gun) || {} };
-    }, 'öğretmen', (!gorunen || ara) ? 0 : ((_aogSuzgec !== 'hepsi' || _aogOturum !== 'hepsi' || _adsEtkin('aog')) ? 1 : 2));
+    }, 'öğretmen', (!gorunen || ara) ? 0 : (_adsEtkin('aog') ? 0 : (_aogSuzgec !== 'hepsi' || _aogOturum !== 'hepsi') ? 1 : 2));
     _aozCiz('aog', _aogSuzgec === 'tahta' && _aogSira !== 'tahta' ? [_aogSira, 'tahta'] : [_aogSira], 'öğretmen');   /* SIRALAMA ÖZETİ (24.12.2026) */
     var bos = document.getElementById('aogBos');
     if (bos) bos.style.display = gorunen ? 'none' : '';
