@@ -1106,7 +1106,7 @@ html.ds-acik .calar.ks-ses:not(.zs-var) > .kapat { order: 4; }
    ETKİNLİK BAŞI (02.11.2026) — her etkinliğin ders düğmesi (yalnız ders modu
    simgesi) ve «Buradan / Baştan» seçimi
    ========================================================================== */
-.yuz > .ds-ebd { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 17; pointer-events: none; }
+.yuz > .ds-ebd { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 17; pointer-events: none; container-type: size; }   /* cqw: yönerge çizgisi sayfayla büyür */
 .yaprak.cevrildi > .yuz.on > .ds-ebd, .yaprak:not(.cevrildi) > .yuz.arka > .ds-ebd { visibility: hidden; }
 
 /* SAĞDAN SOLA ÇUBUK (03.11.2026) — öğretmen: "ses çizgisi soldan sağa değil sağdan sola yazsın" */
@@ -1910,10 +1910,11 @@ html.ds-ders .ds-ebd > .ds-yon.aktif:not(.kisimli) { background: transparent; ou
 
 /* ÇİZGİ ÇİZGİNİN ÜSTÜNDE (29.12.2026, Padlet 5/2) — öğretmen: «her birinde çok az vurgu yönergenin dışında, çizginin dışında kalmış»:
    kutu basılı çerçeveye oturuyordu ama vurgunun çizgisi kutunun dışına çiziliyordu; artık içe, basılı çizginin üstüne */
-.ds-ebd > .ds-yon.ds-kose { box-shadow: inset 0 0 0 2px rgba(234, 179, 8, .6), 0 0 10px rgba(250, 204, 21, .3); animation-name: dsYonBelirIc; }
+.ds-kose { --kosekal: max(3px, .62cqw); }
+.ds-ebd > .ds-yon.ds-kose { box-shadow: inset 0 0 0 max(2px, .4cqw) rgba(234, 179, 8, .6), 0 0 10px rgba(250, 204, 21, .3); animation-name: dsYonBelirIc; }
 .ds-ebd > .ds-yon.ds-kose:hover { box-shadow: inset 0 0 0 2.5px rgba(234, 179, 8, .85), 0 0 14px rgba(250, 204, 21, .5); }
 @keyframes dsYonBelirIc { 50% { background: rgba(250, 204, 21, .34); box-shadow: inset 0 0 0 2.5px rgba(234, 179, 8, .9), 0 0 18px rgba(250, 204, 21, .55); } }
-html.ds-ders .ds-ebd > .ds-yon.ds-kose.aktif:not(.kisimli), .ksv-perde > .ks-vurgu.ds-kose { outline-offset: -2px; }
+html.ds-ders .ds-ebd > .ds-yon.ds-kose.aktif:not(.kisimli), .ksv-perde > .ks-vurgu.ds-kose { outline-width: var(--kosekal); outline-offset: calc(.1cqw - var(--kosekal)); }   /* 30.12.2026 (Padlet 6/2 «vurgu çok hafif çizginin üstünde»): kutu basılı çizginin DIŞ kenarı; kalınlık sayfayla büyür, çizgiyi her ekranda örter */
 
 /* YÖNERGE ZAMANI (02.12.2026): sessiz etkinliğin yönerge kutusu şeritteki süresi dışında gizli */
 html.ds-ders .ds-ebd > .ds-yon.zgizli { display: none; }
@@ -2518,6 +2519,7 @@ html:not(.yanli) header.ust { visibility: hidden; animation: kzUstGec 0s linear 
   .ds-ebd > .ds-yon { box-shadow: 0 0 0 1px rgba(234, 179, 8, .6), 0 0 5px rgba(250, 204, 21, .3); }
   .ds-ebd > .ds-yon:hover { box-shadow: 0 0 0 1px rgba(234, 179, 8, .85), 0 0 7px rgba(250, 204, 21, .45); }
   html.ds-ders .ds-ebd > .ds-yon.aktif:not(.kisimli) { outline-width: 1.5px; outline-offset: -.5px; box-shadow: 0 0 0 3px rgba(245, 158, 11, .25); }
+  .ds-kose { --kosekal: max(1.5px, .62cqw); }
   .ksv-perde > .ks-vurgu { outline-width: 1.5px; outline-offset: -.5px; box-shadow: 0 0 0 3px rgba(245, 158, 11, .25); }
   @keyframes dsYonBelir { 50% { background: rgba(250, 204, 21, .34); box-shadow: 0 0 0 1.5px rgba(234, 179, 8, .9), 0 0 9px rgba(250, 204, 21, .5); } }
   @keyframes ksVurguNabiz { to { box-shadow: 0 0 0 5px rgba(245, 158, 11, .10); } }
