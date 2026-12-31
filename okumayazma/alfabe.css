@@ -160,7 +160,6 @@
         /* Yazılar saydam zeminde de net dursun */
         .nav-mini .tab-ad,
         .nav-mini .tab-grup-ad,
-        .nav-mini .nav-mini-ad { text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
         .nav-mini .tab-trigger.active .tab-ad { text-shadow: none; }
         /* Bölüm başlığı da kendi hapının üstünde: cam panoda beyaz yazı
            tek başına okunmuyordu. */
@@ -168,13 +167,9 @@
             color: #fff; align-self: flex-start;
             background: rgba(6, 62, 51, .58); padding: 2px 9px; border-radius: 7px;
         }
-        /* Tutamaç ve simge düğmeleri de koyu hap olur (ikonlar beyaz). */
-        .nav-mini .nav-mini-tut { background: rgba(6, 62, 51, .55); }
-        .nav-mini.nm-tasiniyor .nav-mini-tut { background: rgba(6, 62, 51, .85); }
-        .nav-mini.nm-tasiniyor { box-shadow: 0 14px 34px rgba(17, 122, 101, .5); }
+        /* Simge düğmesi de koyu hap olur (ikon beyaz). */
         .nav-mini .nav-mini-t { background: rgba(6, 62, 51, .5); }
         .nav-mini .nav-mini-t:hover { background: rgba(6, 62, 51, .8); }
-        .nav-mini .nav-mini-ayirac { background: rgba(255, 255, 255, .5); }
 
         /* --- ŞERİT KAPALIYKEN KUMANDA SAYDAM ---------------------------
            Küçülen kumanda içeriğin üstünde durduğu için arkasını kapatıyordu.
@@ -190,71 +185,29 @@
         .main-app.nav-gizli .nav-mini {
             background: none; border-color: transparent; box-shadow: none;
         }
-        .main-app.nav-gizli .nav-mini > .nav-mini-tut,
         .main-app.nav-gizli .nav-mini > .nav-mini-sira {
             opacity: .18; transition: opacity .22s ease;
         }
-        .main-app.nav-gizli .nav-mini:hover > .nav-mini-tut,
         .main-app.nav-gizli .nav-mini:hover > .nav-mini-sira,
-        .main-app.nav-gizli .nav-mini:focus-within > .nav-mini-tut,
-        .main-app.nav-gizli .nav-mini:focus-within > .nav-mini-sira,
-        .main-app.nav-gizli .nav-mini.nm-tasiniyor > .nav-mini-tut,
-        .main-app.nav-gizli .nav-mini.nm-tasiniyor > .nav-mini-sira { opacity: 1; }
+        .main-app.nav-gizli .nav-mini:focus-within > .nav-mini-sira { opacity: 1; }
         /* KATLANIR KATLANMAZ SAYDAM: kapatma düğmesine basıldığında imleç
            hâlâ kumandanın üstünde olduğu için :hover onu opak tutuyordu,
            saydamlaşması için fareyi başka yere götürmek gerekiyordu.
            navKapat() bu sınıfı ekler, imleç ilk oynatıldığında kalkar. */
-        .main-app.nav-gizli .nav-mini.nm-donuk > .nav-mini-tut,
         .main-app.nav-gizli .nav-mini.nm-donuk > .nav-mini-sira,
-        .main-app.nav-gizli .nav-mini.nm-donuk:hover > .nav-mini-tut,
         .main-app.nav-gizli .nav-mini.nm-donuk:hover > .nav-mini-sira,
-        .main-app.nav-gizli .nav-mini.nm-donuk:focus-within > .nav-mini-tut,
         .main-app.nav-gizli .nav-mini.nm-donuk:focus-within > .nav-mini-sira { opacity: .18; }
         @media (hover: none) {
             /* Dokunmatikte hover yok: parmakla bulunabilsin diye biraz daha
                belirgin, basılı tutunca tamamen açılır. */
-            .main-app.nav-gizli .nav-mini > .nav-mini-tut,
             .main-app.nav-gizli .nav-mini > .nav-mini-sira { opacity: .3; }
-            .main-app.nav-gizli .nav-mini:active > .nav-mini-tut,
             .main-app.nav-gizli .nav-mini:active > .nav-mini-sira { opacity: 1; }
-            .main-app.nav-gizli .nav-mini.nm-donuk > .nav-mini-tut,
             .main-app.nav-gizli .nav-mini.nm-donuk > .nav-mini-sira,
-            .main-app.nav-gizli .nav-mini.nm-donuk:hover > .nav-mini-tut,
             .main-app.nav-gizli .nav-mini.nm-donuk:hover > .nav-mini-sira { opacity: .3; }
         }
 
-        /* --- LİSTE DÜĞMESİ: YÖN OKU ------------------------------------
-           Kalıcı bir vurgu (beyaz hap / nabız) YOK — dikkat dağıtıyordu.
-           Onun yerine liste simgesinin yanındaki ok durumu anlatıyor:
-           şerit AÇIKKEN yukarı (katla), KAPALIYKEN aşağı (aç).
-           DİKKAT: .nav-mini-t bu bloktan SONRA tanımlı; eşit özgüllükte
-           kalırsa onun kuralları bunları eziyor. Seçiciler bu yüzden
-           .nav-mini ile bir basamak yukarıda. */
-        .nav-mini .nm-menu { gap: 3px; padding: 7px 9px; }
-        .nav-mini .nm-yon {
-            width: 15px; height: 15px; opacity: .95;
-            transform: rotate(-90deg);        /* açık: yukarı ok */
-            transition: transform .2s;
-        }
-        .main-app.nav-gizli .nav-mini .nm-yon { transform: rotate(90deg); }  /* kapalı: aşağı */
         @media (prefers-reduced-motion: reduce) {
-            .nav-mini .nm-yon { transition: none; }
-            .main-app.nav-gizli .nav-mini > .nav-mini-tut,
             .main-app.nav-gizli .nav-mini > .nav-mini-sira { transition: none; }
-        }
-
-        /* tutamaç: buradan tutulup sürüklenir (yeri kaydedilmez) */
-        .nav-mini-tut {
-            display: flex; align-items: center; gap: 6px;
-            padding: 4px 10px 4px 4px; border-radius: 11px;
-            background: rgba(255, 255, 255, .16);
-            cursor: grab; touch-action: none;
-        }
-        .nav-mini.nm-tasiniyor .nav-mini-tut { cursor: grabbing; }
-        .nm-tutamac { width: 20px; height: 20px; flex: none; fill: rgba(255, 255, 255, .85); }
-        .nav-mini-ad {
-            font-weight: 700; white-space: nowrap; overflow: hidden;
-            text-overflow: ellipsis; max-width: 220px;
         }
 
         .nav-mini-sira { display: flex; align-items: center; justify-content: center; gap: 3px; }
@@ -266,7 +219,6 @@
         }
         .nav-mini-t:hover { background: rgba(255, 255, 255, .24); }
         .nav-mini-t svg { width: 21px; height: 21px; flex: none; }
-        .nav-mini-ayirac { width: 1px; height: 20px; background: rgba(255, 255, 255, .35); }
 
         /* Harf Tanıtımı araç şeridi kumandanın İÇİNDE, en altta durur. */
         /* Araç şeridi (animasyon · gruplama · ses · tam ekran) SAYDAM DEĞİL:
@@ -1605,11 +1557,6 @@
             /* Mobilde simge daha küçük ve yalnız ikon */
             .nav-mini { top: 100px; left: 7px; padding: 4px; gap: 4px; }
             .nav-mini-t { padding: 6px 10px; }
-            .nav-mini-ad { max-width: 150px; font-size: .85rem; }
-            .nav-mini-ad { display: none; }
-            .nav-mini .nm-menu { padding: 6px 8px; gap: 2px; }
-            .nav-mini .nm-menu svg:first-child { width: 18px; height: 18px; }
-            .nav-mini .nm-yon { width: 13px; height: 13px; }
             .hdr-switch {
                 position: fixed !important; /* Sekme şeridi kayarken switch sağ üstte sabit kalır */
                 top: 7px; right: 8px; bottom: auto; z-index: 30;
@@ -2806,13 +2753,9 @@
    Öğretmen: "alfabe.html deki kumandayı bi sidebar şeklinde soldan okla
    çıkacak şekilde ayarlayalım, yüzebilir bi kumanda olsun."
 
-   İKİ KİP
-     1) KENARDA (öntanımlı, .nm-kenar): kumanda sol kenara yapışık tam boy
-        bir çekmecedir. Kapalıyken tamamen ekran dışına kayar; geriye sol
-        kenardaki ok kalır. Oka basınca içeri kayar, ok ters döner.
-     2) YÜZEN (.nm-yuzen): tutamaçtan sürüklenince çekmece kenardan kopar ve
-        eski hâline, ekranda istenen yere konabilen yüzen kumandaya döner.
-        Sol kenara yakın bırakılırsa ya da ⇤ tuşuna basılırsa yine yapışır.
+   Kumanda sol kenara yapışık tam boy bir çekmecedir; kapalıyken ekran dışına
+   kayar, geriye yeşil ok (#navKol) kalır. 31.12.2026: yüzen kip, sürükleme
+   tutamacı ve ☰ tuşu kaldırıldı (Geylani: "sadece ok tuşuyla").
 
    Açık/kapalı durumu eskisi gibi .main-app'teki "nav-gizli" ile tutuluyor;
    böylece navAc(), dışarı tıklayınca kapanma ve klavye kısayolu olduğu
@@ -2845,12 +2788,10 @@
     border-color: rgba(255, 255, 255, .3);
     box-shadow: 6px 0 26px rgba(17, 122, 101, .3);
 }
-.main-app.nav-gizli .nav-mini.nm-kenar > .nav-mini-tut,
 .main-app.nav-gizli .nav-mini.nm-kenar > .nav-mini-sira { opacity: 1; }
 /* Çekmecede sekme listesi her zaman açık durur ve kalan boyu doldurur. */
 .main-app.nav-gizli .nav-mini.nm-kenar .nav-tabs { display: flex; }
 .nav-mini.nm-kenar .nav-tabs { flex: 1 1 auto; max-height: none; min-height: 0; }
-.nav-mini.nm-kenar .nav-mini-tut { flex: none; }
 .nav-mini.nm-kenar .nav-mini-sira { flex: none; }
 
 /* ---- sol kenardaki ok ---- */
@@ -2869,18 +2810,6 @@ body.nav-kenar #navKol { display: inline-flex; }
 /* Çekmece açıkken ok ters döner: "kapat" demek */
 body.nav-kenar:not(.nav-kapali) #navKol svg { transform: rotate(180deg); }
 #navKol:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
-
-/* ---- yüzen kipe dönünce: eski görünüm (kural yok, .nm-kenar kalkıyor) ---- */
-/* Yüzerken tutamakta "kenara al" tuşu çıkar. */
-.nm-yapis { display: none; }
-.nav-mini.nm-yuzen .nm-yapis {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 26px; height: 26px; flex: none; margin-inline-start: 4px;
-    border: none; border-radius: 9px; cursor: pointer;
-    background: rgba(6, 62, 51, .55); color: #fff;
-}
-.nav-mini.nm-yuzen .nm-yapis:hover { background: rgba(6, 62, 51, .85); }
-.nav-mini.nm-yuzen .nm-yapis svg { width: 15px; height: 15px; display: block; }
 
 @media (max-width: 640px) {
     .nav-mini.nm-kenar { width: min(330px, 92vw); max-width: 92vw; }   /* 23.10.2026: 290 → 330 (PDF tuşu) */
