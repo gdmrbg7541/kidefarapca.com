@@ -58,6 +58,12 @@
    · Öğretmen sayfa değiştirince yeni sayfa açılana dek üstte küçük şerit: saat + «Sayfa açılıyor…» (0,4 sn'den kısa
      beklemede görünmez; 10 sn'yi geçerse «bağlantı yavaş»). Sayfa görünür kalır, dokunuş geçer.
    · «Öğretmenin sayfası açılıyor…» perdesinde de aynı saat. Ses ve ekran beklemeleri pencerede (hesap/canliOda.js).
+   DEFTER VE ÇİZİMLER (31.12.2026). Kopyada tuval (canvas) boş kalıyordu: öğretmenin deftere yazdığı öğrencide görünmüyordu.
+   · Öğretmen: görünen tuvallerin yalnız DEĞİŞEN parçası küçük resim olarak akışa eklenir (olay türü 5, etiket «kd-tuval»:
+     { i: düğüm no, g, y: ölçülen boy, b: ekrandaki kutusu, k: [x, y, g, y], u: resim ya da '' (silindi) }). Dokunuş ya da sayfa değişikliği varken
+     ≈ 0,35 sn'de bir, boştayken 2,5 sn'de bir bakılır; büyük parçalar seyrekleşir (en çok ≈ 40 KB/sn).
+     Yeni tam görüntüden sonra hepsi baştan gönderilir. Okunamayan (başka siteden resimli) tuval atlanır.
+   · Öğrenci: parçalar birleştirilip aynı düğümdeki tuvalin arka plan resmi yapılır (ogrTuval; kopyada betik kapalı kalır).
    İz: KidefCanliAyna.iz (son 120 olay), KidefCanliAyna.durum().
    ====================================================================== */
 (function () {
@@ -187,6 +193,7 @@
     if (d !== K.d) ogtYeniSayfa(w, d);
     ogtIstekler();
     if (K.gerek && !K.kayit && d.readyState !== 'loading') ogtKayitBaslat();
+    if (K.kayit === 'acik') tuvalKur();
     if (!K.gerek) ogtImza();
   }
   function ogtDurum(ek) {
@@ -256,7 +263,7 @@
       K.tampon = []; K.tamTop = null;
       K.durdur = w.rrwebRecord.record({
         emit: function (e, c) { ogtOlay(d, e, c); },
-        recordCanvas: false,              /* öğrencideki kopyada betik çalışmadığından tuval akışı oynatılamaz */
+        recordCanvas: false,              /* tuvaller ayrıca gönderilir: tuvalBak */
         recordAfter: 'DOMContentLoaded',  /* resimleri beklemeden */
         sampling: { mousemove: 90, scroll: 40, media: 800, input: 'last' },   /* kaydırma sık: öğrencide akıcı (02.12.2026) */
         inlineStylesheet: false,          /* stil dosyaları öğrencide adresinden yüklenir (aynı site) */
@@ -271,6 +278,7 @@
   }
   function ogtKayitDurdur() {
     clearTimeout(K.flushZ); K.flushZ = null; clearTimeout(K.cekZ); K.cekZ = null;
+    tuvalBirak();
     if (K.durdur) { try { K.durdur(); } catch (e) { } }
     K.durdur = null; K.kayit = null; K.tampon = []; K.tamTop = null;
   }
@@ -315,6 +323,12 @@
       return;
     }
     if (K.tamTop) { K.tamTop.push(e); return; }
+    if (e.type === 3) {
+      TV.is = simdi();
+      if (e.data && e.data.source === 0) (e.data.attributes || []).forEach(function (x) {      /* boyu değişen tuval silinir: baştan */
+        if (x.attributes && (has(x.attributes, 'width') || has(x.attributes, 'height'))) delete TV.on[x.id];
+      });
+    }
     K.tampon.push(e);
     if (K.tampon.length > 400) ogtGonder();
     else if (!K.flushZ) K.flushZ = setTimeout(ogtGonder, (e.type === 3 && e.data && e.data.source === 3) ? 50 : TAMPON_MS);   /* kaydırma beklemez */
@@ -333,6 +347,7 @@
   function ogtTamYaz(l) {
     var n = ++K.n, k = K.k, sayfa = K.sayfa, r = kok();
     K.tamTop = null;
+    TV.on = {}; TV.is = simdi();                 /* yeni kopyada tuvaller boş: hepsi baştan gönderilir */
     K.tamK[n] = k;
     sikistir(JSON.stringify(l)).then(function (v) {
       if (K.sayfa !== sayfa || !r) return;
@@ -345,6 +360,81 @@
         ogtBuda(n);
       });
     });
+  }
+  /* tuvaller (defter, çizim alanı): değişen parça küçük resim olarak akışa eklenir */
+  var TV = { on: {}, is: 0, z: null, d: null, f: null, son: 0, ara: 350, calis: false, kap: null };
+  var TV_EN = 1600;                              /* ölçülen en uzun kenar (piksel) */
+  function tuvalKur() {
+    if (TV.d === K.d) return;
+    tuvalBirak();
+    TV.d = K.d; TV.is = simdi();
+    TV.f = function () { TV.is = simdi(); };
+    ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'click', 'input'].forEach(function (t) { TV.d.addEventListener(t, TV.f, { capture: true, passive: true }); });
+    TV.z = setInterval(tuvalBak, 120);
+  }
+  function tuvalBirak() {
+    clearInterval(TV.z); TV.z = null;
+    if (TV.d && TV.f) { try { ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'click', 'input'].forEach(function (t) { TV.d.removeEventListener(t, TV.f, true); }); } catch (e) { } }
+    TV.d = null; TV.f = null; TV.on = {}; TV.ara = 350; TV.calis = false;
+  }
+  function tuvalBak() {
+    var t = simdi(), d = K.d;
+    if (TV.calis || K.kayit !== 'acik' || !K.n || K.tamTop || TV.d !== d || document.hidden) return;
+    if (t - TV.son < (t - TV.is < 1500 ? TV.ara : Math.max(2500, TV.ara))) return;
+    TV.son = t;
+    var ayna = K.w.rrwebRecord && K.w.rrwebRecord.record && K.w.rrwebRecord.record.mirror, l = d.getElementsByTagName('canvas'), is = [], i;
+    if (!ayna) return;
+    for (i = 0; i < l.length && i < 40; i++) {
+      var c = l[i], no = ayna.getId(c), b = c.getBoundingClientRect();
+      if (!(no > 0) || !c.width || !c.height || b.width < 24 || b.height < 24 || b.bottom < -200 || b.top > K.w.innerHeight + 200) continue;
+      var p = tuvalFark(c, no);
+      if (p) is.push(p);
+    }
+    if (!is.length) { TV.ara = 350; return; }
+    TV.calis = true;
+    var on = TV.on, bayt = 0;
+    Promise.all(is.map(function (p) {
+      if (!p.kap) return p.v;
+      return new Promise(function (tamam) { p.kap.toBlob(tamam, 'image/webp', 0.85); }).then(function (bl) {
+        return new Promise(function (tamam) { var o = new FileReader(); o.onload = o.onerror = function () { p.v.u = String(o.result || ''); bayt += p.v.u.length; tamam(p.v); }; if (bl) o.readAsDataURL(bl); else tamam(null); });
+      });
+    })).then(function (vl) {
+      TV.calis = false;
+      if (K.d !== d || TV.on !== on) return;     /* arada yeni sayfa / tam görüntü: baştan gönderilecek */
+      TV.ara = Math.max(350, Math.round(bayt / 40));
+      vl.forEach(function (v) { if (v) ogtOlay(d, { type: 5, data: { tag: 'kd-tuval', payload: v }, timestamp: simdi() }); });
+    }, function () { TV.calis = false; TV.on = {}; });
+  }
+  /* tuvalin son gönderilenden farklı dikdörtgeni; değişmediyse null */
+  function tuvalFark(c, no) {
+    var e = TV.on[no];
+    if (e && e.kotu) return null;
+    var s = Math.min(1, TV_EN / Math.max(c.width, c.height)), g = Math.max(1, Math.round(c.width * s)), y = Math.max(1, Math.round(c.height * s));
+    if (!e || e.g !== g || e.y !== y || e.cw !== c.width || e.ch !== c.height) e = TV.on[no] = { g: g, y: y, cw: c.width, ch: c.height, p: new Uint32Array(g * y) };
+    var k = TV.kap || (TV.kap = document.createElement('canvas'));
+    if (k.width < g) k.width = g;
+    if (k.height < y) k.height = y;
+    var x = k.getContext('2d', { willReadFrequently: true }), yeni;
+    try {
+      x.clearRect(0, 0, g, y); x.drawImage(c, 0, 0, g, y);
+      yeni = new Uint32Array(x.getImageData(0, 0, g, y).data.buffer);
+    } catch (h) { e.kotu = true; TV.kap = null; return null; }
+    var a = e.p, sol = g, sag = -1, ust = -1, alt = -1, dolu = false, j, i, o;
+    for (j = 0; j < y; j++) for (i = 0, o = j * g; i < g; i++, o++) if (a[o] !== yeni[o]) {
+      if (ust < 0) ust = j;
+      alt = j;
+      if (i < sol) sol = i;
+      if (i > sag) sag = i;
+      if (yeni[o]) dolu = true;
+    }
+    e.p = yeni;
+    if (sag < 0) return null;
+    var v = { i: no, g: g, y: y, b: [c.offsetWidth, c.offsetHeight], k: [sol, ust, sag - sol + 1, alt - ust + 1], u: '' };
+    if (!dolu) for (j = ust; j <= alt && !dolu; j++) for (i = sol; i <= sag; i++) if (yeni[j * g + i]) { dolu = true; break; }
+    if (!dolu) return { v: v };                  /* parça silindi */
+    var q = document.createElement('canvas'); q.width = v.k[2]; q.height = v.k[3];
+    q.getContext('2d').drawImage(k, sol, ust, v.k[2], v.k[3], 0, 0, v.k[2], v.k[3]);
+    return { v: v, kap: q };
   }
   /* son iki tam görüntü kalır; daha eskisinin öncesindeki değişiklikler silinir */
   function ogtBuda(n) {
@@ -416,7 +506,7 @@
   var O = {
     D: null, R: null, d: -1, n: 0, k: 0, bek: {}, zincir: null, ts: 0, akis: null, kap: null, ic: null, etiket: null,
     w: 0, h: 0, yukle: null, perdeZ: 0, fark: { d: -1, h: null, say: 0, z: 0, sonN: null, sonNz: 0, istendi: -1 },
-    susan: [], bosZ: 0, olcuZ: null, gorunur: false
+    susan: [], bosZ: 0, olcuZ: null, gorunur: false, tuval: {}
   };
   var STIL = [
     '.kd-ayna{position:fixed;inset:0;z-index:22;background:#1b2733;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}',
@@ -609,6 +699,7 @@
     if (O.akis) { try { O.akis.off(); } catch (e) { } O.akis = null; }
     if (O.R) { try { O.R.destroy(); } catch (e) { } O.R = null; iz('öğrenci: oynatıcı kapandı (' + neden + ')'); }
     if (O.ic) O.ic.innerHTML = '';
+    ogrTuvalBirak();
     O.d = -1; O.n = 0; O.k = 0; O.bek = {}; O.zincir = null; O.yukle = null; O.w = 0; O.h = 0; O.bosZ = 0;
   }
   /* aynadayken arkadaki kendi çerçevesinin sesi kısılır */
@@ -708,6 +799,13 @@
     } catch (e) { iz('öğrenci: oynatıcı kurulamadı ' + e); O.yukle = null; return; }
     O.R = R; O.n = n; O.k = k; O.bek = {}; O.ts = 0; O.say = 0; O.zincir = Promise.resolve(); O.yukle = null;
     R.on('resize', function (b) { if (b && b.width && b.height) { O.w = b.width; O.h = b.height; olcekle(); } });
+    ogrTuvalBirak();
+    var cizim = Promise.resolve();
+    R.on('custom-event', function (e) {          /* öğretmenin tuvali (defter): gelen parçalar sırayla */
+      var v = e && e.data && e.data.tag === 'kd-tuval' && e.data.payload;
+      if (!v || !v.k) return;
+      cizim = cizim.then(function () { return O.R === R ? ogrTuval(R, v) : null; }).catch(function () { });
+    });
     R.startLive(simdi() - 200);
     l.forEach(ogrEkle);
     O.hazir = true;
@@ -723,6 +821,58 @@
     });
     olcekle();
     goster(false);
+  }
+  /* Kopyanın çerçevesinde betik kapalı olduğundan tarayıcı oradaki tuvali hiç çizmez (yalnız kutusu durur). Parçalar bizim
+     belgedeki gizli tuvalde birleştirilir, sonuç kopyadaki tuvalin arka plan resmi olur; yenisi çözülene dek eskisi altta kalır. */
+  function ogrTuval(R, v) {
+    var c = R.getMirror().getNode(v.i), d = c && c.ownerDocument;
+    if (!c || c.nodeName !== 'CANVAS' || !(v.g > 0 && v.y > 0 && v.g <= 4000 && v.y <= 4000)) return null;
+    if (v.u && !/^data:image\/(webp|png);base64,/.test(v.u)) return null;
+    var t = O.tuval[v.i], k = v.k;
+    if (!t || t.d !== d || t.k.width !== v.g || t.k.height !== v.y) {
+      if (t) t.url.forEach(function (u) { URL.revokeObjectURL(u); });
+      t = O.tuval[v.i] = { d: d, k: document.createElement('canvas'), url: [], s: null };
+      t.k.width = v.g; t.k.height = v.y;
+      t.s = d.createElement('style'); (d.head || d.documentElement).appendChild(t.s);
+      c.setAttribute('data-kd-tuval', v.i);
+    }
+    return new Promise(function (tamam) {
+      if (!v.u) { tamam(null); return; }
+      var im = new Image();
+      im.onload = function () { tamam(im); }; im.onerror = function () { tamam(null); };
+      im.src = v.u;
+    }).then(function (im) {
+      var x = t.k.getContext('2d');
+      x.clearRect(k[0], k[1], k[2], k[3]);
+      if (im) x.drawImage(im, k[0], k[1]);
+      return new Promise(function (tamam) { t.k.toBlob(tamam, 'image/webp', 0.92); });
+    }).then(function (bl) {
+      if (!bl || O.tuval[v.i] !== t) return null;
+      var u = URL.createObjectURL(bl), on = new Image();
+      on.src = u;
+      return (on.decode ? on.decode() : Promise.resolve()).catch(function () { }).then(function () {
+        if (O.tuval[v.i] !== t) { URL.revokeObjectURL(u); return; }
+        t.url.unshift(u); ogrTuvalYaz(v, t, c);
+        setTimeout(function () {                 /* eskisi kalkar: silinen yer boşalır */
+          if (O.tuval[v.i] !== t || t.url[0] !== u) return;
+          t.url.splice(1).forEach(function (e) { URL.revokeObjectURL(e); });
+          ogrTuvalYaz(v, t, c);
+        }, 180);
+      });
+    });
+  }
+  function ogrTuvalYaz(v, t, c) {
+    var b = v.b || [], boy = '';
+    if (b[0] > 0 && b[1] > 0) {                  /* boyu yalnız öznitelikten gelen tuval: kutusu da verilir */
+      t.s.textContent = '';
+      if (Math.abs(c.offsetWidth - b[0]) > 2 || Math.abs(c.offsetHeight - b[1]) > 2) boy = 'display:inline-block;box-sizing:border-box;width:' + (+b[0]) + 'px;height:' + (+b[1]) + 'px;';
+    }
+    var son = t.url.slice(0, 2);
+    t.s.textContent = 'canvas[data-kd-tuval="' + (+v.i) + '"]{' + boy + 'background-image:' + son.map(function (u) { return 'url("' + u + '")'; }).join(',') + ' !important;background-size:100% 100% !important;background-repeat:no-repeat !important;background-origin:content-box !important}';
+  }
+  function ogrTuvalBirak() {
+    for (var a in O.tuval) if (has(O.tuval, a)) O.tuval[a].url.forEach(function (u) { URL.revokeObjectURL(u); });
+    O.tuval = {};
   }
   function ogrEkle(e) {
     if (!O.R || !e) return;
