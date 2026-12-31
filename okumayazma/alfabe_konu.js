@@ -48,17 +48,21 @@
             '#kn-overlay.kn-acik{ display:flex; }',
             '#kn-kart{ background:#F7FAFC; border:1px solid rgba(255,255,255,.4);',
             '  border-radius:24px; box-shadow:0 25px 50px -12px rgba(0,0,0,.5);',
-            '  width:min(1100px, 92vw); max-height:92vh; overflow-y:auto;',
-            '  padding:24px clamp(18px,3vw,34px) 28px; position:relative;',
-            '  display:flex; flex-direction:column; gap:16px;',
+            '  width:min(1100px, 92vw); max-height:92vh; overflow:hidden; box-sizing:border-box;',
+            '  padding:18px 0 0; position:relative;',
+            '  display:flex; flex-direction:column; gap:12px;',
             '  transform:scale(.7); opacity:0; transition:transform .28s cubic-bezier(.34,1.4,.64,1), opacity .22s ease; }',
             '#kn-overlay.kn-acik #kn-kart{ transform:scale(1); opacity:1; }',
-            '#kn-kapat{ position:absolute; top:14px; left:14px; width:44px; height:44px;',
+            /* Kaydırma kartta değil gövdede (31.12.2026, Geylani: "aşağı scroll
+               yapınca çarpı sabit kalsın"): başlık ve çarpı hep yerinde durur. */
+            '#kn-govde{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;',
+            '  -webkit-overflow-scrolling:touch; padding:6px clamp(18px,3vw,34px) 28px; }',
+            '#kn-kapat{ position:absolute; z-index:2; top:14px; left:14px; width:44px; height:44px;',
             '  border:0; border-radius:999px; background:#E74C3C; color:#fff; font-size:1.6rem;',
             '  line-height:1; cursor:pointer; box-shadow:0 6px 14px rgba(231,76,60,.35); }',
             '#kn-kapat:hover{ filter:brightness(1.07); }',
             '.kn-bas{ display:flex; align-items:center; justify-content:center; gap:14px;',
-            '  flex-wrap:wrap; padding:0 56px; }',
+            '  flex-wrap:wrap; padding:0 66px; min-height:40px; flex:none; }',
             '.kn-bas-ar{ font-family:"arakom"; font-size:clamp(1.8rem,4.4vh,3rem); color:#117A65;',
             '  line-height:1.1; direction:rtl; }',
             '.kn-bas-ad{ font-size:clamp(1.3rem,3vh,2rem); font-weight:bold; color:#16324F; }',
@@ -109,7 +113,7 @@
             '  .kn-sat{ grid-template-columns:1fr; gap:6px; text-align:center; }',
             '  .kn-oku{ text-align:center; }',
             '  .kn-ornekler{ grid-template-columns:1fr; }',
-            '  .kn-bas{ padding:0 48px; }',
+            '  .kn-bas{ padding:0 62px; }',
             '  .kn-metin{ font-size:1rem; } }'
         ].join('\n');
         document.head.appendChild(s);
@@ -285,7 +289,7 @@
         var ov = document.getElementById(OVERLAY);
         ov.style.display = 'flex';
         requestAnimationFrame(function () { ov.classList.add('kn-acik'); });
-        document.getElementById('kn-kart').scrollTop = 0;
+        g.scrollTop = 0;
         if (don) sonra(function () { donusumOynat(don.yuva, v.donusum.satirlar); }, 320);
         return true;
     }
