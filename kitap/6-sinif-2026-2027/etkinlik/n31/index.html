@@ -242,6 +242,14 @@ button{
   document.addEventListener('touchcancel', function () { if (S && S.g) olay('dragend', S.n, S.sx || S.x, S.sy || S.y); bitir(); });
 })();
 </script>
+<style id="mobil-uyum">/* telefon, 31.12.2026 */
+@media (max-width:600px) and (orientation:portrait){
+body{padding:8px}.container{grid-template-columns:minmax(0,1fr);gap:10px}.characters{order:-1;padding:8px;position:sticky;top:0;z-index:5}
+.characters-grid{grid-template-columns:repeat(6,1fr);gap:4px}.character-card{padding:3px;gap:3px}.number-label{width:36px;height:36px;font-size:19px}
+.sentences{padding:10px;gap:10px}.inst-box{font-size:18px;padding:8px 10px}.sentences-list{gap:8px}.sentence-card{padding:8px 10px}.sentence-row{gap:8px}
+.sentence-text{font-size:21px;min-width:0}.answer-slot{min-width:50px;min-height:44px}.small-number{width:38px;height:38px;font-size:19px}
+.btns{gap:8px}button{font-size:17px;padding:11px 14px}
+}</style>
 </head>
 
 <body>

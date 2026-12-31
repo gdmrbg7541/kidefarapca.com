@@ -745,3 +745,15 @@
     #proceed-container { position: sticky; bottom: .2rem; margin: 0 auto; }
     #proceed-button { padding: 6px 18px; margin-top: .15rem; }
 }
+
+/* TELEFON 31.12.2026 */
+/* %100 genişlik + dolgu ekranı sağdan taşırıyordu. */
+@media (max-width: 1000px) { #selection-screen, #game-area { box-sizing: border-box; } }
+@media (max-height: 500px) and (orientation: landscape) {
+    #selection-screen { max-width: 640px; padding: .3rem 1rem; }
+    #difficulty-selection, #player-mode-selection { margin-top: .3rem; }
+    #selection-screen h3 { font-size: 1rem; margin: 0 0 .2rem; }
+    #difficulty-buttons, #player-mode-buttons { flex-direction: row; margin-top: .2rem; }
+    #difficulty-buttons button, #player-mode-buttons button { flex: 1; }
+    #start-game-button { margin-top: .8rem; padding: 9px 28px; }
+}
