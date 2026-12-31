@@ -880,6 +880,10 @@ function ypBantYerlestir() {
                          okHucre[0].getBoundingClientRect().top);
     const alt = Math.max(okHucre[okHucre.length - 1].getBoundingClientRect().bottom,
                          satirlar[satirlar.length - 1].getBoundingClientRect().bottom);
+    /* Telefon / dik ekran: sütun arası dar; şeritler birbirine binmesin,
+       alt kenarları da kırpılmasın (31.12.2026). */
+    const dar = window.matchMedia && matchMedia('(max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)').matches;
+    const yanPd = dar ? Math.max(1, (parseFloat(getComputedStyle(sira).columnGap) || 8) / 2 - 1) : pd;
     function yerlestir(bant, l, r, yanPay) {
         if (!bant) return;
         /* Şerit gövdenin dışına taşmasın: kenarda kırpılmış görünüyordu. */
@@ -888,7 +892,8 @@ function ypBantYerlestir() {
         bant.style.left = (sl - sr.left) + 'px';
         bant.style.width = (sg - sl) + 'px';
         bant.style.top = Math.max(0, ust - sr.top - pd) + 'px';
-        bant.style.height = (alt - ust + pd * 2) + 'px';
+        const boy = alt - ust + pd * 2;
+        bant.style.height = (dar ? Math.min(boy, sr.height - Math.max(0, ust - sr.top - pd)) : boy) + 'px';
     }
     /* ✓ / ✗ harf sütunları */
     [['ok', '.yp-c-ok'], ['no', '.yp-c-no']].forEach(function (c) {
@@ -900,7 +905,7 @@ function ypBantYerlestir() {
             const q = h.getBoundingClientRect();
             l = Math.min(l, q.left); r = Math.max(r, q.right);
         });
-        yerlestir(sira.querySelector('.yp-bant-' + c[0]), l, r, pd);
+        yerlestir(sira.querySelector('.yp-bant-' + c[0]), l, r, yanPd);
     });
     /* Örnek sütunları: Başta · Ortada · Sonda · Yalın (sağdan sola) */
     const kutular = satirlar[0].querySelectorAll('.yp-or-kart');
