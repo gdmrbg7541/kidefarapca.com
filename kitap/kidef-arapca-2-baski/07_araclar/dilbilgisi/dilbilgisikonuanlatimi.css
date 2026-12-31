@@ -33,3 +33,13 @@
         .btn-start { background: var(--s); color: white; padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1.1em; }
 
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+/* TELEFON (31.12.2026): sol menü ekranı kaplıyordu; konu listesi üstte, içerik altında */
+@media (max-width: 760px) {
+  body { display: block; }
+  .sidebar { position: static; width: auto; height: 38vh; box-sizing: border-box; padding: 12px; }
+  .sidebar h2 { margin-bottom: 8px; }
+  .topic-link { padding: 9px 12px; }
+  .main-content { margin-left: 0; width: auto; min-height: 0; padding: 16px 12px; }
+  .welcome-screen { padding-top: 24px; }
+  .content-card { padding: 18px 14px; }
+}

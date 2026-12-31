@@ -245,6 +245,17 @@
   b, strong{ color:var(--vurgu) }
   .takim b{ color:inherit }
 
+  /* TELEFON (31.12.2026): üst şerit iki satır; kipler tek satırda yana kayar, puan ve ses düğmeleri ekranda kalır */
+  @media (max-width:760px), (max-height:480px){
+    .ust{flex-wrap:wrap;gap:8px;padding:8px 10px}
+    .geri,.takim,.kucuk{white-space:nowrap;padding:6px 10px}
+    .araclar{margin-left:auto}
+    .modlar{order:9;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .modlar::-webkit-scrollbar{display:none}
+    .mod{flex:none;white-space:nowrap;padding:7px 13px}
+    .kip.acik{justify-content:safe center}      /* uzun içeriğin tepesi kesilmesin, kaydırılabilsin */
+  }
+  @media (max-width:480px){ #tamekran{font-size:0} #tamekran::before{content:'⛶';font-size:16px} }
   @media (prefers-reduced-motion: reduce){
     *{animation-duration:.01ms !important;transition-duration:.01ms !important}
   }
