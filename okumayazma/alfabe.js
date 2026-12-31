@@ -692,6 +692,8 @@ function yanPaneliKur() {
     }
     yan.onclick = function () {
         if (typeof playClick === 'function') playClick();
+        /* Telefonda örnekler panelin İÇİNDE açılır; ikinci dokunuş kapatır. */
+        if (yan.classList.contains('yp-acik')) { ypKatmanKapat(); return; }
         ypKatmanAc();
     };
 }
@@ -712,6 +714,20 @@ function yanPaneliKur() {
    (Geylani, 11.10.2026: "örnekler ve harfler aynı satırda olsun"). */
 const YP_TABAN_BIRIM = 410;
 let ypUcusKaynak = null;   /* yan paneldeki harflerin açılış öncesi yerleri */
+
+/* TELEFON (31.12.2026) — Geylani: "tıklayınca örnekler aynı yerden açılsın,
+   ekstra yeniden çıkmasına gerek yok mobilde". Dar ekranda pencere ekranın
+   üstüne açılmaz: aynı katman yan panelin içine taşınır, panel yerinde
+   genişler (.yp-acik). Geniş ekranda eski büyük pencere sürer. */
+const YP_DAR = window.matchMedia ? window.matchMedia('(max-width: 768px)') : { matches: false };
+function ypYerlestir(ov) {
+    const yan = document.getElementById('g1yan');
+    const ici = !!(yan && YP_DAR.matches);
+    const yuva = ici ? yan : document.body;
+    if (ov.parentNode !== yuva) yuva.appendChild(ov);
+    ov.classList.toggle('yp-ici', ici);
+    if (yan) yan.classList.toggle('yp-acik', ici);
+}
 
 /** Katman açılmadan ÖNCE yan paneldeki harflerin ekran konumları. */
 function ypKaynakOlc() {
@@ -778,8 +794,13 @@ function ypKatmanKur() {
         + '<div id="yp-govde"></div>'
         + '</div>';
     document.body.appendChild(ov);
-    ov.addEventListener('click', function (e) { if (e.target === ov) ypKatmanKapat(); });
-    document.getElementById('yp-close').onclick = ypKatmanKapat;
+    ov.addEventListener('click', function (e) {
+        if (e.target === ov && !ov.classList.contains('yp-ici')) ypKatmanKapat();
+    });
+    document.getElementById('yp-close').onclick = function (e) { e.stopPropagation(); ypKatmanKapat(); };
+    if (YP_DAR.addEventListener) YP_DAR.addEventListener('change', function () {
+        if (ov.style.display === 'flex') ypKatmanKapat();   /* telefon çevrildi */
+    });
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') ypKatmanKapat();
     });
@@ -794,6 +815,8 @@ function ypKatmanAc() {
     ypUcusKaynak = ypKaynakOlc();   /* katman açılmadan ölç */
     ypKatmanKur();
     const ov = document.getElementById('yp-overlay');
+    clearTimeout(ypKatmanKapat.z);
+    ypYerlestir(ov);
     document.getElementById('yp-ust').textContent = 'Kendinden Sonrakiyle Birleşmeyen Harfler';
     const okSag = '<svg class="yp-yon" viewBox="0 0 46 42" aria-hidden="true">'
         + '<path class="yp-ok-govde" d="M15 39C15 23 17 10 32 10"></path>'
@@ -857,6 +880,9 @@ function ypKatmanAc() {
         ypTatvilUzat(document);
         govde.classList.add('yp-giris'); /* örnekler sırayla süzülerek gelir */
         ypUcusOynat(ov);
+        if (ov.classList.contains('yp-ici')) {
+            try { ov.parentNode.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { }
+        }
     });
 }
 
@@ -882,7 +908,7 @@ function ypBantYerlestir() {
                          satirlar[satirlar.length - 1].getBoundingClientRect().bottom);
     /* Telefon / dik ekran: sütun arası dar; şeritler birbirine binmesin,
        alt kenarları da kırpılmasın (31.12.2026). */
-    const dar = window.matchMedia && matchMedia('(max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)').matches;
+    const dar = window.matchMedia && matchMedia('(max-width: 768px), (max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)').matches;
     const yanPd = dar ? Math.max(1, (parseFloat(getComputedStyle(sira).columnGap) || 8) / 2 - 1) : pd;
     function yerlestir(bant, l, r, yanPay) {
         if (!bant) return;
@@ -958,7 +984,14 @@ function ypKatmanKapat() {
     ov.classList.remove('yp-open', 'yp-ucus');
     const g = document.getElementById('yp-govde');
     if (g) g.classList.remove('yp-giris');
-    setTimeout(function () { ov.style.display = 'none'; }, 180);
+    const yan = document.getElementById('g1yan');
+    if (yan && yan.classList.contains('yp-acik')) {
+        yan.classList.remove('yp-acik');
+        ov.style.display = 'none';
+        requestAnimationFrame(function () { ypTatvilUzat(yan); });
+        return;
+    }
+    ypKatmanKapat.z = setTimeout(function () { ov.style.display = 'none'; }, 180);
 }
 
 /* Başlık TEK SATIR: 5 rem'den başlar, sığana kadar küçülür. */

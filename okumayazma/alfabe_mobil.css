@@ -424,3 +424,62 @@ body.nav-kenar .main-app #p6 .as-sar { padding-top: 12px; }
     .yp-sira .yp-th-ad { font-size: clamp(8.5px, 2.7vh, 11px); max-width: 100%; width: 100%; line-height: 1.05; }
     .yp-or-et { font-size: min(4.2vh, 16px); padding: 3px 9px; }
 }
+
+/* =====================================================================
+   BİRLEŞMEYEN HARFLER TELEFONDA YERİNDE AÇILIR (31.12.2026) — Geylani:
+   "tablo çok geniş yatay olarak, tıklayınca örnekler aynı yerden açılsın,
+   ekstra yeniden çıkmasına gerek yok mobilde".
+   Kapalı: dar panel sağda, hareke / tenvin kutuları solunda.
+   Açık  : panel aynı yerde tam ene genişler, kutular altına iner.
+   Açma kapama: alfabe.js → ypYerlestir (.yp-acik, .yp-ici)
+   ===================================================================== */
+@media (max-width: 768px) {
+    body:not(.harf-tam) .p1-duzen { display: grid; gap: 8px; height: auto;
+        grid-template-columns: minmax(0, 1fr) minmax(136px, 40%); align-items: stretch; }
+    body:not(.harf-tam) .p1-ust { display: contents; }
+    body:not(.harf-tam) .tablo-sar { grid-column: 1 / -1; min-width: 0; padding-bottom: 4px; }
+    body:not(.harf-tam) #g1yan { grid-column: 2; grid-row: 2; margin-top: 0; }
+    body:not(.harf-tam) #g1alt { grid-column: 1; grid-row: 2; margin-top: 0; padding-bottom: 0;
+        flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+    body:not(.harf-tam) #g1alt .as-kutu { flex: 1 1 auto; }
+    .yan-panel .yp-baslik { font-size: 1.05rem; line-height: 1.15; }
+
+    body:not(.harf-tam) #g1yan.yp-acik { grid-column: 1 / -1; }
+    body:not(.harf-tam) #g1yan.yp-acik ~ #g1alt,
+    body:not(.harf-tam) .p1-ust:has(#g1yan.yp-acik) ~ #g1alt { grid-column: 1 / -1; grid-row: 3;
+        flex-direction: row; flex-wrap: wrap; }
+    body:not(.harf-tam) .p1-ust:has(#g1yan.yp-acik) ~ #g1alt .as-kutu { flex: 1 1 45%; }
+    body:not(.harf-tam) .p1-ust:has(#g1yan.yp-acik) ~ #g1alt .as-genis { flex: 1 1 100%; }
+    #g1yan.yp-acik > .yp-baslik, #g1yan.yp-acik > .yp-tablo { display: none; }
+
+    /* pencere değil, panelin içeriği */
+    #yp-overlay.yp-ici { position: relative; inset: auto; z-index: auto; width: 100%;
+        background: none; -webkit-backdrop-filter: none; backdrop-filter: none; opacity: 1; }
+    #yp-overlay.yp-ici #yp-card { width: 100%; height: auto; max-height: none; transform: none; box-shadow: none; border: 0;
+        flex-direction: column; gap: 6px; padding: 4px 3px 4px; background: none; }
+    #yp-overlay.yp-ici #yp-ust { writing-mode: horizontal-tb; transform: none; width: 100%; height: auto; min-height: 0;
+        box-sizing: border-box; white-space: normal; text-align: center; text-wrap: balance; line-height: 1.2;
+        padding: 0 40px; font-size: 1.12rem !important; font-weight: normal; }
+    #yp-overlay.yp-ici #yp-kel { display: none; }
+    #yp-overlay.yp-ici #yp-close { top: 3px; right: 3px; width: 34px; height: 34px; font-size: 1.35rem; }
+    #yp-overlay.yp-ici #yp-govde { width: 100%; }
+    #yp-overlay.yp-ici .yp-sira { height: auto; padding-inline-start: 0; column-gap: 5px; row-gap: 6px;
+        grid-template-columns: 18.5% 18.5% minmax(0, 1fr); grid-template-rows: auto repeat(6, clamp(56px, 15vw, 78px)); }
+    #yp-overlay.yp-ici .yp-sira .yp-th { min-width: 0; flex-direction: column; flex-wrap: nowrap; }
+    #yp-overlay.yp-ici .yp-th-ad { font-size: clamp(8.5px, 2.45vw, 15px); max-width: 100%; }
+    #yp-overlay.yp-ici .yp-sira .yp-im { width: 22px; height: 22px; }
+    #yp-overlay.yp-ici .yp-sira .yp-yon { width: 26px; height: 22px; }
+    #yp-overlay.yp-ici .yp-or-satir { gap: 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #yp-overlay.yp-ici .yp-or-kart { padding: 0; gap: 0; }
+    #yp-overlay.yp-ici .yp-or-bas .yp-or-kart { padding-bottom: 4px; }
+    #yp-overlay.yp-ici .yp-or-ar { font-size: min(6.7vw, 40px); line-height: 1.05; white-space: nowrap; }
+    #yp-overlay.yp-ici .yp-sira .yp-harf-svg .yp-svg { height: min(14vw, 74px); }
+    #yp-overlay.yp-ici .yp-sira .yp-harf { font-size: min(12vw, 60px); }
+    #yp-overlay.yp-ici .yp-or-et { flex-direction: column; gap: 1px; padding: 4px 2px; width: 100%; box-sizing: border-box;
+        border-radius: 11px; font-size: clamp(10.5px, 3vw, 18px); }
+}
+/* Sol kenardaki menü oku «Yalın» sütununun üstüne binmesin */
+@media (max-width: 600px) {
+    #yp-overlay.yp-ici #yp-card { padding-left: 20px; }
+    #yp-overlay.yp-ici .yp-or-ar { font-size: min(6.1vw, 40px); }
+}
