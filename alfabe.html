@@ -557,7 +557,7 @@ else navAdYaz();
    seçmek şeridi kapatmaz, art arda sekme gezilebilir.
    Yakalama evresinde dinlenir ki sayfadaki bir öge olayı durdursa bile
    çalışsın. */
-document.addEventListener('pointerdown', function (e) {
+function disariDokunus(e) {
     var k = document.querySelector('.main-app');
     if (!k || k.classList.contains('nav-gizli')) return;
     var m = document.getElementById('navMini');
@@ -567,7 +567,10 @@ document.addEventListener('pointerdown', function (e) {
        kapanmıyor gibi görünüyordu. Okun işini navAc yapar. */
     if (e.target && e.target.closest && e.target.closest('#navKol')) return;
     navKapat();
-}, true);
+}
+document.addEventListener('pointerdown', disariDokunus, true);
+/* TAHTA / CANLI DERS (31.12.2026): kumandadaki dokunuş öbür cihaza yalnız tıklama olarak gelir; şerit orada da kapansın */
+document.addEventListener('click', function (e) { if (!e.isTrusted) disariDokunus(e); }, true);
 /* Gömülü çerçevedeki (Dinle ve Yaz) tıklamalar üst sayfaya ulaşmaz;
    odak çerçeveye geçtiğinde de şeridi kapatırız. */
 window.addEventListener('blur', function () {
