@@ -674,6 +674,24 @@
         y.classList.toggle('tc-alt-burada', altVar);
     });
     seritKaydir(seritRay.querySelector('.tc-sr.aktif'));
+    altGorunsun();
+  }
+  /* Seçili ALT durak (ör. 4. cümle) dar şeritte sağdan taşıyordu: hangi
+     cümlede olduğun görünmüyordu. Üst başlık yerleştikten sonra o da
+     içeri alınır. */
+  function altGorunsun() {
+    var x = seritRay.querySelector('.tc-alt-burada .tc-sra.aktif');
+    if (!x) return;
+    var r = seritRay.getBoundingClientRect(), b = x.getBoundingClientRect();
+    var k = seritRay.scrollLeft;
+    if (seritRay.style.scrollBehavior !== 'auto') {
+      seritRay.style.scrollBehavior = 'auto';
+      seritKaydir(seritRay.querySelector('.tc-sr.aktif'));
+      k = seritRay.scrollLeft; b = x.getBoundingClientRect();
+    }
+    if (b.right > r.right - 8) seritRay.scrollLeft = k + b.right - r.right + 8;
+    else if (b.left < r.left + 8) seritRay.scrollLeft = k + b.left - r.left - 8;
+    seritRay.style.scrollBehavior = '';
   }
   if (seritRay) {
     seritKur();
@@ -753,6 +771,7 @@
       srZaman = setTimeout(function () {
         srZaman = 0;
         seritKaydir(seritRay.querySelector('.tc-sr.aktif'));
+        altGorunsun();
       }, 140);
     });
   }
@@ -2193,7 +2212,9 @@
     satirlar.forEach(function (tr) {
       var adEl = tr.querySelector('.tc-turad');
       if (!adEl) return;
-      var ad = adEl.innerText.replace(/\s+/g, ' ').trim();
+      /* Tablo o sırada gizli: innerText <br>'yi boşluğa çevirmiyor,
+         "İsimTamlaması" çıkıyordu. */
+      var ad = adEl.innerHTML.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
       [].slice.call(tr.querySelectorAll('td[data-bas]')).forEach(function (td) {
         if (td.querySelector('.tc-ornek')) return;        /* Örnek sütunu öge sorularının işi */
         var mad = [].slice.call(td.querySelectorAll('li'))
@@ -4143,38 +4164,15 @@
   window.tcOyun = { ac: function () { goster(true); }, kapat: function () { goster(false); } };
 })();
 
-/* ==================== اَلْ ANAHTARI ====================
-   İsim sonları tablosunda "tenvin mi, tek hareke mi?" sorusunun cevabı
-   anlatılarak değil ÇEVRİLEREK veriliyor: düğmeye basınca dokuz hücrede
-   birden tenvin düşer, tek hareke kalır ve başa اَلْ oturur. Yalnız sonu
-   hareke ile değişen sütunlar etkilenir — ikil ve vavlı çoğul tenvin
-   almadığı için yerinde durur, fark böylece kendiliğinden görünür. */
-(function () {
-  'use strict';
-  var tus  = document.getElementById('tcAlTus');
+/* ==================== اَلْ DURUMU ====================
+   İsim tablosunda takısız (tenvinli) ve اَلْ takılı (tek harekeli) sonlar
+   hücrede YAN YANA duruyor. Buradaki durum yalnız açılan ÖRNEK CÜMLENİN
+   hangi hâlde yazılacağını belirler: dokunulan yarı ya da kumandadaki
+   اَلْ düğmesi değiştirir. */
+window.tcAlSec = function (acik) {
   var blok = document.getElementById('tcIrabIsim');
-  if (!tus || !blok) return;
-  var not = document.getElementById('tcAlNot');
-  var METIN = {
-    kapali: { tus:'takısını ekle',
-              not:'Şu an <b>nekra</b>: son <b>tenvinli</b>. <span dir="rtl" class="tc-ar-ic">اَلْ</span> gelince tenvin düşer.' },
-    acik:   { tus:'takısını kaldır',
-              not:'Şu an <b>marife</b>: <span dir="rtl" class="tc-ar-ic">اَلْ</span> geldi, tenvin düştü, <b>tek hareke</b> kaldı. '
-                + 'İkil ve vavlı çoğul zaten tenvin almaz — onların sonu değişmedi.' }
-  };
-  function ciz(acik) {
-    blok.classList.toggle('al-acik', acik);
-    tus.setAttribute('aria-pressed', acik ? 'true' : 'false');
-    var m = acik ? METIN.acik : METIN.kapali;
-    var y = tus.querySelector('.tc-al-durum');
-    if (y) y.textContent = m.tus;
-    if (not) not.innerHTML = m.not;
-  }
-  tus.addEventListener('click', function () {
-    ciz(!blok.classList.contains('al-acik'));
-  });
-  ciz(false);
-})();
+  if (blok) blok.classList.toggle('al-acik', !!acik);
+};
 
 /* ==================== İSİM / FİİL RAYI ====================
    İki tablo yan yana duruyor; ray bir tam genişlik kaydırılarak öbürüne
@@ -4245,15 +4243,12 @@
     }
   }, { passive:true });
 
-  /* Yükseklik: açılışta, pencere değişince ve اَلْ anahtarı tabloyu
-     büyütüp küçülttüğünde yeniden ölçülür. */
+  /* Yükseklik: açılışta ve pencere değişince yeniden ölçülür. */
   window.addEventListener('resize', boyAyarla);
-  var alTus = document.getElementById('tcAlTus');
-  if (alTus) alTus.addEventListener('click', function () { setTimeout(boyAyarla, 40); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(boyAyarla);
   /* Panel GİZLİYKEN ölçü sıfır çıkar; ray da sıfır kalırdı. Gözlemci,
      blok gerçek boyuna kavuştuğu anda (panel açılınca, yazı tipi
-     yüklenince, اَلْ anahtarı çevrilince) yüksekliği tazeler. */
+     yüklenince) yüksekliği tazeler. */
   if (window.ResizeObserver) {
     var goz = new ResizeObserver(function () { boyAyarla(); });
     SIRA.forEach(function (k) { if (blok[k]) goz.observe(blok[k]); });
@@ -4346,8 +4341,11 @@
               document.querySelector('.tc-irab-sec');
     if (sec) {
       var s = sec.getBoundingClientRect();
-      if (s.height && s.bottom > ust && s.top < alt) ust = s.bottom + 6;
+      if (s.height && s.bottom > ust && s.top < alt && !darMi()) ust = s.bottom + 6;
     }
+    /* Dar ekranda yapışkan olan yalnız sayfa başlığı; kumanda da altta. */
+    var bas = darMi() && document.querySelector('.tc-ust');
+    if (bas) ust = Math.max(ust, bas.getBoundingClientRect().bottom + 6);
     return { left:sol, top:ust,
              width:Math.max(160, sag - sol), height:Math.max(120, alt - ust) };
   }
@@ -4508,8 +4506,8 @@
     if (kumAlAd) kumAlAd.textContent = acikMi ? 'takısını kaldır' : 'takısını ekle';
   }
   if (kumAl) kumAl.addEventListener('click', function () {
-    var t = document.getElementById('tcAlTus');
-    if (t) t.click();
+    var pano = document.getElementById('tcIrabIsim');
+    window.tcAlSec(!(pano && pano.classList.contains('al-acik')));
     if (yakinTablo) { alTazele(yakinTablo); if (window.tcIrabTazele) window.tcIrabTazele(); }
   });
 
@@ -4600,7 +4598,11 @@
     tablo.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('.tc-tak')) return;   /* oklar hücreyi kapatmasın */
       var td = e.target.closest ? e.target.closest('td[data-sut]') : null;
-      if (td) cevir(td);
+      if (!td) return;
+      /* İki hâlli hücrede dokunulan yarının örneği açılır. */
+      var yari = td !== acik && e.target.closest('.tc-ver');
+      if (yari) window.tcAlSec(yari.getAttribute('data-al') === '1');
+      cevir(td);
     });
     tablo.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
