@@ -390,3 +390,11 @@ html.ak-gomulu .ust { display: none !important; }
 html.ak-gomulu .yazi { position: absolute !important; left: -10000px; top: 0; width: 360px; height: 140px; }
 html.ak-gomulu body { background: #EEF2F6; min-height: 100vh; }
 html.ak-gomulu main#ak { max-width: none; padding: 2px max(8px, calc((100vw - 1320px) / 2)) 3px; gap: 6px; }
+
+/* TELEFON 31.12.2026 */
+/* Yatay telefon: klavye daha az kaydırmayla görünsün. */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --tus: 38px; --hk-h: 38px; }
+  html:not(.ak-gomulu) .metin-kutu { min-height: 62px; }
+  html:not(.ak-gomulu) #metin { padding: 4px 12px; }
+}

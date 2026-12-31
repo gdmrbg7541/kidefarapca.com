@@ -350,6 +350,12 @@
   document.addEventListener('touchcancel', function () { if (S && S.g) olay('dragend', S.n, S.sx || S.x, S.sy || S.y); bitir(); });
 })();
 </script>
+<style id="mobil-uyum">/* telefon, 31.12.2026 */
+@media (max-width:600px) and (orientation:portrait){
+*{box-sizing:border-box}.game-container{padding:10px}.alphabet-container{padding:8px 6px}.alphabet-grid{grid-template-columns:repeat(7,1fr);gap:6px}.letter{width:100%;max-width:44px;height:40px}
+.trains-container{padding:0;gap:8px}.train{width:100%;gap:6px;margin-bottom:4px}.locomotive{height:52px}
+.wagons-container{width:100%;gap:9px 5px;grid-template-columns:repeat(7,minmax(0,1fr))}.wagon{width:100%;min-width:0;height:40px}
+}</style>
 </head>
  <body>
   <div class="game-container">

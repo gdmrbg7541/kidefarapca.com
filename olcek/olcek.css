@@ -282,3 +282,10 @@ body {
     break-inside: avoid; page-break-inside: avoid;
   }
 }
+
+/* TELEFON 31.12.2026 */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1000px) {
+  .olc-govde { flex-direction: row; }
+  .olc-panel { flex: 0 0 46%; max-height: none; border-bottom: 0; border-inline-end: 1px solid var(--cizgi); }
+}
+@media (max-width: 400px) { .olc-ust { gap: 6px; padding-inline: 8px; } .olc-ust h1 { min-width: 0; font-size: 1rem; } .olc-ust h1 svg { display: none; } .olc-ust button, .olc-ust a { padding-inline: 9px; } }

@@ -1,0 +1,56 @@
+/* SUNUMLAR TELEFONDA (31.12.2026) — sunumtelefon.js ile birlikte çalışır.
+   Slayt 16:9 kalır; sahne (#tuval) ekranın kendi oranını alır, kumanda slaydın
+   dışındaki boş yerde parmak boyunda durur. --st-ters = 1 / sahne ölçeği. */
+@media screen{
+  body.st-tel #tuval{border-radius:0;box-shadow:none;--hxTas:0px!important}
+  body.st-tel::after{content:none!important}
+  body.st-slayt #tuval{background:#20242E}
+  body.st-slayt #tuval .slayt:not(.onizKutu *){inset:auto;left:var(--st-x);top:var(--st-y);width:1280px;height:720px}
+  body.st-slayt #yardim{display:none}
+
+  body.st-slayt #kumanda{opacity:1;bottom:auto;left:var(--st-kx);top:var(--st-ky);
+    transform:translate(-50%,-50%) scale(var(--st-kol));transition:none;backdrop-filter:none;background:#fff}
+  body.st-yan #kumanda{flex-direction:column;padding:8px 5px}
+  body.st-yan #sayac{min-width:0;max-width:38px;padding:4px 2px;margin:0;font-size:11px;line-height:1.25;white-space:normal}
+  body.st-slayt.seritli #kumanda{visibility:hidden}
+
+  body.st-slayt #dCikis,body.st-slayt.tamekran #dCikis,body.st-slayt:not(.tamekran) #dCikis{opacity:1;pointer-events:auto;right:auto;bottom:auto;
+    left:0;top:0;transform-origin:0 0;transform:scale(var(--st-ters)) translate(5px,6px)!important}
+
+  body.st-yan.st-slayt.st-tel #dCikis{left:calc(var(--st-kx) - 28px * var(--st-ters))}
+
+  /* Dik telefonda slaydın altındaki öneri */
+  #stOneri{display:none}
+  body.st-dik.st-slayt #stOneri{display:flex;flex-direction:column;align-items:center;gap:10px;position:absolute;
+    left:50%;top:calc(var(--st-y) + 720px);transform-origin:50% 0;transform:translateX(-50%) scale(var(--st-ters)) translateY(18px);
+    width:max-content;max-width:300px;text-align:center;color:#E7EAF0;font-size:16px;line-height:1.4;z-index:44}
+  #stOneri button{font:inherit;color:#1F2430;background:#FFC107;border:0;border-radius:12px;padding:10px 18px;min-height:44px;cursor:pointer}
+
+  /* Sunum listesi: kartlar okunur boyda, dik telefonda tek sütun */
+  body.st-dik #liste{--lpad:18px;--lust:14px}
+  body.st-dik #liste .lbast .lalt,body.st-dik #liste .lkbas .lknot{display:none}
+  body.st-tel #liste .lsite{width:56px;height:56px}
+  body.st-tel #liste .lsek{min-height:54px;font-size:20px;padding:6px 18px}
+  body.st-dik #liste h2{white-space:normal}
+  body.st-dik #liste .lkizgara{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+  body.st-dik #liste .lkart h3{font-size:24px}
+  body.st-dik #liste .lkart p{font-size:19px}
+  body.st-dik #liste .lkart .lrozet{font-size:18px}
+  body.st-dik #liste .lkart .lac{font-size:20px;padding:12px 24px}
+  body.st-dik #liste .lsvg svg{width:46%}
+
+  /* İçindekiler: iki sütun, yazısı okunur */
+  body.st-slayt #icindekiler:not(.serit){padding:calc(14px * var(--st-ters))}
+  body.st-slayt #icindekiler:not(.serit) h3{font-size:calc(19px * var(--st-ters));margin:0 0 calc(10px * var(--st-ters));
+    padding-inline-end:calc(52px * var(--st-ters))}
+  body.st-slayt #icindekiler:not(.serit) #icListe{gap:calc(10px * var(--st-ters))}
+  body.st-dik.st-slayt #icindekiler:not(.serit) #icListe{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.st-slayt #icindekiler:not(.serit) .icOge{font-size:calc(14px * var(--st-ters))}
+  body.st-slayt #icindekiler:not(.serit) .icOge .icNo,
+  body.st-slayt #icindekiler:not(.serit) .onizAd{font-size:calc(13px * var(--st-ters))}
+  body.st-slayt #icindekiler:not(.serit) .onizAd b{min-width:0}
+  body.st-slayt .onizKutu{container-type:inline-size}
+  body.st-slayt #icindekiler:not(.serit) .onizKutu .slayt{transform:scale(var(--st-oniz,.36))}
+  body.st-dik #onay .okutu{zoom:1.7}
+  body.st-dik.st-liste #onay .okutu{zoom:1}
+}

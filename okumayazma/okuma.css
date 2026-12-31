@@ -282,3 +282,15 @@ body.ok-tam .ok-tablo { gap: 4px; }
     .ok-serit { flex-direction: row; align-items: center; }
     .ok-serit-sag { flex-wrap: nowrap; }
 }
+
+/* TELEFON 31.12.2026 */
+/* Telefonda okunuş ve harf adı 10 pikseldi. */
+@media (max-width: 480px) and (orientation: portrait) {
+    .ok-tablo:not(.ok-tablo--kelime) { grid-template-columns: repeat(3, 1fr); }
+    .ok-ad { font-size: calc(.78rem * var(--ok-olcek)); color: #7b8a99; }
+    .ok-kelime-anlam { font-size: calc(.85rem * var(--ok-olcek)); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .ok-tablo:not(.ok-tablo--kelime) { grid-template-columns: repeat(5, 1fr); }
+    .ok-ad { font-size: calc(.75rem * var(--ok-olcek)); color: #7b8a99; }
+}

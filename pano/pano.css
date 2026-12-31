@@ -506,3 +506,9 @@ body.pn-gercek .pn-afis { box-shadow: 0 8px 26px rgba(0, 0, 0, .2); }
     width: 210mm; height: 297mm;
   }
 }
+
+/* TELEFON 31.12.2026 */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1000px) {
+  .pn-govde { flex-direction: row; }
+  .pn-liste { flex: 0 0 42%; max-height: none; border-bottom: 0; border-inline-end: 1px solid var(--cizgi); }
+}

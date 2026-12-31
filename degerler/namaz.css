@@ -306,3 +306,20 @@ body {
     .hour-jeton.filled { font-size: clamp(.8rem, 3.4vw, 1.2rem); }
     .footer-controls { padding: 10px 14px; }
 }
+
+/* TELEFON 31.12.2026 */
+/* Yatay telefon: dört sekme tek satır, yazı şeridin altında kalmaz. */
+@media (max-height: 500px) and (orientation: landscape) {
+    .nav-header { flex-wrap: nowrap; padding: 6px 12px 6px 62px; gap: 4px; }
+    .nav-btn { flex: 1 1 auto; padding: 9px 6px; white-space: nowrap; }
+    .content { padding: 10px 16px; }
+    #story { height: auto; justify-content: safe center; }
+    .slide-text-wrapper { min-height: 0; flex: 1 0 auto; }
+    #slide-box { font-size: clamp(1.3rem, 7.2vh, 2rem); }
+    .planner-container { grid-template-columns: minmax(240px, 40%) 1fr; }
+    .grid-24 { grid-template-columns: repeat(6, 1fr); align-content: start; }
+    .info-card { padding: 12px 18px; }
+    .info-card > b { font-size: 1.25rem; }
+    .answer, .meal { font-size: 1.15rem; }
+    .footer-controls { padding: 5px 14px; }
+}

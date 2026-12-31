@@ -2017,3 +2017,10 @@ a.back-btn.kidef-siteye:hover { color: #fff; }
 @media (max-width: 820px) and (orientation: portrait) {
     .g2-fabrika { width: min(86vw, 520px); left: 3vw; }
 }
+
+/* TELEFON 31.12.2026 */
+/* Kökten Görsele: kök şeridi parmakla seçilebilecek boyda, çekim düğmesinin altında. */
+@media (max-width: 480px) and (orientation: portrait) {
+    .g1-root-bar { gap: 8px; margin-top: 52px; }
+    .g1-root-bar-chip { font-size: 1.25rem; padding: 8px 14px; border-width: 2px; }
+}

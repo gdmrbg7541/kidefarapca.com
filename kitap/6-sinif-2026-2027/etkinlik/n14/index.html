@@ -525,6 +525,20 @@ body{padding:calc(10*var(--b))}
 .reset-button{font-size:calc(32*var(--b));padding:calc(12*var(--b)) calc(40*var(--b));margin-top:calc(6*var(--b))}
 .feedback{font-size:calc(52*var(--b));padding:calc(40*var(--b)) calc(80*var(--b))}
 </style>
+<style id="mobil-uyum">/* telefon, 31.12.2026 */
+@media (max-width:600px) and (orientation:portrait){
+body{height:auto;min-height:100vh;overflow:auto;padding:6px}
+.game-container{height:auto;min-height:calc(100vh - 12px);overflow:visible;padding:8px;box-sizing:border-box}
+.instruction-box{font-size:18px;padding:10px;margin-bottom:8px;border-width:2px;line-height:1.5}
+.game-area{overflow:visible;gap:12px;margin:8px 0;flex:none}.word-column{width:100%;min-width:0;gap:8px;padding:0}
+.word-item{font-size:19px;padding:10px 12px}
+.shapes-container{flex-wrap:wrap;gap:16px;margin-top:6px}
+.square,.circle{width:42vw;height:42vw}.triangle{border-width:0 23vw 40vw 23vw;order:3}
+.dropped-words{top:6px;left:6px;right:6px;bottom:6px;gap:4px;padding:2px}
+.triangle .dropped-words{top:15vw;left:-23vw;width:46vw;gap:3px}
+.dropped-word,.triangle .dropped-word{font-size:15px;padding:2px 8px}
+.reset-button{font-size:18px;padding:12px 24px;max-width:none;width:auto;align-self:center}.feedback{font-size:26px;padding:18px 28px}
+}</style>
 </head>
  <body>
   <div class="game-container">
