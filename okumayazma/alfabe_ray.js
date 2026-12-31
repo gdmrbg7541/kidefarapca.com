@@ -58,7 +58,10 @@
             /* ok ile ray aynı genişlikte, alt alta */
             'body.harf-ray #navKol,body.harf-ray #navKol:hover{width:43px;}',
             /* içerik rayın sağından başlar */
-            'body.harf-ray .content-area{padding-left:48px !important;}',
+            /* 31.12.2026 — Geylani: "sol menüye basınca ızgara yayılmasın".
+               Yer, rayın kendisine değil bölüme bağlı: çekmece açılınca ray
+               kalksa da 48px durur, tablo yerinden ve boyundan oynamaz. */
+            'body.harf-yer .content-area{padding-left:48px !important;}',
             /* telefonda: şerit açık çekmecenin dibinde görünsün */
             '@media (max-width:600px){',
             '  .main-app:not(.nav-gizli) .nav-mini.nm-kenar .hdr-switch:not(.gizli){display:flex !important;}',
@@ -77,11 +80,17 @@
             return mini.classList.contains('nm-kenar') && app.classList.contains('nav-gizli') &&
                 !sw.classList.contains('gizli') && !(mq && mq.matches);
         }
-        var son = null, zaman = 0;
+        /* Rayın yeri: çekmece açık da olsa kapalı da olsa ayrılır. */
+        function yerGerekli() {
+            return mini.classList.contains('nm-kenar') && !sw.classList.contains('gizli') && !(mq && mq.matches);
+        }
+        var son = null, sonYer = null, zaman = 0;
         function guncelle() {
-            var g = gerekli();
-            if (g === son) return;
-            son = g;
+            var g = gerekli(), y = yerGerekli();
+            if (g === son && y === sonYer) return;
+            var yerDegisti = (y !== sonYer);
+            son = g; sonYer = y;
+            document.body.classList.toggle('harf-yer', y);
             if (g) {
                 ray.appendChild(sw);
                 document.body.classList.add('harf-ray');
@@ -89,7 +98,9 @@
                 if (sw.parentNode !== yuva) yuva.insertBefore(sw, (sonraki && sonraki.parentNode === yuva) ? sonraki : null);
                 document.body.classList.remove('harf-ray');
             }
-            /* içerik alanı daraldı / genişledi: tablo kendini yeniden ölçsün */
+            /* içerik alanı daraldı / genişledi: tablo kendini yeniden ölçsün
+               (yalnız menü açılıp kapandıysa alan aynı, ölçüye gerek yok) */
+            if (!yerDegisti) return;
             clearTimeout(zaman);
             zaman = setTimeout(function () {
                 try { window.dispatchEvent(new Event('resize')); } catch (e) { }
