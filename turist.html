@@ -301,11 +301,32 @@
             0% { transform: translateY(0); }
             100% { transform: translateY(-20px); }
         }
+        /* KÜÇÜK EKRAN (31.12.2026): telefonda oyun ekrana sığmıyordu. Ölçek aşağıdaki sigdir() ile verilir; büyük ekranda 1 kalır. */
+        .title-box, .map-section, .controls-section, .top-status-bar, .nav-btn, .level-icon, .level-text { zoom: var(--olcek, 1); }
+        /* gizlenen açılış ekranı 1.1 büyüyünce sayfa yana kayıyor, solda beyaz şerit çıkıyor ve kalpler kesiliyordu */
+        html { overflow: hidden; } #start-screen.hidden { transform: none; }
+        html.kucuk #game-screen { gap: 14px; box-sizing: border-box; padding-top: calc(100px * var(--olcek, 1)); }
+        html.dik #game-screen { flex-direction: column; }
+        html.kucuk .question-box { margin-bottom: 16px; }
+        html.kucuk .level-text { text-align: center; }
 
     </style>
 </head>
 <body>
 
+    <script>
+        /* küçük ekranda her şeyi orantılı küçültür (dik: harita üstte, yön tuşları altta) */
+        (function () {
+            function sigdir() {
+                var k = document.documentElement, w = k.clientWidth, h = window.innerHeight;
+                var kucuk = w < 1000 || h < 700, dik = kucuk && h > w;
+                var o = !kucuk ? 1 : dik ? Math.min(1, w / 600, h / 1160) : Math.min(1, w / 1000, h / 800);
+                k.classList.toggle('kucuk', kucuk); k.classList.toggle('dik', dik);
+                k.style.setProperty('--olcek', o.toFixed(3));
+            }
+            window.addEventListener('resize', sigdir); sigdir();
+        })();
+    </script>
     <div class="top-nav">
         <button class="nav-btn" id="nav-btn" onclick="handleNavClick()">
             <svg id="svg-home" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
