@@ -1090,6 +1090,12 @@
             '.dst-cip.reddedildi{background:#FDEDEC; color:#B03A2E;}',
             '.dst-cip.elle{background:#EEF4FF; color:#1B4F9C;}',
             '#tpDestek .dst-yok{color:#8A94A3; font-size:.9rem; margin:4px 0 0;}',
+            /* MASRAF NOTU (01.01.2027) */
+            '.dst-masraf{list-style:none; margin:14px 0 0; padding:12px 14px; display:grid; gap:10px; background:#F1FAF5; border:1px solid #CDE9DA; border-radius:14px;}',
+            '.dst-masraf li{display:flex; gap:10px; align-items:flex-start; margin:0; font-size:.9rem; line-height:1.5; color:#47564D;}',
+            '.dst-masraf svg{flex:none; width:22px; height:22px; margin-top:1px; color:#1E8449;}',
+            '.dst-masraf b{color:#1B6B3C;}',
+            '#dstKutu .dst-masraf{margin:0 0 14px;}',
             /* 2. DÖNEM NOTU (01.11.2026) */
             '#tpDestek .dst-d2not{display:flex; gap:8px; align-items:flex-start; margin:12px 0 0; padding:9px 12px; background:#FFF7EC;',
             '  border:1px solid #F3D9B1; border-left:4px solid #E3A02A; border-radius:10px; color:#7A5520; font-size:.84rem; line-height:1.5;}',
@@ -1487,6 +1493,20 @@
         return '<details class="dst-alt" data-dst-b="' + ad + '"' + (_dstAcik[ad] ? ' open' : '') + '><summary><b>' + baslik + '</b>' +
             (ek ? '<span>' + esc(ek) + '</span>' : '') + '</summary><div class="dst-alt-ic">' + ic + '</div></details>';
     }
+    /* MASRAF NOTU (01.01.2027) — Geylani: "ücret kısmında okul kitaplarının her zaman ücretsiz olduğu, ücretin bulut, yayınlama
+       için gerekli olduğu vurgulansın, aylık 2bin civarı vercele 100-200 dolar arası Claude veriyorum emeğimi saymadım bile".
+       Kartta (açık görünür) ve ödeme penceresinin başında; giderler değişirse yalnız burası düzeltilir. */
+    function masrafNotu() {
+        var ik = function (d) {
+            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+        };
+        return '<ul class="dst-masraf">' +
+            '<li>' + ik('<path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.4c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7V4.8C17 4.5 14 5 12 6.5zM12 6.5v13.4"/>') +
+              '<span><b>Okul kitapları her zaman ücretsiz.</b> MEB ders kitapları destek vermesen de açık kalır.</span></li>' +
+            '<li>' + ik('<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/>') +
+              '<span><b>Destek, bulut ve yayın masrafları için gerekli.</b> Her ay sitenin yayını için yaklaşık 2.000 TL, ' +
+              'yapay zekâ (Claude) için 100–200 dolar ödeniyor. Harcanan emek bu rakamlara dahil değil.</span></li></ul>';
+    }
     function kartIcerik() {
         var v = _ben;
         if (!v) return { imza: 'yukleniyor', html: kartBaslik() + kartGovde('<p class="dst-yok">Yükleniyor…</p>') };
@@ -1537,8 +1557,7 @@
             (rol() === 'teacher' ? '<li>' + ikK('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') +
               '<span><b>1. dönem desteği yoksa:</b> 2. dönemde yalnız MEB ders kitapları ve Pratik Sayfalar açık kalır; Kidef Arapça kitabı ve ' +
               'defter dahil öbür hizmetler kapanır. Verilerin silinmez. Aralık ve sonrasında katılanlar muaf.</span></li>' : '') +
-            '<li>' + ikK('<path d="M12 20.5C6 16.4 3.5 12.6 5.4 9.6c1.6-2.5 4.9-2.3 6.6.3 1.7-2.6 5-2.8 6.6-.3 1.9 3-.6 6.8-6.6 10.9Z"/>') +
-              '<span><b>Desteğin nereye gider:</b> yayın ve geliştirme giderlerine, yeni içeriklerin hazırlanmasına.</span></li></ul>';
+            '</ul>';
         /* DESTEĞİN KAZANDIRDIKLARI (03.11.2026) — yönetici: "derslerin öğretmen adına daha konforlu olması, öğrencilerin
            uzaktan sadece bi tıkla hangi etkinlik ve puanlı oyunlardaki performansına bakılabileceği" */
         var kazanc = '<ul class="dst-liste">' +
@@ -1593,7 +1612,7 @@
               '<button type="button" class="dst-tus ikinci" onclick="KidefDestek.oner()">' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0M19 8v6M16 11h6"/></svg>' +
                 'Meslektaşına öner</button>' +
-            '</div></div></div>' + d2not;
+            '</div></div></div>' + d2not + masrafNotu();
         var son = (v.bildirimler || []).slice(0, 4), odemeler = '';
         if (son.length) {
             odemeler = '<div class="dst-bildirimler">' + son.map(function (b) {
@@ -2120,6 +2139,7 @@
               '<div class="dst-m-bol">' +
                 '<p class="dst-m-et">' + esc((h.donem.yilAd + ' · ' + h.donem.ad).toLocaleUpperCase('tr-TR')) +
                   (h.kisi > 0 ? ' · PAYIN ' + esc(tl(h.kisi)) : '') + '</p>' +
+                masrafNotu() +
                 (h.durum === 'tamam' ? '<p class="dst-dip" style="margin:0 0 10px;">Bu dönemin desteği tamam, teşekkürler! Dilersen gelecek dönemi şimdiden gönderebilirsin.</p>' : '') +
                 (kartlar ? '<div class="dst-secenekler">' + kartlar + '</div>' : '') +
                 '<div class="dst-ekler">' +
