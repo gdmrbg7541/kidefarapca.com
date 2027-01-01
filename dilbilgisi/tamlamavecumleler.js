@@ -638,6 +638,10 @@
   }
   function seritTazele(kod) {
     if (!seritRay) return;
+    /* Tablodayken hiçbir başlık yanmaz: arkada hazırlanan Tahlil açılışta
+       "Başlarken"i de kırmızıya boyuyordu (1.1.2027, öğretmen). */
+    var anaTablo = document.querySelector('main.tc-sar');
+    if (anaTablo && !anaTablo.hidden) kod = null;
     seritKod = kod;
     var acilmis = false;
     [].forEach.call(seritRay.children, function (el) {
@@ -4570,6 +4574,14 @@ window.tcAlSec = function (acik) {
     var ilkHucre = tablo.querySelector('td[data-sut]');
     var TAKIM = ilkHucre ? ilkHucre.querySelectorAll('.orn[data-tak]').length : 1;
     if (!TAKIM) TAKIM = 1;
+    if (okKap && tablo.classList.contains('tc-irab-isim')) {
+      var dn = document.createElement('button');
+      dn.type = 'button'; dn.className = 'tc-dn-ac';
+      dn.title = 'Kelimenin tekili, ikili ve çoğulu nasıl oluşur?';
+      dn.setAttribute('aria-label', dn.title);
+      dn.innerHTML = '<i aria-hidden="true">i</i><span>Tekil, ikil, çoğul</span>';
+      okKap.appendChild(dn);
+    }
     var takim = 0;      /* açık örnek takımı */
     var acik  = null;   /* açık hücre */
 
@@ -4624,6 +4636,8 @@ window.tcAlSec = function (acik) {
     tazeleyenler.push(function () { if (acik) kamera(tablo, acik); });
 
     tablo.addEventListener('click', function (e) {
+      /* Simge: örnekteki kelimenin tekil → ikil → çoğul dönüşümü. */
+      if (e.target.closest && e.target.closest('.tc-dn-ac')) { if (acik && window.tcDonusum) window.tcDonusum(acik); return; }
       if (e.target.closest && e.target.closest('.tc-tak')) return;   /* oklar hücreyi kapatmasın */
       var td = e.target.closest ? e.target.closest('td[data-sut]') : null;
       if (!td) return;
@@ -4788,4 +4802,210 @@ window.tcAlSec = function (acik) {
   /* "Tahlile geç": kaydırmaz — bir sonraki SEKMEYİ açar. */
   git(1);
   window.tcHikGit = git;
+})();
+
+/* ==================== KELİMENİN DÖNÜŞÜMÜ ====================
+   Örnek cümledeki ismin tekilden ikile, sonra çoğula nasıl geçtiği
+   (1.1.2027, öğretmen: "önce o kelimenin tekil sonra ikili sonra çoğula
+   dönüşünü görebilelim … cemi teksirde tekil kelimenin o vezne girmesini").
+   Kelime harf harf taşlarda durur: kalan harf yerinden kayar, düşen iner,
+   ek yukarıdan gelir. Kırık çoğulda önce veznin boş kalıbı açılır, asıl
+   harfler içine girer. Kelime, dokunulan hücrenin hâlinde (merfu, mansub,
+   mecrur) ve o an seçili اَلْ durumunda yazılır. */
+(function () {
+  'use strict';
+  var HAL = { merfu:0, mansub:1, mecrur:2 };
+  var TEN = ['ٌ', 'ً', 'ٍ'], TEK = ['ُ', 'َ', 'ِ'];
+  var ar = function (y) { return '<span dir="rtl" class="tc-dn-ic">' + y + '</span>'; };
+  /* taş: [anahtar, harf, vezin karşılığı, ek mi] */
+  function son(h, al) { return (al ? TEK : TEN)[h]; }
+  function elif(h, al) { return h === 1 && !al ? [['x', 'ا', '', 1]] : []; }
+  function ikilEk(h) { return h ? [['i1', 'يْ', '', 1], ['i2', 'نِ', '', 1]] : [['i1', 'ا', '', 1], ['i2', 'نِ', '', 1]]; }
+  function ikilAd(h) { return ar(h ? 'ـَيْنِ' : 'ـَانِ'); }
+  var KITAP = {
+    tr:['kitap', 'iki kitap', 'kitaplar'], cog:['Kırık çoğul', 'جَمْع تَكْسِير'], kalip:'فُعُل', tekKalip:'فِعَال',
+    tas:function (h, al) { var s = son(h, al); return [
+      [['k', 'كِ', 'فِ'], ['t', 'تَ', 'عَ'], ['e', 'ا', 'ا'], ['b', 'ب' + s, 'ل' + s]].concat(elif(h, al)),
+      [['k', 'كِ'], ['t', 'تَ'], ['e', 'ا'], ['b', 'بَ']].concat(ikilEk(h)),
+      [['k', 'كُ', 'فُ'], ['t', 'تُ', 'عُ'], ['b', 'ب' + s, 'ل' + s]].concat(elif(h, al)) ]; },
+    soz:function (h) { return [
+      'Asıl harfleri ' + ar('ك ت ب') + ', vezni ' + ar('فِعَال') + '.',
+      'Tekilin sonuna ' + ikilAd(h) + ' eklenir.',
+      'Sona çoğul eki gelmez, kelimenin <b>içi</b> değişir: ' + ar('ك ت ب') + ' harfleri ' + ar('فُعُل') + ' veznine girer, aradaki elif düşer.' ]; }
+  };
+  var MUSLIM = {
+    tr:['müslüman', 'iki müslüman', 'müslümanlar'], cog:['Cem-i müzekker', 'جَمْع مُذَكَّر'],
+    tas:function (h, al) { var g = [['m', 'مُ'], ['s', 'سْ'], ['l', 'لِ']]; return [
+      g.concat([['n', 'م' + son(h, al)]], elif(h, al)),
+      g.concat([['n', 'مَ']], ikilEk(h)),
+      g.concat([['n', h ? 'مِ' : 'مُ'], ['c1', h ? 'ي' : 'و', '', 1], ['c2', 'نَ', '', 1]]) ]; },
+    soz:function (h) { return [
+      'Kelimenin tekili.',
+      'Tekilin sonuna ' + ikilAd(h) + ' eklenir.',
+      'Tekilin sonuna ' + ar(h ? 'ـِينَ' : 'ـُونَ') + ' eklenir, kelimenin içi değişmez.' ]; }
+  };
+  var MUSLIME = {
+    tr:['müslüman kadın', 'iki müslüman kadın', 'müslüman kadınlar'], cog:['Cem-i müennes', 'جَمْع مُؤَنَّث'],
+    tas:function (h, al) { var g = [['m', 'مُ'], ['s', 'سْ'], ['l', 'لِ'], ['n', 'مَ']]; return [
+      g.concat([['te', 'ة' + son(h, al)]]),
+      g.concat([['te', 'تَ']], ikilEk(h)),
+      g.concat([['c1', 'ا', '', 1], ['c2', 'ت' + son(h ? 2 : 0, al), '', 1]]) ]; },
+    soz:function (h) { return [
+      'Tekilin sonunda ' + ar('ة') + ' var: kelime müennestir.',
+      'Sondaki ' + ar('ة') + ' açılıp ' + ar('ت') + ' olur, ardına ' + ikilAd(h) + ' eklenir.',
+      'Sondaki ' + ar('ة') + ' düşer, yerine ' + ar('ـَات') + ' gelir.' + (h === 1 ? ' Mansubda da üstün değil <b>esre</b> alır.' : '') ]; }
+  };
+  var EB = {
+    tr:['baba', 'iki baba', 'babalar'], cog:['Kırık çoğul', 'جَمْع تَكْسِير'], kalip:'أَفْعَال',
+    tas:function (h) { return [
+      [['a', 'أَ'], ['b', 'ب' + TEN[h]]].concat(elif(h, 0)),
+      [['a', 'أَ'], ['b', 'بَ'], ['v', 'وَ', '', 1]].concat(ikilEk(h)),
+      [['a', 'آ', 'أَفْـ'], ['b', 'بَ', 'عَ'], ['e', 'ا', 'ا'], ['v', 'ء' + TEN[h], 'ل' + TEN[h]]] ]; },
+    soz:function (h) { return [
+      'Aslı ' + ar('أَبَو') + ', tekilde ' + ar('و') + ' düşmüştür. Cümlede ardından isim geldiği için ' + ar(['أَبُو', 'أَبَا', 'أَبِي'][h]) + ' olur.',
+      'Düşen ' + ar('و') + ' geri gelir, ardına ' + ikilAd(h) + ' eklenir.',
+      'Sona çoğul eki gelmez: kelime ' + ar('أَفْعَال') + ' veznine girer. Sondaki ' + ar('و') + ', eliften sonra ' + ar('ء') + ' olur.' ]; }
+  };
+  /* sütun → kelime ve örnekteki sayı */
+  var SUTUN = [[KITAP, 0], [KITAP, 1], [MUSLIM, 2], [MUSLIME, 2], [KITAP, 2], [EB, 0]];
+
+  var P = null, K = null, hal = 0, al = 0, ornekte = 0, n = -1, saat = [], odak = null;
+  var bul = function (s) { return P.querySelector(s); };
+  function sakin() { return !document.documentElement.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function sonra(f, ms) { saat.push(setTimeout(f, ms)); }
+  function dur() { saat.forEach(clearTimeout); saat = []; }
+
+  function kur() {
+    P = document.createElement('div');
+    P.className = 'tc-dn-perde'; P.id = 'tcDonusum'; P.hidden = true;
+    P.innerHTML =
+      '<div class="tc-dn" role="dialog" aria-modal="true" aria-label="Kelimenin tekili, ikili ve çoğulu">' +
+        '<div class="tc-dn-ust"><div class="tc-dn-adim" role="tablist"></div>' +
+          '<button type="button" class="tc-kapat" data-dn="kapat" title="Kapat" aria-label="Kapat">&times;</button></div>' +
+        '<div class="tc-dn-kalip" aria-live="polite"></div>' +
+        '<div class="tc-dn-taslar" dir="rtl" aria-hidden="true"></div>' +
+        '<div class="tc-dn-kelime" dir="rtl" lang="ar"></div>' +
+        '<div class="tc-dn-tr"></div>' +
+        '<p class="tc-dn-soz"></p>' +
+        '<button type="button" class="tc-dn-bas" data-dn="bas">Baştan göster</button>' +
+      '</div>';
+    document.body.appendChild(P);
+    P.addEventListener('click', function (e) {
+      if (e.target === P) { kapat(); return; }
+      var b = e.target.closest('[data-dn]'); if (!b) return;
+      var v = b.getAttribute('data-dn');
+      if (v === 'kapat') kapat();
+      else if (v === 'bas') oynat();
+      else { dur(); git(+v); }
+    });
+    /* window: sayfanın kendi Escape ve ok tuşu dinleyicilerinden önce çalışsın */
+    window.addEventListener('keydown', function (e) {
+      if (P.hidden) return;
+      if (e.key === 'Escape') kapat();
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { dur(); git(Math.max(0, Math.min(2, n + (e.key === 'ArrowRight' ? 1 : -1)))); }
+      else if (e.key === 'Tab') {
+        var L = P.querySelectorAll('button'), i = [].indexOf.call(L, document.activeElement);
+        L[(i + (e.shiftKey ? -1 : 1) + L.length) % L.length].focus();
+      } else return;
+      e.preventDefault(); e.stopPropagation();
+    }, true);
+  }
+  function taslar(i) {
+    return (al ? [['al', 'اَلْ']] : []).concat(K.tas(hal, al)[i]);
+  }
+  function kelimeYaz(i) {
+    var kalipli = i === 2 && K.kalip;
+    bul('.tc-dn-kelime').innerHTML = taslar(i).map(function (t) {
+      return t[0] === 'al' ? '<span class="al">' + t[1] + '</span>' : t[3] || kalipli ? '<span class="ek">' + t[1] + '</span>' : t[1];
+    }).join('');
+    bul('.tc-dn-tr').textContent = K.tr[i];
+  }
+  /* Taşları i. hâle getirir. Kalan taş eski yerinden yenisine kayar. */
+  function diz(i, canli) {
+    var kap = bul('.tc-dn-taslar'), eski = {}, yeni = taslar(i), kalipli = i === 2 && !!K.kalip;
+    var kr = kap.getBoundingClientRect();
+    [].forEach.call(kap.querySelectorAll('.tc-dn-tas'), function (e) { eski[e.getAttribute('data-k')] = { e:e, r:e.getBoundingClientRect(), y:e.textContent }; });
+    [].forEach.call(kap.querySelectorAll('.tc-dn-dusen'), function (e) { e.remove(); });
+    kap.innerHTML = '';
+    kap.style.setProperty('--n', Math.max(yeni.length, 5));
+    var vezinli = yeni.some(function (t) { return t[2]; });
+    kap.classList.toggle('vezinli', vezinli);
+    kap.classList.toggle('kalipli', kalipli);
+    yeni.forEach(function (t, sira) {
+      var y = document.createElement('span'); y.className = 'tc-dn-yuva' + (t[2] ? ' var' : '');
+      y.innerHTML = '<span class="tc-dn-v">' + (t[2] || '') + '</span><span class="tc-dn-kutu"><span class="tc-dn-tas' + (t[3] ? ' ek' : '') + (t[0] === 'al' ? ' al' : '') + '" data-k="' + t[0] + '">' + t[1] + '</span></span>';
+      kap.appendChild(y);
+      if (!canli) return;
+      var e = y.querySelector('.tc-dn-tas'), o = eski[t[0]], r = e.getBoundingClientRect(), gec = kalipli ? 800 : 0;
+      if (kalipli) y.querySelector('.tc-dn-v').animate([{ opacity:0, transform:'translateY(-10px)' }, { opacity:1, transform:'none' }], { duration:400, delay:sira * 90, fill:'backwards' });
+      if (o) {
+        if (o.y !== t[1]) e.classList.add('degisti');
+        e.animate([{ transform:'translate(' + (o.r.left - r.left) + 'px,' + (o.r.top - r.top) + 'px)' }, { transform:'none' }],
+          { duration:800, delay:gec + (kalipli ? sira * 220 : 0), easing:'cubic-bezier(.3,.8,.3,1)', fill:'backwards' });
+      } else {
+        e.animate([{ opacity:0, transform:'translateY(-70px) scale(.7)' }, { opacity:1, transform:'none' }],
+          { duration:650, delay:gec + 500 + sira * 60, easing:'cubic-bezier(.2,1.1,.4,1)', fill:'backwards' });
+      }
+    });
+    if (canli) Object.keys(eski).forEach(function (k) {
+      if (yeni.some(function (t) { return t[0] === k; })) return;
+      var o = eski[k], e = o.e;
+      e.classList.add('tc-dn-dusen');
+      e.style.left = (o.r.left - kr.left) + 'px'; e.style.top = (o.r.top - kr.top) + 'px';
+      e.style.width = o.r.width + 'px'; e.style.height = o.r.height + 'px';
+      kap.appendChild(e);
+      e.animate([{ opacity:1, transform:'none' }, { opacity:.9, transform:'none', offset:.35 }, { opacity:0, transform:'translateY(80px) rotate(-14deg)' }],
+        { duration:kalipli ? 1000 : 700, easing:'ease-in', fill:'forwards' }).onfinish = function () { e.remove(); };
+    });
+  }
+  function git(i) {
+    var once = n, canli = once >= 0 && once !== i && !sakin();
+    n = i;
+    [].forEach.call(P.querySelectorAll('.tc-dn-a'), function (b, j) {
+      b.classList.toggle('aktif', j === i); b.setAttribute('aria-selected', j === i ? 'true' : 'false');
+    });
+    /* Çoğul ikilden değil TEKİLDEN kurulur: önce tekile dönülür. */
+    if (canli && once === 1 && i === 2) { diz(0, true); kelimeYaz(0); yazilar(2); sonra(function () { diz(2, true); kelimeSonra(2); }, 1000); return; }
+    diz(i, canli); yazilar(i);
+    if (canli) kelimeSonra(i); else kelimeYaz(i);
+  }
+  function kelimeSonra(i) {
+    var k = bul('.tc-dn-kelime');
+    k.classList.add('bekler');
+    sonra(function () { kelimeYaz(i); k.classList.remove('bekler'); }, i === 2 && K.kalip ? 2300 : 1100);
+  }
+  function yazilar(i) {
+    bul('.tc-dn-kelime').classList.remove('bekler');
+    bul('.tc-dn-soz').innerHTML = K.soz(hal)[i];
+    var v = i === 2 ? K.kalip : i === 0 ? K.tekKalip : '';
+    bul('.tc-dn-kalip').innerHTML = v ? '<span>Vezin</span> ' + ar(v) : '';
+  }
+  function oynat() {
+    dur(); n = -1; git(0);
+    sonra(function () { git(1); }, 2600);
+    sonra(function () { git(2); }, 6400);
+  }
+  function kapat() {
+    if (!P || P.hidden) return;
+    dur(); P.hidden = true;
+    if (odak && odak.focus) odak.focus({ preventScroll:true });
+  }
+  window.tcDonusum = function (td) {
+    var s = SUTUN[+td.getAttribute('data-sut')], tr = td.parentNode;
+    if (!s) return;
+    if (!P) kur();
+    K = s[0]; ornekte = s[1];
+    hal = 0; Object.keys(HAL).forEach(function (h) { if (tr.classList.contains('tc-h-' + h)) hal = HAL[h]; });
+    var pano = document.getElementById('tcIrabIsim');
+    al = K !== EB && pano && pano.classList.contains('al-acik') ? 1 : 0;
+    bul('.tc-dn-adim').innerHTML = [['Tekil', 'مُفْرَد'], ['İkil', 'تَثْنِيَة'], K.cog].map(function (a, i) {
+      return (i ? '<span class="tc-dn-ok" aria-hidden="true">›</span>' : '') +
+        '<button type="button" class="tc-dn-a" role="tab" data-dn="' + i + '"><b>' + a[0] + '</b>' + ar(a[1]) + (i === ornekte ? '<i>örnekteki</i>' : '') + '</button>';
+    }).join('');
+    odak = document.activeElement;
+    P.hidden = false;
+    bul('[data-dn="kapat"]').focus({ preventScroll:true });
+    oynat();
+  };
+  window.tcDonusumKapat = kapat;
 })();
