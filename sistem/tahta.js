@@ -3195,9 +3195,16 @@
     var h = null;
     try { h = w.history; } catch (e) { return; }
     if (!h || h.__kidefTahta) return;
-    var asilGo = h.go, asilBack = h.back, asilFwd = h.forward;
+    var asilGo = h.go, asilBack = h.back, asilFwd = h.forward, sonGeri = null;
     function git(n, asil) {
       if (takipte()) return;                                    /* izleyen: lider sürüyor */
+      if (n === -1 && !ic) {                                    /* üst üste ikinci geri (çift basış, 01.01.2027): ilk adım bitmeden gelirse
+                                                                   tarayıcı onu KABUĞA uygular, öğretmen dersten çıkardı */
+        var ci = null, si = Date.now();
+        try { ci = w.navigation.currentEntry.index; } catch (e) { }
+        if (sonGeri && sonGeri.i === ci && si - sonGeri.t < 1500) return;
+        sonGeri = { i: ci, t: si };
+      }
       if (n === -1 && !ic && skVar()) {                         /* geçmiş bütün sekmelerle ortak: adım bu sekmenin mi (sistem/sekme.js) */
         var rs = SK.G.geri(SK.a, w, asil);
         if (rs === 'tamam') return;
