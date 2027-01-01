@@ -9114,7 +9114,7 @@
        kanaldan yazar (t:'pn'): izleyen bu iki pencereyi onunla açar ve kapatır; liderde kapalı olan öbür pencereleri de kapatır.
        İzlerken pencere kendiliğinden açılmaz ve bu cihazın kendi modu / ayarı değişmez (BASIT_UZ).
        ileti: tn = tanıtım sahnesi (-1 kapalı), md = mod penceresi (0 | 1 | 2: ilk soru), sc = bu kitapta seçilmiş mod, ak = «Bir daha
-       açılmasın», w = açık öbür pencereler, kp = kalem şeridi (k | a | y; '' kapalı), ms = {m, ba, sa} mod ve ayarları.
+       açılmasın», w = açık öbür pencereler, od = etkinlik odağı (dsOdakKur), kp = kalem şeridi (k | a | y; '' kapalı), ms = {m, ba, sa} mod ve ayarları.
        CEVAPLAR BİRLİKTE (26.12.2026): izleyen, vurgulu cevap adımının bütün cevaplarını birden açıyordu; artık liderde açılanlar kadar.
        cv = [sayfa, adım, açık birimler] | 0 · kl = {p: açık sayfalar, k: o sayfalarda yazılı kalan cevaplar}. cv'siz eski lider: hepsi açık.
        KALEM BİRLİKTE (29.12.2026) — Geylani: «kalem kumandada da veya tahtada en son hangisi seçilmişse iki cihazda aynısı seçilmeli …
@@ -9140,7 +9140,7 @@
       return {
         tn: T && T.sahne ? T.sahne() : -1, md: M ? M.acik() : 0, sc: M ? M.secili() : '', ak: T && T.acma && T.acma() ? 1 : 0, w: Object.keys(w).join('|'),
         mm: kok.KitapMenu ? kok.KitapMenu.acik() : '', kr: pnKrAnlik(), el: [DS_EL.a, DS_EL.k],
-        kp: !KK.acik ? '' : KK.klavyeKip ? 'y' : KK.aracKip ? 'a' : 'k', cv: pnCvAnlik(), kl: pnKlAnlik(), ms: { m: basitSecim(), ba: basitTercih(), sa: sunumTercih() }
+        kp: !KK.acik ? '' : KK.klavyeKip ? 'y' : KK.aracKip ? 'a' : 'k', cv: pnCvAnlik(), kl: pnKlAnlik(), od: DS_OD.o, ms: { m: basitSecim(), ba: basitTercih(), sa: sunumTercih() }
       };
     }
     function pnKrMenu() {
@@ -9234,6 +9234,7 @@
     }
     function pnUygula() {                                              /* izleyen: liderin pencereleri */
       var m = PN.g, T = kok.KitapTanitim, M = kok.KitapModPen; if (!m) return;
+      try { dsOdakKur(); } catch (e) { }                               /* TAHTADA DA ODAK */
       try { if (T && T.uygula) T.uygula(m.tn == null ? -1 : +m.tn, +m.ak || 0); } catch (e) { }
       try { if (M) M.uygula(+m.md || 0, m.sc || ''); } catch (e) { }
       try {
@@ -9257,7 +9258,7 @@
       if (!TK || !TK.k) return;
       var d = tkDurum(); if (!d || !d.oturum) return;
       if (!d.lider) { PN.son = ''; if (PN.g) pnUygula(); return; }
-      if (PN.g) { var pg = PN.g; PN.g = null; PN.bek = {}; pnDevral(pg); try { dsTusGuncelle(); if (DS.aktif) dsBarYaz(); } catch (e) { } }   /* kontrol bu cihaza geçti */
+      if (PN.g) { var pg = PN.g; PN.g = null; PN.bek = {}; pnDevral(pg); try { DS_OD.imza = '-'; dsOdakKur(); dsTusGuncelle(); if (DS.aktif) dsBarYaz(); } catch (e) { } }   /* kontrol bu cihaza geçti */
       var m = pnAnlik(), s = JSON.stringify(m); if (s === PN.son) return;
       m.t = 'pn';
       try { if (TK.k.gonder(m)) PN.son = s; } catch (e) { }
@@ -9409,7 +9410,10 @@
        halinde ekrana gelse daha iyi olur. yani diğer etkinlikler ve sayfalar arasında kayma olmasın". Ders açıkken
        geçerli adımın etkinliği (eb'den sonraki eb'ye dek) bir bölüm: yönergesi, bantları, cevap yerleri, vurgu yerleri.
        Bölümün dışı (sayfanın üstü / altı, karşı sayfa) .ds-odak örtüsüyle kapanır; sinirla() görüntüyü bölümün içinde
-       tutar (z.odak). Sınıf Ekranı izleyeninde yok. */
+       tutar (z.odak).
+       TAHTADA DA ODAK (01.01.2027) — Geylani: «Yalnız etkinlik görünsün, sunum modundan çıkınca yavaşça diğer kısımlar görünsün
+       pürüzsüz olsun». İzleyen (tahta) örtüyü liderin odağından kurar (pn iletisinde od = [sayfa, y1, y2, x1, x2] | 0; görüntü zaten
+       liderden gelir, z.odak kurulmaz). Çıkışta örtü iki cihazda da yavaşça solar (.ds-odak-cik). */
     function dsOdakAlan(s, i) {
       var G = dsEtkinlikler(s), g = null;
       G.forEach(function (x) { if (i >= x.bas && i <= x.son) g = x; });
@@ -9448,19 +9452,34 @@
         }
       }, 160);
     });
-    var DS_OD = { imza: '', kur: 0 };
+    var DS_OD = { imza: '', kur: 0, o: 0 };
+    function dsOdakUzak() {                                            /* izleyen: liderin odağı; o sayfa burada görünmüyorsa yok */
+      var d = PN && PN.g && PN.g.od;
+      return d && kkGorunen().indexOf(+d[0]) >= 0 ? { s: +d[0], y1: +d[1], y2: +d[2], x1: +d[3] || 0, x2: +d[4] || 100 } : null;
+    }
     function dsOdakKur() {
       if (DS_OD.kur) return; DS_OD.kur = 1;
       try {
         var o = (DS.aktif && !dsIzleyen() && DS_KS && DS_KSB) ? { s: DS_KS, y1: DS_KSB.y1, y2: DS_KSB.y2 }   /* KISIM ÖBÜR SAYFADA: odak sesin sürdüğü sayfada */
           : (DS.aktif && !dsIzleyen() && DS.i >= 0) ? dsOdakAlan(DS.s, DS.i) : null;
         if (o && DS.aktif && basitSayfa(DS.s) && !basitTercih().gizle) o = null;   /* BASİT MOD AYARLARI: diğer yerler görünür */
+        var izle = dsIzleyen(), od = o ? [o.s, o.y1, o.y2, o.x1 || 0, o.x2 || 100] : 0;
+        if (izle) o = dsOdakUzak();
+        else if (JSON.stringify(od) !== JSON.stringify(DS_OD.o)) { DS_OD.o = od; pnHemen(); }
         var gor = kkGorunen(), imza = o ? o.s + ':' + o.y1 + ':' + o.y2 + ':' + (o.x1 || 0) + ':' + (o.x2 || 100) + '|' + gor.join(',') : '';
         if (imza === DS_OD.imza && (!o || document.querySelector('.yuz > .ds-odak'))) return;
         DS_OD.imza = imza;
-        [].forEach.call(document.querySelectorAll('.yuz > .ds-odak'), function (e) { e.parentNode.removeChild(e); });
+        var eski = document.querySelectorAll('.yuz > .ds-odak');
         document.documentElement.classList.toggle('ds-odakli', !!o);
-        if (!o) { z.odak = null; return; }
+        if (!o) {                                                      /* çıkış: örtü yavaşça solar */
+          z.odak = null;
+          [].forEach.call(eski, function (e) {
+            e.classList.add('ds-odak-cik');
+            setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 950);
+          });
+          return;
+        }
+        [].forEach.call(eski, function (e) { e.parentNode.removeChild(e); });
         function ortu(y, a, b) {
           var e = document.createElement('div'); e.className = 'ds-odak'; e.setAttribute('aria-hidden', 'true');
           e.style.top = a + '%'; e.style.height = (b - a) + '%'; y.appendChild(e); return e;
@@ -9477,6 +9496,7 @@
         if (o.x1 > 0 || o.x2 < 100) [].forEach.call(document.querySelectorAll('.yuz[data-sayfa]'), function (y) {   /* SÜTUN ODAĞI: ortalanınca kenardan görünen komşu sayfa da örtülür */
           var s = +y.getAttribute('data-sayfa'); if (s !== +o.s && gor.indexOf(s) < 0 && !y.querySelector(':scope > .ds-odak')) ortu(y, 0, 100).classList.add('ds-odak-tam');
         });
+        if (izle) { z.odak = null; return; }
         z.odak = function () {                                          /* görüntü bölümün içinde */
           if (!DS.aktif || z.o <= 1.001) return;
           var g = dsSayfaKutu(o.s), oo = z.o; if (!(g.en > 0 && g.boy > 0)) return;

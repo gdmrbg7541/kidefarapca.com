@@ -1787,7 +1787,9 @@ html.ds-odakli .yuz > .ds-ebd { z-index: 20; }   /* SÜTUN ODAĞI: yönerge çer
 .yuz > .ds-odak.ds-odak-yan { box-shadow: 0 0 14px -6px rgba(15, 23, 42, .25); }
 .yuz > .ds-odak.ds-odak-tam { background: rgba(241, 245, 249, .985); }
 @keyframes dsOdakGir { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .yuz > .ds-odak { animation: none; } }
+.yuz > .ds-odak.ds-odak-cik { animation: dsOdakCik .9s ease-in-out both; }   /* çıkışta öbür kısımlar yavaşça görünür */
+@keyframes dsOdakCik { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .yuz > .ds-odak { animation: none; } .yuz > .ds-odak.ds-odak-cik { animation: none; opacity: 0; } }
 /* EŞLEŞTİRME SEÇEREK (25.11.2026) */
 .ds-cvd > i.dv-es.dv-secili { outline: 3px solid #F59E0B; outline-offset: 2px; background: rgba(245, 158, 11, .22) !important; border-radius: 8px; }
 .ds-cvd > i.dv-es.dv-yanlis { outline: 3px solid #DC2626; outline-offset: 2px; background: rgba(220, 38, 38, .14) !important; border-radius: 8px; }
