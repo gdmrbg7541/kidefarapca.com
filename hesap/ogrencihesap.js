@@ -2502,6 +2502,8 @@
             try { OH.rozetGuncelle(); } catch (e) { }   /* zil sonmeli */
             return;
         }
+        /* rol daha gelmedi: öğretmene öğrenci ekranı kurulmasın; basariliGiris rolle birlikte yeniden çağırır (01.01.2027) */
+        try { if (!u.isAnonymous && appState.currentUser === 'Misafir Öğrenci') return; } catch (e) { }
         if (ogretmenMi()) {
             OH.baglariBirak();
             /* Ayni tarayicida once ogrenci olarak girilmisse, eski ozet
