@@ -457,6 +457,8 @@
       '<div class="kh-tus"><a class="kh-kod" href="' + esc(_kodAdres) + '">🎫 Öğretmenimin kodu var</a>' +
       '<button type="button" class="kh-kapat">Kapat</button></div>', 'Deneme hakları bitti');
   }
+  /* 01.01.2027 — Geylani: okul kitaplarının her zaman ücretsiz olduğu, desteğin bulut ve yayın için gerektiği vurgulansın */
+  var OKUL_KITAP = '<p class="kh-yesil"><b>Okul kitapları her zaman ücretsiz:</b> MEB ders kitaplarını okumaya devam edersin.</p>';
   function bittiPencere(oz) {
     if (bagsizMi()) return bagsizPencere(oz);
     if (sinirliOgrMi()) return pencere('<div class="kh-ik">' + KILIT + '</div>' +      /* HESAP KORUMA (04.12.2026): yansız */
@@ -466,8 +468,8 @@
     return pencere('<div class="kh-ik">' + KILIT + '</div>' +
       '<h3>Deneme hakların bitti</h3>' +
       '<p><b>' + esc(AD[oz] || 'Bu araç') + '</b> Kidef\'e destek veren öğretmenlere sınırsız. Bu araç için verilen ' + HAK +
-        ' deneme hakkını kullandın. Desteğin, sitenin yayın ve geliştirme giderlerini ve bu materyallerin arkasındaki ' +
-        'öğretmen emeğini karşılıyor.</p>' +
+        ' deneme hakkını kullandın. Desteğin, sitenin bulut ve yayın masraflarına gidiyor.</p>' +
+      OKUL_KITAP +
       '<div class="kh-tus"><a class="kh-destek" href="' + esc(_destekAdres) + '">' + KALP + 'Destekle, sınırsız olsun</a>' +
       '<button type="button" class="kh-kapat">Kapat</button></div>' +
       refNot(), 'Deneme hakları bitti');
@@ -485,8 +487,7 @@
     return pencere('<div class="kh-ik">' + KILIT + '</div>' +
       '<h3>' + ad + ' destekçilere açık</h3>' +
       '<p>Öğrencini siteden canlı derse çağırıp açtığın kitap ve sayfaları onun ekranında sesli göstermek, Kidef\'e destek veren ' +
-        'öğretmenlere açık; bunun için deneme hakkı yok. Desteğin, sitenin yayın ve geliştirme giderlerini ve materyallerin ' +
-        'arkasındaki öğretmen emeğini karşılıyor.</p>' +
+        'öğretmenlere açık; bunun için deneme hakkı yok. Desteğin, sitenin bulut ve yayın masraflarına gidiyor.</p>' +
       '<p class="kh-yesil"><b>Öğrencin ücretsiz katılır:</b> destek yalnız dersi başlatan öğretmen içindir.</p>' +
       '<div class="kh-tus"><a class="kh-destek" href="' + esc(_destekAdres) + '">' + KALP + 'Destekle, canlı ders açılsın</a>' +
       '<button type="button" class="kh-kapat">Kapat</button></div>' +
@@ -507,8 +508,8 @@
     return pencere('<div class="kh-ik">' + KILIT + '</div>' +
       '<h3>' + esc(ad) + ' destekçilere açık</h3>' +
       '<p>Dijital kitapları flaşa ya da bilgisayara indirmek, Kidef\'e destek veren öğretmenlere açık; bunun için deneme hakkı yok. ' +
-        'Desteğin, sitenin yayın ve geliştirme giderlerini ve materyallerin arkasındaki öğretmen emeğini karşılıyor.</p>' +
-      '<p class="kh-yesil"><b>Flipbooklar ücretsiz:</b> kitapları sitede açmaya her zaman devam edersin.</p>' +
+        'Desteğin, sitenin bulut ve yayın masraflarına gidiyor.</p>' +
+      OKUL_KITAP +
       '<div class="kh-tus"><a class="kh-destek" href="' + esc(_destekAdres) + '">' + KALP + 'Destekle, indirme açılsın</a>' +
       '<button type="button" class="kh-kapat">Kapat</button></div>' +
       '<small>Destek verdiysen Kidef ana sayfasını bu tarayıcıda bir kez aç; indirme kendiliğinden açılır.</small>' +
@@ -529,7 +530,7 @@
           HAK + ' kez ücretsiz dener.</p>'
         : '<p>Kidef\'in kalem ve indirme gibi araçları, öğretmenlerin desteğiyle ayakta duruyor. Giriş yapan öğretmen her aracı ' +
           HAK + ' kez ücretsiz dener; destek olanlara sınırsız.</p>') +
-      '<p class="kh-yesil"><b>MEB ders kitapları ücretsiz:</b> kitabı okumaya her zaman devam edersin.</p>' +       /* 03.11.2026: «isteğe bağlı» notu kalktı */
+      OKUL_KITAP +       /* 03.11.2026: «isteğe bağlı» notu kalktı */
       '<div class="kh-tus"><a class="kh-destek" href="' + esc(_destekAdres) + '">' + KALP + 'Giriş yap, destek ol</a>' +
       '<button type="button" class="kh-kapat">Kapat</button></div>', ad + ' için destek');
   }
