@@ -2145,6 +2145,92 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
    geçişle değişiyor: Arapça'da harf ayırmak bitişmeyi bozuyor. */
 
 
+
+/* ==========================================================
+   PRATİK SUNUMLAR (1.1.2027): konu seçme, çekim ve i'râb tabloları
+   Eril mavi, dişil pembe, ikil yeşil; i'râb renkleri Tamlama ve
+   Cümleler'deki tabloyla aynı.
+   ========================================================== */
+.pr{ color:#1F2430; --mr:#12A05F; --ms:#2C7BE5; --mc:#8B4BD8; --mz:#C0392B; }
+.pr i{ font-style:normal; }
+.pr .mt-alt .ar{ font-size:40px; line-height:1.1; }
+.pr-ok{ width:38px; height:22px; flex:0 0 auto; }
+.pr-ok path{ fill:none; stroke:#9AA5B1; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+/* tablo: sağdan sola; ilk sütun kişi ya da hâl */
+.pr-tab{ flex:1 1 auto; min-height:0; display:grid; direction:rtl; grid-template-columns:150px repeat(3,1fr);
+  grid-template-rows:auto; grid-auto-rows:1fr; }
+.pr-tab > *{ display:flex; align-items:center; justify-content:center; gap:16px; border-bottom:1px solid #E3E7ED; }
+.pr-tab .pr-b{ font-size:32px; color:#5A6472; padding:2px 0 6px; direction:ltr; gap:8px; }
+.pr-k{ font-size:34px; direction:ltr; line-height:1.05; }
+.pr-tab .pr-k{ flex-direction:column; gap:0; }
+.pr-h .ar{ line-height:1.35; white-space:nowrap; font-weight:400; }
+.pr-h i{ color:#41505F; direction:ltr; line-height:1.15; white-space:nowrap; }
+.pr-genis{ grid-column:span 2; }
+.pr-ekler .pr-h{ gap:30px; }
+.pr-ekler .zm{ font-size:40px; color:#7C8794; min-width:96px; }
+.pr-ekler .ek{ font-size:58px; min-width:120px; }
+.pr-cekim .pr-h{ flex-direction:column; gap:0; }
+.pr-cekim .ar{ font-size:50px; color:#1F2430; line-height:1.06; } .pr-cekim .pr-h i{ line-height:1.02; } .pr-cekim .pr-b{ padding:0; line-height:1.2; }
+.pr-cekim .mv .ek{ color:var(--mt-mavi); } .pr-cekim .pm .ek{ color:var(--mt-pembe); } .pr-cekim .ys .ek{ color:var(--mt-yesil); }
+/* ek, kelimeden bir an sonra belirir (yalnız saydamlık: harf bitişmesi bozulmaz) */
+.pr .adim.gor > .ar > .ek{ animation:kdBelir .6s ease .35s both; }
+.pr-uc .ar{ font-size:66px; color:#1F2430; }
+.pr-uc .pr-h{ position:relative; }
+.pr-uc .pr-ok{ position:absolute; right:-19px; }
+.pr-uc3{ grid-template-columns:repeat(3,1fr); }
+/* tekilden ikile: kelime tek yerde, bütün hâlinde dönüşür */
+.pr-seritler{ flex:1 1 auto; display:grid; grid-template-rows:1fr 1fr; gap:18px; }
+.pr-serit{ display:grid; direction:rtl; grid-template-columns:290px 50px 1fr 350px; grid-template-rows:1fr auto; align-items:center; justify-items:center;
+  background:#fff; border-radius:22px; box-shadow:var(--golge); padding:10px 20px 14px; }
+.pr-serit .ar{ font-size:88px; line-height:1.4; white-space:nowrap; font-weight:400; }
+.pr-don, .pr-not{ display:grid; } .pr-don > *, .pr-not > *{ grid-area:1/1; text-align:center; }
+.pr-not{ grid-column:3; white-space:nowrap; direction:ltr; font-size:32px; color:#41505F; line-height:1.3; }
+.pr-serit .pr-k{ font-size:40px; }
+.pr-yn{ display:flex; align-items:center; gap:16px; } .pr-serit .pr-yn .ar{ font-size:70px; }
+.pr-yn i{ color:#5A6472; }
+[data-k]{ opacity:0; transition:opacity .7s ease; } [data-k].gor{ opacity:1; }
+/* i'râb */
+.pr-hal{ color:#fff; font-size:34px; border-radius:14px; }
+.pr-hal.mr{ background:var(--mr); } .pr-hal.ms{ background:var(--ms); } .pr-hal.mc{ background:var(--mc); } .pr-hal.mz{ background:var(--mz); }
+.pr .mrr{ color:var(--mr); } .pr .msr{ color:var(--ms); } .pr .mcr{ color:var(--mc); } .pr .mzr{ color:var(--mz); }
+.mr .ek{ color:var(--mr); } .ms .ek{ color:var(--ms); } .mc .ek{ color:var(--mc); } .mz .ek{ color:var(--mz); }
+.pr-irab{ column-gap:8px; row-gap:8px; }
+.pr-irab .pr-h{ flex-direction:column; gap:0; border-radius:14px; }
+.pr-irab .pr-h .ar{ font-size:52px; color:#1F2430; display:flex; gap:22px; }
+.pr-irab .pr-h .ar:not(:has(> span:not(.ek))){ display:block; }
+.pr-irab .pr-dikkat{ box-shadow:inset 0 0 0 3px var(--mt-al); }
+.pr .pr-alt{ margin:12px 0 0; }
+.pr-kollar{ flex:1 1 auto; display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+.pr-kol{ background:#fff; border-radius:22px; box-shadow:var(--golge); padding:14px 22px; display:grid; grid-template-rows:auto repeat(3,1fr); }
+.pr-kol h3{ text-align:center; font-size:40px; color:var(--mt-kirmizi); }
+.pr-kol > div{ display:grid; grid-template-columns:150px 1fr 100px; align-items:center; justify-items:center; border-top:1px solid #E3E7ED; }
+.pr-kol .pr-hal{ width:100%; text-align:center; padding:6px 0; }
+.pr-kol .ar{ font-size:62px; font-weight:400; line-height:1.4; }
+/* sıra sende */
+.pr-soru{ flex:1 1 auto; display:grid; grid-template-rows:repeat(6,1fr); padding:0 70px; }
+.pr-soru .sat{ column-gap:14px; display:grid; direction:rtl; grid-template-columns:60px 190px 260px 60px 1fr; align-items:center; border-bottom:1px solid #E3E7ED; }
+.pr-soru .ar{ font-size:56px; line-height:1.35; font-weight:400; }
+.pr-soru .no{ direction:ltr; text-align:right; font-size:34px; color:#7C8794; }
+.pr-soru i{ color:#41505F; direction:ltr; }
+.pr-soru .cv{ direction:ltr; text-align:center; color:var(--mt-al); }
+.pr-cumle .sat{ grid-template-columns:60px 1.3fr 1fr; } .pr-cumle .cv{ font-size:40px; text-align:left; }
+.pr-soru u{ text-decoration:none; border-bottom:4px solid var(--mt-al); }
+/* konu seçme */
+.pr-konular{ flex:1 1 auto; min-height:0; overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(190px,1fr); gap:20px; padding:14px; margin:-8px -14px 0; }
+.pr-konular:has(.pr-konu:nth-child(5)){ grid-template-columns:repeat(3,1fr); }
+.pr-konu{ position:relative; display:flex; background:#fff; border-radius:24px; box-shadow:var(--golge); transition:box-shadow .2s; }
+.pr-konu.secili{ box-shadow:0 0 0 4px #F39C12, var(--golge); }
+.pr-konu button{ font-family:inherit; border:0; background:none; cursor:pointer; color:var(--murekkep); }
+.pr-ac{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:12px 76px; border-radius:24px; line-height:1.2; }
+.pr-ac .ar{ font-size:64px; color:var(--mt-kirmizi); font-weight:400; line-height:1.3; }
+.pr-ac .ad{ font-size:38px; } .pr-ac i{ color:#5A6472; }
+.pr-sec{ position:absolute; right:10px; top:10px; width:64px; height:64px; display:grid; place-items:center; }
+.pr-sec span{ width:46px; height:46px; border-radius:50%; border:3px solid #C9D0D9; display:grid; place-items:center; color:#fff; line-height:1; }
+.secili .pr-sec span{ background:#F39C12; border-color:#F39C12; }
+.pr-baslat{ min-height:64px; margin-top:12px; display:flex; justify-content:center; }
+.pr-baslat button{ font-family:inherit; font-size:34px; color:#fff; border:0; border-radius:16px; padding:8px 34px; cursor:pointer;
+  background:linear-gradient(90deg,#F39C12,#EF5350); }
+.pr-baslat button[hidden]{ display:none; }
 </style>
 <link rel="stylesheet" href="../sistem/sunumtelefon.css?v=96938d67">
 </head>
@@ -2192,6 +2278,27 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
           <h3>Dil Bilgisi</h3><span class="lknot">konu anlatımı · alıştırmalı</span>
           <i class="lcizgi" aria-hidden="true"></i><span class="lksay"></span></div>
         <div class="lkizgara">
+          <button class="lkart" data-git="pratik">
+          <div class="lust"><span class="lrozet">Hızlı tekrar</span></div>
+          <span class="lsvg" aria-hidden="true"><svg viewBox="0 0 200 120">
+            <rect class="lp-golge" x="18" y="10" width="164" height="86" rx="8"/>
+            <rect class="lp-ekran" x="18" y="10" width="164" height="86" rx="8"/>
+            <g class="lp-kayan">
+              <g class="lp-slayt s1"><rect x="30" y="20" width="66" height="30" rx="6" fill="#E8F1FC"/><rect x="104" y="20" width="66" height="30" rx="6" fill="#FDEBF8"/>
+                <rect x="30" y="57" width="66" height="30" rx="6" fill="#E6F7EE"/><rect x="104" y="57" width="66" height="30" rx="6" fill="#FDF1D9"/>
+                <circle cx="63" cy="35" r="5" fill="#0070C0"/><circle cx="137" cy="35" r="5" fill="#FF33CC"/><circle cx="63" cy="72" r="5" fill="#00B050"/><circle cx="137" cy="72" r="5" fill="#F39C12"/></g>
+              <g class="lp-slayt s2"><rect x="30" y="22" width="60" height="7" rx="3.5" fill="#C00000"/>
+                <text x="140" y="70" class="lp-ar" fill="#0070C0">كَتَبَ</text></g>
+            </g>
+            <g class="lp-imlec"><circle cx="150" cy="88" r="4.5"/></g>
+            <path class="lp-ayak" d="M92 96 h16 v10 h-16 Z"/>
+            <rect class="lp-taban" x="62" y="106" width="76" height="6" rx="3"/>
+            <g class="lp-isik"><path d="M100 96 L54 118 h92 Z"/></g>
+          </svg></span>
+          <h3>Pratik Sunumlar</h3>
+          <p>Konunu seç, birkaç slaytta tekrar et: tekil, ikil, çoğul; mazi ve muzari çekimi; lafzen i'râb.</p>
+          <div class="lalt2"><span class="ladet" id="prSay"></span><span class="lac">Aç &#8250;</span></div>
+          </button>
           <button class="lkart" data-git="harfitarif">
           <div class="lust"><span class="lrozet">🧐 Belirlilik</span></div>
           <span class="lsvg" aria-hidden="true"><svg viewBox="0 0 200 120">
@@ -3470,6 +3577,190 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
 </section>
 </div>
 
+<!-- ==========================================================
+     PRATİK SUNUMLAR (1.1.2027): hızlı tekrar. "pratik" konu seçme
+     sayfasıdır; kutuları JS, data-pratik taşıyan sunumlardan kurar.
+     YENİ KONU: bir <div class="sunum" data-s="pratikXXX" data-ad="Başlık"
+     data-pratik="kutudaki Arapça"> bloğu ekle (data-s içinde tire olmaz),
+     başka yere dokunma. data-k="3-5": öge yalnız o adımlarda görünür.
+     ========================================================== -->
+<div class="sunum" data-s="pratik" data-ad="Pratik Sunumlar" style="display:none">
+<section class="slayt mt pr" data-ad="Konu seç">
+  <h2 class="mt-bas adim" data-g="1">Pratik Sunumlar</h2>
+  <p class="mt-alt adim" data-g="1">Konuya dokun, hemen açılsın. Birkaç konu için daireleri işaretle.</p>
+  <div class="pr-konular adim" data-g="1"></div>
+  <div class="pr-baslat"><button type="button" id="prBaslat" hidden></button></div>
+</section>
+</div>
+<div class="sunum" data-s="pratikcogul" data-ad="Tekil, ikil, çoğul" data-pratik="كِتَابٌ ، كُتُبٌ" style="display:none">
+<section class="slayt mt pr" data-ad="Tekil, ikil, çoğul bir bakışta">
+  <h2 class="mt-bas adim" data-g="1">Tekil, ikil, çoğul</h2>
+  <div class="pr-tab pr-uc">
+    <span class="pr-b adim" data-g="1"></span><span class="pr-b adim" data-g="1">Tekil <i>(1)</i></span><span class="pr-b adim" data-g="1">İkil <i>(2)</i></span><span class="pr-b adim" data-g="1">Çoğul <i>(3 ve üstü)</i></span>
+    <span class="pr-k mv adim" data-g="2">Eril</span><span class="pr-h adim" data-g="2"><span class="ar ">مُعَلِّمٌ</span></span><span class="pr-h adim" data-g="3"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">مُعَلِّمَ<span class="ys">انِ</span></span></span><span class="pr-h adim" data-g="4"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">مُعَلِّمُ<span class="mv">ونَ</span></span></span>
+    <span class="pr-k pm adim" data-g="5">Dişil</span><span class="pr-h adim" data-g="5"><span class="ar ">مُعَلِّمَ<span class="pm">ةٌ</span></span></span><span class="pr-h adim" data-g="6"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">مُعَلِّمَتَ<span class="ys">انِ</span></span></span><span class="pr-h adim" data-g="7"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">مُعَلِّمَ<span class="pm">اتٌ</span></span></span>
+    <span class="pr-k al adim" data-g="8">Düzensiz</span><span class="pr-h adim" data-g="8"><span class="ar ">كِتَابٌ</span></span><span class="pr-h adim" data-g="9"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">كِتَابَ<span class="ys">انِ</span></span></span><span class="pr-h adim" data-g="10"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar "><span class="al">كُتُبٌ</span></span></span>
+  </div>
+</section>
+<section class="slayt mt pr" data-ad="Tekilden ikile">
+  <h2 class="mt-bas adim" data-g="1">Tekilden ikile</h2>
+  <p class="mt-alt adim" data-g="1">Sonu <b class="al">üstün</b> olur, <span class="ar ys">ـَانِ</span> ya da <span class="ar ys">ـَيْنِ</span> gelir.</p>
+  <div class="pr-seritler">
+    <div class="pr-serit adim" data-g="2"><b class="ar pr-tek">مُعَلِّمٌ</b><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><div class="pr-don"><b class="ar" data-k="2">مُعَلِّمٌ</b><b class="ar" data-k="3">مُعَلِّمَ</b><b class="ar" data-k="4-">مُعَلِّمَ<span class="ys">انِ</span></b></div><span class="adim" data-g="3" hidden></span><span class="adim" data-g="4" hidden></span><div class="pr-yn adim" data-g="5"><i>ya da</i><b class="ar">مُعَلِّمَ<span class="ys">يْنِ</span></b></div>
+      <span class="pr-k mv">Eril</span><div class="pr-not"><span data-k="2">Tekil kelime, sonu tenvinli.</span><span data-k="3">Tenvin düşer, sonu üstün olur.</span><span data-k="4-">İkil eki gelir.</span></div></div>
+    <div class="pr-serit adim" data-g="6"><b class="ar pr-tek">مُعَلِّمَةٌ</b><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><div class="pr-don"><b class="ar" data-k="6">مُعَلِّمَ<span class="pm">ةٌ</span></b><b class="ar" data-k="7">مُعَلِّمَ<span class="pm">تَ</span></b><b class="ar" data-k="8-">مُعَلِّمَتَ<span class="ys">انِ</span></b></div><span class="adim" data-g="7" hidden></span><span class="adim" data-g="8" hidden></span><div class="pr-yn adim" data-g="9"><i>ya da</i><b class="ar">مُعَلِّمَتَ<span class="ys">يْنِ</span></b></div>
+      <span class="pr-k pm">Dişil</span><div class="pr-not"><span data-k="6">Tekil kelime, sonu yuvarlak te.</span><span data-k="7">Yuvarlak te açılır, sonu üstün olur.</span><span data-k="8-">İkil eki gelir.</span></div></div>
+  </div>
+</section>
+<!-- Müfred, Tesniye, Cem’ sunumunun 6. slaydı: açılışta oradan kopyalanır,
+     orada yapılan değişiklik buraya da gelir. -->
+<section class="slayt" data-kopya="sayiisimleri" data-kopya-sinif="mt-cogul"></section>
+<section class="slayt mt pr" data-ad="Sıra sende">
+  <h2 class="mt-bas adim" data-g="1">Sıra sende</h2>
+  <div class="pr-tab pr-uc pr-uc3">
+    <span class="pr-b adim" data-g="1">Tekil</span><span class="pr-b adim" data-g="1">İkil</span><span class="pr-b adim" data-g="1">Çoğul</span>
+    <span class="pr-h adim" data-g="1"><span class="ar ">مُهَنْدِسٌ</span></span><span class="pr-h adim" data-g="2"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">مُهَنْدِسَ<span class="ys">انِ</span></span></span><span class="pr-h adim" data-g="3"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">مُهَنْدِسُ<span class="mv">ونَ</span></span></span>
+    <span class="pr-h adim" data-g="1"><span class="ar ">سَيَّارَةٌ</span></span><span class="pr-h adim" data-g="4"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">سَيَّارَتَ<span class="ys">انِ</span></span></span><span class="pr-h adim" data-g="5"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">سَيَّارَ<span class="pm">اتٌ</span></span></span>
+    <span class="pr-h adim" data-g="1"><span class="ar ">طَالِبٌ</span></span><span class="pr-h adim" data-g="6"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">طَالِبَ<span class="ys">انِ</span></span></span><span class="pr-h adim" data-g="7"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar "><span class="al">طُلَّابٌ</span></span></span>
+    <span class="pr-h adim" data-g="1"><span class="ar ">مَدْرَسَةٌ</span></span><span class="pr-h adim" data-g="8"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar ">مَدْرَسَتَ<span class="ys">انِ</span></span></span><span class="pr-h adim" data-g="9"><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="ar "><span class="al">مَدَارِسُ</span></span></span>
+  </div>
+</section>
+</div>
+<div class="sunum" data-s="pratikmazi" data-ad="Mazi fiil çekimi" data-pratik="كَتَبَ" style="display:none">
+<section class="slayt mt pr" data-ad="Mazi fiil çekimi: ekler">
+  <h2 class="mt-bas adim" data-g="1">Mazi fiil çekimi</h2>
+  <p class="mt-alt adim" data-g="1">Geçmiş zaman. Baş taraf aynı kalır, <b class="al">sona</b> ek gelir.</p>
+  <div class="pr-tab pr-ekler">
+    <span class="pr-b adim" data-g="1"></span><span class="pr-b adim" data-g="1">Tekil</span><span class="pr-b adim" data-g="1">İkil</span><span class="pr-b adim" data-g="1">Çoğul</span>
+    <span class="pr-k mv adim" data-g="2"><span>O</span><i>eril</i></span><span class="pr-h mv adim" data-g="2"><span class="ar zm">هُوَ</span><span class="ar ek">ــــَ</span></span><span class="pr-h mv adim" data-g="2"><span class="ar zm">هُمَا</span><span class="ar ek">ــــَا</span></span><span class="pr-h mv adim" data-g="2"><span class="ar zm">هُمْ</span><span class="ar ek">ــــُوا</span></span>
+    <span class="pr-k pm adim" data-g="3"><span>O</span><i>dişil</i></span><span class="pr-h pm adim" data-g="3"><span class="ar zm">هِيَ</span><span class="ar ek">ــــَتْ</span></span><span class="pr-h pm adim" data-g="3"><span class="ar zm">هُمَا</span><span class="ar ek">ــــَتَا</span></span><span class="pr-h pm adim" data-g="3"><span class="ar zm">هُنَّ</span><span class="ar ek">ــــْنَ</span></span>
+    <span class="pr-k mv adim" data-g="4"><span>Sen</span><i>eril</i></span><span class="pr-h mv adim" data-g="4"><span class="ar zm">أَنْتَ</span><span class="ar ek">ــــْتَ</span></span><span class="pr-h mv adim" data-g="4"><span class="ar zm">أَنْتُمَا</span><span class="ar ek">ــــْتُمَا</span></span><span class="pr-h mv adim" data-g="4"><span class="ar zm">أَنْتُمْ</span><span class="ar ek">ــــْتُمْ</span></span>
+    <span class="pr-k pm adim" data-g="5"><span>Sen</span><i>dişil</i></span><span class="pr-h pm adim" data-g="5"><span class="ar zm">أَنْتِ</span><span class="ar ek">ــــْتِ</span></span><span class="pr-h pm adim" data-g="5"><span class="ar zm">أَنْتُمَا</span><span class="ar ek">ــــْتُمَا</span></span><span class="pr-h pm adim" data-g="5"><span class="ar zm">أَنْتُنَّ</span><span class="ar ek">ــــْتُنَّ</span></span>
+    <span class="pr-k ys adim" data-g="6"><span>Ben, biz</span></span><span class="pr-h ys adim" data-g="6"><span class="ar zm">أَنَا</span><span class="ar ek">ــــْتُ</span></span><span class="pr-h ys pr-genis adim" data-g="6"><span class="ar zm">نَحْنُ</span><span class="ar ek">ــــْنَا</span></span>
+  </div>
+</section>
+<section class="slayt mt pr" data-ad="Mazi fiil çekimi: tablo">
+  <h2 class="mt-bas adim" data-g="1">Mazi fiil çekimi</h2>
+  <div class="pr-tab pr-cekim">
+    <span class="pr-b adim" data-g="1"></span><span class="pr-b adim" data-g="1">Tekil</span><span class="pr-b adim" data-g="1">İkil</span><span class="pr-b adim" data-g="1">Çoğul</span>
+    <span class="pr-k mv adim" data-g="2"><span>O</span><i>eril</i></span><span class="pr-h mv adim" data-g="2"><span class="ar ">كَتَبَ</span><i>yazdı</i></span><span class="pr-h mv adim" data-g="2"><span class="ar ">كَتَبَ<span class="ek">ا</span></span><i>ikisi yazdı</i></span><span class="pr-h mv adim" data-g="2"><span class="ar ">كَتَبُ<span class="ek">وا</span></span><i>yazdılar</i></span>
+    <span class="pr-k pm adim" data-g="3"><span>O</span><i>dişil</i></span><span class="pr-h pm adim" data-g="3"><span class="ar ">كَتَبَ<span class="ek">تْ</span></span><i>yazdı</i></span><span class="pr-h pm adim" data-g="3"><span class="ar ">كَتَبَ<span class="ek">تَا</span></span><i>ikisi yazdı</i></span><span class="pr-h pm adim" data-g="3"><span class="ar ">كَتَبْ<span class="ek">نَ</span></span><i>yazdılar</i></span>
+    <span class="pr-k mv adim" data-g="4"><span>Sen</span><i>eril</i></span><span class="pr-h mv adim" data-g="4"><span class="ar ">كَتَبْ<span class="ek">تَ</span></span><i>yazdın</i></span><span class="pr-h mv adim" data-g="4"><span class="ar ">كَتَبْ<span class="ek">تُمَا</span></span><i>ikiniz yazdınız</i></span><span class="pr-h mv adim" data-g="4"><span class="ar ">كَتَبْ<span class="ek">تُمْ</span></span><i>yazdınız</i></span>
+    <span class="pr-k pm adim" data-g="5"><span>Sen</span><i>dişil</i></span><span class="pr-h pm adim" data-g="5"><span class="ar ">كَتَبْ<span class="ek">تِ</span></span><i>yazdın</i></span><span class="pr-h pm adim" data-g="5"><span class="ar ">كَتَبْ<span class="ek">تُمَا</span></span><i>ikiniz yazdınız</i></span><span class="pr-h pm adim" data-g="5"><span class="ar ">كَتَبْ<span class="ek">تُنَّ</span></span><i>yazdınız</i></span>
+    <span class="pr-k ys adim" data-g="6"><span>Ben, biz</span></span><span class="pr-h ys adim" data-g="6"><span class="ar ">كَتَبْ<span class="ek">تُ</span></span><i>yazdım</i></span><span class="pr-h ys pr-genis adim" data-g="6"><span class="ar ">كَتَبْ<span class="ek">نَا</span></span><i>yazdık</i></span>
+  </div>
+</section>
+<section class="slayt mt pr" data-ad="Sıra sende">
+  <h2 class="mt-bas adim" data-g="1">Sıra sende: <span class="ar ">ذَهَبَ</span></h2>
+  <div class="pr-soru">
+    <div class="sat adim" data-g="1"><span class="no">1.</span><span class="ar ">هُمْ</span><i>gittiler</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="2"><span class="ar ">ذَهَبُوا</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">2.</span><span class="ar ">هِيَ</span><i>gitti</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="3"><span class="ar ">ذَهَبَتْ</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">3.</span><span class="ar ">أَنْتَ</span><i>gittin</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="4"><span class="ar ">ذَهَبْتَ</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">4.</span><span class="ar ">أَنْتُمَا</span><i>ikiniz gittiniz</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="5"><span class="ar ">ذَهَبْتُمَا</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">5.</span><span class="ar ">هُنَّ</span><i>gittiler</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="6"><span class="ar ">ذَهَبْنَ</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">6.</span><span class="ar ">نَحْنُ</span><i>gittik</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="7"><span class="ar ">ذَهَبْنَا</span></span></div>
+  </div>
+</section>
+</div>
+<div class="sunum" data-s="pratikmuzari" data-ad="Muzari fiil çekimi" data-pratik="يَكْتُبُ" style="display:none">
+<section class="slayt mt pr" data-ad="Muzari fiil çekimi: ekler">
+  <h2 class="mt-bas adim" data-g="1">Muzari fiil çekimi</h2>
+  <p class="mt-alt adim" data-g="1">Şimdiki ve geniş zaman. <b class="al">Başa</b> <span class="ar al">أَ</span> <span class="ar al">نَ</span> <span class="ar al">يَ</span> <span class="ar al">تَ</span> gelir, <b class="al">son</b> da değişir.</p>
+  <div class="pr-tab pr-ekler">
+    <span class="pr-b adim" data-g="1"></span><span class="pr-b adim" data-g="1">Tekil</span><span class="pr-b adim" data-g="1">İkil</span><span class="pr-b adim" data-g="1">Çoğul</span>
+    <span class="pr-k mv adim" data-g="2"><span>O</span><i>eril</i></span><span class="pr-h mv adim" data-g="2"><span class="ar zm">هُوَ</span><span class="ar ek">يَــــُ</span></span><span class="pr-h mv adim" data-g="2"><span class="ar zm">هُمَا</span><span class="ar ek">يَــــَانِ</span></span><span class="pr-h mv adim" data-g="2"><span class="ar zm">هُمْ</span><span class="ar ek">يَــــُونَ</span></span>
+    <span class="pr-k pm adim" data-g="3"><span>O</span><i>dişil</i></span><span class="pr-h pm adim" data-g="3"><span class="ar zm">هِيَ</span><span class="ar ek">تَــــُ</span></span><span class="pr-h pm adim" data-g="3"><span class="ar zm">هُمَا</span><span class="ar ek">تَــــَانِ</span></span><span class="pr-h pm adim" data-g="3"><span class="ar zm">هُنَّ</span><span class="ar ek">يَــــْنَ</span></span>
+    <span class="pr-k mv adim" data-g="4"><span>Sen</span><i>eril</i></span><span class="pr-h mv adim" data-g="4"><span class="ar zm">أَنْتَ</span><span class="ar ek">تَــــُ</span></span><span class="pr-h mv adim" data-g="4"><span class="ar zm">أَنْتُمَا</span><span class="ar ek">تَــــَانِ</span></span><span class="pr-h mv adim" data-g="4"><span class="ar zm">أَنْتُمْ</span><span class="ar ek">تَــــُونَ</span></span>
+    <span class="pr-k pm adim" data-g="5"><span>Sen</span><i>dişil</i></span><span class="pr-h pm adim" data-g="5"><span class="ar zm">أَنْتِ</span><span class="ar ek">تَــــِينَ</span></span><span class="pr-h pm adim" data-g="5"><span class="ar zm">أَنْتُمَا</span><span class="ar ek">تَــــَانِ</span></span><span class="pr-h pm adim" data-g="5"><span class="ar zm">أَنْتُنَّ</span><span class="ar ek">تَــــْنَ</span></span>
+    <span class="pr-k ys adim" data-g="6"><span>Ben, biz</span></span><span class="pr-h ys adim" data-g="6"><span class="ar zm">أَنَا</span><span class="ar ek">أَ ـــُ</span></span><span class="pr-h ys pr-genis adim" data-g="6"><span class="ar zm">نَحْنُ</span><span class="ar ek">نَــــُ</span></span>
+  </div>
+</section>
+<section class="slayt mt pr" data-ad="Muzari fiil çekimi: tablo">
+  <h2 class="mt-bas adim" data-g="1">Muzari fiil çekimi</h2>
+  <div class="pr-tab pr-cekim">
+    <span class="pr-b adim" data-g="1"></span><span class="pr-b adim" data-g="1">Tekil</span><span class="pr-b adim" data-g="1">İkil</span><span class="pr-b adim" data-g="1">Çoğul</span>
+    <span class="pr-k mv adim" data-g="2"><span>O</span><i>eril</i></span><span class="pr-h mv adim" data-g="2"><span class="ar "><span class="ek">يَ</span>كْتُبُ</span><i>yazıyor</i></span><span class="pr-h mv adim" data-g="2"><span class="ar "><span class="ek">يَ</span>كْتُبَ<span class="ek">انِ</span></span><i>ikisi yazıyor</i></span><span class="pr-h mv adim" data-g="2"><span class="ar "><span class="ek">يَ</span>كْتُبُ<span class="ek">ونَ</span></span><i>yazıyorlar</i></span>
+    <span class="pr-k pm adim" data-g="3"><span>O</span><i>dişil</i></span><span class="pr-h pm adim" data-g="3"><span class="ar "><span class="ek">تَ</span>كْتُبُ</span><i>yazıyor</i></span><span class="pr-h pm adim" data-g="3"><span class="ar "><span class="ek">تَ</span>كْتُبَ<span class="ek">انِ</span></span><i>ikisi yazıyor</i></span><span class="pr-h pm adim" data-g="3"><span class="ar "><span class="ek">يَ</span>كْتُبْ<span class="ek">نَ</span></span><i>yazıyorlar</i></span>
+    <span class="pr-k mv adim" data-g="4"><span>Sen</span><i>eril</i></span><span class="pr-h mv adim" data-g="4"><span class="ar "><span class="ek">تَ</span>كْتُبُ</span><i>yazıyorsun</i></span><span class="pr-h mv adim" data-g="4"><span class="ar "><span class="ek">تَ</span>كْتُبَ<span class="ek">انِ</span></span><i>ikiniz yazıyorsunuz</i></span><span class="pr-h mv adim" data-g="4"><span class="ar "><span class="ek">تَ</span>كْتُبُ<span class="ek">ونَ</span></span><i>yazıyorsunuz</i></span>
+    <span class="pr-k pm adim" data-g="5"><span>Sen</span><i>dişil</i></span><span class="pr-h pm adim" data-g="5"><span class="ar "><span class="ek">تَ</span>كْتُبِ<span class="ek">ينَ</span></span><i>yazıyorsun</i></span><span class="pr-h pm adim" data-g="5"><span class="ar "><span class="ek">تَ</span>كْتُبَ<span class="ek">انِ</span></span><i>ikiniz yazıyorsunuz</i></span><span class="pr-h pm adim" data-g="5"><span class="ar "><span class="ek">تَ</span>كْتُبْ<span class="ek">نَ</span></span><i>yazıyorsunuz</i></span>
+    <span class="pr-k ys adim" data-g="6"><span>Ben, biz</span></span><span class="pr-h ys adim" data-g="6"><span class="ar "><span class="ek">أَ</span>كْتُبُ</span><i>yazıyorum</i></span><span class="pr-h ys pr-genis adim" data-g="6"><span class="ar "><span class="ek">نَ</span>كْتُبُ</span><i>yazıyoruz</i></span>
+  </div>
+</section>
+<section class="slayt mt pr" data-ad="Sıra sende">
+  <h2 class="mt-bas adim" data-g="1">Sıra sende: <span class="ar ">يَذْهَبُ</span></h2>
+  <div class="pr-soru">
+    <div class="sat adim" data-g="1"><span class="no">1.</span><span class="ar ">أَنَا</span><i>gidiyorum</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="2"><span class="ar ">أَذْهَبُ</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">2.</span><span class="ar ">هُمْ</span><i>gidiyorlar</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="3"><span class="ar ">يَذْهَبُونَ</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">3.</span><span class="ar ">أَنْتِ</span><i>gidiyorsun</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="4"><span class="ar ">تَذْهَبِينَ</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">4.</span><span class="ar ">هُمَا</span><i>ikisi gidiyor</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="5"><span class="ar ">يَذْهَبَانِ</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">5.</span><span class="ar ">هُنَّ</span><i>gidiyorlar</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="6"><span class="ar ">يَذْهَبْنَ</span></span></div>
+    <div class="sat adim" data-g="1"><span class="no">6.</span><span class="ar ">نَحْنُ</span><i>gidiyoruz</i><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><span class="cv adim" data-g="7"><span class="ar ">نَذْهَبُ</span></span></div>
+  </div>
+</section>
+</div>
+<div class="sunum" data-s="pratikirab" data-ad="Lafzen i’râb: isim ve fiil" data-pratik="اَلْكِتَابُ ، يَكْتُبُ" style="display:none">
+<section class="slayt mt pr" data-ad="Lafzen i’râb nedir?">
+  <h2 class="mt-bas adim" data-g="1">Lafzen i’râb</h2>
+  <p class="mt-alt adim" data-g="1">Kelimenin sonundaki işaret <b class="al">görünür ve okunur</b>.</p>
+  <div class="pr-kollar">
+    <div class="pr-kol isim"><h3 class="adim" data-g="2">İsim</h3>
+      <div class="adim" data-g="3"><span class="pr-hal mr">Merfu</span><span class="ar mr">اَلْكِتَا<span class="ek">بُ</span></span><i>ötre</i></div>
+      <div class="adim" data-g="4"><span class="pr-hal ms">Mansub</span><span class="ar ms">اَلْكِتَا<span class="ek">بَ</span></span><i>üstün</i></div>
+      <div class="adim" data-g="5"><span class="pr-hal mc">Mecrur</span><span class="ar mc">اَلْكِتَا<span class="ek">بِ</span></span><i>esre</i></div>
+    </div>
+    <div class="pr-kol fiil"><h3 class="adim" data-g="6">Muzari fiil</h3>
+      <div class="adim" data-g="7"><span class="pr-hal mr">Merfu</span><span class="ar mr">يَكْتُ<span class="ek">بُ</span></span><i>ötre</i></div>
+      <div class="adim" data-g="8"><span class="pr-hal ms">Mansub</span><span class="ar ms">لَنْ يَكْتُ<span class="ek">بَ</span></span><i>üstün</i></div>
+      <div class="adim" data-g="9"><span class="pr-hal mz">Meczum</span><span class="ar mz">لَمْ يَكْتُ<span class="ek">بْ</span></span><i>cezim</i></div>
+    </div>
+  </div>
+</section>
+<section class="slayt mt pr" data-ad="İsim: hareke ile">
+  <h2 class="mt-bas adim" data-g="1">İsim: hareke ile</h2>
+  <p class="mt-alt adim" data-g="1"><span class="ar ">اَلْ</span> varsa tek hareke, yoksa tenvin.</p>
+  <div class="pr-tab pr-irab">
+    <span class="pr-b adim" data-g="1"></span><span class="pr-b adim" data-g="1">Tekil</span><span class="pr-b adim" data-g="1">Düzensiz çoğul</span><span class="pr-b adim" data-g="1">Dişil çoğul</span>
+    <span class="pr-hal mr adim" data-g="2">Merfu</span><span class="pr-h mr adim" data-g="2"><span class="ar "><span>اَلْكِتَا<span class="ek">بُ</span></span><span>كِتَا<span class="ek">بٌ</span></span></span><i>ötre</i></span><span class="pr-h mr adim" data-g="2"><span class="ar "><span>اَلْكُتُ<span class="ek">بُ</span></span><span>كُتُ<span class="ek">بٌ</span></span></span><i>ötre</i></span><span class="pr-h mr adim" data-g="2"><span class="ar "><span>اَلْمُسْلِمَا<span class="ek">تُ</span></span><span>مُسْلِمَا<span class="ek">تٌ</span></span></span><i>ötre</i></span>
+    <span class="pr-hal ms adim" data-g="3">Mansub</span><span class="pr-h ms adim" data-g="3"><span class="ar "><span>اَلْكِتَا<span class="ek">بَ</span></span><span>كِتَا<span class="ek">بًا</span></span></span><i>üstün</i></span><span class="pr-h ms adim" data-g="3"><span class="ar "><span>اَلْكُتُ<span class="ek">بَ</span></span><span>كُتُ<span class="ek">بًا</span></span></span><i>üstün</i></span><span class="pr-h ms pr-dikkat adim" data-g="3"><span class="ar "><span>اَلْمُسْلِمَا<span class="ek">تِ</span></span><span>مُسْلِمَا<span class="ek">تٍ</span></span></span><i>esre</i></span>
+    <span class="pr-hal mc adim" data-g="4">Mecrur</span><span class="pr-h mc adim" data-g="4"><span class="ar "><span>اَلْكِتَا<span class="ek">بِ</span></span><span>كِتَا<span class="ek">بٍ</span></span></span><i>esre</i></span><span class="pr-h mc adim" data-g="4"><span class="ar "><span>اَلْكُتُ<span class="ek">بِ</span></span><span>كُتُ<span class="ek">بٍ</span></span></span><i>esre</i></span><span class="pr-h mc adim" data-g="4"><span class="ar "><span>اَلْمُسْلِمَا<span class="ek">تِ</span></span><span>مُسْلِمَا<span class="ek">تٍ</span></span></span><i>esre</i></span>
+  </div>
+  <p class="mt-alt pr-alt adim" data-g="5"><b class="al">Dikkat:</b> dişil çoğul üstün almaz, mansubda da esredir.</p>
+</section>
+<section class="slayt mt pr" data-ad="İsim: harf ile">
+  <h2 class="mt-bas adim" data-g="1">İsim: harf ile</h2>
+  <p class="mt-alt adim" data-g="1">Bu isimlerin sonunda hareke değil, <b class="al">harf</b> değişir.</p>
+  <div class="pr-tab pr-irab">
+    <span class="pr-b adim" data-g="1"></span><span class="pr-b adim" data-g="1">İkil</span><span class="pr-b adim" data-g="1">Eril çoğul</span><span class="pr-b adim" data-g="1">Beş isim</span>
+    <span class="pr-hal mr adim" data-g="2">Merfu</span><span class="pr-h mr adim" data-g="2"><span class="ar ">كِتَابَ<span class="ek">انِ</span></span><i>elif</i></span><span class="pr-h mr adim" data-g="2"><span class="ar ">مُسْلِمُ<span class="ek">ونَ</span></span><i>vâv</i></span><span class="pr-h mr adim" data-g="2"><span class="ar ">أَبُ<span class="ek">و</span> عَلِيٍّ</span><i>vâv</i></span>
+    <span class="pr-hal ms adim" data-g="3">Mansub</span><span class="pr-h ms adim" data-g="3"><span class="ar ">كِتَابَ<span class="ek">يْنِ</span></span><i>yâ</i></span><span class="pr-h ms adim" data-g="3"><span class="ar ">مُسْلِمِ<span class="ek">ينَ</span></span><i>yâ</i></span><span class="pr-h ms adim" data-g="3"><span class="ar ">أَبَ<span class="ek">ا</span> عَلِيٍّ</span><i>elif</i></span>
+    <span class="pr-hal mc adim" data-g="4">Mecrur</span><span class="pr-h mc adim" data-g="4"><span class="ar ">كِتَابَ<span class="ek">يْنِ</span></span><i>yâ</i></span><span class="pr-h mc adim" data-g="4"><span class="ar ">مُسْلِمِ<span class="ek">ينَ</span></span><i>yâ</i></span><span class="pr-h mc adim" data-g="4"><span class="ar ">أَبِ<span class="ek">ي</span> عَلِيٍّ</span><i>yâ</i></span>
+  </div>
+  <p class="mt-alt pr-alt adim" data-g="5">İkil ve eril çoğulda mansub ile mecrur <b>aynıdır</b>.</p>
+</section>
+<section class="slayt mt pr" data-ad="Muzari fiil">
+  <h2 class="mt-bas adim" data-g="1">Muzari fiil</h2>
+  <p class="mt-alt adim" data-g="1">Fiil mecrur olmaz, yerine <b class="mzr">meczum</b> olur.</p>
+  <div class="pr-tab pr-irab">
+    <span class="pr-b adim" data-g="1"></span><span class="pr-b adim" data-g="1">Sonu harekeli</span><span class="pr-b adim" data-g="1">İkil</span><span class="pr-b adim" data-g="1">Çoğul</span>
+    <span class="pr-hal mr adim" data-g="2">Merfu</span><span class="pr-h mr adim" data-g="2"><span class="ar ">يَكْتُ<span class="ek">بُ</span></span><i>ötre</i></span><span class="pr-h mr adim" data-g="2"><span class="ar ">يَكْتُبَا<span class="ek">نِ</span></span><i>nûn durur</i></span><span class="pr-h mr adim" data-g="2"><span class="ar ">يَكْتُبُو<span class="ek">نَ</span></span><i>nûn durur</i></span>
+    <span class="pr-hal ms adim" data-g="3">Mansub</span><span class="pr-h ms adim" data-g="3"><span class="ar ">لَنْ يَكْتُ<span class="ek">بَ</span></span><i>üstün</i></span><span class="pr-h ms adim" data-g="3"><span class="ar ">لَنْ يَكْتُبَا</span><i>nûn düşer</i></span><span class="pr-h ms adim" data-g="3"><span class="ar ">لَنْ يَكْتُبُوا</span><i>nûn düşer</i></span>
+    <span class="pr-hal mz adim" data-g="4">Meczum</span><span class="pr-h mz adim" data-g="4"><span class="ar ">لَمْ يَكْتُ<span class="ek">بْ</span></span><i>cezim</i></span><span class="pr-h mz adim" data-g="4"><span class="ar ">لَمْ يَكْتُبَا</span><i>nûn düşer</i></span><span class="pr-h mz adim" data-g="4"><span class="ar ">لَمْ يَكْتُبُوا</span><i>nûn düşer</i></span>
+  </div>
+  <p class="mt-alt pr-alt adim" data-g="5"><span class="ar ">يَكْتُبْنَ</span> ve <span class="ar ">تَكْتُبْنَ</span> hiç değişmez; <span class="ar ">تَكْتُبِينَ</span> de nûnunu düşürür.</p>
+</section>
+<section class="slayt mt pr" data-ad="Sıra sende">
+  <h2 class="mt-bas adim" data-g="1">Sıra sende: altı çizili kelimenin hâli ne?</h2>
+  <div class="pr-soru pr-cumle">
+    <div class="sat adim" data-g="1"><span class="no">1.</span><span class="ar ">جَاءَ <u>الْمُعَلِّمُونَ</u></span><span class="cv adim" data-g="2"><b class="mrr">Merfu</b> <i>vâv</i></span></div>
+    <div class="sat adim" data-g="1"><span class="no">2.</span><span class="ar ">وَجَدْتُ <u>الْكِتَابَ</u></span><span class="cv adim" data-g="3"><b class="msr">Mansub</b> <i>üstün</i></span></div>
+    <div class="sat adim" data-g="1"><span class="no">3.</span><span class="ar ">سَأَلْتُ <u>الْمُسْلِمَاتِ</u></span><span class="cv adim" data-g="4"><b class="msr">Mansub</b> <i>esre</i></span></div>
+    <div class="sat adim" data-g="1"><span class="no">4.</span><span class="ar ">نَظَرْتُ إِلَى <u>الْكُتُبِ</u></span><span class="cv adim" data-g="5"><b class="mcr">Mecrur</b> <i>esre</i></span></div>
+    <div class="sat adim" data-g="1"><span class="no">5.</span><span class="ar ">لَنْ <u>يَذْهَبَ</u></span><span class="cv adim" data-g="6"><b class="msr">Mansub</b> <i>üstün</i></span></div>
+    <div class="sat adim" data-g="1"><span class="no">6.</span><span class="ar ">لَمْ <u>يَكْتُبُوا</u></span><span class="cv adim" data-g="7"><b class="mzr">Meczum</b> <i>nûn düştü</i></span></div>
+  </div>
+</section>
+</div>
+
   <!-- ================= KUMANDA ================= -->
 <div id="kumanda">
     <button class="kdug" id="dOnce" data-i18n-title="sn.onceki" title="Önceki (←)"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -3547,6 +3838,11 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
   }
   var kumanda  = document.getElementById('kumanda');
   var yardim   = document.getElementById('yardim');
+  /* Başka sunumdan alınan slayt (data-kopya): asıl slayt bir yerde durur */
+  [].forEach.call(document.querySelectorAll('[data-kopya]'), function(y){
+    var as = document.querySelector('.sunum[data-s="' + y.getAttribute('data-kopya') + '"] .' + y.getAttribute('data-kopya-sinif'));
+    if(as) y.parentNode.replaceChild(as.cloneNode(true), y); else y.parentNode.removeChild(y);
+  });
   var sunumlar = [].slice.call(document.querySelectorAll('.sunum'));
 
   var aktif = null;      // açık sunum (DOM)
@@ -3599,6 +3895,14 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
       td.style.setProperty('--ek-y', (e.top + e.height / 2 - y.top - y.height / 2) / k + 'px');
     });
   }
+  /* data-k="3" yalnız 3. adımda, "3-5" arada, "3-" o adımdan sona kadar görünür */
+  function aralikUygula(sl, n){
+    [].forEach.call(sl.querySelectorAll('[data-k]'), function(el){
+      var k = el.getAttribute('data-k').split('-');
+      var son = k.length < 2 ? +k[0] : (k[1] ? +k[1] : Infinity);
+      el.classList.toggle('gor', n >= +k[0] && n <= son);
+    });
+  }
   function adimUygula(){
     var sl = slaytlar[s];
     gruplar(sl).forEach(function(grup, i){
@@ -3611,6 +3915,7 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
        görünümünü kurar. */
     cogulOlc(sl);
     sl.setAttribute('data-a', a);
+    aralikUygula(sl, a);
     hxAdim(sl);
   }
 
@@ -3749,8 +4054,8 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
     alet:{ad:'İsm-i âlet',ik:'alet',ar:'مِفْعَال',not:'İşin yapıldığı aracı gösterir.',
       bag:'../kaliplartablosu.html',bagAd:'Vezinler Tablosu'},
 
-    mazi:{ad:'Mâzî',ik:'geri',ar:'فَعَلَ',not:'Geçmiş zaman.'},
-    muzari:{ad:'Muzâri',ik:'ileri',ar:'يَفْعَلُ',not:'Şimdiki ve gelecek zaman.'},
+    mazi:{ad:'Mâzî',ik:'geri',ar:'فَعَلَ',not:'Geçmiş zaman.',sunum:'pratikmazi'},
+    muzari:{ad:'Muzâri',ik:'ileri',ar:'يَفْعَلُ',not:'Şimdiki ve gelecek zaman.',sunum:'pratikmuzari'},
     emir:{ad:'Emir',ik:'unlem',ar:'اِفْعَلْ',not:'Buyruk kipi.'},
     mucerred:{ad:'Sülâsî mücerred',ik:'mucerred',ar:'فَعَلَ',not:'Üç harfli yalın kök; altı bâbı vardır.',
       bag:'../kaliplartablosu.html',bagAd:'Vezinler Tablosu'},
@@ -4311,6 +4616,7 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
       /* Önizlemede slayt SON adımında görünsün: durum değiştiren
          adımlar (griye düşme, yan değiştirme) da son hâliyle çıksın. */
       klon.setAttribute('data-a', gruplar(sl).length || 1);
+      aralikUygula(klon, gruplar(sl).length || 1);
       [].forEach.call(klon.querySelectorAll('.soru,.ozet'), function(e){ e.classList.add('acik'); });
       kutu.appendChild(klon);
       var et = document.createElement('span');
@@ -4328,6 +4634,7 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
     var n = gruplar(slaytlar[s]).length;
     if(a < n){ a++; adimUygula(); }
     else if(s < slaytlar.length-1){ goster(s+1,false,false); }
+    else pratikBitti();
   }
   function geriGit(){
     if(!aktif) return;
@@ -4335,9 +4642,52 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
     else if(s > 0){ goster(s-1,true,true); }
   }
 
+  /* ---------- PRATİK SUNUMLAR ----------
+     Konuya dokununca o sunum açılır; biten sunum sıradaki seçili konuya,
+     sıra yoksa konu seçmeye döner. Çıkış da konu seçmeye götürür. */
+  var prKonular = sunumlar.filter(function(x){ return x.hasAttribute('data-pratik'); });
+  var prSecili = [], prSira = [];
+  var prKutu = document.querySelector('.pr-konular'), prBaslat = document.getElementById('prBaslat');
+  prKonular.forEach(function(x){
+    var d = document.createElement('div'); d.className = 'pr-konu'; d.setAttribute('data-konu', x.dataset.s);
+    d.innerHTML = '<button type="button" class="pr-ac"><span class="ar">' + x.getAttribute('data-pratik') + '</span>' +
+      '<span class="ad">' + x.dataset.ad + '</span><i>' + x.querySelectorAll('.slayt').length + ' slayt</i></button>' +
+      '<button type="button" class="pr-sec" aria-pressed="false" aria-label="Sıraya ekle: ' + x.dataset.ad + '"><span></span></button>';
+    prKutu.appendChild(d);
+  });
+  document.getElementById('prSay').textContent = prKonular.length + ' konu · kısa slaytlar';
+  function prTazele(){
+    [].forEach.call(prKutu.children, function(d){
+      var i = prSecili.indexOf(d.getAttribute('data-konu'));
+      d.classList.toggle('secili', i >= 0);
+      d.querySelector('.pr-sec').setAttribute('aria-pressed', i >= 0);
+      d.querySelector('.pr-sec span').textContent = i >= 0 ? i + 1 : '';
+    });
+    prBaslat.hidden = !prSecili.length;
+    prBaslat.textContent = prSecili.length > 1 ? prSecili.length + ' konuyu sırayla başlat' : 'Seçili konuyu başlat';
+  }
+  function prBasla(){ prSira = prSecili.slice(); prSecili = []; prTazele(); sunumAc(prSira.shift(), 1); }
+  function pratikBitti(){
+    if(aktif.dataset.s === 'pratik'){ if(prSecili.length) prBasla(); }
+    else if(aktif.hasAttribute('data-pratik')) sunumAc(prSira.shift() || 'pratik', 1);
+  }
+  prKutu.addEventListener('click', function(e){
+    var d = e.target.closest('.pr-konu'); if(!d) return;
+    var k = d.getAttribute('data-konu');
+    if(e.target.closest('.pr-sec')){
+      var i = prSecili.indexOf(k);
+      if(i >= 0) prSecili.splice(i, 1); else prSecili.push(k);
+      prTazele();
+    }else if(e.target.closest('.pr-ac')){ prSira = []; sunumAc(k, 1); }
+  });
+  prBaslat.addEventListener('click', prBasla);
+
   /* ---------- ÇIKIŞ (onaylı) ---------- */
   var listedenCikis = false;      /* onay penceresi hangi çıkış için açıldı */
   function cikisSor(){
+    /* Pratikte onay sorulmaz: konudan konu seçmeye, oradan listeye dönülür */
+    if(aktif && aktif.hasAttribute('data-pratik')){ prSira = []; sunumAc('pratik', 1); return; }
+    if(aktif && aktif.dataset.s === 'pratik'){ tamEkranCik(); listeGoster(); return; }
     listedenCikis = !aktif;
     /* Sunumdan çıkış SEKMEYİ KAPATMAZ: son kullanılan görünüme
        (liste ya da harita) dönülür — öğretmen hemen başka bir sunuma
@@ -4371,6 +4721,7 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
       if(e.key === 'Escape'){ onayEl.classList.remove('acik'); }
       return;
     }
+    if((e.key === ' ' || e.key === 'Enter') && e.target.closest && e.target.closest('.pr-konular, .pr-baslat')) return;  /* kutunun kendi işi */
     if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); ileri(); }
     else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); geriGit(); }
     else if(e.key === 'Home'){ e.preventDefault(); goster(0,false,false); }
