@@ -217,9 +217,17 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
                geçmiş ya da 40 dk'dan eski oturumu kapatır; başka cihazdan çıkış yaptırılır) sonradan gelen belge girişi
                geri getirmesin — ekranda girişli öğretmen, Firebase'de oturum yok kalıyordu. */
             const halaAyni = () => { try { const c = firebase.auth().currentUser; return !!(c && c.uid === user.uid); } catch (e) { return true; } };
+            clearTimeout(OTURUM.z);
+            if (OTURUM.uid !== user.uid) { OTURUM.uid = user.uid; OTURUM.den = 0; OTURUM.girdi = ''; oturumBildirimi(null); }
             db.collection('kullanicilar').doc(user.uid).get().then(doc => {
+                /* YARIM BELGE (01.01.2027): bağlantı yokken sayfanın kendi yazdığı küçük kayıt (kullanım süresi gibi) tek başına
+                   «belge» diye dönüyor; rol alanı olmadığı için öğretmen öğrenci sayılıyordu. Okunamadı sayılır. */
+                if (doc.exists && doc.metadata && doc.metadata.fromCache && !(doc.data() || {}).role) throw { code: 'yarim-belge' };
+                return doc;
+            }).then(doc => {
                 if (!halaAyni()) return;
-                oturumBelgesiniIsle._den = 0;
+                OTURUM.den = 0;
+                oturumBildirimi(null);
                 const data = doc.exists ? doc.data() : { role: 'student', packages: [], phone: '', name: '' };
                 /* seçilen profil görseli (sistem/profilgorsel.js sonra yüklenir) */
                 window._kpgBulut = [user.uid, data.profilGorsel || ''];
@@ -269,8 +277,16 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
                 const fallbackName = user.isAnonymous && appState.currentUserName && appState.currentUserName !== "Misafir Öğrenci" ? appState.currentUserName : (user.displayName || "Öğrenci");
                 const finalName = data.name && data.name !== "Belirtilmedi" ? data.name : fallbackName;
 
-                basariliGiris(user.email || "anonim", data.phone || "", finalName);
-            }).catch(err => {
+                /* önbellekteki rolle girilmişti, belge sonradan geldi: kişi başka bölüme geçtiyse ana sayfaya atılmaz */
+                const sessiz = OTURUM.girdi === selectedRole && appState.userRole === selectedRole && appState.currentView && appState.currentView !== 'home-hub-section';
+                OTURUM.girdi = '';
+                if (sessiz) {
+                    appState.currentUserPhone = data.phone || ""; appState.currentUserName = finalName;
+                    grantAdminAllPackages();
+                    updateHeaderUI();
+                    try { if (window.OH && OH.baslat) OH.baslat(); } catch (e) { }
+                } else basariliGiris(user.email || "anonim", data.phone || "", finalName);
+            }, err => {
                 if (!halaAyni()) return;
                 console.error("Firestore okuma hatası:", err);
                 /* YÖNETİCİ ÖĞRENCİ SANILIYORDU (09.12.2026) — yönetici: "bazen yönetici olarak siteye girdiğimde ve bi
@@ -279,24 +295,57 @@ if (typeof firebase !== 'undefined' && isFirebaseReady) {
                    tamamlanıyor, sayfa boyunca öyle kalıyordu. Artık: (1) bu hesabın tarayıcıdaki rol önbelleği varsa
                    o rol kullanılır (sistem/rol.js — yalnız aynı uid için); (2) belge 2, 5 ve 12 sn sonra yeniden
                    okunur, gelince giriş gerçek rolle tazelenir. */
-                try {
-                    const _o = (window.KidefRol && KidefRol.onbellekOku) ? KidefRol.onbellekOku(user.uid) : null;
-                    if (_o && _o.rol) selectedRole = _o.rol;
-                } catch (e) { }
-                const _den = (oturumBelgesiniIsle._den = (oturumBelgesiniIsle._uid === user.uid ? (oturumBelgesiniIsle._den || 0) : 0) + 1);
-                oturumBelgesiniIsle._uid = user.uid;
-                if (_den <= 3) setTimeout(function () { if (halaAyni()) oturumBelgesiniIsle(user); }, [2000, 5000, 12000][_den - 1]);
+                /* ÖĞRETMEN ÖĞRENCİ SANILIYORDU (01.01.2027) — Geylani: "bazen öğretmen olarak girince öğrenci olarak
+                   algılıyor". Bu tarayıcıda rolü hiç bilinmeyen hesap (yeni cihaz, ortak tahta) yine 'student' ile
+                   giriyordu; üç deneme de tutmazsa öyle kalıyordu. Artık rol bilinmiyorsa giriş TAMAMLANMAZ, öğrenci
+                   varsayılmaz: kısa bir bildirim çıkar, belge gelene kadar yeniden okunur (bağlantı gelince hemen). */
+                const _o = (window.KidefRol && KidefRol.onbellekOku) ? KidefRol.onbellekOku(user.uid) : null;
+                const _rol = user.isAnonymous ? 'student' : ((_o && _o.rol) || '');
+                OTURUM.z = setTimeout(function () { if (halaAyni()) oturumBelgesiniIsle(user); },
+                    [500, 1000, 2000, 3000, 5000, 10000][OTURUM.den++] || 30000);
+                if (!_rol) {
+                    const modal = document.getElementById('login-modal');
+                    if (modal) modal.style.display = 'none';
+                    /* çıkış yapmadan hesap değiştiyse önceki hesabın ekranı kalmasın */
+                    if (appState.currentUser !== "Misafir Öğrenci" && appState.currentUser !== user.email) initAppAsGuest();
+                    if (appState.currentUser === "Misafir Öğrenci") appState.userRole = 'guest';
+                    if (OTURUM.den > 1) oturumBildirimi(user);
+                    return;
+                }
+                if (OTURUM.girdi) return;                       /* önbellekteki rolle zaten girildi */
+                OTURUM.girdi = selectedRole = _rol;
                 try { ozelDersSifirla(); } catch (e) { }
-                const fallbackName = user.isAnonymous && appState.currentUserName && appState.currentUserName !== "Misafir Öğrenci" ? appState.currentUserName : (user.displayName || "Öğrenci");
+                const fallbackName = user.isAnonymous && appState.currentUserName && appState.currentUserName !== "Misafir Öğrenci" ? appState.currentUserName : ((_o && _o.isim) || user.displayName || (_rol === 'student' ? "Öğrenci" : ""));
                 basariliGiris(user.email || "anonim", "", fallbackName);
-            });
+            }).catch(e => { console.error('Giriş ekranı kurulamadı:', e); });
     }
+    /* hesabın belgesini okuma durumu: den = üst üste kaç hata, girdi = belge gelmeden önbellekteki hangi rolle girildi */
+    var OTURUM = { uid: '', den: 0, girdi: '', z: null };
+    function oturumBildirimi(user) {
+        var k = document.getElementById('khBekle');
+        if (!user) { if (k) k.remove(); return; }
+        if (k || !document.body) return;
+        k = document.createElement('div');
+        k.id = 'khBekle'; k.setAttribute('role', 'status');
+        k.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147482000;box-sizing:border-box;width:min(460px,calc(100vw - 24px));display:flex;gap:12px;align-items:center;background:#fff;color:#2C3E50;border:1.5px solid #CDEBE3;border-radius:16px;padding:12px 14px;box-shadow:0 14px 40px rgba(15,42,67,.25);font-family:Arakom,inherit;font-size:.95rem;line-height:1.45';
+        k.innerHTML = '<span style="flex:1">Hesap bilgilerin henüz gelmedi, yeniden deneniyor. İnternet bağlantını kontrol et.</span>' +
+            '<button type="button" style="flex:0 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#16A085;color:#fff;font:inherit;font-weight:800;cursor:pointer">Yeniden dene</button>';
+        k.querySelector('button').onclick = function () { oturumBelgesiniIsle(user); };
+        document.body.appendChild(k);
+    }
+    window.addEventListener('online', function () {
+        var u = firebase.auth().currentUser;
+        if (u && OTURUM.uid === u.uid && OTURUM.den) oturumBelgesiniIsle(u);
+    });
     window.kidefOturumBelgesiniIsle = oturumBelgesiniIsle;
     firebase.auth().onAuthStateChanged((user) => {
         if (user) {
             if (isRegistering) return; // kayit akisi rolu kendisi ayarlar
+            /* rol belgeden gelene dek misafir kabuğunun 'student'ı hesabın rolü sanılmasın (01.01.2027) */
+            if (!user.isAnonymous && appState.currentUser === "Misafir Öğrenci") appState.userRole = 'guest';
             oturumBelgesiniIsle(user);
         } else {
+            clearTimeout(OTURUM.z); OTURUM.uid = ''; oturumBildirimi(null);
             initAppAsGuest();
         }
     });

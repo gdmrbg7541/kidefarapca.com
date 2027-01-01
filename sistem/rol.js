@@ -37,6 +37,9 @@
   if (window.KidefRol) return;
 
   var ANAHTAR = 'kidefRolBilgi';
+  /* HESAP BAŞINA (01.01.2027): ANAHTAR yalnız son giren hesabı tutar; ortak cihazda araya başka hesap girince
+     öğretmenin rolü unutuluyordu. Burada son 12 hesabın yalnız rolü ve onayı durur (ad yazılmaz). */
+  var HESAPLAR = 'kidefRolHesaplar';
   var OMUR = 90 * 24 * 60 * 60 * 1000;   /* önbellek 90 gün geçerli */
 
   function yerelAl(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -116,6 +119,9 @@
   /* ---------------------------------------------------------------
      3) Önbellek — sayfalar arası ortak hafıza
      --------------------------------------------------------------- */
+  function hesaplar() {
+    try { var L = JSON.parse(yerelAl(HESAPLAR) || '{}'); return (L && typeof L === 'object') ? L : {}; } catch (e) { return {}; }
+  }
   function onbellekYaz(uid, o) {
     if (!uid || !o) return;
     var onay = o.onay || '';
@@ -123,16 +129,23 @@
       uid: uid, rol: o.rol, ogretmen: !!o.ogretmen && yetkiliMi(o.rol, onay), onay: onay,
       isim: o.isim || '', iz: o.iz || '', t: +new Date()
     }));
+    var L = hesaplar();
+    L[uid] = { rol: o.rol, onay: onay, t: +new Date() };
+    Object.keys(L).sort(function (a, b) { return L[b].t - L[a].t; }).slice(12).forEach(function (k) { delete L[k]; });
+    yerelYaz(HESAPLAR, JSON.stringify(L));
   }
   function onbellekOku(uid) {
     var h = null;
-    try { h = JSON.parse(yerelAl(ANAHTAR) || 'null'); } catch (e) { return null; }
+    try { h = JSON.parse(yerelAl(ANAHTAR) || 'null'); } catch (e) { }
+    if (uid && (!h || !h.rol || (h.uid && h.uid !== uid))) {  /* son giren başka hesap: bu hesabın kendi kaydı */
+      var k = hesaplar()[uid];
+      h = (k && k.rol) ? { uid: uid, rol: k.rol, ogretmen: yetkiliMi(k.rol, k.onay || ''), onay: k.onay || '', isim: '', iz: '', t: k.t } : null;
+    }
     if (!h || !h.rol) return null;
-    if (uid && h.uid && h.uid !== uid) return null;         /* başka hesap */
     if (h.t && (+new Date() - h.t) > OMUR) return null;     /* bayat */
     return h;
   }
-  function onbellekSil() { try { localStorage.removeItem(ANAHTAR); } catch (e) { } }
+  function onbellekSil() { try { localStorage.removeItem(ANAHTAR); localStorage.removeItem(HESAPLAR); } catch (e) { } }
 
   /* ---------------------------------------------------------------
      4) Onarım — role alanı eksik ama öğretmen izi varsa yaz
@@ -199,6 +212,8 @@
           if (tamam) return; tamam = true;
           if (!doc || !doc.exists) { yedek('belge-yok'); return; }
           var v = doc.data() || {};
+          /* bağlantı yokken sayfanın kendi yazdığı yarım kayıt belge sayılmaz (01.01.2027) */
+          if (!v.role && doc.metadata && doc.metadata.fromCache) { yedek('yarim-belge'); return; }
           var rol = rolCoz(v), onay = onayDurumu(v);
           var o = {
             rol: rol, ogretmen: yetkiliMi(rol, onay), onay: onay,
