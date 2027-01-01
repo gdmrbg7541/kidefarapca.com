@@ -1904,7 +1904,14 @@
   }
   function zYeniBelge(w, d) {
     Z.win = w; Z.belge = d; Z.hazir = false; Z.gunluk = []; Z.sy = null; Z.sayi = 0;
-    var u = adresAl(w), y = Z.yayin, s;
+    var u = adresAl(w), y = Z.yayin, s, yanlis = false;
+    /* SAYFANIN KENDİ GİDİŞİ ÖNE GEÇTİ (01.01.2027): geri tuşu ana sayfayı az gecikmeyle açar; o sırada lider başka sayfaya geçtiyse
+       gelen belge istediğimiz değil, sayfanın kendi açtığıdır ve izleyen orada takılı kalıyordu. Bir kez yeniden gidilir (kendini
+       başka adrese yönlendiren sayfada ikinci gelişte olduğu gibi kabul edilir). */
+    if (Z.gezilen && Z.gezilen.h && Z.gezSay.n === 1) {
+      var ist = ayniSite(Z.gezilen.h, w.location.href);
+      if (ist && ist.pathname !== w.location.pathname) { yanlis = true; Z.gezilen = null; }
+    }
     if (Z.gezilen) {                                   /* bizim açtığımız sayfa */
       s = Z.gezilen.s0; Z.d = Z.gezilen.d; Z.sy = Z.gezilen.sy; Z.gezilen = null;
     } else if (y && y.cevrimici && y.u === u && SIMDI() - Z.kendiGezdi < 4000) {
@@ -1912,6 +1919,7 @@
     } else {
       s = yeniTohum(); Z.d = -1;                       /* beklenen sayfa değil: yayın gelince düzelir */
     }
+    if (yanlis) setTimeout(function () { if (Z.belge === d && !S.lider && Z.yayin) zYayinUygula(Z.yayin); }, 0);
     rastgeleKur(w, s); S.s0 = s;
     baslikYaz(d);
     var bitti = false;
@@ -1946,7 +1954,7 @@
     Z.hazir = false;
     try { if (y.dil && localStorage.getItem('kidef_dil') !== y.dil) localStorage.setItem('kidef_dil', y.dil); } catch (e) { }
     try {
-      var hedef = canliYer(y);
+      var hedef = Z.gezilen.h = canliYer(y);
       if (adresAl(w) === hedef && w.document && w.document.readyState !== 'loading') w.location.reload();
       else { GECMIS.yerine = true; w.location.replace(hedef); }
     } catch (e) { CERCEVE.src = canliYer(y); }
