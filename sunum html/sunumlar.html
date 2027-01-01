@@ -2192,7 +2192,7 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
 .pr-serit .pr-k{ font-size:40px; }
 .pr-yn{ display:flex; align-items:center; gap:16px; } .pr-serit .pr-yn .ar{ font-size:70px; }
 .pr-yn i{ color:#5A6472; }
-[data-k]{ opacity:0; transition:opacity .7s ease; } [data-k].gor{ opacity:1; }
+[data-aralik]{ opacity:0; transition:opacity .7s ease; } [data-aralik].gor{ opacity:1; }
 /* i'râb */
 .pr-hal{ color:#fff; font-size:34px; border-radius:14px; }
 .pr-hal.mr{ background:var(--mr); } .pr-hal.ms{ background:var(--ms); } .pr-hal.mc{ background:var(--mc); } .pr-hal.mz{ background:var(--mz); }
@@ -3586,7 +3586,7 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
      sayfasıdır; kutuları JS, data-pratik taşıyan sunumlardan kurar.
      YENİ KONU: bir <div class="sunum" data-s="pratikXXX" data-ad="Başlık"
      data-pratik="kutudaki Arapça"> bloğu ekle (data-s içinde tire olmaz),
-     başka yere dokunma. data-k="3-5": öge yalnız o adımlarda görünür.
+     başka yere dokunma. data-aralik="3-5": öge yalnız o adımlarda görünür.
      ========================================================== -->
 <div class="sunum" data-s="pratik" data-ad="Pratik Sunumlar" style="display:none">
 <section class="slayt mt pr" data-ad="Konu seç">
@@ -3610,10 +3610,10 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
   <h2 class="mt-bas adim" data-g="1">Tekilden ikile</h2>
   <p class="mt-alt adim" data-g="1">Sonu <b class="al">üstün</b> olur, <span class="ar ys">ـَانِ</span> ya da <span class="ar ys">ـَيْنِ</span> gelir.</p>
   <div class="pr-seritler">
-    <div class="pr-serit adim" data-g="2"><b class="ar pr-tek">مُعَلِّمٌ</b><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><div class="pr-don"><b class="ar" data-k="2">مُعَلِّمٌ</b><b class="ar" data-k="3">مُعَلِّمَ</b><b class="ar" data-k="4-">مُعَلِّمَ‍<span class="ys">‍انِ</span></b></div><span class="adim" data-g="3" hidden></span><span class="adim" data-g="4" hidden></span><div class="pr-yn adim" data-g="5"><i>ya da</i><b class="ar">مُعَلِّمَ‍<span class="ys">‍يْنِ</span></b></div>
-      <span class="pr-k mv">Eril</span><div class="pr-not"><span data-k="2">Tekil kelime, sonu tenvinli.</span><span data-k="3">Tenvin düşer, sonu üstün olur.</span><span data-k="4-">İkil eki gelir.</span></div></div>
-    <div class="pr-serit adim" data-g="6"><b class="ar pr-tek">مُعَلِّمَةٌ</b><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><div class="pr-don"><b class="ar" data-k="6">مُعَلِّمَ‍<span class="pm">‍ةٌ</span></b><b class="ar" data-k="7">مُعَلِّمَ‍<span class="pm">‍تَ</span></b><b class="ar" data-k="8-">مُعَلِّمَتَ‍<span class="ys">‍انِ</span></b></div><span class="adim" data-g="7" hidden></span><span class="adim" data-g="8" hidden></span><div class="pr-yn adim" data-g="9"><i>ya da</i><b class="ar">مُعَلِّمَتَ‍<span class="ys">‍يْنِ</span></b></div>
-      <span class="pr-k pm">Dişil</span><div class="pr-not"><span data-k="6">Tekil kelime, sonu yuvarlak te.</span><span data-k="7">Yuvarlak te açılır, sonu üstün olur.</span><span data-k="8-">İkil eki gelir.</span></div></div>
+    <div class="pr-serit adim" data-g="2"><b class="ar pr-tek">مُعَلِّمٌ</b><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><div class="pr-don"><b class="ar" data-aralik="2">مُعَلِّمٌ</b><b class="ar" data-aralik="3">مُعَلِّمَ</b><b class="ar" data-aralik="4-">مُعَلِّمَ‍<span class="ys">‍انِ</span></b></div><span class="adim" data-g="3" hidden></span><span class="adim" data-g="4" hidden></span><div class="pr-yn adim" data-g="5"><i>ya da</i><b class="ar">مُعَلِّمَ‍<span class="ys">‍يْنِ</span></b></div>
+      <span class="pr-k mv">Eril</span><div class="pr-not"><span data-aralik="2">Tekil kelime, sonu tenvinli.</span><span data-aralik="3">Tenvin düşer, sonu üstün olur.</span><span data-aralik="4-">İkil eki gelir.</span></div></div>
+    <div class="pr-serit adim" data-g="6"><b class="ar pr-tek">مُعَلِّمَةٌ</b><svg class="pr-ok" viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg><div class="pr-don"><b class="ar" data-aralik="6">مُعَلِّمَ‍<span class="pm">‍ةٌ</span></b><b class="ar" data-aralik="7">مُعَلِّمَ‍<span class="pm">‍تَ</span></b><b class="ar" data-aralik="8-">مُعَلِّمَتَ‍<span class="ys">‍انِ</span></b></div><span class="adim" data-g="7" hidden></span><span class="adim" data-g="8" hidden></span><div class="pr-yn adim" data-g="9"><i>ya da</i><b class="ar">مُعَلِّمَتَ‍<span class="ys">‍يْنِ</span></b></div>
+      <span class="pr-k pm">Dişil</span><div class="pr-not"><span data-aralik="6">Tekil kelime, sonu yuvarlak te.</span><span data-aralik="7">Yuvarlak te açılır, sonu üstün olur.</span><span data-aralik="8-">İkil eki gelir.</span></div></div>
   </div>
 </section>
 <!-- Müfred, Tesniye, Cem’ sunumunun 6. slaydı: açılışta oradan kopyalanır,
@@ -3899,10 +3899,10 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
       td.style.setProperty('--ek-y', (e.top + e.height / 2 - y.top - y.height / 2) / k + 'px');
     });
   }
-  /* data-k="3" yalnız 3. adımda, "3-5" arada, "3-" o adımdan sona kadar görünür */
+  /* data-aralik="3" yalnız 3. adımda, "3-5" arada, "3-" o adımdan sona kadar görünür */
   function aralikUygula(sl, n){
-    [].forEach.call(sl.querySelectorAll('[data-k]'), function(el){
-      var k = el.getAttribute('data-k').split('-');
+    [].forEach.call(sl.querySelectorAll('[data-aralik]'), function(el){
+      var k = el.getAttribute('data-aralik').split('-');
       var son = k.length < 2 ? +k[0] : (k[1] ? +k[1] : Infinity);
       el.classList.toggle('gor', n >= +k[0] && n <= son);
     });
