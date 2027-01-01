@@ -1379,6 +1379,18 @@ body:not(.tamekran) #dCikis{top:14px;left:16px;right:auto;bottom:auto;opacity:1}
 body:not(.tamekran) #dCikis svg{transform:scaleX(-1)}   /* geri oku sola baksın */
 body.tamekran #dCikis{opacity:0;pointer-events:none}
 body.tamekran #dCikis.gorunur,body.tamekran #dCikis:hover{opacity:1;pointer-events:auto}
+/* PRATİKTE çıkış düğmesi yazılıdır («Konular», konu seçmede «Sunumlar»): tam ekranda
+   da sol üstte hep görünür (body.pratikte JS'ten). */
+#dCikis .kn-ik,#dCikis .kn-ad{display:none}
+body.pratikte #dCikis{display:flex;align-items:center;gap:9px;width:auto;padding:0 18px 0 14px;border-radius:999px;
+  background:#fff;color:#1F2430;top:14px;left:16px;right:auto;bottom:auto;opacity:1;pointer-events:auto}
+body.pratikte #dCikis:hover{background:#FFF3E0}
+body.pratikte #dCikis .ck-ik{display:none}
+body.pratikte #dCikis .kn-ik{display:block;transform:none;stroke:none;fill:#E53935}
+body.pratikte #dCikis .kn-ad{display:block;font-size:22px;line-height:1}
+body.pratikte.tamekran.seritli #dCikis{transform:none}
+body.pratikte.st-yan #dCikis{flex-direction:column;justify-content:center;gap:3px;width:50px;height:50px;padding:0;border-radius:14px}
+body.pratikte.st-yan #dCikis .kn-ad{font-size:12px}
 #onay{position:absolute;inset:0;z-index:80;background:rgba(24,28,36,.62);display:none;
   align-items:center;justify-content:center;padding:30px}
 #onay.acik{display:flex;animation:gir .2s ease both}
@@ -3776,10 +3788,12 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
 
   <!-- ÇIKIŞ: kumandadan ayrı, tam ekranın SAĞ kenarında durur. -->
   <button id="dCikis" data-i18n-title="sn.cik" title="Sunumdan çık" data-i18n-aria="sn.cik" aria-label="Sunumdan çık">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
+    <svg class="ck-ik" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
       <path d="M16 17l5-5-5-5M21 12H9"/>
     </svg>
+    <svg class="kn-ik" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+    <span class="kn-ad">Konular</span>
   </button>
 
   <!-- ================= İÇİNDEKİLER ================= -->
@@ -4522,11 +4536,25 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
     try{ history.replaceState(null, '', '#' + aktif.dataset.s + '-' + (s+1)); }catch(e){}
   }
 
+  /* Pratikte çıkış düğmesi yazılıdır: konuda «Konular», konu seçmede «Sunumlar» */
+  function pratikTusu(){
+    var c = document.getElementById('dCikis');
+    var ad = !aktif ? '' : aktif.hasAttribute('data-pratik') ? 'Konular' : aktif.dataset.s === 'pratik' ? 'Sunumlar' : '';
+    if(c._ad === undefined) c._ad = '';
+    if(c._ad === ad) return;
+    if(!c._ad) c._asil = c.title;
+    c._ad = ad;
+    document.body.classList.toggle('pratikte', !!ad);
+    if(ad) c.querySelector('.kn-ad').textContent = ad;
+    c.title = ad ? ad + (ad === 'Konular' ? ': başka konu seç' : ': listeye dön') : c._asil;
+    c.setAttribute('aria-label', c.title);
+  }
+
   /* ---------- sunum aç / liste ---------- */
   function sunumAc(ad, slaytNo){
     var hedef = sunumlar.filter(function(x){ return x.dataset.s === ad; })[0] || sunumlar[0];
     sunumlar.forEach(function(x){ x.style.display = (x === hedef) ? '' : 'none'; });
-    aktif = hedef;
+    aktif = hedef; pratikTusu();
     slaytlar = [].slice.call(hedef.querySelectorAll('.slayt'));
     listeEl.classList.remove('acik');
     icKapat();
@@ -4559,7 +4587,7 @@ html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
   window.addEventListener('resize', kaydirmaIsareti);
   function listeGoster(g){
     sunumlar.forEach(function(x){ x.style.display = 'none'; });
-    aktif = null; slaytlar = [];
+    aktif = null; slaytlar = []; pratikTusu();
     icKapat();
     listeEl.classList.add('acik');
     listeGorunum(g || listeGor);
