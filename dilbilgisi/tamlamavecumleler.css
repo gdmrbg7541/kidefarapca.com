@@ -3705,29 +3705,17 @@ body.tc-irab-yakin{ overflow-x:hidden; }
 .tc-dn-a.aktif{ color:#fff; background:#2563EB; border-color:#2563EB; }
 .tc-dn-a.aktif i{ color:#DCE9FF; }
 .tc-dn-ok{ align-self:center; font-size:1.6rem; color:#8A94A3; }
-.tc-dn-kalip{ min-height:2.4em; margin-top:clamp(6px,1.6vh,16px); font-size:clamp(1rem,2.6vh,1.4rem); line-height:2.4; color:#9A5B00; }
-.tc-dn-kalip span:first-child{ font-size:.86em; }
-.tc-dn-taslar{ position:relative; display:flex; justify-content:center; gap:clamp(4px,.8vw,10px); --t:clamp(44px,min(11vh,9vw),92px); }
-.tc-dn-yuva{ display:flex; flex-direction:column; align-items:center; }
-.tc-dn-v{
-  height:1.7em; font-family:'Arakom','Traditional Arabic',serif; font-size:calc(var(--t) * .42); line-height:1.7; color:#B86E00;
+.tc-dn-vezin{ --ek:#B86E00; display:flex; flex-direction:column; align-items:center; width:100%; margin-top:clamp(6px,1.6vh,16px); color:#9A5B00; opacity:0; transition:opacity .6s; }
+.tc-dn-vezin.gor{ opacity:1; }
+.tc-dn-vezin > span{ font-size:clamp(.9rem,2.3vh,1.2rem); font-weight:700; }
+.tc-dn-yazi{
+  position:relative; width:100%; text-align:center; white-space:nowrap; font-family:'Arakom','Traditional Arabic',serif; line-height:1.9;
 }
-.tc-dn-kutu{ border-radius:14px; border:2px dashed transparent; }
-.kalipli .tc-dn-yuva.var .tc-dn-kutu{ border-color:#E0A33A; background:#FFF8EA; }
-.tc-dn-tas{
-  display:flex; align-items:center; justify-content:center; box-sizing:border-box; min-width:var(--t); height:calc(var(--t) * 1.22);
-  padding:0 6px; font-family:'Arakom','Traditional Arabic',serif; font-size:calc(var(--t) * .66); line-height:1;
-  color:#111827; background:#F3F6FB; border:2px solid #CBD5E1; border-radius:12px;
-}
-.tc-dn-tas.ek{ color:#1D4ED8; background:#EAF2FF; border-color:#7EA8F8; }
-.tc-dn-tas.al{ color:#C00000; background:#FFF1F1; border-color:#EBA9A9; }
-.tc-dn-tas.degisti{ border-color:#2563EB; }
-.tc-dn-dusen{ position:absolute; z-index:2; color:#B4232A; background:#FDECEC; border-color:#E59A9A; pointer-events:none; }
-.tc-dn-kelime{
-  margin-top:clamp(4px,1.4vh,14px); min-height:1.7em; font-family:'Arakom','Traditional Arabic',serif;
-  font-size:clamp(2.6rem,min(11vh,13vw),5.6rem); line-height:1.7; transition:opacity .35s;
-}
-.tc-dn-kelime.bekler, .tc-dn-kelime.bekler + .tc-dn-tr{ opacity:.12; }
+.tc-dn-vezin .tc-dn-yazi{ font-size:clamp(1.9rem,min(7vh,9vw),3.6rem); color:#B86E00; }
+.tc-dn-yazi canvas{ position:absolute; inset:0; width:100%; height:100%; display:none; }
+.tc-dn-olcu{ position:absolute; inset:0; visibility:hidden; }
+.tc-dn-olcu i{ display:inline-block; width:0; height:0; }
+.tc-dn-kelime{ font-size:clamp(3rem,min(17vh,15vw),9rem); color:#111827; }
 .tc-dn-kelime .ek{ color:#2563EB; }
 .tc-dn-kelime .al{ color:#C00000; }
 .tc-dn-tr{ transition:opacity .35s; font-size:clamp(1rem,2.8vh,1.5rem); font-weight:700; color:#5C6672; }
@@ -3741,14 +3729,14 @@ body.tc-irab-yakin{ overflow-x:hidden; }
 .tc-dn-bas:hover{ background:#EFF5FF; }
 @media (max-width:620px){
   .tc-dn-adim{ gap:3px; } .tc-dn-ok{ display:none; } .tc-dn-a{ flex:1 1 0; padding:5px 3px; }
-  .tc-dn-taslar{ --t:min(56px,calc((100vw - 54px) / var(--n,6) - 8px)); gap:3px; }
-  .tc-dn-tas{ padding:0 2px; } .tc-dn-soz{ min-height:6.4em; }
+  .tc-dn-soz{ min-height:6.4em; }
 }
-/* Yatık telefon: taşlar ve kelime yan yana, pencere kaymasın. */
+/* Yatık telefon: kelime solda, vezin ve açıklama sağda, pencere kaymasın. */
 @media (max-height:480px) and (min-width:621px){
   .tc-dn{ display:grid; grid-template-columns:1.25fr 1fr; column-gap:16px; align-items:center; justify-items:center; }
   .tc-dn-ust{ grid-column:1 / -1; } .tc-dn-a{ flex-direction:row; gap:7px; }
-  .tc-dn-kalip{ margin:0; min-height:1.9em; line-height:1.9; } .tc-dn-taslar{ grid-column:1; grid-row:3 / span 2; --t:clamp(34px,6.4vw,54px); }
-  .tc-dn-kelime{ grid-column:2; grid-row:2 / span 2; margin:0; font-size:3rem; line-height:1.5; } .tc-dn-tr{ grid-column:2; }
-  .tc-dn-soz{ grid-column:1; margin:6px 0 0; min-height:3.2em; font-size:.95rem; } .tc-dn-bas{ grid-column:2; }
+  .tc-dn-vezin{ grid-column:2; grid-row:2; margin:0; flex-direction:row; justify-content:center; gap:10px; } .tc-dn-vezin .tc-dn-yazi{ width:150px; font-size:1.7rem; line-height:1.6; }
+  .tc-dn-kelime{ grid-column:1; grid-row:2 / span 2; font-size:clamp(3rem,22vh,5rem); line-height:1.8; } .tc-dn-tr{ grid-column:1; grid-row:4; }
+  .tc-dn-soz{ grid-column:2; grid-row:3; margin:0; min-height:4.8em; font-size:.95rem; } .tc-dn-bas{ grid-column:2; grid-row:4; margin-top:4px; }
+}
 }
