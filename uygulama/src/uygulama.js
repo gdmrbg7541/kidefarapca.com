@@ -279,7 +279,9 @@ class Uygulama {
   /* --- sitenin bilgisayardaki kopyası (siteayna.js). siteIstek: istenen içerik; siteBiten: tamamı inmiş son istek --- */
   get siteIstek() { return { tam: false, siniflar: [], parcalar: [], ...this.kayit.siteIstek }; }
   async siteEsitle(gizli, hepsi) {
-    if (this.kuruluyor || (gizli && this.siteErtele > this.saat())) return 0;
+    /* İptalden sonraki bekleme yalnız ilk kurulum içindir. Site inmişse iptal, istenen bölümü zaten geri alır; sitenin yenisi inmeyi
+       sürdürür (Geylani, 1.1.2027: «macos ta güncellenmemiş»; bir iptal bütün güncellemeleri 6 saat durduruyordu). */
+    if (this.kuruluyor || (gizli && this.siteErtele > this.saat() && !this.kitaplik.hazir(A.SITE_DEPO))) return 0;
     let onarildi = false;
     try {
       const n = await this.indirmeler.yap('site', hepsi ? 'İndirdiklerinin yenisi' : this._siteAdi(this.siteIstek), gizli && this._siteTamam() ? 'sessiz' : gizli, async (bildir, sinyal) => {

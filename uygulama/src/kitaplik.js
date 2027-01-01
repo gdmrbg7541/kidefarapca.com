@@ -63,9 +63,42 @@ async function zipAc(zip, hedefBul, ilerle, sinyal) {
   } finally { z.close(); }
 }
 
+/* Yanıt vermeyen bağlantı (uyuyup uyanan bilgisayar, değişen ağ) işi sonsuza dek bekletmesin: bu süre hiç veri gelmezse istek düşer ve
+   sonraki yoklama kaldığı yerden sürer. Büyük dosyada süre her parçada yeniden başlar. */
+const SESSIZLIK = 60e3;
+async function sureliGetir(getir, url, secenek, sure = SESSIZLIK) {
+  const k = new AbortController(), dis = secenek && secenek.signal;
+  let saat, dusur;
+  const dustu = new Promise((_, r) => { dusur = r; });
+  dustu.catch(() => { });
+  const kes = (e) => { clearTimeout(saat); if (dis) dis.removeEventListener('abort', disKes); dusur(e); k.abort(e); };
+  const disKes = () => kes(dis.reason);
+  const kur = () => { clearTimeout(saat); saat = setTimeout(() => kes(new Error('Bağlantı yanıt vermiyor: ' + url)), sure); };
+  const bitir = () => { clearTimeout(saat); if (dis) dis.removeEventListener('abort', disKes); };
+  if (dis) { dis.throwIfAborted(); dis.addEventListener('abort', disKes); }
+  kur();
+  try {
+    const y = await Promise.race([getir(url, { ...secenek, signal: k.signal }), dustu]);
+    if (!y.body) { bitir(); return y; }
+    const o = y.body.getReader();
+    const govde = new ReadableStream({
+      async pull(c) {
+        try {
+          kur();
+          const p = await Promise.race([o.read(), dustu]);
+          if (p.done) { bitir(); c.close(); } else { clearTimeout(saat); c.enqueue(p.value); }
+        } catch (e) { bitir(); c.error(e); o.cancel(e).catch(() => { }); }
+      },
+      cancel(e) { bitir(); return o.cancel(e); }
+    });
+    clearTimeout(saat);
+    return new Response(govde, { status: y.status, headers: y.headers });
+  } catch (e) { bitir(); throw e; }
+}
+
 class Kitaplik {
   /* getir: fetch; kok: kitapların durduğu klasör */
-  constructor(kok, getir) { this.kok = path.resolve(kok); this.getir = getir; this.suren = new Map(); this.kayitlar = new Map(); }
+  constructor(kok, getir, sessizlik = SESSIZLIK) { this.kok = path.resolve(kok); this.getir = getir; this.sessizlik = sessizlik; this.suren = new Map(); this.kayitlar = new Map(); }
 
   _yer(depo) { return path.join(this.kok, depo); }
   _kayitYolu(depo) { return path.join(this.kok, depo + '.json'); }
@@ -92,7 +125,7 @@ class Kitaplik {
   dosya(depo, yol) { return guvenli(this._yer(depo), yol); }
 
   async _al(url, secenek) {
-    const y = await this.getir(url, secenek);
+    const y = await sureliGetir(this.getir, url, secenek, this.sessizlik);
     if (y.status === 429 || (y.status === 403 && url.startsWith('https://api.github.com/'))) {   // aynı ağdan saatte 60 dosya listesi sınırı
       throw new Error('İndirme sunucusu bu ağdan çok istek aldı. Bir saat içinde yeniden dene, inen dosyalar korunur.');
     }
@@ -184,7 +217,10 @@ class Kitaplik {
     for (const d of agac) if (!(d.yol in bekleyen)) dosyalar[d.yol] = d.ozet; else if (d.yol in eski.dosyalar) dosyalar[d.yol] = eski.dosyalar[d.yol];
     /* sayfa en son: yerleşirken açılan kitap yeni sayfayı eski betikle görmesin */
     const sayfa = (d) => /\.html?$/i.test(d.yol);
-    for (const d of [...gerek.filter((x) => !sayfa(x)), ...gerek.filter(sayfa)]) await tasi(guvenli(yeni, d.yol), guvenli(yer, d.yol));
+    for (const d of [...gerek.filter((x) => !sayfa(x)), ...gerek.filter(sayfa)]) {
+      try { await tasi(guvenli(yeni, d.yol), guvenli(yer, d.yol)); }
+      catch (e) { if (e.code !== 'ENOENT' || !(await ayni(guvenli(yer, d.yol), d))) throw e; }      // Mac'te adı yalnız harfin yazılışıyla ayrılan iki dosya tek dosyadır: ilki taşınınca ikincisi de yerindedir
+    }
     for (const yol of Object.keys(eski.dosyalar)) if (!(yol in dosyalar)) await fsp.rm(guvenli(yer, yol), { force: true });
     for (const y of [yeni, zip]) await fsp.rm(y, { recursive: true, force: true });
     await this._kaydet(depo, { surum, secim: secimAd, zaman: Date.now(), dosyalar, bekleyen });
@@ -293,4 +329,4 @@ class Kitaplik {
   }
 }
 
-module.exports = { Kitaplik, gitOzeti, guvenli };
+module.exports = { Kitaplik, gitOzeti, guvenli, sureliGetir };

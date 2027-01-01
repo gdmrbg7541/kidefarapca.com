@@ -1,3 +1,4 @@
+- Bir indirme iptal edilince ya da yarıda takılınca sitedeki yeniliklerin gelmemesi düzeltildi.
 - Uygulama artık Mac için de var; indirme sayfasından kurulur.
 - Öğretmeninin sınıfına katılmış öğrenciler uygulamada kitabını seçer; kitap, sesler, videolar, etkinlikler ve belgeler kendiliğinden iner, internetsiz açılır. Kitap sonradan değiştirilebilir.
 - İndirme bittikten sonra çıkan «İnmedi, yeniden dene» hatası düzeltildi.

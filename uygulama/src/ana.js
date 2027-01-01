@@ -11,7 +11,7 @@ const { sayacli } = require('./sayacli');
 const { surumIndir } = require('./surumindir');
 const { MacGuncelle, uygulamaYeri } = require('./macguncelle');
 const macMenu = require('./macmenu');
-const { Kitaplik } = require('./kitaplik');
+const { Kitaplik, sureliGetir } = require('./kitaplik');
 const { kitapSun } = require('./kitapsun');
 const { SiteOnbellek, yedekle } = require('./siteonbellek');
 const { siteAynasi } = require('./siteayna');
@@ -38,6 +38,8 @@ const YASAK = ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'ins
 if (app.isPackaged && YASAK.some((s) => app.commandLine.hasSwitch(s))) app.exit(0);
 if (!app.requestSingleInstanceLock() || TAHTA_BITIR) app.exit(0);
 
+/* hesap, kurulum dosyaları ve Mac güncellemesi: yanıt vermeyen istek bir dakika sonra düşer (kitaplik.js) */
+const agdan = (url, s) => sureliGetir((a, b) => net.fetch(a, b), url, s);
 const simge = () => nativeImage.createFromPath(Simge.resim(Simge.secili()));
 /* üst çubuktaki küçük simge: Mac'in ekranı için iki katı da konur */
 function tepsiSimgesi() {
@@ -459,7 +461,7 @@ function gizliceKur() {
 function kendiniGuncelle() {
   if (!app.isPackaged || process.windowsStore || TAHTA || (process.platform === 'linux' && !process.env.APPIMAGE)) return;   // .deb yönetici şifresi ister; mağaza sürümünü Microsoft Store günceller
   if (MAC && !uygulamaYeri()) return;                        // yazma izni yok: yeni dosya siteden kurulur
-  const autoUpdater = guncelleyici || (MAC ? new MacGuncelle({ getir: (url, s) => net.fetch(url, s), adres: A.SURUM_ADRESI, surum: app.getVersion(), uygulama: uygulamaYeri(), klasor: path.join(app.getPath('userData'), 'yeni-surum') })
+  const autoUpdater = guncelleyici || (MAC ? new MacGuncelle({ getir: agdan, adres: A.SURUM_ADRESI, surum: app.getVersion(), uygulama: uygulamaYeri(), klasor: path.join(app.getPath('userData'), 'yeni-surum') })
     : require('electron-updater').autoUpdater);
   if (!guncelleyici) {
     guncelleyici = autoUpdater;
@@ -496,8 +498,8 @@ app.whenReady().then(() => {
   if (macTasi()) return;
   const veri = app.getPath('userData');
   u = new Uygulama({
-    hesap: new DenemeHesap((url, s) => net.fetch(url, s), sifreliDepo(path.join(veri, 'deneme.bin'))),
-    getir: (url, s) => net.fetch(url, s), kitaplik: new Kitaplik(path.join(veri, 'kitaplar'), (url, s) => net.fetch(url, s)),
+    hesap: new DenemeHesap(agdan, sifreliDepo(path.join(veri, 'deneme.bin'))),
+    getir: agdan, kitaplik: new Kitaplik(path.join(veri, 'kitaplar'), (url, s) => net.fetch(url, s)),
     depo: sifreliDepo(path.join(veri, 'kayit.bin')), makine: makineKimligi() + (TAHTA ? '|tahta' : ''), bilgisayarAdi: TAHTA ? 'Deneme tahtası' : os.hostname(),
     isletim: process.platform === 'win32' ? 'windows' : MAC ? 'mac' : 'pardus', kurulumKlasoru: path.join(veri, 'kurulum'), haber: () => { gonder('ozet'); if (u) { kilitUygula(); indirmeYay(); } }
   });

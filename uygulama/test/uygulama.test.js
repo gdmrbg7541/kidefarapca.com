@@ -448,6 +448,33 @@ test('indirme: hız ve kalan süre, iptal yarım dosyayı siler, sıradaki süre
   });
 });
 
+test('iptal edilen bölüm sitenin güncellenmesini durdurmaz; ilk kurulum iptal edilirse hemen yeniden başlamaz', async () => {
+  const s = new Sunucu(), u = await s.ana(), asil = u.kitaplik.getir, al = () => siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/')).text();
+  s.dosyalar = { 'index.html': 'ana', 'kitap/5-sinif-2026-2027/a.mp3': 'ses' };
+  const kes = async (is, no) => {
+    let geldi; const basladi = new Promise((r) => { geldi = r; });
+    u.kitaplik.getir = (url, o) => (url.includes('raw.githubusercontent') ? new Promise((_, ret) => { geldi(); o.signal.addEventListener('abort', () => ret(o.signal.reason)); }) : asil(url, o));
+    const soz = is(); await basladi; u.indirmeler.iptal(no); await assert.rejects(soz, /iptal/); u.kitaplik.getir = asil;
+  };
+  await kes(() => u.siteEsitle(false), 'site');
+  await u.siteEsitle(true); assert.equal(u.kitaplik.hazir('kidefarapca.com'), false, 'ilk kurulum bekler');
+  await u.siteEsitle(false); assert.equal(await al(), 'ana');
+  await kes(() => u.parcaKur(['k5'], true, 1e11), 'site');
+  s.dosyalar['index.html'] = 'ana2'; await u.yokla(false);
+  assert.equal(await al(), 'ana2'); assert.equal(siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/kitap/5-sinif-2026-2027/a.mp3')), null, 'iptal edilen bölüm geri gelmez');
+});
+
+test('yanıt vermeyen bağlantı düşer, sonraki yoklama sürer', async () => {
+  const s = new Sunucu(), u = await s.ana(), asil = u.kitaplik.getir, al = () => siteAynasi(u.kitaplik, new Request('https://kidefarapca.com/')).text();
+  s.dosyalar = { 'index.html': 'ana' }; await u.siteEsitle(true);
+  s.dosyalar['index.html'] = 'ana2'; u.kitaplik.sessizlik = 50;
+  u.kitaplik.getir = () => new Promise(() => { });                                                              // hiç yanıt yok
+  await assert.rejects(u.siteEsitle(true), /yanıt vermiyor/);
+  u.kitaplik.getir = (url, o) => (/raw\.githubusercontent|github\.io/.test(url) ? Promise.resolve(new Response(new ReadableStream({ start(c) { c.enqueue(Buffer.from('a')); } }))) : asil(url, o));   // gövde yarıda durur
+  await assert.rejects(u.siteEsitle(true), /yanıt vermiyor/); assert.equal(await al(), 'ana');
+  u.kitaplik.getir = asil; await u.siteEsitle(true); assert.equal(await al(), 'ana2');
+});
+
 test('kendiliğinden inen güncelleme iptal edilemez, istenen indirme edilir', async () => {
   const { Indirmeler } = require('../src/indirmeler');
   const L = new Indirmeler(Date.now, () => { }), sur = (_, sinyal) => new Promise((ok, red) => { sinyal.addEventListener('abort', () => red(sinyal.reason)); setTimeout(ok, 30); });
