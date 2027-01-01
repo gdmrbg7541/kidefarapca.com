@@ -4172,7 +4172,35 @@
 window.tcAlSec = function (acik) {
   var blok = document.getElementById('tcIrabIsim');
   if (blok) blok.classList.toggle('al-acik', !!acik);
+  /* Tek hâl gösterilirken tablo da örnekle aynı hâle geçer. */
+  if (window.tcElGoster && window.tcElHangi() !== 'iki') window.tcElGoster(acik ? 'el' : 'tenvin');
 };
+/* TABLODA NE GÖRÜNSÜN: 'iki' (yan yana) · 'el' (اَلْ + tek hareke) ·
+   'tenvin' (takısız). اَلْ düğmesi son ikisi arasında çevirir. Tek hâlde
+   iki yazım aynı yerde durur, yalnız görünürlük değişir: tablo zıplamaz. */
+(function () {
+  'use strict';
+  var kap = document.getElementById('tcElTus');
+  var tablo = document.querySelector('.tc-irab-isim');
+  if (!kap || !tablo) return;
+  var cevir = kap.querySelector('[data-el="cevir"]'), iki = kap.querySelector('[data-el="iki"]');
+  function goster(h) {
+    tablo.setAttribute('data-hal', h);
+    cevir.classList.toggle('aktif', h === 'el');
+    cevir.setAttribute('aria-pressed', h === 'el' ? 'true' : 'false');
+    cevir.querySelector('.tc-el-ad').textContent = h === 'el' ? 'takısını kaldır' : 'takısını ekle';
+    iki.classList.toggle('aktif', h === 'iki');
+    iki.setAttribute('aria-pressed', h === 'iki' ? 'true' : 'false');
+  }
+  window.tcElGoster = goster;
+  window.tcElHangi = function () { return tablo.getAttribute('data-hal'); };
+  cevir.addEventListener('click', function () {
+    var h = window.tcElHangi() === 'el' ? 'tenvin' : 'el';
+    goster(h);
+    window.tcAlSec(h === 'el');
+  });
+  iki.addEventListener('click', function () { goster('iki'); });
+})();
 
 /* ==================== İSİM / FİİL RAYI ====================
    İki tablo yan yana duruyor; ray bir tam genişlik kaydırılarak öbürüne

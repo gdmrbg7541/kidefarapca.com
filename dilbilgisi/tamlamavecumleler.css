@@ -551,8 +551,8 @@ main.tc-sar[hidden]{ display:none !important; }
   padding:0; border-radius:0;
 }
 /* ================= TAKISIZ · اَلْ TAKILI =================
-   Hareke ile değişen üç sütunda iki hâl yan yana: sağda takısız
-   (tenvin), solda اَلْ takılı (tek hareke). Geniş ekranda adları sütun
+   Hareke ile değişen üç sütunda iki hâl yan yana: sağda اَلْ takılı
+   (tek hareke), solda takısız (tenvin). Geniş ekranda adları sütun
    başlığında, dar ekranda her hâlin kendi üstünde yazar. */
 .tc-al-m{ display:none; }
 .tc-ver-ar{ font-family:'Arakom','Traditional Arabic',serif; font-size:1.25em; line-height:1; }
@@ -561,7 +561,8 @@ main.tc-sar[hidden]{ display:none !important; }
   margin:7px -8px -11px; border-top:1px solid rgba(255,255,255,.45);
 }
 .tc-ver-bas > span{ direction:ltr; padding:4px 4px 6px; line-height:1.2; }
-.tc-ver-bas > span + span{ border-right:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.14); }
+.tc-ver-bas > span + span{ border-right:1px solid rgba(255,255,255,.45); }
+.tc-ver-bas > [data-al="1"]{ background:rgba(255,255,255,.14); }
 .tc-ver-bas b, .tc-ver-bas i{ display:block; font-style:normal; white-space:nowrap; }
 .tc-ver-bas b{ font-size:clamp(.8rem,1.9vh,1.15rem); }
 .tc-ver-bas i{ font-weight:400; font-size:clamp(.74rem,1.7vh,1rem); opacity:.92; }
@@ -572,7 +573,31 @@ main.tc-sar[hidden]{ display:none !important; }
 .tc-irab-isim td:has(.tc-iki){ padding:0; height:1px; }
 .tc-irab td .son.tc-iki{ display:grid; grid-template-columns:1fr 1fr; height:100%; }
 .tc-ver{ display:flex; flex-direction:column; justify-content:center; padding:14px 6px; min-width:0; }
-.tc-ver + .tc-ver{ border-right:1px dashed #C9D2DE; background:#FFF7FC; }
+.tc-ver + .tc-ver{ border-right:1px dashed #C9D2DE; }
+.tc-ver[data-al="1"]{ background:#FFF7FC; }
+.tc-ayni{ justify-items:center; }
+.tc-irab-isim[data-hal="iki"] .tc-ayni > [data-al="1"]{ display:none; }
+/* TEK HÂL: iki yazım üst üste aynı yerde, biri görünür. */
+.tc-irab-isim:not([data-hal="iki"]) :is(.son.tc-iki, .tc-ver-bas){ grid-template-columns:1fr; }
+.tc-irab-isim:not([data-hal="iki"]) .son.tc-ayni{ display:grid; }
+.tc-irab-isim:not([data-hal="iki"]) :is(.tc-iki, .tc-ver-bas, .tc-ayni) > [data-al]{
+  grid-area:1/1; border:0; transition:opacity .3s ease, visibility .3s;
+}
+.tc-irab-isim[data-hal="el"] :is(.tc-iki, .tc-ver-bas, .tc-ayni) > [data-al="0"],
+.tc-irab-isim[data-hal="tenvin"] :is(.tc-iki, .tc-ver-bas, .tc-ayni) > [data-al="1"]{
+  opacity:0; visibility:hidden;
+}
+.tc-el-tus{ display:inline-flex; gap:8px; flex:none; }
+.tc-el{
+  cursor:pointer; font-family:'Marhey',system-ui,sans-serif; font-weight:700;
+  background:#fff; color:#41505F; border:2px solid var(--cerceve); border-radius:999px;
+  padding:5px 16px; min-height:40px; white-space:nowrap;
+  font-size:clamp(.86rem,1.95vh,1.15rem); transition:background .16s, border-color .16s, color .16s;
+}
+.tc-el .tc-ver-ar{ font-size:1.7em; color:#E11D2E; vertical-align:-.08em; }
+.tc-el:hover{ border-color:#E11D2E; color:#1F2937; }
+.tc-el:focus-visible{ outline:3px solid #E11D2E; outline-offset:2px; }
+.tc-el.aktif{ background:#FDECEE; border-color:#E11D2E; color:#1F2937; }
 .tc-irab-isim td .son .si{ font-size:.84em; }
 .tc-ver-el{ color:#E11D2E; }
 .tc-ver-ad{ display:none; }
