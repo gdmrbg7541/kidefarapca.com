@@ -670,6 +670,7 @@
     '.ks-dug{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;padding:0 10px!important;margin-bottom:4px!important;border-radius:9px;background:rgba(255,255,255,.42)!important;white-space:nowrap}',
     '.ks-dug:hover{background:rgba(255,255,255,.65)!important}',
     '.ks-dug.yen svg{width:20px;height:20px;will-change:transform}.ks-dug.yen:disabled{color:inherit;opacity:1}',
+    '.ks-dug.yen.yenisi{position:relative}.ks-dug.yen.yenisi::after{content:"";position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#C62828;border:2px solid #fff;box-sizing:content-box}',
     '.ks-dug.yen.olmadi{background:#FFE3E0!important;color:#C62828!important}',
     '.ks-dug.cik{background:#C62828!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}',
     '.ks-cubuk button:focus-visible{outline:3px solid #0f2a43;outline-offset:-3px}',
@@ -1153,7 +1154,7 @@
       if (SR && SR.on) { SR.ciz = 1; return; }        /* sürüklerken çubuk yeniden dizilmez */
       var l = B.liste(), e = B.etkin(), tam = TAM.acik();
       var ac = B.gor ? B.gor(l) : l.length > 1 || tam;
-      var s = JSON.stringify([l.map(function (t) { return [t.id, t.ad, t.u, !!t.uyku, !!t.sabit, !!t.acik, t.snfAd, t.krn || 0, t.bag || '', t.ek || '', !!t.adli, t.don || '']; }), e, tam, ac, ogrenciMi(), kilitli()]);
+      var s = JSON.stringify([l.map(function (t) { return [t.id, t.ad, t.u, !!t.uyku, !!t.sabit, !!t.acik, t.snfAd, t.krn || 0, t.bag || '', t.ek || '', !!t.adli, t.don || '']; }), e, tam, ac, ogrenciMi(), kilitli(), !!(B.eski && B.eski())]);
       if (s === imza) return;
       imza = s;
       if (el.hidden === ac) { el.hidden = !ac; if (B.serit) B.serit(ac); }
@@ -1207,7 +1208,7 @@
       if (dMenu.__kl !== kl) { dMenu.__kl = kl; dMenu.innerHTML = kl ? SIM.kilit : SIM.ayar; }
       if (!dTam.firstChild) { dTam.innerHTML = SIM.tam; dCik.innerHTML = SIM.cik; }      /* yalnız simge, yazısız (Geylani, 25.12.2026); adları title ve aria-label'da */
       dMenu.title = ym; dMenu.setAttribute('aria-label', ym);
-      var yy = kd('ks.yenile', 'Siteyi yenile'); dYen.title = yy; dYen.setAttribute('aria-label', yy); dYen.style.display = B.yenile ? '' : 'none';
+      var yn = !!(B.eski && B.eski()), yy = yn ? kd('ks.yeni_surum', 'Bu sayfanın yenisi var, yenile') : kd('ks.yenile', 'Siteyi yenile'); dYen.classList.toggle('yenisi', yn); dYen.title = yy; dYen.setAttribute('aria-label', yy); dYen.style.display = B.yenile ? '' : 'none';
       dTam.title = yt; dTam.setAttribute('aria-label', yt);
       dCik.title = yc; dCik.setAttribute('aria-label', yc);
       dCik.style.display = tam ? '' : 'none'; dTam.style.display = tam || !TAM.olur() ? 'none' : '';
@@ -2420,7 +2421,7 @@
       if (!ITILDI) { ITILDI = true; try { history.pushState({ kidefSekme: 1 }, ''); G.yaz('ust'); } catch (e) { } }
     } else { try { window.focus(); } catch (e) { } }
     document.documentElement.classList.toggle('ks-gomulu', !!t.g);
-    netCiz(); ciz();
+    netCiz(); ciz(); if (t.eski) tazeBak(); else tazeYokla(0);
   }
   function kapat(id) {
     var t = bul(id);
@@ -2669,6 +2670,65 @@
     } catch (x) { }
     return false;
   }
+  /* AÇIK SEKME ESKİ KALMAZ (Geylani, 1.1.2027: «masaüstünde irab kısmı için göremiyorum uygulamalar için güncellemiyor musun»): sayfanın
+     yenisi iner ama önceden açılmış sekme eski hâliyle dururdu. Açık sayfalar ara ara sorulur. Değişen sekmeye hiç dokunulmadıysa ya da
+     yarım saattir dokunulmuyorsa kendiliğinden yenilenir; kullanılıyorsa bozulmaz, yenile düğmesinde nokta çıkar. Ana sayfa, sınıf, kitap ve
+     defter kendiliğinden yenilenmez. */
+  var TZ_SON = 0, TZ_IS = false, TZ_BOSTA = 30 * 60e3, TZ_ARA = 5 * 60e3;
+  function tazeBagla(w, t) {
+    t.tz = ''; t.eski = 0; t.dok = 0;
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (o) { w.addEventListener(o, function () { t.dok = Date.now(); }, { capture: true, passive: true }); });
+  }
+  function tazeDamga(d, u) {                          /* sayfanın çağırdığı betik ve biçimlerin sürümü: { yol: damga } */
+    var m = {};
+    [].forEach.call(d.querySelectorAll('script[src],link[href]'), function (e) {
+      try { var y = new URL(e.getAttribute('src') || e.getAttribute('href'), u), v = y.searchParams.get('v'); if (v) m[y.pathname] = v; } catch (x) { }
+    });
+    return m;
+  }
+  function tazeSor(t) {                               /* → söz: bu sayfanın yenisi çıktı mı (t.eski) */
+    var w, u;
+    try { w = t === ANA ? window : t.f.contentWindow; if (w.document.readyState === 'loading') return Promise.resolve(); u = w.location.origin + w.location.pathname; } catch (e) { return Promise.resolve(); }
+    return fetch(u, { cache: 'no-cache' }).then(function (r) { return r.ok && /html/.test(r.headers.get('content-type') || '') ? r.text() : ''; }).then(function (h) {
+      if (!h || (t !== ANA && (!t.f || t.f.contentWindow !== w || w.location.origin + w.location.pathname !== u))) return;
+      var iz = h.length, i;
+      for (i = 0; i < h.length; i++) iz = (iz * 31 + h.charCodeAt(i)) | 0;
+      iz = u + iz;
+      if (t.tzY !== iz) {                              /* bu sürüm için bir kez yenilendi: yeniden denenmez */
+        var a = tazeDamga(w.document, u), b = tazeDamga(new DOMParser().parseFromString(h, 'text/html'), u);
+        if ((t.tz && t.tz !== iz) || Object.keys(b).some(function (k) { return a[k] && a[k] !== b[k]; })) t.eski = iz;
+      }
+      t.tz = iz;
+    }).catch(function () { });
+  }
+  function tazeBos(t) {                               /* yenilenirse bir şey kaybolmaz mı */
+    try {
+      var w = t.f.contentWindow, d = w.document, o = d.activeElement;
+      if (o && o.localName === 'iframe') t.dok = t.id === ETKIN ? Date.now() : t.dok || t.son;      /* içindeki oyuna basılmış: dokunuş buraya gelmez */
+      if (t.dok && Date.now() - t.dok < TZ_BOSTA) return false;
+      if ((w.__ksCalan && w.__ksCalan.size) || [].some.call(d.querySelectorAll('video,audio'), function (m) { return !m.paused; })) return false;
+      return !(t.id === ETKIN && cerceveTam()) && !kaydedilmemis(w);
+    } catch (e) { return false; }
+  }
+  function tazeBak() {
+    if (TZ_IS || document.hidden || window.__kidefKabuk || KABUK) return;
+    TZ_IS = true; TZ_SON = Date.now();
+    SK.reduce(function (s, t) {
+      if (t !== ANA && (!t.f || t.g)) return s;
+      return s.then(function () { return t.eski ? 0 : tazeSor(t); }).then(function () {
+        if (!t.eski || t === ANA || !t.f || /\/(index\.html)?([?#]|$)/.test(t.u) || defterMi(t.u) || !tazeBos(t)) return;
+        t.tzY = t.eski; t.eski = 0;
+        t.f.contentWindow.location.reload();
+      });
+    }, Promise.resolve()).catch(function () { }).then(function () { TZ_IS = false; ciz(); });
+  }
+  function tazeYokla(ms) { setTimeout(function () { if (Date.now() - TZ_SON > 60e3) tazeBak(); }, ms); }      /* uygulama yeniyi pencereye dönünce indirir: biraz beklenir */
+  function tazeKur() {
+    [20e3, 90e3].forEach(function (ms) { setTimeout(tazeBak, ms); });
+    setInterval(tazeBak, TZ_ARA);
+    window.addEventListener('focus', function () { tazeYokla(8000); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tazeYokla(8000); });
+  }
   function yenile() {
     if (KABUKTA) { kaydet(); return KABUKTA.KidefSekme.yenile(); }                /* kabuk bir tane olur: çerçevesini değiştirir */
     if (!TAM.acik()) { location.reload(); return Promise.resolve(); }
@@ -2722,7 +2782,7 @@
     var u = w.location.pathname + w.location.search + w.location.hash;
     if (anasayfaMi(u)) { setTimeout(function () { if (t.f && t.f.contentWindow === w) { kapat(t.id); sec('ana'); } }, 0); return true; }   /* «Ana sayfa» = ana sekme */
     t.u = u; G.bak(t.id, w); yaziCerceve(t);
-    evGizle(d); sesBagla(w, t); koyuBagla(w, u); if (t.id === ETKIN) netCiz();
+    evGizle(d); sesBagla(w, t); tazeBagla(w, t); koyuBagla(w, u); if (t.id === ETKIN) netCiz();
     w.addEventListener('keydown', kisayol, true);
     /* geri.js ve kitaplar «yeni sekmede mi açıldım» diye opener'a bakar */
     try { w.opener = (bul(t.acan) && bul(t.acan).f) ? bul(t.acan).f.contentWindow : window; } catch (e) { }
@@ -2891,7 +2951,7 @@
 
   function kur() {
     CB = cubukKur({
-      liste: window.KidefSekme.liste, etkin: window.KidefSekme.etkin, sec: cubukSec, kapat: kapatIste, grupAc: grupAc, duzen: duzenListe, yenile: yenile,
+      eski: function () { return !!(ANA.eski || (bul(ETKIN) || {}).eski); }, liste: window.KidefSekme.liste, etkin: window.KidefSekme.etkin, sec: cubukSec, kapat: kapatIste, grupAc: grupAc, duzen: duzenListe, yenile: yenile,
       yeni: yeniSekme, sabitOlur: GRUP.sabitOlur,
       tasi: function (plan, Y) {
         SK = tasiUygula(SK, plan, Y); ciz();
@@ -2927,7 +2987,7 @@
     document.addEventListener('kidef:dil', sabitDiz);
     duzenUygula();
     try { new MutationObserver(function () { if (!DIZILIYOR) duzenUygula(); }).observe($('home-hub-section'), { childList: true }); } catch (e) { }
-    girisIzle(60);
+    girisIzle(60); tazeKur();
     if (DERIN) ac(DERIN);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kur); else kur();
