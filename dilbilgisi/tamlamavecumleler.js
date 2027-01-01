@@ -4847,13 +4847,15 @@ window.tcAlSec = function (acik) {
   };
   var MUSLIME = {
     tr:['müslüman kadın', 'iki müslüman kadın', 'müslüman kadınlar'], cog:['Cem-i müennes', 'جَمْع مُؤَنَّث'],
+    /* ikile geçerken ara durak: yuvarlak te önce açık te olur, ek sonra gelir (1.1.2027, öğretmen) */
+    ara:[['m', 'مُ'], ['s', 'سْ'], ['l', 'لِ'], ['n', 'مَ'], ['te', 'تَ']],
     tas:function (h, al) { var g = [['m', 'مُ'], ['s', 'سْ'], ['l', 'لِ'], ['n', 'مَ']]; return [
       g.concat([['te', 'ة' + son(h, al)]]),
       g.concat([['te', 'تَ']], ikilEk(h)),
       g.concat([['c1', 'ا', '', 1], ['c2', 'ت' + son(h ? 2 : 0, al), '', 1]]) ]; },
     soz:function (h) { return [
       'Kelimenin tekili. Sonundaki ' + ar('ـَة') + ' müennes olduğunu gösterir.',
-      'Sonundaki yuvarlak te açılır, ardına ' + ikilAd(h) + ' eklenir.',
+      'Önce sonundaki yuvarlak te açılır, sonra ardına ' + ikilAd(h) + ' eklenir.',
       'Sonundaki ' + ar('ـَة') + ' gider, yerine ' + ar('ـَات') + ' gelir.' + (h === 1 ? ' Mansubda da üstün değil <b>esre</b> alır.' : '') ]; }
   };
   var EB = {
@@ -5031,6 +5033,15 @@ window.tcAlSec = function (acik) {
       vezinGor(K.vez && (i === 2 || (i === 0 && K.tekVez)));
       return;
     }
+    if (i === 1 && K.ara) {
+      /* çoğuldan gelindiyse önce tekile dönülür; sonra ة açılır, en son ek gelir */
+      var g = once === 2 ? 1700 : 0;
+      if (g) { kelime.don(parcalar(0), 1200); trYaz(0, 1200); }
+      vezinGor(0);
+      sonra(function () { kelime.don((al ? [['al', 'اَلْ']] : []).concat(K.ara), 1500); }, g);
+      sonra(function () { kelime.don(parcalar(1), 2000); trYaz(1, 2000); }, g + 2200);
+      return;
+    }
     if (i !== 2) {
       if (K.vez) vezin.yaz(K.vez[0]);
       vezinGor(i === 0 && K.tekVez); kelime.don(parcalar(i), 2200); trYaz(i, 2200);
@@ -5047,7 +5058,7 @@ window.tcAlSec = function (acik) {
   function oynat() {
     dur(); n = -1; git(0);
     sonra(function () { git(1); }, 1900);
-    sonra(function () { git(2); }, 6200);
+    sonra(function () { git(2); }, K.ara ? 8200 : 6200);
   }
   function kapat() {
     if (!P || P.hidden) return;
