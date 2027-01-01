@@ -1716,35 +1716,32 @@ html, body, #tuval, #tuval *, #liste, #liste *, #onay, #onay *,
 .mt-cogul .mt-yan.pasif, .mt-cogul .mt-yan.pasif *{ color:var(--mt-gri) !important; }
 .mt-cogul .mt-yan.pasif .sonuk{ color:var(--mt-gri) !important; }
 .mt-cogul .mt-bag.pasif, .mt-cogul .mt-bag.pasif *{ color:var(--mt-gri) !important; }
-/* 1-3. adım: SOL canlı, SAĞ sönük. 4-6: yer değişir. 7: sol geri döner,
-   bağlantı köşebentleri sunudaki gibi gri kalır. 8: iki yan da canlı. */
-.mt-cogul[data-a="1"] .mt-sag, .mt-cogul[data-a="2"] .mt-sag,
-.mt-cogul[data-a="3"] .mt-sag, .mt-cogul[data-a="7"] .mt-sag{ color:var(--mt-gri); }
-.mt-cogul[data-a="1"] .mt-sag *, .mt-cogul[data-a="2"] .mt-sag *,
-.mt-cogul[data-a="3"] .mt-sag *, .mt-cogul[data-a="7"] .mt-sag *{ color:var(--mt-gri) !important; }
-.mt-cogul[data-a="4"] .mt-sol, .mt-cogul[data-a="5"] .mt-sol, .mt-cogul[data-a="6"] .mt-sol{ color:var(--mt-gri); }
-.mt-cogul[data-a="4"] .mt-sol *, .mt-cogul[data-a="5"] .mt-sol *,
-.mt-cogul[data-a="6"] .mt-sol *{ color:var(--mt-gri) !important; }
-/* Köşebentler 7. adımdan sonra hep gri — sunuda da öyle kalıyor. */
-.mt-cogul[data-a="7"] .mt-bag *, .mt-cogul[data-a="8"] .mt-bag *{ color:var(--mt-gri) !important; }
-/* Üstteki iki kıvrık ok: hangi yan anlatılıyorsa o kırmızı. */
-.mt-oklar{ display:grid; grid-template-columns:1fr 1fr; height:40px; margin:0 0 10px; flex:0 0 auto; }
-.mt-oklar svg{ width:100%; height:100%; overflow:hidden; }
-/* preserveAspectRatio="none" çizgiyi de eziyor: kalemi ölçekten muaf
-   tutuyoruz, yoksa ok kalın bir şerit gibi çıkıp başlığın üstüne biniyor. */
-.mt-oklar path, .mt-oklar polygon{ vector-effect:non-scaling-stroke; }
-.mt-oklar path{ fill:none; stroke:var(--mt-gri); stroke-width:2; transition:stroke .45s ease; }
-.mt-oklar .bas{ fill:var(--mt-gri); stroke:none; transition:fill .45s ease; }
-.mt-cogul[data-a="1"] .ok-sol path, .mt-cogul[data-a="2"] .ok-sol path,
-.mt-cogul[data-a="3"] .ok-sol path, .mt-cogul[data-a="7"] .ok-sol path,
-.mt-cogul[data-a="8"] .ok-sol path{ stroke:var(--mt-al); }
-.mt-cogul[data-a="1"] .ok-sol .bas, .mt-cogul[data-a="2"] .ok-sol .bas,
-.mt-cogul[data-a="3"] .ok-sol .bas, .mt-cogul[data-a="7"] .ok-sol .bas,
-.mt-cogul[data-a="8"] .ok-sol .bas{ fill:var(--mt-al); }
-.mt-cogul[data-a="4"] .ok-sag path, .mt-cogul[data-a="5"] .ok-sag path,
-.mt-cogul[data-a="6"] .ok-sag path, .mt-cogul[data-a="8"] .ok-sag path{ stroke:var(--mt-al); }
-.mt-cogul[data-a="4"] .ok-sag .bas, .mt-cogul[data-a="5"] .ok-sag .bas,
-.mt-cogul[data-a="6"] .ok-sag .bas, .mt-cogul[data-a="8"] .ok-sag .bas{ fill:var(--mt-al); }
+/* 1-6. adım: SOL canlı, SAĞ sönük. 7-9: yer değişir. 10: sol geri
+   döner. 11: iki yan da canlı. */
+.mt-cogul[data-a="1"] .mt-sag, .mt-cogul[data-a="2"] .mt-sag, .mt-cogul[data-a="3"] .mt-sag, .mt-cogul[data-a="4"] .mt-sag, .mt-cogul[data-a="5"] .mt-sag, .mt-cogul[data-a="6"] .mt-sag, .mt-cogul[data-a="10"] .mt-sag{ color:var(--mt-gri); }
+.mt-cogul[data-a="1"] .mt-sag *, .mt-cogul[data-a="2"] .mt-sag *, .mt-cogul[data-a="3"] .mt-sag *, .mt-cogul[data-a="4"] .mt-sag *, .mt-cogul[data-a="5"] .mt-sag *, .mt-cogul[data-a="6"] .mt-sag *, .mt-cogul[data-a="10"] .mt-sag *{ color:var(--mt-gri) !important; }
+.mt-cogul[data-a="7"] .mt-sol, .mt-cogul[data-a="8"] .mt-sol, .mt-cogul[data-a="9"] .mt-sol{ color:var(--mt-gri); }
+.mt-cogul[data-a="7"] .mt-sol *, .mt-cogul[data-a="8"] .mt-sol *, .mt-cogul[data-a="9"] .mt-sol *{ color:var(--mt-gri) !important; }
+/* ÜSTTEKİ İKİ OK (1.1.2027): başlıktan iki yana dallanır. Gri iz hep
+   durur; anlatılan yanın kırmızı oku iz üstünde ÇİZİLİR, ucu en son
+   belirir, sonra üstünde bir ışık akar. pathLength=1: çizim ölçüsü
+   yolun boyundan bağımsız. */
+.mt-oklar{ height:46px; margin:0 0 6px; flex:0 0 auto; }
+.mt-oklar svg{ display:block; width:100%; height:100%; overflow:visible; }
+.mt-oklar path{ fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.mt-oklar .iz{ stroke:#DDDDDD; stroke-width:4; }
+.mt-oklar .ciz{ stroke:var(--mt-al); stroke-width:5; stroke-dasharray:1 2; stroke-dashoffset:1.03;
+  transition:stroke-dashoffset .9s cubic-bezier(.5,0,.25,1); }
+.mt-oklar .uc{ stroke:var(--mt-al); stroke-width:5; opacity:0; transform:translateY(-9px);
+  transition:opacity .25s ease, transform .35s ease; }
+.mt-oklar .isik{ stroke:#FFD5D5; stroke-width:3; stroke-dasharray:.07 2; stroke-dashoffset:.07; opacity:0; }
+.mt-oklar .gz{ fill:var(--mt-al); }
+.mt-cogul[data-a="1"] .ok-sol .ciz, .mt-cogul[data-a="2"] .ok-sol .ciz, .mt-cogul[data-a="3"] .ok-sol .ciz, .mt-cogul[data-a="4"] .ok-sol .ciz, .mt-cogul[data-a="5"] .ok-sol .ciz, .mt-cogul[data-a="6"] .ok-sol .ciz, .mt-cogul[data-a="10"] .ok-sol .ciz, .mt-cogul[data-a="11"] .ok-sol .ciz, .mt-cogul[data-a="7"] .ok-sag .ciz, .mt-cogul[data-a="8"] .ok-sag .ciz, .mt-cogul[data-a="9"] .ok-sag .ciz, .mt-cogul[data-a="11"] .ok-sag .ciz{ stroke-dashoffset:0; }
+.mt-cogul[data-a="1"] .ok-sol .uc, .mt-cogul[data-a="2"] .ok-sol .uc, .mt-cogul[data-a="3"] .ok-sol .uc, .mt-cogul[data-a="4"] .ok-sol .uc, .mt-cogul[data-a="5"] .ok-sol .uc, .mt-cogul[data-a="6"] .ok-sol .uc, .mt-cogul[data-a="10"] .ok-sol .uc, .mt-cogul[data-a="11"] .ok-sol .uc, .mt-cogul[data-a="7"] .ok-sag .uc, .mt-cogul[data-a="8"] .ok-sag .uc, .mt-cogul[data-a="9"] .ok-sag .uc, .mt-cogul[data-a="11"] .ok-sag .uc{ opacity:1; transform:none; transition:opacity .25s ease .75s, transform .4s cubic-bezier(.3,1.6,.5,1) .75s; }
+.mt-cogul[data-a="1"] .ok-sol .isik, .mt-cogul[data-a="2"] .ok-sol .isik, .mt-cogul[data-a="3"] .ok-sol .isik, .mt-cogul[data-a="4"] .ok-sol .isik, .mt-cogul[data-a="5"] .ok-sol .isik, .mt-cogul[data-a="6"] .ok-sol .isik, .mt-cogul[data-a="10"] .ok-sol .isik, .mt-cogul[data-a="11"] .ok-sol .isik, .mt-cogul[data-a="7"] .ok-sag .isik, .mt-cogul[data-a="8"] .ok-sag .isik, .mt-cogul[data-a="9"] .ok-sag .isik, .mt-cogul[data-a="11"] .ok-sag .isik{ animation:mtIsik 2.2s linear 1.2s infinite; }
+@keyframes mtIsik{ 0%{ stroke-dashoffset:.07; opacity:0; } 12%{ opacity:1; }
+                  70%{ opacity:1; } 82%,100%{ stroke-dashoffset:-1; opacity:0; } }
+html.dusuk-guc .mt-oklar .isik{ animation:none !important; }
 /* Sonuç satırları */
 .mt-sonuc{ margin-top:6px; flex:0 0 auto; display:flex; flex-direction:column; gap:6px; }
 .mt-sonuc .s{ display:flex; gap:10px; align-items:flex-start; font-size:24px; line-height:1.3; }
@@ -2027,87 +2024,117 @@ html, body, #tuval, #tuval *, #liste, #liste *, #onay, #onay *,
 @keyframes kdGecti{ 0%{ opacity:1; } 40%{ opacity:.2; } 100%{ opacity:1; } }
 
 /* --- OYNAYAN SAHNE (her örnek kendi adımında) --- */
-.mt-cogul[data-a="4"] .kd-s1, .mt-cogul[data-a="5"] .kd-s2,
-.mt-cogul[data-a="6"] .kd-s3{ opacity:1; visibility:visible;
+.mt-cogul[data-a="7"] .kd-s1, .mt-cogul[data-a="8"] .kd-s2,
+.mt-cogul[data-a="9"] .kd-s3{ opacity:1; visibility:visible;
   transition:opacity .3s ease, visibility 0s; }
-.mt-cogul[data-a="4"] .kd-s1 .kd-tek, .mt-cogul[data-a="5"] .kd-s2 .kd-tek,
-.mt-cogul[data-a="6"] .kd-s3 .kd-tek{ animation:kdGel .55s ease both,
+.mt-cogul[data-a="7"] .kd-s1 .kd-tek, .mt-cogul[data-a="8"] .kd-s2 .kd-tek,
+.mt-cogul[data-a="9"] .kd-s3 .kd-tek{ animation:kdGel .55s ease both,
                                                  kdCekil 1.5s ease 1.75s forwards; }
-.mt-cogul[data-a="4"] .kd-s1 .kd-tek .zd, .mt-cogul[data-a="5"] .kd-s2 .kd-tek .zd,
-.mt-cogul[data-a="6"] .kd-s3 .kd-tek .zd{ animation:kdSuzul 2.05s ease .6s both; }
-.mt-cogul[data-a="4"] .kd-s1 .kd-vz, .mt-cogul[data-a="5"] .kd-s2 .kd-vz,
-.mt-cogul[data-a="6"] .kd-s3 .kd-vz{ animation:kdGel .45s ease 1.15s both; }
-.mt-cogul[data-a="4"] .kd-s1 .kd-kok, .mt-cogul[data-a="5"] .kd-s2 .kd-kok,
-.mt-cogul[data-a="6"] .kd-s3 .kd-kok{ animation:kdUcus .92s ease-in-out 1.7s both,
+.mt-cogul[data-a="7"] .kd-s1 .kd-tek .zd, .mt-cogul[data-a="8"] .kd-s2 .kd-tek .zd,
+.mt-cogul[data-a="9"] .kd-s3 .kd-tek .zd{ animation:kdSuzul 2.05s ease .6s both; }
+.mt-cogul[data-a="7"] .kd-s1 .kd-vz, .mt-cogul[data-a="8"] .kd-s2 .kd-vz,
+.mt-cogul[data-a="9"] .kd-s3 .kd-vz{ animation:kdGel .45s ease 1.15s both; }
+.mt-cogul[data-a="7"] .kd-s1 .kd-kok, .mt-cogul[data-a="8"] .kd-s2 .kd-kok,
+.mt-cogul[data-a="9"] .kd-s3 .kd-kok{ animation:kdUcus .92s ease-in-out 1.7s both,
                                                  kdSon .4s ease 3.30s forwards; }
 /* Veznin kırmızıları KELİMEYE GEÇİYOR: hayalet kopya aşağı iner,
    gerçek vezindekiler bir an sönüp geri gelir (kalıp yerinde kalır). */
-.mt-cogul[data-a="4"] .kd-s1 .kd-vzg, .mt-cogul[data-a="5"] .kd-s2 .kd-vzg,
-.mt-cogul[data-a="6"] .kd-s3 .kd-vzg{ animation:kdInis .85s cubic-bezier(.4,.1,.3,1) 2.62s both,
+.mt-cogul[data-a="7"] .kd-s1 .kd-vzg, .mt-cogul[data-a="8"] .kd-s2 .kd-vzg,
+.mt-cogul[data-a="9"] .kd-s3 .kd-vzg{ animation:kdInis .85s cubic-bezier(.4,.1,.3,1) 2.62s both,
                                                  kdInisGor .85s linear 2.62s both; }
-.mt-cogul[data-a="4"] .kd-s1 .kd-vz .zd, .mt-cogul[data-a="5"] .kd-s2 .kd-vz .zd,
-.mt-cogul[data-a="6"] .kd-s3 .kd-vz .zd{ animation:kdGecti 1.05s ease 2.62s both; }
-.mt-cogul[data-a="4"] .kd-s1 .kd-cog, .mt-cogul[data-a="5"] .kd-s2 .kd-cog,
-.mt-cogul[data-a="6"] .kd-s3 .kd-cog{ animation:kdBelir .45s ease 3.35s both; }
+.mt-cogul[data-a="7"] .kd-s1 .kd-vz .zd, .mt-cogul[data-a="8"] .kd-s2 .kd-vz .zd,
+.mt-cogul[data-a="9"] .kd-s3 .kd-vz .zd{ animation:kdGecti 1.05s ease 2.62s both; }
+.mt-cogul[data-a="7"] .kd-s1 .kd-cog, .mt-cogul[data-a="8"] .kd-s2 .kd-cog,
+.mt-cogul[data-a="9"] .kd-s3 .kd-cog{ animation:kdBelir .45s ease 3.35s both; }
 /* Kelimenin kırmızı harfleri en son yerine oturur: hayalet tam orada
    sönerken bunlar yanıyor — harfler kalıptan kelimeye geçmiş oluyor. */
-.mt-cogul[data-a="4"] .kd-s1 .kd-cog .zd, .mt-cogul[data-a="5"] .kd-s2 .kd-cog .zd,
-.mt-cogul[data-a="6"] .kd-s3 .kd-cog .zd{ animation:kdBelir .5s ease 3.42s both; }
+.mt-cogul[data-a="7"] .kd-s1 .kd-cog .zd, .mt-cogul[data-a="8"] .kd-s2 .kd-cog .zd,
+.mt-cogul[data-a="9"] .kd-s3 .kd-cog .zd{ animation:kdBelir .5s ease 3.42s both; }
 
-/* --- SON SAHNE SABİT KALIR (7-8. adım: üçüncü örnek durur) --- */
-.mt-cogul[data-a="7"] .kd-s3, .mt-cogul[data-a="8"] .kd-s3{ opacity:1; visibility:visible;
+/* --- SON SAHNE SABİT KALIR (10-11. adım: üçüncü örnek durur) --- */
+.mt-cogul[data-a="10"] .kd-s3, .mt-cogul[data-a="11"] .kd-s3{ opacity:1; visibility:visible;
   transition:opacity .3s ease, visibility 0s; }
-.mt-cogul[data-a="7"] .kd-s3 .kd-tek, .mt-cogul[data-a="8"] .kd-s3 .kd-tek,
-.mt-cogul[data-a="7"] .kd-s3 .kd-vz,  .mt-cogul[data-a="8"] .kd-s3 .kd-vz,
-.mt-cogul[data-a="7"] .kd-s3 .kd-cog, .mt-cogul[data-a="8"] .kd-s3 .kd-cog{ opacity:1; }
+.mt-cogul[data-a="10"] .kd-s3 .kd-tek, .mt-cogul[data-a="11"] .kd-s3 .kd-tek,
+.mt-cogul[data-a="10"] .kd-s3 .kd-vz,  .mt-cogul[data-a="11"] .kd-s3 .kd-vz,
+.mt-cogul[data-a="10"] .kd-s3 .kd-cog, .mt-cogul[data-a="11"] .kd-s3 .kd-cog{ opacity:1; }
 
 /* Noktalar */
-.mt-cogul[data-a="4"] .kd-nokta i:nth-child(1),
-.mt-cogul[data-a="5"] .kd-nokta i:nth-child(2),
-.mt-cogul[data-a="6"] .kd-nokta i:nth-child(3),
-.mt-cogul[data-a="7"] .kd-nokta i:nth-child(3),
-.mt-cogul[data-a="8"] .kd-nokta i:nth-child(3){ background:var(--mt-al); }
+.mt-cogul[data-a="7"] .kd-nokta i:nth-child(1),
+.mt-cogul[data-a="8"] .kd-nokta i:nth-child(2),
+.mt-cogul[data-a="9"] .kd-nokta i:nth-child(3),
+.mt-cogul[data-a="10"] .kd-nokta i:nth-child(3),
+.mt-cogul[data-a="11"] .kd-nokta i:nth-child(3){ background:var(--mt-al); }
 
 .kd-not{ margin:8px 0 0; font-size:17px; line-height:1.25; color:#5A6472;
   text-align:center; opacity:0; transition:opacity .45s ease; }
 .kd-not b{ font-weight:700; }
 .kd-not .kd-g{ color:var(--mt-gri); }
-.mt-cogul[data-a="4"] .kd-not, .mt-cogul[data-a="5"] .kd-not,
-.mt-cogul[data-a="6"] .kd-not, .mt-cogul[data-a="7"] .kd-not,
-.mt-cogul[data-a="8"] .kd-not{ opacity:1; }
-/* --- "ler" BENZETMESİ: üç dirsek üç eke gider ---
-   Sunuda "Öğretmen-ler"den çıkan üç köşebent üç çoğul ekini tek tek
-   gösteriyor: iki mavi (eril ـُونَ / ـِينَ), bir pembe (dişil ـات).
-   Düz çizgi değil DİRSEK — hangi "ler"in hangi eke denk geldiği ancak
-   böyle okunuyor. 4. adımdan sonra sunudaki gibi gri kalırlar. */
-.mt-sol-ic{ position:relative; }
-.mt-koseb{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.mt-koseb .kb{ fill:none; stroke:currentColor; stroke-width:1.6;
-  vector-effect:non-scaling-stroke; }
-.mt-koseb .kb.mv{ color:var(--mt-mavi); }
-.mt-koseb .kb.pm{ color:var(--mt-pembe); }
-.mt-lbl{ position:absolute; left:8%; top:var(--y); font-size:22px; font-weight:900; }
-.mt-cogul[data-a="4"] .mt-koseb .kb, .mt-cogul[data-a="5"] .mt-koseb .kb,
-.mt-cogul[data-a="6"] .mt-koseb .kb, .mt-cogul[data-a="7"] .mt-koseb .kb,
-.mt-cogul[data-a="8"] .mt-koseb .kb{ color:var(--mt-gri) !important; }
+.mt-cogul[data-a="7"] .kd-not, .mt-cogul[data-a="8"] .kd-not,
+.mt-cogul[data-a="9"] .kd-not, .mt-cogul[data-a="10"] .kd-not,
+.mt-cogul[data-a="11"] .kd-not{ opacity:1; }
+/* İLK ÖRNEK YALNIZ HAREKE ALIR (1.1.2027, öğretmen: "harekeler de yukardan
+   gelsin"). Kelime harekesiz yazılı; iki ötre ayrı çizimdir, kalıptaki
+   yerlerinden sırayla inip harflerin üstüne konar. Yerler Arakom'un kendi
+   ölçüsünden (em) alındı; yazı tipi değişirse yeniden hesaplanır. */
+.kd-s1 .kd-vz, .kd-s1 .kd-ar, .kd-hrk{ position:relative; }
+.hr{ position:absolute; width:.168em; height:.208em; fill:var(--mt-al); overflow:visible; }
+.kd-ar .h1, .kd-hrk .h1{ left:1.0415em; top:.0835em; }
+.kd-ar .h2, .kd-hrk .h2{ left:.8076em;  top:.2085em; }
+.kd-vz .h1{ left:.9463em; top:.0599em; }
+.kd-vz .h2{ left:.6528em; top:.2508em; }
+.kd-hrk{ font-family:'Arakom','Traditional Arabic',serif; direction:rtl; font-size:58px; line-height:1.26;
+  white-space:nowrap; transform:translateX(var(--kd-son)); pointer-events:none; }
+.kd-hrk i{ visibility:hidden; font-style:normal; }
+.kd-hrk .hr{ opacity:0; }
+.kd-hrk .h1{ --hx:2px; --hy:-96px; } .kd-hrk .h2{ --hx:-3px; --hy:-91px; }
+@keyframes hrIn{ 0%{ opacity:0; transform:translate(var(--hx),var(--hy)) scale(1.1); } 15%{ opacity:1; }
+                100%{ opacity:1; transform:none; } }
+.mt-cogul[data-a="7"] .kd-hrk .h1{ animation:hrIn 1s cubic-bezier(.45,.05,.3,1) 2.75s both, kdSon .3s ease 4.95s forwards; }
+.mt-cogul[data-a="7"] .kd-hrk .h2{ animation:hrIn 1s cubic-bezier(.45,.05,.3,1) 3.55s both, kdSon .3s ease 4.95s forwards; }
+.mt-cogul[data-a="7"] .kd-s1 .kd-vz .h1{ animation:kdGecti 1.2s ease 2.75s both; }
+.mt-cogul[data-a="7"] .kd-s1 .kd-vz .h2{ animation:kdGecti 1.2s ease 3.55s both; }
+.mt-cogul[data-a="7"] .kd-s1 .kd-kok{ animation:kdUcus .92s ease-in-out 1.7s both, kdSon .4s ease 4.95s forwards; }
+.mt-cogul[data-a="7"] .kd-s1 .kd-cog{ animation:kdBelir .4s ease 4.6s both; }
 
-/* --- "ler" DENKLEMİ ---
-   Sunuda bu bağ elle çizilmiş üç köşebentti; hiçbir hizaya oturmadığı
-   için burada aynı FİKİR daha derli toplu anlatılıyor: Türkçenin tek
-   çoğul eki "ler", Arapçada üç ayrı ek demek. Önce ERİL iki ek gelir
-   (ـُونَ · ـِينَ), sonra DİŞİL tek ek (ـات) — aşağıdaki ❖ satırının
-   söylediği "eril iki, dişil bir" kuralı böylece gözle kuruluyor. */
-.mt-denk{ display:flex; align-items:center; justify-content:center;
-  gap:12px; margin-top:14px; flex-wrap:nowrap; }
-.mt-denk .lr{ color:var(--mt-al); font-weight:900; font-size:30px;
-  text-decoration:underline; }
-.mt-denk .es{ color:#41505F; font-size:28px; font-weight:900; }
-.mt-denk .ek{ font-family:'Arakom','Traditional Arabic',serif; direction:rtl;
-  font-size:38px; line-height:1.5; font-weight:900; }
-.mt-denk .nk{ font-size:24px; opacity:.6; }
-/* Ekler kayarak değil, "yerine oturarak" gelsin. */
+/* --- DÜZENLİ YAN: ÖNCE EKLER, SONRA KELİMELER (1.1.2027) ---
+   1. adım "Öğretmenler =" · 2. adım eril iki ek · 3. adım dişil ek.
+   4·5·6. adım: her basışta bir kelime. Tekil gelir → kopyası sola
+   kayar → ek, yukarıdaki yerinden kelimenin sonuna iner → kelime
+   çoğula dönüşür. Kelimeler hep bütün ve bitişiktir; harf harf
+   bölünmez. Dişilde önce ة söner, yerine ـات iner.
+   Uçuş mesafelerini cogulOlc() ölçer (--td-x, --ek-x, --ek-y). */
+.mt-denk{ display:flex; align-items:center; justify-content:center; gap:14px; margin:0 0 4px; white-space:nowrap; }
+.mt-denk .og{ font-size:36px; }
+.mt-denk .lr{ color:var(--mt-al); text-decoration:underline; }
+.mt-denk .es{ color:#41505F; font-size:34px; }
+.mt-denk .ek, .td b{ font-family:'Arakom','Traditional Arabic',serif; direction:rtl;
+  font-size:48px; line-height:1.4; font-weight:400; }
 .mt-denk .adim{ transform:translateY(10px) scale(.86); }
 .mt-denk .adim.gor{ transform:none; }
+.td{ display:grid; grid-template-columns:1fr 78px 1fr; align-items:center; direction:ltr; opacity:0; }
+.td-yuva{ justify-self:end; position:relative; display:grid; justify-items:end; white-space:nowrap; }
+.td-yuva > .td-kop, .td-yuva > .td-cog{ grid-area:1/1; }
+.td-kop, .td-ekg{ opacity:0; }
+.td-ekg{ position:absolute; left:0; top:0; }
+.td-tek{ justify-self:start; white-space:nowrap; }
+.td > span{ justify-self:center; display:flex; }
+.td > span svg{ width:34px; height:20px; }
+.td svg path{ fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.mt-cogul[data-a="4"] .td1, .mt-cogul[data-a="5"] .td1, .mt-cogul[data-a="6"] .td1, .mt-cogul[data-a="7"] .td1, .mt-cogul[data-a="8"] .td1, .mt-cogul[data-a="9"] .td1, .mt-cogul[data-a="10"] .td1, .mt-cogul[data-a="11"] .td1, .mt-cogul[data-a="5"] .td2, .mt-cogul[data-a="6"] .td2, .mt-cogul[data-a="7"] .td2, .mt-cogul[data-a="8"] .td2, .mt-cogul[data-a="9"] .td2, .mt-cogul[data-a="10"] .td2, .mt-cogul[data-a="11"] .td2, .mt-cogul[data-a="6"] .td3, .mt-cogul[data-a="7"] .td3, .mt-cogul[data-a="8"] .td3, .mt-cogul[data-a="9"] .td3, .mt-cogul[data-a="10"] .td3, .mt-cogul[data-a="11"] .td3{ opacity:1; }
+@keyframes tdKop{ 0%{ opacity:0; transform:translateX(var(--td-x,300px)); } 12%{ opacity:1; }
+                 100%{ opacity:1; transform:none; } }
+@keyframes tdEk{ 0%{ opacity:0; transform:translate(var(--ek-x,0),var(--ek-y,-90px)); } 10%{ opacity:1; }
+                100%{ opacity:1; transform:none; } }
+.mt-cogul[data-a="4"] .td1 .td-tek, .mt-cogul[data-a="5"] .td2 .td-tek, .mt-cogul[data-a="6"] .td3 .td-tek{ animation:kdGel .55s ease both; }
+.mt-cogul[data-a="4"] .td1 .td-kop, .mt-cogul[data-a="5"] .td2 .td-kop, .mt-cogul[data-a="6"] .td3 .td-kop{ animation:tdKop 1.1s ease-in-out .9s both, kdSon .7s ease 3.2s forwards; }
+.mt-cogul[data-a="4"] .td1 svg, .mt-cogul[data-a="5"] .td2 svg, .mt-cogul[data-a="6"] .td3 svg{ animation:kdBelir .4s ease 1.5s both; }
+.mt-cogul[data-a="4"] .td1 .td-ekg, .mt-cogul[data-a="5"] .td2 .td-ekg, .mt-cogul[data-a="6"] .td3 .td-ekg{ animation:tdEk 1.3s cubic-bezier(.45,.05,.3,1) 2.15s both, kdSon .5s ease 3.55s forwards; }
+.mt-cogul[data-a="4"] .td1 .td-cog, .mt-cogul[data-a="5"] .td2 .td-cog, .mt-cogul[data-a="6"] .td3 .td-cog{ animation:kdBelir .7s ease 3.1s both; }
+/* dişil: yuvarlak te, ek inmeden önce söner */
+.mt-cogul[data-a="6"] .td3 .td-kop .pm{ animation:kdSon .6s ease 2.1s both; }
+/* ek yerinden ayrılırken yukarıdaki bir an solar, sonra geri gelir */
+.mt-cogul[data-a="4"] .ek1 i, .mt-cogul[data-a="5"] .ek2 i, .mt-cogul[data-a="6"] .ek3 i{ animation:kdGecti 1.3s ease 2.15s both; }
+.mt-denk .ek i{ font-style:normal; }
 
 /* Kök üç HÂLDE yazılı, üçü üst üste; adım numarası hangisinin
    görüneceğini söyler:
@@ -3336,40 +3363,34 @@ html, body, #tuval, #tuval *, #liste, #liste *, #onay, #onay *,
 <section class="slayt mt mt-cogul" data-ad="Cem’ (Çoğul) İsimler">
   <h2 class="mt-bas adim" data-g="1">Cem’ (Çoğul) İsimler</h2>
   <div class="mt-oklar">
-    <svg class="ok-sol" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M292 7 C240 7 200 29 52 29"/><polygon class="bas" points="52,23 34,29 52,35"/></svg>
-    <svg class="ok-sag" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M8 7 C60 7 100 29 248 29"/><polygon class="bas" points="248,23 266,29 248,35"/></svg>
+    <svg viewBox="0 0 1188 46" aria-hidden="true">
+      <g class="ok-sol"><path class="iz" d="M594 5 C588 20 574 21 552 21 H318 Q286 21 286 40"/><path class="iz" d="M275 32 L286 43 L297 32"/>
+        <path class="ciz" pathLength="1" d="M594 5 C588 20 574 21 552 21 H318 Q286 21 286 40"/><path class="isik" pathLength="1" d="M594 5 C588 20 574 21 552 21 H318 Q286 21 286 40"/><path class="uc" d="M275 32 L286 43 L297 32"/></g>
+      <g class="ok-sag"><path class="iz" d="M594 5 C600 20 614 21 636 21 H870 Q902 21 902 40"/><path class="iz" d="M891 32 L902 43 L913 32"/>
+        <path class="ciz" pathLength="1" d="M594 5 C600 20 614 21 636 21 H870 Q902 21 902 40"/><path class="isik" pathLength="1" d="M594 5 C600 20 614 21 636 21 H870 Q902 21 902 40"/><path class="uc" d="M891 32 L902 43 L913 32"/></g>
+      <circle class="gz" cx="594" cy="5" r="5"/>
+    </svg>
   </div>
   <div class="mt-iki">
     <div class="mt-yan mt-sol">
       <h3>1. Düzenli <span class="mt-u">(Salim)</span> Çoğullar : bazı eklerle oluşturulur.</h3>
-      <div class="mt-sol-ic">
-        <div>
-          <div class="mt-etiket">Öğretmen<br><span class="ler">ler</span></div>
-        </div>
-        <div>
-          <div class="mt-liste">
-            <div class="sat"><span class="ar">مُعَلِّمٌ ‹ مُعَلِّمُ<span class="mv">ونَ</span></span><span class="nk mv">●</span></div>
-            <div class="sat"><span class="ar">مُعَلِّمٍ ‹ مُعَلِّمِ<span class="mv">ينَ</span></span><span class="nk mv">●</span></div>
-            <div class="sat"><span class="ar">مُعَلِّمَ<span class="pm">ة</span> ‹ مُعَلِّمَ<span class="pm">ات</span></span><span class="nk pm">●</span></div>
-          </div>
-      </div>
       <div class="mt-denk">
-        <span class="lr">ler</span><span class="es">=</span>
-        <span class="ek mv adim" data-g="2">ـُونَ</span>
-        <span class="nk mv adim" data-g="2">·</span>
-        <span class="ek mv adim" data-g="2">ـِينَ</span>
-        <span class="nk pm adim" data-g="3">·</span>
-        <span class="ek pm adim" data-g="3">ـات</span>
+        <span class="og">Öğretmen<span class="lr">ler</span></span><span class="es">=</span>
+        <span class="ek ek1 mv adim" data-g="2"><i>ـُونَ</i></span>
+        <span class="ek ek2 mv adim" data-g="2"><i>ـِينَ</i></span>
+        <span class="ek ek3 pm adim" data-g="3"><i>ـات</i></span>
       </div>
-
-      </div>
-      </div>
+      <div class="td td1"><div class="td-yuva"><b class="td-kop" aria-hidden="true">مُعَلِّمٌ</b><b class="td-cog">مُعَلِّمُ<span class="mv">ونَ</span></b><b class="td-ekg mv" aria-hidden="true">ـُونَ</b></div><span class="mv"><svg viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg></span><b class="td-tek">مُعَلِّمٌ</b></div>
+      <div class="td td2"><div class="td-yuva"><b class="td-kop" aria-hidden="true">مُعَلِّمٍ</b><b class="td-cog">مُعَلِّمِ<span class="mv">ينَ</span></b><b class="td-ekg mv" aria-hidden="true">ـِينَ</b></div><span class="mv"><svg viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg></span><b class="td-tek">مُعَلِّمٍ</b></div>
+      <div class="td td3"><div class="td-yuva"><b class="td-kop" aria-hidden="true">مُعَلِّمَ<span class="pm">ة</span></b><b class="td-cog">مُعَلِّمَ<span class="pm">ات</span></b><b class="td-ekg pm" aria-hidden="true">ـات</b></div><span class="pm"><svg viewBox="0 0 34 20" aria-hidden="true"><path d="M31 10 H4 M11 3 L4 10 L11 17"/></svg></span><b class="td-tek">مُعَلِّمَ<span class="pm">ة</span></b></div>
+      <span class="adim" data-g="4" hidden></span>
+      <span class="adim" data-g="5" hidden></span>
+      <span class="adim" data-g="6" hidden></span>
+    </div>
     <div class="mt-ayrac"></div>
     <div class="mt-yan mt-sag">
       <h3>2. Düzensiz <span class="mt-u">(Teksir)</span> Çoğullar: Bazı kalıplarla oluşturulur.</h3>
-      <!-- TEK SAHNE, SIRAYLA ÜÇ ÖRNEK (4·5·6. adım). Ekranda hep tek
+      <!-- TEK SAHNE, SIRAYLA ÜÇ ÖRNEK (7·8·9. adım). Ekranda hep tek
            örnek durur; bir örnek bitince vezinle kök yenisiyle değişir.
            Üstte VEZİN, altında yan yana ÇOĞUL (sol) ve TEKİL (sağ).
            Sahne: tekil gelir → zâid harfleri GRİYE düşüp kök kalır →
@@ -3378,11 +3399,12 @@ html, body, #tuval, #tuval *, #liste, #liste *, #onay, #onay *,
            kelimede yanar. Türkçesi hem tekilde hem çoğulda yazılı. -->
       <div class="kd">
         <div class="kd-s kd-s1">
-          <span class="kd-vzk"><b class="kd-vz"><b class="kok">فُعُل</b></b><b class="kd-vzg" aria-hidden="true"><b class="kok">فُعُل</b></b></span>
+          <span class="kd-vzk"><b class="kd-vz" role="img" aria-label="فُعُل"><b class="kok">فعل</b><svg class="hr h1" viewBox="0 0 344 426" aria-hidden="true"><path d="M336 334 256 280Q136 426 59 426Q39 426 0 413Q51 384 104 346Q157 307 213 258Q152 212 152 168Q152 137 163 106Q174 75 197 43Q227 0 268 0Q336 0 336 88Q336 134 305 205Q313 210 322 217Q332 224 344 233ZM274 145Q274 122 258 104Q241 86 221 86Q203 86 203 104Q203 136 268 180Q274 159 274 145Z"/></svg><svg class="hr h2" viewBox="0 0 344 426" aria-hidden="true"><path d="M336 334 256 280Q136 426 59 426Q39 426 0 413Q51 384 104 346Q157 307 213 258Q152 212 152 168Q152 137 163 106Q174 75 197 43Q227 0 268 0Q336 0 336 88Q336 134 305 205Q313 210 322 217Q332 224 344 233ZM274 145Q274 122 258 104Q241 86 221 86Q203 86 203 104Q203 136 268 180Q274 159 274 145Z"/></svg></b></span>
           <div class="kd-alt">
             <div class="kd-yuva">
               <b class="kd-kok">كتب</b>
-              <div class="kd-sat kd-cog"><b class="kd-ar"><b class="kok">كُتُب</b></b><b class="kd-tr">Kitaplar</b></div>
+              <span class="kd-hrk" aria-hidden="true"><i>كتب</i><svg class="hr h1" viewBox="0 0 344 426" aria-hidden="true"><path d="M336 334 256 280Q136 426 59 426Q39 426 0 413Q51 384 104 346Q157 307 213 258Q152 212 152 168Q152 137 163 106Q174 75 197 43Q227 0 268 0Q336 0 336 88Q336 134 305 205Q313 210 322 217Q332 224 344 233ZM274 145Q274 122 258 104Q241 86 221 86Q203 86 203 104Q203 136 268 180Q274 159 274 145Z"/></svg><svg class="hr h2" viewBox="0 0 344 426" aria-hidden="true"><path d="M336 334 256 280Q136 426 59 426Q39 426 0 413Q51 384 104 346Q157 307 213 258Q152 212 152 168Q152 137 163 106Q174 75 197 43Q227 0 268 0Q336 0 336 88Q336 134 305 205Q313 210 322 217Q332 224 344 233ZM274 145Q274 122 258 104Q241 86 221 86Q203 86 203 104Q203 136 268 180Q274 159 274 145Z"/></svg></span>
+              <div class="kd-sat kd-cog"><b class="kd-ar" role="img" aria-label="كُتُب"><b class="kok">كتب</b><svg class="hr h1" viewBox="0 0 344 426" aria-hidden="true"><path d="M336 334 256 280Q136 426 59 426Q39 426 0 413Q51 384 104 346Q157 307 213 258Q152 212 152 168Q152 137 163 106Q174 75 197 43Q227 0 268 0Q336 0 336 88Q336 134 305 205Q313 210 322 217Q332 224 344 233ZM274 145Q274 122 258 104Q241 86 221 86Q203 86 203 104Q203 136 268 180Q274 159 274 145Z"/></svg><svg class="hr h2" viewBox="0 0 344 426" aria-hidden="true"><path d="M336 334 256 280Q136 426 59 426Q39 426 0 413Q51 384 104 346Q157 307 213 258Q152 212 152 168Q152 137 163 106Q174 75 197 43Q227 0 268 0Q336 0 336 88Q336 134 305 205Q313 210 322 217Q332 224 344 233ZM274 145Q274 122 258 104Q241 86 221 86Q203 86 203 104Q203 136 268 180Q274 159 274 145Z"/></svg></b><b class="kd-tr">Kitaplar</b></div>
             </div>
             <div class="kd-sat kd-tek"><b class="kd-ar"><b class="kok">كِتَ</b><b class="zd">ا</b><b class="kok">ب</b></b><b class="kd-tr">Kitap</b></div>
           </div>
@@ -3410,17 +3432,17 @@ html, body, #tuval, #tuval *, #liste, #liste *, #onay, #onay *,
       </div>
       <div class="kd-nokta" aria-hidden="true"><i></i><i></i><i></i></div>
       <p class="kd-not">Koyu harfler <b>kök</b>. Tekilde <b class="kd-g">gri</b> olanlar düşer; çoğulda <b class="zd">kırmızı</b> olanları <b>vezin ekler</b>.</p>
-      <!-- Adım işaretleri: 4·5·6 = üç örnek. Görünümü CSS [data-a]
+      <!-- Adım işaretleri: 7·8·9 = üç örnek. Görünümü CSS [data-a]
            kuruyor, bunlar yalnız adımı saydırıyor. -->
-      <span class="adim" data-g="4" hidden></span>
-      <span class="adim" data-g="5" hidden></span>
-      <span class="adim" data-g="6" hidden></span>
+      <span class="adim" data-g="7" hidden></span>
+      <span class="adim" data-g="8" hidden></span>
+      <span class="adim" data-g="9" hidden></span>
     </div>
   </div>
   <div class="mt-sonuc">
-    <div class="s adim" data-g="7"><span class="im">❖</span><span><span class="mv">Arapça’da çoğulu düzenli olan <b>eril</b> kelimelerin iki tane çoğul eki,</span>
+    <div class="s adim" data-g="10"><span class="im">❖</span><span><span class="mv">Arapça’da çoğulu düzenli olan <b>eril</b> kelimelerin iki tane çoğul eki,</span>
       <span class="pm">çoğulu düzenli olan <b>dişil</b> kelimelerin ise bir tane çoğul eki vardır.</span></span></div>
-    <div class="s adim" data-g="8"><span class="im">❖</span><span>Bir ismin çoğulunun düzenli olup olmadığını ancak <b>ezberleyerek</b> bilebiliriz.</span></div>
+    <div class="s adim" data-g="11"><span class="im">❖</span><span>Bir ismin çoğulunun düzenli olup olmadığını ancak <b>ezberleyerek</b> bilebiliriz.</span></div>
   </div>
 </section>
 
@@ -3564,6 +3586,19 @@ html, body, #tuval, #tuval *, #liste, #liste *, #onay, #onay *,
     });
     return g;
   }
+  /* Çoğul slaydı: tekilin kopyası ve ekler nereden uçacak? Yazı tipi ve
+     ekran ne olursa olsun tutsun diye her adımda ölçülür. */
+  function cogulOlc(sl){
+    if(!sl.classList.contains('mt-cogul') || !sl.offsetWidth) return;
+    var k = sl.getBoundingClientRect().width / sl.offsetWidth || 1;
+    [1,2,3].forEach(function(q){
+      var td = sl.querySelector('.td' + q), y = td.querySelector('.td-yuva').getBoundingClientRect();
+      var t = td.querySelector('.td-tek').getBoundingClientRect(), e = sl.querySelector('.ek' + q + ' i').getBoundingClientRect();
+      td.style.setProperty('--td-x', (t.right - y.right) / k + 'px');
+      td.style.setProperty('--ek-x', (e.left - y.left) / k + 'px');
+      td.style.setProperty('--ek-y', (e.top + e.height / 2 - y.top - y.height / 2) / k + 'px');
+    });
+  }
   function adimUygula(){
     var sl = slaytlar[s];
     gruplar(sl).forEach(function(grup, i){
@@ -3574,6 +3609,7 @@ html, body, #tuval, #tuval *, #liste, #liste *, #onay, #onay *,
        öbürü canlanıyor, bir ok rengini değiştiriyor. Bunlar .adim ile
        anlatılamaz (o yalnız ekler); CSS [data-a="4"] ile o adımın
        görünümünü kurar. */
+    cogulOlc(sl);
     sl.setAttribute('data-a', a);
     hxAdim(sl);
   }
