@@ -899,25 +899,4 @@ function kdDil() {
 
         setupDOMStructure(); // HTML'i ilk yüklemede ayarla
         initializeGame();
-    // YENİ EKLENDİ: Geri Tuşu Dinleyicileri
-
-        // Başlangıç ekranı geri tuşu -> kidefarapca.com'a git
-        startBackButton.addEventListener('click', () => {
-            playGenericSound('touch');
-            kidefGeriDon();
-        });
-
-        // Oyun içi geri tuşu -> Ana menüye dön
-        gameBackButton.addEventListener('click', () => {
-            playGenericSound('touch');
-            gameState.isGameActive = false; // Oyunu durdur
-            gvBildir('erken');   /* GOREV: yarida birakista tamamlanan turlar bildirilir */
-            showScreen('start');
-        });
-
-        // Sonuç ekranı geri tuşu -> Ana menüye dön
-        resultsBackButton.addEventListener('click', () => {
-            playGenericSound('touch');
-            showScreen('start'); // Sadece menüye dön (initializeGame değil)
-        });
     });
