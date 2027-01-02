@@ -67,8 +67,8 @@
     {"k": "Görev ve ödev", "e": "Görev ve ödev", "g": "gorev", "b": "Ödevi dijital gönder, sonucu canlı izle", "m": "Öğrencin siteye kendi e-postasıyla kaydolup senin kodunla sınıfına bağlanınca ödevi kâğıtsız verirsin; kim yaptı, kaç aldı, hepsi önüne gelir.", "L": ["Sınıfında «Görev Gönder»e dokun, oyunu ya da etkinliği seç.", "Ödevi bütün sınıfa, bütün seviyeye ya da tek öğrenciye gönderirsin.", "Son tarihi sen koyarsın; istersen ödevi performans notu yaparsın.", "Öğrenci ödevi «Görevlerim»de görür, telefondan da yapar.", "Kim yaptı, kaç aldı, ne kadar sürdü: sonuçlar sana canlı gelir.", "Performans ödevinin sonuçları «Notlara işle» ile not listene geçer."]},
     {"k": "Öğrenci gelişimi", "e": "Öğrenci gelişimi", "g": "etkinlik", "b": "Öğrencinin puanını ve süresini gör", "m": "Hesabıyla sınıfına bağlı öğrencin sitede ne çalışırsa, ödev vermesen de senin ekranına düşer.", "L": ["Sınıfında «Etkinlikler»e dokun: hesabıyla bağlı bütün öğrencilerin bir arada.", "Her oyun ve etkinlikte öğrencinin en yüksek puanı (rekoru) görünür.", "Gelişim çizgisi, son çalıştığı gün ve 30 günlük ilerleme de orada.", "Hangi etkinlikte ne kadar süre çalıştığını görürsün.", "Henüz açmadığı etkinlikler de listede; kimin neyi atladığı belli.", "Öğrenci çalıştıkça tablo kendiliğinden güncellenir."]},
     {"k": "Sınav", "e": "Sınav", "g": "sinav", "b": "Sınavını hazırla, öğrencin telefondan çözsün", "m": "Kendi sınavını sitede hazırlayıp sınıfına görev olarak gönderirsin; not 100 üzerinden kendiliğinden hesaplanır.", "L": ["Sınıfında «Görev Gönder»e dokun, «Sınav»ı seç.", "Çoktan seçmeli, doğru-yanlış ve açık uçlu soru yazarsın; Arapça klavye hazır.", "Puanları sen girersin; boş bıraktıklarını site 100'e tamamlar.", "Öğrenci sınavı «Görevlerim»den açar, telefonda çözer.", "Çoktan seçmeli ve doğru-yanlışlar kendiliğinden okunur; açık uçluları sen puanlarsın.", "Kim kaç aldı, sonuç ekranında bir arada görürsün."]},
-    {"k": "Sınıf başkanı", "e": "Sınıf yönetimi", "g": "baskan", "b": "Sınıf başkanın işini kolaylaştırsın", "m": "Hesabıyla sınıfına bağlı öğrencilerden başkan ve yardımcı seçer, onlara istediğin görevleri verirsin.", "L": ["Sınıf listesinde öğrencinin yanındaki taca dokun: başkan ya da yardımcı yap.", "Başkana ve yardımcıya ayrı ayrı yetki verirsin; bir görevi ikisine de verebilirsin.", "Oturma planını sürükleyip bırakarak hazırlarlar.", "Hatırlatma, son gün uyarısı ve ödev durumu takibini üstlenirler.", "Kura çeker, takım kurar, yarışmada puan tablosunu tutarlar.", "Kâğıt sınav teslim listesi ve hesabı olmayanların takibi de onlara bırakılabilir."]},
-    {"k": "Başkanın profili", "e": "Sınıf yönetimi", "g": "baskanprofil", "b": "Başkan ve yardımcı profilinde ne görür", "m": "Seçtiğin başkan ve yardımcı, görevlerini kendi profillerindeki «Sınıfım» kartından yönetir.", "L": ["Başkan ya da yardımcı yapabileceğin öğrenci, e-postayla kayıtlı ve sana bağlı olandır.", "Sınıfta bir başkan, bir yardımcı bulunur; yeni birini seçersen eskisinin unvanı kalkar.", "İlk seçimde başkana hatırlatma, son gün, ödev durumu ve kura; yardımcıya hatırlatma ve kura açılır, sonra değiştirebilirsin.", "Kartın başlığında «başkan» ya da «yardımcı» yazar; yalnız yetki verdiğin araçlar açılır.", "Ödev durumunu görür ama puanları göremez; «Hatırlatma dürtüsü» yetkisi verirsen bitirmeyen arkadaşını dürter.", "Oturma planı yetkisiyle planı A4 çıktı alıp sınıfa asabilir; başkan altın, yardımcı gümüş taçla görünür."]},
+    {"k": "Sınıf başkanı", "e": "Sınıf yönetimi", "g": "baskan", "b": "Sınıf başkanın işini kolaylaştırsın", "m": "Hesabıyla sınıfına bağlı öğrencilerden başkan ve yardımcı seçer, onlara istediğin görevleri verirsin.", "L": ["Sana gelen katılma isteklerini senin adına onaylar: «Katılma isteklerini onaylama» yetkisini verirsin, arkadaşlarını sınıfa o kabul eder.", "Sınıf listesinde öğrencinin yanındaki taca dokun: başkan ya da yardımcı yap.", "Başkana ve yardımcıya ayrı ayrı yetki verirsin; bir görevi ikisine de verebilirsin.", "Oturma planını sürükleyip bırakarak hazırlarlar.", "Hatırlatma, son gün uyarısı ve ödev durumu takibini üstlenirler.", "Kura çeker, takım kurar, yarışmada puan tablosunu tutarlar.", "Kâğıt sınav teslim listesi ve hesabı olmayanların takibi de onlara bırakılabilir."]},
+    {"k": "Başkanın profili", "e": "Sınıf yönetimi", "g": "baskanprofil", "b": "Başkan ve yardımcı profilinde ne görür", "m": "Seçtiğin başkan ve yardımcı, görevlerini kendi profillerindeki «Sınıfım» kartından yönetir.", "L": ["Yetki verdiysen «Sınıfa katılmak isteyenler»i görür ve senin adına onaylar; yalnız kendi sınıfının isteklerini görür.", "Başkan ya da yardımcı yapabileceğin öğrenci, e-postayla kayıtlı ve sana bağlı olandır.", "Sınıfta bir başkan, bir yardımcı bulunur; yeni birini seçersen eskisinin unvanı kalkar.", "İlk seçimde başkana hatırlatma, son gün, ödev durumu ve kura; yardımcıya hatırlatma ve kura açılır, sonra değiştirebilirsin.", "Kartın başlığında «başkan» ya da «yardımcı» yazar; yalnız yetki verdiğin araçlar açılır.", "Ödev durumunu görür ama puanları göremez; «Hatırlatma dürtüsü» yetkisi verirsen bitirmeyen arkadaşını dürter.", "Oturma planı yetkisiyle planı A4 çıktı alıp sınıfa asabilir; başkan altın, yardımcı gümüş taçla görünür."]},
     {"k": "Meydan okuma", "e": "Oyun", "g": "meydan", "b": "Öğrencilerin oyunda birbirine meydan okusun", "m": "Senin sınıflarına bağlı öğrenciler, sitedeki oyunlarda arkadaşlarına meydan okuyabilir.", "L": ["Öğrenci oyunu ve arkadaşını seçer, meydan okur.", "Arkadaşı kabul edince ikisi de aynı oyunu oynar.", "İlk denemedeki puanlar karşılaştırılır; kazanan belli olur.", "Meydan okumayı dilediğin zaman açar ya da kapatırsın."]},
     {"k": "Akıllı tahta", "e": "Akıllı tahta", "g": "tahta", "b": "Tahtanın kumandası cebinde", "m": "Telefonundan ya da bilgisayarından açtığın sayfa, kablosuz olarak akıllı tahtada aynı anda görünür.", "L": ["Telefonla «Karekodu tara»: tahtadaki giriş karekodunu okut, telefonun kumanda olur.", "Bilgisayardan yansıtacaksan tahtayı bir kez «Sınıf Ekranı» olarak işaretle.", "Açtığın sayfa, kaydırdığın yer, yazdığın kelime tahtada aynı anda görünür; şifre alanları gitmez.", "«Lazer» ile kelimeyi gösterir, «Büyüteç» ile büyütür, «Perde» ile tahtayı karartırsın.", "Ders sürerken telefonunun ekranı kararmaz; kilitlense de kaldığın yerden sürer.", "Dizinden, ayağından rahatsızsan ders boyunca masanda oturarak anlatırsın."]}
   ];
@@ -112,12 +112,15 @@
       '#kdTanitim .kdt-bas-ozl svg{ width:22px; height:22px; }',
       '#kdTanitim .kdt-ozl-tus:hover{ background:#FFF8EC; border-color:#F6D49A; }',
       /* kart */
-      '#kdtSahne.ozl .ozl-sek{ display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 0; }',
-      '#kdtSahne.ozl .ozl-sek button{ border:1px solid #DCE5EE; background:rgba(255,255,255,.82); color:#3B434E; border-radius:999px; padding:9px 15px;',
-      '  font:inherit; font-size:.95rem; font-weight:800; cursor:pointer; min-height:42px; touch-action:manipulation; -webkit-tap-highlight-color:transparent;',
-      '  transition:background .15s, border-color .15s, color .15s; }',
-      '#kdtSahne.ozl .ozl-sek button:hover{ border-color:#16A085; color:#0E7C66; }',
-      '#kdtSahne.ozl .ozl-sek button[aria-selected="true"]{ background:#16A085; border-color:#16A085; color:#fff; }',
+      /* BAŞLIKLAR DAHA GÖRÜNÜR (02.01.2027) — Geylani: "site özelliklerindeki menüde her başlık daha görünür olsun":
+         eş genişlikte kutular, iri yazı, her başlığın kendi rengi (--r, sitenin renklerinin koyu tonları; ac() verir) */
+      '#kdtSahne.ozl .ozl-sek{ display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:9px; margin:22px 0 0; }',
+      '#kdtSahne.ozl .ozl-sek button{ position:relative; border:2px solid var(--r); background:#fff; color:var(--r); border-radius:14px; padding:9px 8px;',
+      '  font:inherit; font-size:1.18rem; font-weight:800; line-height:1.15; cursor:pointer; min-height:50px; touch-action:manipulation; -webkit-tap-highlight-color:transparent;',
+      '  box-shadow:0 3px 9px rgba(15,42,67,.10); transition:background .15s, color .15s, box-shadow .15s; }',
+      '#kdtSahne.ozl .ozl-sek button:hover{ box-shadow:0 6px 16px rgba(15,42,67,.20); }',
+      '#kdtSahne.ozl .ozl-sek button:focus-visible{ outline:3px solid #FFC107; outline-offset:2px; }',
+      '#kdtSahne.ozl .ozl-sek button[aria-selected="true"]{ background:var(--r); color:#fff; box-shadow:0 6px 16px rgba(15,42,67,.26); }',
       '#kdtSahne.ozl .ozl-gez{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 0; padding:0 0 14px; border-bottom:1px dashed #D5DEE8; }',
       '#kdtSahne.ozl .ozl-ust{ display:flex; align-items:center; gap:10px; min-width:0; flex-wrap:wrap; }',
       '#kdtSahne.ozl .ozl-etiket{ display:inline-flex; align-items:center; padding:5px 13px; border-radius:999px; background:#FFF1D6; color:#8A4B00; border:1px solid #F6C878;',
@@ -138,7 +141,7 @@
       '  box-shadow:0 0 0 3px #DDF3EE; }',
       '#kdtSahne.ozl .ozl-kayit.gir{ animation:ozlGir .22s ease-out; }',
       /* KIDEFARAPCA.COM İLE BİRLEŞTİ (01.12.2026): grup başlıkları, kılavuz maketleri, alttaki araç kataloğu */
-      '#kdtSahne.ozl .ozl-grup{ flex:0 0 100%; margin:6px 0 -2px; font-size:.78rem; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; color:#9AA3AE; }',
+      '#kdtSahne.ozl .ozl-grup{ grid-column:1 / -1; margin:8px 0 -1px; font-size:1.1rem; font-weight:800; color:#12463B; }',
       '#kdtSahne.ozl .ozl-grup:first-child{ margin-top:0; }',
       '#kdtSahne.ozl .ozl-maket{ margin-left:0; max-width:620px; }',
       '#kdtSahne.ozl .ozl-katalog{ margin:30px 0 0; padding-top:24px; border-top:1px solid rgba(18,70,59,.10); }',
@@ -160,8 +163,8 @@
       '.ty-d.oz-d{ grid-area:auto; }',
       'html.dusuk-guc .oz-akis{ animation:none !important; }',
       '@media (prefers-reduced-motion:reduce){ .oz-akis{ animation:none !important; } #kdtSahne.ozl .ozl-kayit.gir{ animation:none !important; } }',
-      '@media (max-width:620px){ #kdtSahne.ozl .ozl-sek{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; }',
-      '  #kdtSahne.ozl .ozl-sek button{ flex:none; } #kdtSahne.ozl .ozl-ok{ width:46px; height:46px; } .oz-kare{ width:78px; } .oz-sim{ width:62px; height:62px; }',
+      '@media (max-width:620px), (max-height:520px){ #kdtSahne.ozl .ozl-sek{ display:flex; overflow-x:auto; padding:4px 3px 10px; -webkit-overflow-scrolling:touch; }',
+      '  #kdtSahne.ozl .ozl-sek button{ flex:none; padding:9px 15px; } #kdtSahne.ozl .ozl-ok{ width:46px; height:46px; } .oz-kare{ width:78px; } .oz-sim{ width:62px; height:62px; }',
       '  #kdtSahne.ozl .ozl-grup{ flex:none; align-self:center; margin:0 2px 0 8px; } #kdtSahne.ozl .ozl-grup:first-child{ margin-inline-start:0; } }'
     ].join('\n');
     (document.head || document.documentElement).appendChild(s);
@@ -191,6 +194,7 @@
   }
 
   /* ---- kart ---- */
+  var RENK = ['#0E7C66', '#B45309', '#1D4ED8', '#6D28D9', '#C62828', '#0F6C8C', '#A21A63'];   /* başlık renkleri: beyaz üstünde okunur */
   var _i = 0;
   function kac(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sahne() { var s = document.getElementById('kdtSahne'); return (s && s.classList.contains('ozl')) ? s : null; }
@@ -256,7 +260,7 @@
         '<div class="ozl-sek" role="tablist" aria-label="Özellikler">' + OZELLIKLER.map(function (f, j) {
           var grup = (j === 0 || (f.grup || '') !== (OZELLIKLER[j - 1].grup || ''))
             ? '<span class="ozl-grup" aria-hidden="true">' + (f.grup === 'bas' ? 'Başlarken' : 'Özellikler') + '</span>' : '';
-          return grup + '<button type="button" role="tab" data-ozl-i="' + j + '" aria-selected="false">' + kac(f.k || f.e) + '</button>';
+          return grup + '<button type="button" role="tab" style="--r:' + RENK[j % RENK.length] + '" data-ozl-i="' + j + '" aria-selected="false">' + kac(f.k || f.e) + '</button>';
         }).join('') + '</div>' +
         '<div class="ozl-gez"><div class="ozl-ust"><span class="ozl-etiket"></span><span class="ozl-sayi"></span></div>' +
           '<div class="ozl-oklar">' +

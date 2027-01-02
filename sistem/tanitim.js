@@ -200,12 +200,24 @@
       '#kdtSahne .kdt-kutu::-webkit-scrollbar{ width:11px; }',
       '#kdtSahne .kdt-kutu::-webkit-scrollbar-thumb{ background:rgba(22,160,133,.32);',
       '  border-radius:99px; border:3px solid transparent; background-clip:content-box; }',
-      '#kdtSahne .kdt-kapat{ position:sticky; top:6px; float:right;',
-      '  margin:0 -20px 0 0; width:42px; height:42px; border-radius:50%;',
-      '  border:0; cursor:pointer; background:rgba(255,255,255,.85); color:#55636E;',
-      '  font-size:25px; line-height:1; z-index:3;',
-      '  -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }',
-      '#kdtSahne .kdt-kapat:hover{ background:#fff; color:#16A085; }',
+      /* ÇARPI (02.01.2027) — Geylani: "popup açılınca çarpı kırmızı dolgulu ve masa üstünde çok daha büyük
+         olsun". Çizgileri CSS çizer (yazı tipine bağlı değil). Masaüstünde 42 yerine 84 px: kartın sağında
+         kendine ayrılmış şeritte durur, kaydırınca yazının ve okların üstüne binmez. */
+      '#kdtSahne .kdt-kapat{ position:sticky; top:6px; float:right; box-sizing:border-box;',
+      '  margin:0 -12px 0 0; padding:0; width:48px; height:48px; border-radius:50%;',
+      '  border:3px solid #fff; cursor:pointer; background:#E02424; font-size:0; z-index:3;',
+      '  box-shadow:0 5px 16px rgba(160,20,20,.38); touch-action:manipulation;',
+      '  -webkit-tap-highlight-color:transparent; transition:background .15s; }',
+      '#kdtSahne .kdt-kapat::before, #kdtSahne .kdt-kapat::after{ content:""; position:absolute;',
+      '  left:50%; top:50%; width:52%; height:10%; border-radius:99px; background:#fff; }',
+      '#kdtSahne .kdt-kapat::before{ transform:translate(-50%,-50%) rotate(45deg); }',
+      '#kdtSahne .kdt-kapat::after{ transform:translate(-50%,-50%) rotate(-45deg); }',
+      '#kdtSahne .kdt-kapat:hover{ background:#B91C1C; }',
+      '#kdtSahne .kdt-kapat:focus-visible{ outline:4px solid #FFC107; outline-offset:2px; }',
+      '@media (min-width:900px) and (min-height:560px){',
+      '  #kdtSahne .kdt-kutu{ width:min(1030px,94vw); padding-right:116px; }',
+      '  #kdtSahne .kdt-kapat{ top:0; width:84px; height:84px; margin:-20px -84px 0 0; transform:translateX(14px); border-width:4px; }',
+      '  #kdtSahne .kdt-kutu .kdt-isim{ clear:none; } }',
 
       /* ad — kutu yok, renkli ince bir çizgi */
       '#kdtSahne .kdt-isim{ margin:0; font-family:"Marhey",system-ui,sans-serif;',
