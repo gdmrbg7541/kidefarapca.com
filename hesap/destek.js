@@ -1494,8 +1494,8 @@
             (ek ? '<span>' + esc(ek) + '</span>' : '') + '</summary><div class="dst-alt-ic">' + ic + '</div></details>';
     }
     /* MASRAF NOTU (01.01.2027) — Geylani: "ücret kısmında okul kitaplarının her zaman ücretsiz olduğu, ücretin bulut, yayınlama
-       için gerekli olduğu vurgulansın, aylık 2bin civarı vercele 100-200 dolar arası Claude veriyorum emeğimi saymadım bile".
-       Kartta (açık görünür) ve ödeme penceresinin başında; giderler değişirse yalnız burası düzeltilir. */
+       için gerekli olduğu vurgulansın"; 02.01.2027: "Fiyat belirtme" → notta masraf tutarı yazılmaz.
+       Kartta (açık görünür) ve ödeme penceresinin başında; metin yalnız burada. */
     function masrafNotu() {
         var ik = function (d) {
             return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -1504,8 +1504,8 @@
             '<li>' + ik('<path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.4c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7V4.8C17 4.5 14 5 12 6.5zM12 6.5v13.4"/>') +
               '<span><b>Okul kitapları her zaman ücretsiz.</b> MEB ders kitapları destek vermesen de açık kalır.</span></li>' +
             '<li>' + ik('<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/>') +
-              '<span><b>Destek, bulut ve yayın masrafları için gerekli.</b> Her ay sitenin yayını için yaklaşık 2.000 TL, ' +
-              'yapay zekâ (Claude) için 100–200 dolar ödeniyor. Harcanan emek bu rakamlara dahil değil.</span></li></ul>';
+              '<span><b>Destek, bulut ve yayın masrafları için gerekli.</b> Sitenin yayını, bulut ve yapay zekâ için ' +
+              'her ay düzenli ödeme yapılıyor. Harcanan emek bu masraflara dahil değil.</span></li></ul>';
     }
     function kartIcerik() {
         var v = _ben;
